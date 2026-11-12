@@ -1,4 +1,6 @@
-**BLOCKED CHECKPOINT:** Short 4-4-0 / 2-6-0 cylinder-reservoir clashes. No installation or DV testing. See [pending decision](BODY_LENGTH_BLOCKER_0_3_0.md).
+**Current 0.3.0-indev:** The -1 m 4-4-0 / 2-6-0 reservoir clashes are resolved in
+targeted offline checks. Read the [relocation report](BODY_LENGTH_RELOCATION_0_3_0.md)
+for the six-case build, evidence and limits. No installation or DV testing.
 
 # 0.3.0-indev measured body-length prototype
 

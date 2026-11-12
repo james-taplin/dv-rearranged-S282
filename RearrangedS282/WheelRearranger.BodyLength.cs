@@ -41,6 +41,7 @@ namespace RearrangedS282
             foreach(string lod in new[]{"Static_LOD0","Static_LOD1"})
             {
                 var root=transform.Find("LocoS282A_Body/"+lod).Cast<Transform>().First(t=>t.name.StartsWith("s282a_split_body",StringComparison.Ordinal));
+                if(layout.RaisedReservoirs){owner.RaisedReservoirs(loco,root,layout);owner.NormalizeShortCompressor(root);}
                 foreach(string name in new[]{"s282a_air_pump","s282a_air_pump_input_pipe"})owner.Move(loco,root.Find(name),layout.Delta);
                 owner.ReservoirPipe(loco,root.Find("s282a_air_pump_output_pipe"),layout.Delta);
             }

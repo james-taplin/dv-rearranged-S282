@@ -68,9 +68,18 @@ namespace RearrangedS282
                     }
                     else if(collider is BoxCollider box)
                     {
-                        // Reservoirs stay on their original mounts. The front
-                        // compressor and access ladders follow the front assembly.
-                        if(box.name=="Res")continue;
+                        if(box.name=="Res")
+                        {
+                            if(layout.RaisedReservoirs)
+                            {
+                                var shift=fromCar.MultiplyVector(new Vector3(0,BodyLengthLayout.ReservoirRise,-BodyLengthLayout.ReservoirBack));
+                                var width=fromCar.MultiplyVector(Vector3.right*(2f*BodyLengthLayout.ReservoirOut));
+                                if(Mathf.Abs(width.y)+Mathf.Abs(width.z)>.0001f)throw new InvalidOperationException("Reservoir drilling-box axis changed.");
+                                Plan(box.transform,()=>box.center,v=>box.center=v,box.center+shift,BodyLengthRecipe.Near);
+                                Plan(box.transform,()=>box.size,v=>box.size=v,box.size+Vector3.right*width.x,BodyLengthRecipe.Near);
+                            }
+                            continue;
+                        }
                         var bounds=new Bounds(toCar.MultiplyPoint3x4(box.center),Vector3.zero);
                         foreach(int x in new[]{-1,1})foreach(int y in new[]{-1,1})foreach(int z in new[]{-1,1})
                             bounds.Encapsulate(toCar.MultiplyPoint3x4(box.center+Vector3.Scale(box.size,new Vector3(x,y,z))*.5f));

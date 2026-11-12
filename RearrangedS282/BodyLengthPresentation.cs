@@ -41,12 +41,22 @@ namespace RearrangedS282
                         owner.Shape(car,filter,layout,name);
                     }
                 }
+                var nativeCoarse=body.Find("Static_LOD2/s282_locomotive_body_LOD2")?.GetComponent<MeshFilter>();
+                var nativeCoarseMesh=nativeCoarse?.sharedMesh;
                 foreach(int lod in new[]{2,3})
                 {
                     string name="s282_locomotive_body_LOD"+lod;
                     var filter=body.Find("Static_LOD"+lod+"/"+name)?.GetComponent<MeshFilter>();
                     if(filter==null)throw new InvalidOperationException("Measured coarse S282 body is unavailable.");
                     owner.Shape(car,filter,layout,name);
+                    if(lod==3&&layout.RaisedReservoirs)
+                    {
+                        // Native LOD3 omits the stock underslung tanks. Retain
+                        // the raised silhouette using the native LOD2 pair.
+                        var result=BodyLengthMesh.AddCoarseReservoirs(filter.sharedMesh,car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix,
+                            nativeCoarseMesh,car.transform.worldToLocalMatrix*nativeCoarse.transform.localToWorldMatrix,layout);
+                        owner.owned.Add(result);filter.sharedMesh=result;
+                    }
                 }
                 return owner;
             }
@@ -59,13 +69,60 @@ namespace RearrangedS282
             owned.Add(mesh);restore.Add(()=>{if(filter!=null)filter.sharedMesh=original;});filter.sharedMesh=mesh;
         }
         internal void Move(TrainCar car,Transform part,float delta)
+            => Move(car,part,Vector3.forward*delta);
+        private void Move(TrainCar car,Transform part,Vector3 delta)
         {
             if(part==null)throw new InvalidOperationException("Measured body fitting is missing.");
             var original=part.localPosition;restore.Add(()=>{if(part!=null)part.localPosition=original;});
-            part.position+=car.transform.TransformVector(Vector3.forward*delta);
+            part.position+=car.transform.TransformVector(delta);
+        }
+        internal void RaisedReservoirs(TrainCar car,Transform root,BodyLengthLayout layout)
+        {
+            foreach(string name in new[]{"s282a_air_tank_l","s282a_air_tank_r"})
+            {
+                var part=root.Find(name);var position=part.localPosition;
+                restore.Add(()=>{if(part!=null)part.localPosition=position;});part.localPosition=Vector3.zero;
+                // Read side from the native mirrored mesh, not the object's
+                // historical name or a local-axis translation.
+                var centre=car.transform.InverseTransformPoint(part.TransformPoint(new Vector3(-BodyLengthLayout.ReservoirCentreX,BodyLengthLayout.ReservoirCentreY,0)));
+                Move(car,part,layout.ReservoirOffset(centre.x));Shape(car,part.GetComponent<MeshFilter>(),layout,name);
+            }
+            var retired=root.Find("s282a_air_pump_to_air_tank_l_pipe");
+            if(retired!=null)
+            {var active=retired.gameObject.activeSelf;restore.Add(()=>{if(retired!=null)retired.gameObject.SetActive(active);});retired.gameObject.SetActive(false);}
+        }
+        internal void NormalizeShortCompressor(Transform root)
+        {
+            foreach(string name in new[]{"s282a_air_pump","s282a_air_pump_input_pipe"})
+            {
+                var part=root.Find(name);var position=part.localPosition;restore.Add(()=>{if(part!=null)part.localPosition=position;});
+                part.localPosition=Vector3.forward*.07f;
+            }
+        }
+        private void RaisedReservoirPipe(TrainCar car,Transform part,BodyLengthLayout layout)
+        {
+            var root=part.parent;bool lod1=root.parent.name=="Static_LOD1";float offset=lod1 ? .005f : 0f;
+            // Parents retain their native mirrored coordinate frames. Tank
+            // meshes only change their saddles; these original sockets follow
+            // the rigid fitting transforms and their attached gadgets.
+            Vector3 Port(string name,Vector3 native)
+            {
+                var t=root.Find(name);var local=native-Vector3.forward*(lod1?4.885f:4.88f);
+                local.x=-Mathf.Abs(local.x);return car.transform.InverseTransformPoint(t.TransformPoint(local));
+            }
+            var right=Port("s282a_air_tank_r",BodyLengthAir.TankSocket(true,offset));
+            var left=Port("s282a_air_tank_l",BodyLengthAir.TankSocket(false,offset));
+            var pump=Port("s282a_air_pump",BodyLengthAir.PumpSocket(offset));
+            var filter=part.GetComponent<MeshFilter>();var original=filter.sharedMesh;
+            var uv=original.uv;var paint=uv.Length==0?Vector2.zero:uv[0];
+            var mesh=BodyLengthAir.Create(right,left,pump,paint);owned.Add(mesh);
+            BodyLengthMesh.Transform(mesh,part.worldToLocalMatrix*car.transform.localToWorldMatrix);
+            restore.Add(()=>{if(filter!=null)filter.sharedMesh=original;});filter.sharedMesh=mesh;
         }
         internal void ReservoirPipe(TrainCar car,Transform part,float delta)
         {
+            var layout=car.GetComponent<BodyLengthRestoration>()?.Layout;
+            if(layout?.RaisedReservoirs==true){RaisedReservoirPipe(car,part,layout);return;}
             var filter=part.GetComponent<MeshFilter>();var original=filter.sharedMesh;
             var toCar=car.transform.worldToLocalMatrix*part.localToWorldMatrix;
             // Measured native output pipe end rings (nine vertices per ring).

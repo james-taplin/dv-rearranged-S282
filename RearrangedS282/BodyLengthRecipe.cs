@@ -74,10 +74,18 @@ namespace RearrangedS282
                         var shift=local.MultiplyVector(Vector3.forward*delta);
                         if(Mathf.Abs(shift.x)+Mathf.Abs(shift.y)>.0001f)throw new InvalidOperationException("Native body box axis changed.");
                         center+=shift*.5f;size.z+=shift.z;
+                        if(layout.RaisedReservoirs)
+                        {
+                            // Enclose the raised vessels and front crossfeed;
+                            // the 3 m native cabin remains the widest collision box.
+                            var width=local.MultiplyVector(Vector3.right*.55f);
+                            if(Mathf.Abs(width.y)+Mathf.Abs(width.z)>.0001f)throw new InvalidOperationException("Native body box width axis changed.");
+                            size.x+=width.x;
+                        }
                     }
                     boxes.Add(new BodyLengthBox(path,box.center,box.size,center,size));
                 }
-                var recipe=new BodyLengthRecipe("s282-b99-length-"+id,id,1,template,delta,front.localPosition,rear.localPosition,
+                var recipe=new BodyLengthRecipe("s282-b99-length-"+id,id,layout.RaisedReservoirs?2:1,template,delta,front.localPosition,rear.localPosition,
                     boxes.ToArray(),car=>BodyLengthPresentation.RequireComplete(car,id));
                 recipe.Layout=layout;measured.Add(recipe);
             }

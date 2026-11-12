@@ -110,6 +110,25 @@ public static class BodyRecipeProbe
         var runner=car.gameObject.AddComponent(T("WheelRearranger"));Set(runner,"loco",car);
         if(id==36||id==0||id==34)
         {
+            if(id==0||id==34)
+            {
+                // Existing Show4Drivers/Show6Drivers geometry, before the new
+                // short-body delta. This lift was missing in the first fixture.
+                float lift=id==0 ? .30f : .21f;
+                foreach(int lod in new[]{0,1})
+                {
+                    var root=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)");
+                    foreach(string name in new[]{"s282a_cylinder_l","s282a_cylinder_r","s282a_cylinder_cocks"})root.Find(name).localPosition=Vector3.up*lift;
+                    if(lod==0)
+                    {
+                        foreach(string name in new[]{"s282a_air_tank_l","s282a_air_tank_r"})root.Find(name).localPosition=Vector3.back*.1f;
+                        foreach(string name in new[]{"s282a_air_pump","s282a_air_pump_input_pipe"})root.Find(name).localPosition=Vector3.forward*.07f;
+                        var pipe=root.Find("s282a_air_pump_output_pipe");pipe.localPosition=Vector3.back*.58f;pipe.localScale=new Vector3(1,1,1.12f);
+                        foreach(string name in new[]{"s282a_crosshead_guide_l","s282a_crosshead_guide_r"})
+                        {var guide=root.Find(name);guide.localPosition=new Vector3(0,lift,id==0?-1:0);if(id==0)guide.localScale=new Vector3(-1,1,1.25f);}
+                    }
+                }
+            }
             var bogie=car.transform.Find("Axle_F/bogie_car");
             var front=bogie.Cast<Transform>().First(t=>t.localPosition.z>2.4f);var before=front.position;
             Set(runner,"firstFrontAxle",front);
@@ -141,6 +160,36 @@ public static class BodyRecipeProbe
         Check(extended>(float)Get(stock,"Scale"),"Extended engine solver uses extra room: "+id);
         Check(extended<1&&extended>.4f,"Extended engine scale remains in its native supported range");
         return runner;
+    }
+    static JObject Geometry(TrainCar car,int id)
+    {
+        var meshes=new JArray();
+        var names=new HashSet<string>{"s282a_body","s282a_air_tank_l","s282a_air_tank_r","s282a_cylinder_l","s282a_cylinder_r",
+            "s282a_cylinder_cocks","s282a_crosshead_guide_l","s282a_crosshead_guide_r","s282a_dry_pipe_l","s282a_dry_pipe_r",
+            "s282a_running_boards","s282a_front_boiler_support","s282a_pilot_frame","s282a_pilot_tubes","s282a_pilot","s282a_toolbox",
+            "s282a_air_pump","s282a_air_pump_input_pipe","s282a_air_pump_output_pipe","s282a_air_pump_to_air_tank_l_pipe",
+            "s282a_frame_left","s282a_frame_right","s282a_frame_box_front","s282a_handrail_f","s282a_handrail_l","s282a_handrail_r"};
+        void Add(Mesh mesh,Transform part,int lod,string name,bool active)
+        {
+            var matrix=car.transform.worldToLocalMatrix*part.localToWorldMatrix;var v=mesh.vertices;var tri=mesh.triangles;
+            var used=tri.Distinct().ToArray();var ids=used.Select((old,i)=>new{old,i}).ToDictionary(p=>p.old,p=>p.i);
+            meshes.Add(new JObject{["lod"]=lod,["part"]=name,["active"]=active,
+                ["vertices"]=new JArray(used.Select(i=>{var p=matrix.MultiplyPoint3x4(v[i]);return (JToken)new JArray(p.x,p.y,p.z);})),
+                ["triangles"]=new JArray(tri.Select(i=>ids[i]))});
+        }
+        foreach(int lod in new[]{0,1})
+        {
+            var root=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)");
+            foreach(var f in root.GetComponentsInChildren<MeshFilter>(true))if(names.Contains(f.name)&&f.sharedMesh!=null)Add(f.sharedMesh,f.transform,lod,f.name,f.gameObject.activeSelf);
+        }
+        foreach(int lod in new[]{2,3})
+        {var f=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282_locomotive_body_LOD"+lod).GetComponent<MeshFilter>();Add(f.sharedMesh,f.transform,lod,f.name,true);}
+        foreach(string group in new[]{"[walkable]","[items]","[camera dampening]"})
+        {
+            var root=(Transform)Call("BodyLengthLayout","Resolve",car.transform,"[colliders]/"+group);
+            foreach(var c in root.GetComponentsInChildren<MeshCollider>(true).Where(c=>c.name=="MeshCollider"||c.name=="Exterior"))Add(c.sharedMesh,c.transform,-1,group,true);
+        }
+        return new JObject{["id"]=id,["meshes"]=meshes};
     }
     public static IEnumerator Run(string output)
     {
@@ -211,13 +260,31 @@ public static class BodyRecipeProbe
                     float cylinderRear=8.802825f+delta;
                     Check(cylinderRear-(centre+1.4f)>.12f,"Very-short giant driver clears cylinder rear plane by at least 120 mm");
                 }
+                var fittingPoses=new Dictionary<Transform,Vector3>();
+                foreach(int lod in new[]{0,1})foreach(string name in new[]{"s282a_air_tank_l","s282a_air_tank_r","s282a_air_pump","s282a_air_pump_input_pipe"})
+                {var part=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)/"+name);fittingPoses.Add(part,part.localPosition);}
                 Call(T("WheelRearranger"),"FinishBodyFittings",runner,presentation,layout);
+                if(id==0||id==34)
+                {
+                    File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"arranged-"+id+".json"),Geometry(car,id).ToString(Newtonsoft.Json.Formatting.None));
+                    foreach(int lod in new[]{0,1})foreach(string side in new[]{"l","r"})
+                    {
+                        var part=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)/s282a_air_tank_"+side);
+                        var bounds=UsedBounds(part.GetComponent<MeshFilter>().sharedMesh,part,car.transform);
+                        Check(bounds.min.y>2.21f&&bounds.min.y<2.24f,"Reservoir saddle feet seat on the running board");
+                        Check(bounds.max.y<2.82f,"Raised reservoir retains an inverted lower saddle");
+                        Check(Math.Abs(bounds.center.x)>1.17f&&Math.Abs(bounds.center.x)<1.22f,"Reservoir uses measured outward mount");
+                    }
+                }
                 Call("BodyLengthRestoration","CompletePresentation",car,id);Call("BodyLengthRestoration","CompletePresentation",car,id);
                 Check(car.FrontCouplerAnchor.localPosition==front,"Presentation does not reapply length");
                 Call(T("BodyLengthRestoration"),"AssertCommitted",owner);
                 var payload=(JObject)Call("BodyLengthRestoration","SaveApplied",car,new JObject{["version"]=1,["arrangement"]=id});
                 Check(ReferenceEquals(recipe,Call("BodyLengthRecipe","Read",payload)),"Real recipe save/read identity");
+                if(id==0||id==34)
+                {Check((int)payload["bodyLength"]["revision"]==2,"Relocated short recipe is revision 2");var old=(JObject)payload.DeepClone();old["bodyLength"]["revision"]=1;bool refused=false;try{Call("BodyLengthRecipe","Read",old);}catch(InvalidOperationException){refused=true;}Check(refused,"Unaccepted short revision 1 is explicitly rejected");}
                 Call(T("BodyLengthPresentation"),"Suspend",presentation);
+                foreach(var pose in fittingPoses)Check((pose.Key.localPosition-pose.Value).sqrMagnitude<1e-8f,"Fitting owner restores its pre-application pose");
                 Call(T("BodyLengthRestoration"),"RestoreStock",owner);
                 Near(car.logicCar.length,13.56f,"Exact original stock length restored");
                 Check(car.FrontCouplerAnchor.localPosition==anchors,"Original front anchor restored");

@@ -1,3 +1,5 @@
+Current continuation: the reservoir blocker is resolved offline. Read [the relocation report](BODY_LENGTH_RELOCATION_0_3_0.md). The following describes the superseded measured-recipes checkpoint.
+
 # Measured six-arrangement prototype — 0.3.0-indev
 
 **Current status: BLOCKED, not accepted for installation.** The assembled raised

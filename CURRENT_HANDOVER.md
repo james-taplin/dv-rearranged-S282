@@ -1,3 +1,41 @@
+## CURRENT — 12 November 2026: reservoir blocker resolved offline
+
+James chose to retain -1 m for 4-4-0 / 2-6-0 and relocate reservoirs/pipes. This
+is implemented and built as 0.3.0-indev on 0.3.0-dev. Read
+[BODY_LENGTH_RELOCATION_0_3_0.md](BODY_LENGTH_RELOCATION_0_3_0.md). This entry
+supersedes the earlier pending/blocked entries below.
+
+Final mount is 0.40 m outward, 0.75 m up, 0.10 m rearward from true stock in
+both LMS LODs. Native straps become lower saddles. New rounded feeds use measured
+sockets and cross ahead of the smokebox. Real body/contact/LOD surfaces follow;
+short recipes are revision 2, others unchanged. All six agreed body deltas remain.
+
+Actual-DLL six-case geometry/dimension/lifecycle fixture passed, with assembled
+4-4-0 / 2-6-0 checks in both detailed LODs including the existing cylinder lifts,
+guide poses and compressor offsets. No unintended tank/pipe intersections in the
+tested assembly; intended sockets and saddle/board contacts are explicit. Vessel
+board gap >=111.9 mm; full driver sweep gap >=276.4/470.4 mm. Coarse models and
+contact meshes carry the raised pair. See the exact fixture limits in the report.
+
+Final package: release/0.3.0-indev/reservoir-relocation/final/REARRANGED S282 B99
+FORK 0.3.0-indev.zip. Desktop: REARRANGED S282 0.3.0-indev Reservoir Relocation
+Final. Evidence/receipts: build/body-length-relocation-0.3.0/final. The first
+relocation build was superseded after correcting a 50 mm bracket clash; retained
+old blocked artifacts are historical evidence, not the current handoff.
+
+No installation or DV testing. Keep testing targeted to the six arrangements.
+Gameplay/appearance/full animation/save/curve acceptance belongs to James. No
+push or publication. Do not infer multiplayer or unique-recall physical support.
+
+## 12 November 2026 — reservoir relocation authorized, implementation in progress
+
+James chose to keep -1 m for 4-4-0 / 2-6-0 and design reservoir/pipe relocation.
+This supersedes the previous pause instruction below. Work remains on 0.3.0-dev,
+label 0.3.0-indev. Read BODY_LENGTH_RELOCATION_0_3_0.md for the measured saddle
+mount and feed route. Native assembled-clearance validation is pending; do not
+claim the earlier shape-only fixture establishes that acceptance. No installation
+or DV testing. Other four arrangements retain their existing body recipes.
+
 ## CURRENT STOP — 12 November 2026: blocked short-layout clearance
 
 PAUSED as James requested for blockers. The 0.3.0-indev candidate builds but is
@@ -6214,7 +6252,3 @@ James reports the arrangements looked visually correct during manual changes des
 James ran the trace build and reported that normal manual arrangement changes looked visually fine. Preserved the latest report and Player.log under `build/franklin-pin-visibility-20261111/live-trace/`; report SHA256 `48A80AE568248C413EF84421DC8130C238C68DF453EC75F74713067D57AE3DCB`, log SHA256 `0B1A7F58DEA6D113650B992573907979F088812E089AA55A519C913C2D16A29C`. Results remain 89/96 main, 5/6 return, stock restored. All 68 logged pin bindings copied `wheelRendererEnabled=False` to `pinRendererEnabled=False`; all pin observations in the eight failing cases show both still disabled at the snapshot. Main rods pass. This confirms the immediate failure mechanism in the live test; what disabled the source renderer is not yet identified.
 
 Crucial additional evidence: the existing articulated render log enumerates active, enabled wheel-renderer children such as `s282_wheels_driving_1/s282_wheels_driving_1(Clone)` for the triplex rear. FranklinPinPresentation currently splits and copies the parent wheel MeshFilter/MeshRenderer, not this child. The visual appearance James reports can therefore coexist with disabled parent renderers; do not blindly force the detached pin on or weaken the test, as that may duplicate the native pin in a visible child or leave the wrong geometry driving. Identify the presentation ownership and split/restore/LOD/material behavior of those children first; the cause of child creation is not confirmed. The earlier fixture reconstructed parent-only native wheels and did not represent this live hierarchy. No repair is installed yet.
-
-
-
-

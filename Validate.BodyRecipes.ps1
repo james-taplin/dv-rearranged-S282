@@ -1,6 +1,6 @@
 param(
-    [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/reviewed/candidate/RearrangedS282.dll'),
-    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/reviewed/recipes-validation')
+    [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-length-relocation-0.3.0/final/candidate/RearrangedS282.dll'),
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-length-relocation-0.3.0/final/recipes-validation')
 )
 $ErrorActionPreference='Stop'
 $out=[IO.Path]::GetFullPath($OutputDirectory)
@@ -28,6 +28,9 @@ $run=Join-Path $out ('native-player-'+[Guid]::NewGuid().ToString('N'))
 & (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName BodyRecipeProbe.dll -TypeName BodyRecipeProbe -OutputDirectory $run
 $result=Get-Content -LiteralPath (Join-Path $run 'result.json') -Raw | ConvertFrom-Json
 if(-not $result.passed){throw 'Measured recipe fixture failed'}
+& 'C:\Users\james\AppData\Local\Python\pythoncore-3.14-64\python.exe' (Join-Path $PSScriptRoot 'evidence/body-length-tests/validate_reservoir_relocation.py') $run
+if($LASTEXITCODE -ne 0){throw 'Assembled short-layout reservoir/pipe clearance failed'}
+$result | Add-Member -NotePropertyName reservoirClearance -NotePropertyValue (Get-Content -LiteralPath (Join-Path $run 'reservoir-clearance.json') -Raw | ConvertFrom-Json)
 $result | Add-Member -NotePropertyName productionCoreSHA256 -NotePropertyValue (Get-FileHash -LiteralPath $ProductionCore).Hash
 $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'validation.json') -Encoding utf8
 $result | ConvertTo-Json -Depth 8

@@ -1,3 +1,5 @@
+Historical blocker: James chose reservoir/pipe relocation; see BODY_LENGTH_RELOCATION_0_3_0.md for its completed offline validation. The candidate described below is superseded.
+
 # Paused: shortened cylinders intersect reservoirs
 
 The `0.3.0-indev` candidate builds, but is **not accepted for installation**.

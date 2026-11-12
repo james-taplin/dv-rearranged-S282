@@ -1,9 +1,9 @@
 param(
     [string]$GamePath='B:\SteamLibrary\steamapps\common\Derail Valley',
     [string]$MultiplayerApiPath='B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
-    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/reviewed'),
-    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/0.3.0-indev/measured-recipes/reviewed'),
-    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 0.3.0-indev Measured Prototype'
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-length-relocation-0.3.0/final'),
+    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/0.3.0-indev/reservoir-relocation/final'),
+    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 0.3.0-indev Reservoir Relocation Final'
 )
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
@@ -105,7 +105,7 @@ $sourceHashes=@(foreach($sourceFile in $sources){
     Copy-Item -LiteralPath $sourceFile.FullName -Destination $target
     [ordered]@{path=$relative;sha256=(Get-FileHash -LiteralPath $target).Hash}
 })
-foreach($name in @('Info.json','Build.BodyLength.ps1','Validate.BodyLength.ps1','BODY_LENGTH_0_3_0.md','BODY_LENGTH_PHYSICAL_0_3_0.md','BODY_LENGTH_RESTORE_0_3_0.md','BODY_LENGTH_RECIPES_0_3_0.md','BODY_LENGTH_TEST_0_3_0.txt','Validate.BodyRestore.ps1','Validate.BodyRecipes.ps1')){
+foreach($name in @('Info.json','Build.BodyLength.ps1','Validate.BodyLength.ps1','BODY_LENGTH_0_3_0.md','BODY_LENGTH_PHYSICAL_0_3_0.md','BODY_LENGTH_RESTORE_0_3_0.md','BODY_LENGTH_RECIPES_0_3_0.md','BODY_LENGTH_RELOCATION_0_3_0.md','BODY_LENGTH_TEST_0_3_0.txt','Validate.BodyRestore.ps1','Validate.BodyRecipes.ps1')){
     Copy-Item -LiteralPath (Join-Path $root $name) -Destination $snapshot
 }
 $fixtureSnapshot=Join-Path $snapshot 'evidence/body-length-tests'
