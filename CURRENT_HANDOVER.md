@@ -1,4 +1,42 @@
-## CURRENT — 12 November 2026: reservoir blocker resolved offline
+## CURRENT — 12 November 2026: rearward 3.0.1-indev installed
+
+James corrected the body design: preserve each arrangement's existing running
+gear geometry, wheel spacing/sizes and bogie positions. Hold the front fixed;
+resize the barrel rearward and move cab/firebox plus rear coupling, allowing
+extended cabs to overhang the existing trailing gear. Future wheelbase changes
+must move whole groups/bogies, not add body-length-driven running-gear scaling.
+This supersedes all front-moving/raised-reservoir entries below. Read
+[BODY_LENGTH_REAR_3_0_1.md](BODY_LENGTH_REAR_3_0_1.md).
+
+Built and installed **3.0.1-indev** on **0.3.0-dev**, as explicitly requested.
+Same six cases: 36 -2 m; 0/34 -1 m; 10 exact stock; 39/46 +2 m. Removed the
+extra small/large-engine length adjustments, giant driver shift, and reservoir
+relocation. New `s282-b99-rear-ID` recipe keys avoid reinterpreting old metadata.
+Front controls/coupling mounts and the separate native interior parent stay
+fixed; selective cab roots, reloadable controls and coherent audio roots follow
+the cab. Native deletion restores pooled audio child poses.
+
+One integrated build passed with no warnings/errors. Actual-DLL targeted native
+geometry/lifecycle fixture passed 512,964 assertions (mostly vertex checks),
+and restoration/load fixture passed 1,915 assertions / 60 hook visits. Two
+coarse-envelope fixture assumptions were corrected without rebuilding unchanged
+production. One independent agent reviewed the coding; its three cab/audio
+findings were fixed and re-reviewed. Evidence/limits are in the report and
+`build/body-length-rear-3.0.1`. These are private native fixtures, not DV tests.
+
+Installed all 39 verified package files, preserving settings and unrelated cache
+files, after verifying the complete 102-file 2.1.1 backup at:
+`C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 2.1.1 before 3.0.1-indev\RearrangedS282`.
+Package/receipts: `release/3.0.1-indev`; Desktop: `REARRANGED S282 3.0.1-indev`.
+Core SHA256: B97AB8C440D49876A1EB825C9D91A9F88E882BA6E8B2D56C40C60FF8E99149F6.
+
+James owns DV testing; no DV launch, push or publication. Test only the six
+layouts. Select from OUTSIDE the cab with BOTH chains/hoses detached, including
+tender end. No player teleportation; 2-2-2 mechanism remains unfinished. Physical
+multiplayer and unique recall remain unsupported. Appearance/motion, cab access,
+tender/curve clearance and actual DV save/reload acceptance await James.
+
+## HISTORICAL — 12 November 2026: reservoir blocker resolved offline
 
 James chose to retain -1 m for 4-4-0 / 2-6-0 and relocate reservoirs/pipes. This
 is implemented and built as 0.3.0-indev on 0.3.0-dev. Read

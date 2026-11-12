@@ -138,7 +138,7 @@ public static partial class BodyRestoreProbe
         var template=Rig("template-"+id+"-"+revision);
         var boxType=T("BodyLengthBox");var boxes=Array.CreateInstance(boxType,1);float delta=Delta(id);
         boxes.SetValue(Construct(boxType,"[colliders]/[collision]",new Vector3(0,2,5),new Vector3(3,4,14),
-            new Vector3(0,2,5+delta/2),new Vector3(3,4,14+delta)),0);
+            new Vector3(0,2,5-delta/2),new Vector3(3,4,14+delta)),0);
         Action<TrainCar> present=car=>{
             foreach(var snap in snapshots[car])RestoreSnapshot(snap);
             if(car.CarGUID==failingPresentation)throw new InvalidOperationException("Injected deferred presentation failure");
@@ -179,7 +179,7 @@ public static partial class BodyRestoreProbe
         Patch(harmony,typeof(TrainCarRegistry).GetMethod("GetTrainCarByCarGuid",Flags),"Lookup");
         Patch(harmony,typeof(Coupler).GetMethod("InitFromSave",Flags),"InitConnection");
         Patch(harmony,typeof(CoroutineManager).GetMethod("Run",Flags),"SkipCoroutine");
-        Patch(harmony,T("BodyLengthDimensions").GetMethod("Publish",Flags),"FailPublish");
+        Patch(harmony,T("BodyLengthDimensions").GetMethod("PublishRear",Flags),"FailPublish");
         Patch(harmony,T("BodyLengthLoad").GetMethod("RestoreEarly",Flags),"SkipRestore");
         Call("ConventionalSpawn","RegisterPatches",harmony);
         var catalog=(IDictionary)T("BodyLengthRecipe").GetField("recipes",Flags).GetValue(null);
@@ -189,7 +189,7 @@ public static partial class BodyRestoreProbe
         {
             string a=Guid.NewGuid().ToString(),b=Guid.NewGuid().ToString(),c=Guid.NewGuid().ToString();
             var aa=Data(a,id,true,b,c);var bb=Data(b,id,true,null,a);var cc=Data(c,id,false,a,null);
-            bb["fixtureZ"]=14+Delta(id)+.2f;cc["fixtureZ"]=-14.2f;
+            bb["fixtureZ"]=14+Delta(id)+.2f;cc["fixtureZ"]=-14.2f-Delta(id);
             var save=neighbourFirst?Save(bb,cc,aa):Save(aa,bb,cc);
             int before=connections;
             Check(Load(save),"Native load succeeds: "+id+" neighbour-first="+neighbourFirst);

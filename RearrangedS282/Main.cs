@@ -80,7 +80,7 @@ namespace RearrangedS282
 #endif
 				stage2Harmony.CreateClassProcessor(typeof(CommsRadio_Awake_Patch)).Patch();
 				modEntry.OnGUI = entry => {
-                    GUILayout.Label("REARRANGED S282 B99 FORK 0.3.0-indev\nVersion " + RunningVersion);
+                    GUILayout.Label("REARRANGED S282 B99 FORK 3.0.1-indev\nVersion " + RunningVersion);
                     GUILayout.Label("Body-length prototype: six single-player radio layouts. Detach both chains and air hoses before changing length.");
 #if B99_ALL_STANDARD
 					MultiplayerSync.Draw();

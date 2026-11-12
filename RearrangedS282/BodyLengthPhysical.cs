@@ -7,7 +7,7 @@ using Object=UnityEngine.Object;
 
 namespace RearrangedS282
 {
-    // Native modern surfaces and front coupling mounts, prepared without any
+    // Native modern surfaces and optional rear coupling mounts, prepared without any
     // dependency on the simulation, bogies, Start, or Mesh Splitter's loader.
     internal sealed class BodyLengthPhysical : IDisposable
     {
@@ -36,13 +36,13 @@ namespace RearrangedS282
         {
             void Move(Transform t,float delta)
             {
-                if(t==null)throw new InvalidOperationException("Native front mount is missing.");
+                if(t==null)throw new InvalidOperationException("Native rear body mount is missing.");
                 var target=t.localPosition+t.parent.InverseTransformVector(car.transform.TransformVector(Vector3.forward*delta));
                 Plan(t,()=>t.localPosition,v=>t.localPosition=v,target,BodyLengthRecipe.Near);
             }
-            Move(car.transform.Find("[buffers]"),layout.Delta);
-            Move(car.frontCoupler?.visualCoupler?.chain,layout.Delta);
-            Move(car.frontCoupler?.visualCoupler?.hoses,layout.Delta);
+            var rearVisual=car.rearCoupler?.visualCoupler;
+            if(rearVisual?.chain!=null)Move(rearVisual.chain,layout.RearShift);
+            if(rearVisual?.hoses!=null)Move(rearVisual.hoses,layout.RearShift);
 
             int meshCount=0;
             foreach(string group in new[]{"[walkable]","[items]","[camera dampening]"})
@@ -50,8 +50,8 @@ namespace RearrangedS282
                 var root=BodyLengthLayout.Resolve(car.transform,"[colliders]/"+group);
                 if(root==null)throw new InvalidOperationException("Native body collision group is missing: "+group);
                 var ladders=new HashSet<Transform>();
-                if(group=="[walkable]")foreach(string path in new[]{"Ladders/Ladder (2)","Ladders/Ladder (3)"})
-                {var ladder=root.Find(path);Move(ladder,layout.Delta);ladders.Add(ladder);}
+                if(group=="[walkable]")foreach(string path in new[]{"Ladders/Ladder","Ladders/Ladder (1)"})
+                {var ladder=root.Find(path);Move(ladder,layout.RearShift);ladders.Add(ladder);}
                 foreach(var collider in root.GetComponentsInChildren<Collider>(true))
                 {
                     if(Ancestors(collider.transform,root).Any(t=>t.name=="[old]"))continue;
@@ -62,29 +62,20 @@ namespace RearrangedS282
                     {
                         var source=mesh.sharedMesh;
                         if(source==null)throw new InvalidOperationException("Native body contact mesh is missing.");
+                        if(source.name=="s282_cab_LOD2"||source.name=="s282_glass")
+                        {Move(mesh.transform,layout.RearShift);continue;}
                         if(source.name!="s282_body_player_collider"&&source.name!="s282_body_item_collider"&&source.name!="s282_locomotive_body_LOD2")continue;
                         var target=BodyLengthMesh.Resize(source,toCar,layout,source.name);meshes.Add(target);meshCount++;
                         Plan(mesh.transform,()=>mesh.sharedMesh,v=>mesh.sharedMesh=v,target,(a,b)=>a==b);
                     }
                     else if(collider is BoxCollider box)
                     {
-                        if(box.name=="Res")
-                        {
-                            if(layout.RaisedReservoirs)
-                            {
-                                var shift=fromCar.MultiplyVector(new Vector3(0,BodyLengthLayout.ReservoirRise,-BodyLengthLayout.ReservoirBack));
-                                var width=fromCar.MultiplyVector(Vector3.right*(2f*BodyLengthLayout.ReservoirOut));
-                                if(Mathf.Abs(width.y)+Mathf.Abs(width.z)>.0001f)throw new InvalidOperationException("Reservoir drilling-box axis changed.");
-                                Plan(box.transform,()=>box.center,v=>box.center=v,box.center+shift,BodyLengthRecipe.Near);
-                                Plan(box.transform,()=>box.size,v=>box.size=v,box.size+Vector3.right*width.x,BodyLengthRecipe.Near);
-                            }
-                            continue;
-                        }
+                        if(box.name=="Res")continue;
                         var bounds=new Bounds(toCar.MultiplyPoint3x4(box.center),Vector3.zero);
                         foreach(int x in new[]{-1,1})foreach(int y in new[]{-1,1})foreach(int z in new[]{-1,1})
                             bounds.Encapsulate(toCar.MultiplyPoint3x4(box.center+Vector3.Scale(box.size,new Vector3(x,y,z))*.5f));
-                        if(bounds.max.z<=BodyLengthLayout.RearCut)continue;
-                        float rear=layout.Map.MapZ(bounds.min.z)-bounds.min.z,front=layout.Map.MapZ(bounds.max.z)-bounds.max.z;
+                        if(bounds.min.z>=BodyLengthLayout.FrontCut)continue;
+                        float rear=layout.MapZ(bounds.min.z)-bounds.min.z,front=layout.MapZ(bounds.max.z)-bounds.max.z;
                         var center=box.center+fromCar.MultiplyVector(Vector3.forward*((front+rear)*.5f));
                         var size=box.size;
                         if(Mathf.Abs(front-rear)>.00001f)
@@ -102,13 +93,13 @@ namespace RearrangedS282
                         if(capsule.name!="Boiler"||capsule.direction!=2)throw new InvalidOperationException("Unmeasured modern body capsule.");
                         var shift=fromCar.MultiplyVector(Vector3.forward*layout.Delta);
                         if(Mathf.Abs(shift.x)+Mathf.Abs(shift.y)>.0001f)throw new InvalidOperationException("Boiler capsule axis changed.");
-                        Plan(capsule.transform,()=>capsule.center,v=>capsule.center=v,capsule.center+shift*.5f,BodyLengthRecipe.Near);
+                        Plan(capsule.transform,()=>capsule.center,v=>capsule.center=v,capsule.center-shift*.5f,BodyLengthRecipe.Near);
                         Plan(capsule.transform,()=>capsule.height,v=>capsule.height=v,capsule.height+shift.z,(a,b)=>Mathf.Abs(a-b)<.0001f);
                     }
                     else if(collider is SphereCollider sphere)
                     {
                         float z=toCar.MultiplyPoint3x4(sphere.center).z;
-                        float shift=layout.Map.MapZ(z)-z;
+                        float shift=layout.MapZ(z)-z;
                         if(shift==0)continue;
                         Plan(sphere.transform,()=>sphere.center,v=>sphere.center=v,sphere.center+fromCar.MultiplyVector(Vector3.forward*shift),BodyLengthRecipe.Near);
                     }

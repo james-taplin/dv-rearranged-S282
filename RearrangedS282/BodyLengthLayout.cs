@@ -12,14 +12,10 @@ namespace RearrangedS282
         internal readonly int Arrangement;
         internal readonly float Delta;
         internal BodySectionMap Map => new BodySectionMap(RearCut,FrontCut,Delta);
-        internal float SandShift => Map.MapZ(SandCentre)-SandCentre;
-        internal float BellShift => Delta < -1.5f ? -.3f : 0f;
-        internal float GiantDriverShift => Arrangement==36?-.25f:0f;
-        internal bool RaisedReservoirs => Arrangement==0||Arrangement==34;
-        internal const float ReservoirOut=.40f, ReservoirRise=.75f, ReservoirBack=.1f;
-        internal const float ReservoirCentreX=.794964f, ReservoirCentreY=1.834229f;
-        internal Vector3 ReservoirOffset(float carX) => RaisedReservoirs
-            ? new Vector3(Mathf.Sign(carX)*ReservoirOut,ReservoirRise,-ReservoirBack):Vector3.zero;
+        internal float RearShift => -Delta;
+        internal float MapZ(float z) => Map.MapZ(z)-Delta;
+        internal float SandShift => MapZ(SandCentre)-SandCentre;
+        internal float BellShift => -Delta+(Delta < -1.5f ? -.3f : 0f);
         internal BodyLengthLayout(int arrangement,float delta){Arrangement=arrangement;Delta=delta;}
 
         internal static Transform Resolve(Transform root,string path)

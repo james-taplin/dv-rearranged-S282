@@ -29,7 +29,7 @@ namespace RearrangedS282
         internal static bool Owns(TrainCar car,Transform part)
         {
             var owner=car!=null?car.GetComponent<BodyLengthRestoration>():null;
-            return owner!=null&&part!=null&&owner.physicalTransforms.Any(t=>t!=null&&(part==t||part.IsChildOf(t)));
+            return owner!=null&&part!=null&&(owner.physicalTransforms.Any(t=>t!=null&&(part==t||part.IsChildOf(t)))||BodyLengthCab.Owns(car,part));
         }
         internal static bool OwnsJoint(TrainCar car,Joint joint) => car!=null&&car.GetComponent<BodyLengthRestoration>()!=null&&car.couplers!=null&&
             car.couplers.Any(c=>c!=null&&c.rigidCJ==joint);
@@ -55,10 +55,11 @@ namespace RearrangedS282
             owner.physicalTransforms.Add(car.FrontCouplerAnchor);owner.physicalTransforms.Add(car.RearCouplerAnchor);
             foreach(var plan in recipe.Boxes)owner.physicalTransforms.Add(BodyLengthLayout.Resolve(car.transform,plan.Path));
             if(owner.nativePhysical!=null)foreach(var part in owner.nativePhysical.Owned)owner.physicalTransforms.Add(part);
-            try{owner.dimensions.Apply(recipe.DeltaM,()=>owner.ApplyGeometry(recipe),owner.originalGeometry);}
+            try{owner.dimensions.ApplyRear(recipe.DeltaM,()=>owner.ApplyGeometry(recipe),owner.originalGeometry);}
             catch{owner.nativePhysical?.Dispose();owner.nativePhysical=null;throw;}
             owner.committedBounds=car.Bounds;
             owner.applied=recipe;owner.PresentationComplete=false;owner.stockRestored=false;
+            if(recipe.Layout!=null)BodyLengthCab.Set(car,recipe.Layout.RearShift,recipe.Layout.BellShift);
             return owner;
         }
         private Action Capture(BodyLengthRecipe recipe)
@@ -75,7 +76,7 @@ namespace RearrangedS282
         }
         private void ApplyGeometry(BodyLengthRecipe recipe)
         {
-            car.FrontCouplerAnchor.localPosition=recipe.OriginalFront+Vector3.forward*recipe.DeltaM;
+            car.RearCouplerAnchor.localPosition=recipe.OriginalRear-Vector3.forward*recipe.DeltaM;
             foreach(var plan in recipe.Boxes)
             {var box=BodyLengthLayout.Resolve(car.transform,plan.Path).GetComponent<BoxCollider>();box.center=plan.Center;box.size=plan.Size;}
             nativePhysical?.Apply();
@@ -84,8 +85,8 @@ namespace RearrangedS282
         {
             if(car==null||!ReferenceEquals(car.logicCar,logic)||car.CarGUID!=guid||applied==null)
                 throw new InvalidOperationException("Saved physical body identity is not committed.");
-            if(!BodyLengthRecipe.Near(car.FrontCouplerAnchor.localPosition,applied.OriginalFront+Vector3.forward*applied.DeltaM)||
-                !BodyLengthRecipe.Near(car.RearCouplerAnchor.localPosition,applied.OriginalRear)||
+            if(!BodyLengthRecipe.Near(car.FrontCouplerAnchor.localPosition,applied.OriginalFront)||
+                !BodyLengthRecipe.Near(car.RearCouplerAnchor.localPosition,applied.OriginalRear-Vector3.forward*applied.DeltaM)||
                 Mathf.Abs(car.InterCouplerDistance-(dimensions.OriginalAnchorDistanceM+applied.DeltaM))>.001f||
                 Mathf.Abs(car.logicCar.length-car.InterCouplerDistance)>.001f||
                 !BodyLengthRecipe.Near(car.Bounds.center,committedBounds.center)||!BodyLengthRecipe.Near(car.Bounds.size,committedBounds.size))
@@ -132,6 +133,7 @@ namespace RearrangedS282
             if(applied==null)return;
             AssertCommitted();var previous=Capture(applied);
             dimensions.RestoreGeometry(originalGeometry,previous);
+            BodyLengthCab.Set(car,0f);
             nativePhysical?.Dispose();nativePhysical=null;
             applied=null;PresentationComplete=false;stockRestored=true;
         }

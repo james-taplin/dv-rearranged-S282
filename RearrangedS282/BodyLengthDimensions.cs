@@ -45,7 +45,7 @@ namespace RearrangedS282
                 throw new InvalidOperationException("Restore a consistent native coupling baseline before capturing body dimensions.");
         }
 
-        // Both ends, including the fixed rear/tender end. Do not automatically
+        // Both ends, including the rear/tender end. Do not automatically
         // disconnect a chain/hose or recreate a joint on the player's behalf.
         internal static bool IsUncoupled(TrainCar car) => car != null && car.couplers != null && car.couplers.Length == 2 &&
             Detached(car.frontCoupler) && Detached(car.rearCoupler);
@@ -63,6 +63,8 @@ namespace RearrangedS282
 
         internal void Apply(float expectedDeltaM, Action editGeometry, Action rollbackGeometry)
             => RunTransaction(editGeometry, rollbackGeometry, () => Publish(expectedDeltaM));
+        internal void ApplyRear(float expectedDeltaM,Action editGeometry,Action rollbackGeometry)
+            => RunTransaction(editGeometry,rollbackGeometry,()=>PublishRear(expectedDeltaM));
 
         internal void RestoreGeometry(Action restoreGeometry, Action rollbackGeometry)
             => RunTransaction(restoreGeometry, rollbackGeometry, Restore);
@@ -93,14 +95,19 @@ namespace RearrangedS282
         }
 
         internal void Publish(float expectedDeltaM)
+            => PublishAnchored(expectedDeltaM,false);
+        internal void PublishRear(float expectedDeltaM)
+            => PublishAnchored(expectedDeltaM,true);
+        private void PublishAnchored(float expectedDeltaM,bool rearward)
         {
             RequireUncoupled();
             if (!Finite(expectedDeltaM)) throw new ArgumentException("Length change must be finite.");
             float distance = AnchorDistance();
             var front = car.FrontCouplerAnchor.localPosition;
-            if ((car.RearCouplerAnchor.localPosition - originalRearAnchor).sqrMagnitude > 1e-6f ||
-                Mathf.Abs(front.x - originalFrontAnchor.x) > .001f || Mathf.Abs(front.y - originalFrontAnchor.y) > .001f)
-                throw new InvalidOperationException("Body resizing must retain the rear anchor and front coupling height/alignment.");
+            var rear=car.RearCouplerAnchor.localPosition;
+            if(rearward ? (front-originalFrontAnchor).sqrMagnitude>1e-6f||Mathf.Abs(rear.x-originalRearAnchor.x)>.001f||Mathf.Abs(rear.y-originalRearAnchor.y)>.001f :
+                (rear-originalRearAnchor).sqrMagnitude>1e-6f||Mathf.Abs(front.x-originalFrontAnchor.x)>.001f||Mathf.Abs(front.y-originalFrontAnchor.y)>.001f)
+                throw new InvalidOperationException("Body resizing must retain its fixed anchor and both coupling heights/alignment.");
             if (Mathf.Abs(distance - (OriginalAnchorDistanceM + expectedDeltaM)) > .001f)
                 throw new InvalidOperationException("Coupler anchors do not match the requested body-length change.");
             // The native helper expects prefab paths. Awake reparents the live

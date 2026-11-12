@@ -1,0 +1,31 @@
+REARRANGED S282 B99 FORK 3.0.1-indev
+Rearward body-length prototype - six arrangements only
+
+2-2-2 very short -2 m; 4-4-0 and 2-6-0 short -1 m;
+2-8-2 exact stock; 4-14-4 and 2-10-10-2 extended +2 m.
+Coupling distances: 11.56 / 12.56 / 13.56 / 15.56 m.
+
+Front end, cylinders, wheel sizes, running-gear spacing and bogie placement
+retain each arrangement's existing geometry. Body length changes through the
+plain barrel; cab/firebox and rear coupling move rearward on extended layouts,
+forward on short layouts. Extended cabs overhang the unchanged trailing gear.
+No additional length-driven running-gear scaling or axle movement is applied.
+The earlier 0.3.0 reservoir relocation and wheel shifts are retired.
+
+Use deliberate single-player radio selections on normal S282s, standing OUTSIDE
+the cab before conversion. Detach BOTH chains and air hoses, including the tender
+end, before changing or restoring length. Existing stop, repair and closed-
+regulator guards apply. No automatic disconnection or player teleportation.
+
+Legacy saves and automatic choices retain previous length until deliberately
+converted. Applied rear-layout recipe/revision saves; native world loads restore
+dimensions before saved connections. Earlier front-moving 0.3.0 physical recipe
+keys are rejected. Unique recall and multiplayer physical recipes are unsupported.
+The 2-2-2 mechanism remains unfinished, with hidden rods/guides. Boiler simulation
+is unchanged. This is an indev prototype, not gameplay acceptance.
+
+James owns DV testing: these six layouts, cab overhang/firebox support, fittings
+and all LODs, running gear/motion, cab controls/audio after reload, rear coupling
+and tender clearance, walkability, save/reload and curves. No DV testing was
+performed for this build. See BODY_LENGTH_REAR_3_0_1.md and build receipts for
+bounded offline validation and installation/backup provenance.

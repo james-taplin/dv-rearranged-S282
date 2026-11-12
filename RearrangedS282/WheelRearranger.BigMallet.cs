@@ -83,7 +83,7 @@ namespace RearrangedS282
             float d2 = secondLeftDriveWheel.localPosition.z, d3 = thirdLeftDriveWheel.localPosition.z;
             float radius = secondLeftDriveWheel.localPosition.y;
             if (d2 <= d3 || d3 <= NativeDriverZ(4) || NativeDriverZ(4) <= NativeDriverZ(5)) throw new InvalidOperationException("Native S282 driver order is unexpected.");
-            float front = cylinderFront + spec.FrontExtra+BodyFrontExtension;
+            float front = cylinderFront + spec.FrontExtra;
             float frontLast = NativeDriverZ(spec.Front), rearLast = NativeDriverZ(spec.Rear);
             float trailingLimit = body.InverseTransformPoint(rearBogie.TransformPoint(TriplexOwnTrailingLimit)).z;
             // Where the last driver's rear edge may reach: in front of the trailing

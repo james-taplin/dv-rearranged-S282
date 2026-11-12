@@ -173,13 +173,12 @@ namespace RearrangedS282
                         else
                         {
                             ApplyLegacyGeometry(id);
-                            ApplyShortBodyGear(id);
                             if (id == (int)WheelArrangementType.s462Scotch) ApplyScotchGliderGeometry();
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             if (id == (int)WheelArrangementType.s262) ApplyPrairieForwardSpacing(false);
                             ApplyDriverLayout(id);
                             ApplyConnectingRodSpacing(id, id == (int)WheelArrangementType.s262
-                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : BodyFrontExtension);
+                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : 0f);
                             if (id == (int)WheelArrangementType.s262)
                             {
                                 // One retarget owns the existing Prairie span plus
@@ -240,7 +239,6 @@ namespace RearrangedS282
                             $"reference pull {cylinderCalibration.BeforeForceN / 1000:F1} -> {cylinderCalibration.AfterForceN / 1000:F1} kN; design ratio ceiling {cylinderCalibration.TargetRatio:F3} at 124 t rated mass.");
                     }
                     ApplySteamConnections(id);
-                    if(id==46)ApplyShortBodyGear(id);
                     if(bodyLayout!=null)FinishBodyFittings(bodyPresentation,bodyLayout);
                     RefreshConventionalRollingAudio();
                 }

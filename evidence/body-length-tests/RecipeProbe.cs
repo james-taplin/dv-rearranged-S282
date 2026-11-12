@@ -18,17 +18,18 @@ public static class BodyRecipeProbe
     static readonly Dictionary<string,Mesh> nativeMeshes=new Dictionary<string,Mesh>();
     static Type T(string name)=>core.GetType("RearrangedS282."+name,true);
     static object Get(object o,string name)=>o.GetType().GetField(name,F)?.GetValue(o)??o.GetType().GetProperty(name,F)?.GetValue(o);
-    static void Set(object o,string name,object value)=>o.GetType().GetField(name,F).SetValue(o,value);
+    static void Set(object o,string name,object value)
+    {var field=o.GetType().GetField(name,F);if(field!=null)field.SetValue(o,value);else o.GetType().GetProperty(name,F).GetSetMethod(true).Invoke(o,new[]{value});}
     static object Call(Type type,string name,object instance,params object[] args)
     {try{return type.GetMethods(F).Single(m=>m.Name==name&&m.IsStatic==(instance==null)&&m.GetParameters().Length==args.Length).Invoke(instance,args);}catch(TargetInvocationException ex){throw ex.InnerException;}}
     static object Call(string type,string name,params object[] args)=>Call(T(type),name,null,args);
     static void Check(bool value,string label){if(!value)throw new Exception(label);checks++;}
     static void Near(float a,float b,string label)=>Check(Math.Abs(a-b)<.001f,label+": "+a+" / "+b);
     static Vector3 V(JToken t)=>new Vector3((float)t[0],(float)t[1],(float)t[2]);
-    static Bounds UsedBounds(Mesh mesh,Transform part,Transform car)
+    static Bounds UsedBounds(Mesh mesh,Transform part,Transform car,float minHeight=float.NegativeInfinity)
     {
         var matrix=car.worldToLocalMatrix*part.localToWorldMatrix;var vertices=mesh.vertices;
-        var used=mesh.triangles.Distinct().ToArray();var bounds=new Bounds(matrix.MultiplyPoint3x4(vertices[used[0]]),Vector3.zero);
+        var used=mesh.triangles.Distinct().Where(i=>matrix.MultiplyPoint3x4(vertices[i]).y>=minHeight).ToArray();var bounds=new Bounds(matrix.MultiplyPoint3x4(vertices[used[0]]),Vector3.zero);
         foreach(int i in used)bounds.Encapsulate(matrix.MultiplyPoint3x4(vertices[i]));return bounds;
     }
     static bool Canonical(TrainCar car,ref bool __result){__result=car!=null;return false;}
@@ -129,16 +130,6 @@ public static class BodyRecipeProbe
                     }
                 }
             }
-            var bogie=car.transform.Find("Axle_F/bogie_car");
-            var front=bogie.Cast<Transform>().First(t=>t.localPosition.z>2.4f);var before=front.position;
-            Set(runner,"firstFrontAxle",front);
-            var cylinder=car.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)/s282a_cylinder_l");
-            var cylinderBefore=cylinder.position;
-            Call(T("WheelRearranger"),"ApplyShortBodyGear",runner,id);
-            float delta=id==36?-2:-1;
-            Near((front.position-before).z,delta,"Leading physical axle consumes short-body delta");
-            Near((cylinder.position-cylinderBefore).z,delta,"Cylinder fitting consumes short-body delta");
-            if(id==36)Check(!cylinder.parent.Find("s282a_crosshead_guide_l").gameObject.activeSelf,"Unfinished giant-driver guide remains hidden");
             return runner;
         }
         var body=car.transform.Find("LocoS282A_Body/MovingParts_LOD0");
@@ -155,9 +146,11 @@ public static class BodyRecipeProbe
         string measure=id==39?"Measure4144":"MeasureBigMallet";
         object[] args=id==39?Array.Empty<object>():new[]{Enum.ToObject(T("WheelArrangementType"),id)};
         var layout=Call(T("WheelRearranger"),measure,runner,args);float extended=(float)Get(layout,"Scale");
-        var field=owner.GetType().GetField("applied",F);var saved=field.GetValue(owner);field.SetValue(owner,null);
-        var stock=Call(T("WheelRearranger"),measure,runner,args);field.SetValue(owner,saved);
-        Check(extended>(float)Get(stock,"Scale"),"Extended engine solver uses extra room: "+id);
+        var appliedField=owner.GetType().GetField("applied",F);var saved=appliedField.GetValue(owner);appliedField.SetValue(owner,null);
+        var stock=Call(T("WheelRearranger"),measure,runner,args);appliedField.SetValue(owner,saved);
+        Near(extended,(float)Get(stock,"Scale"),"Body length does not change engine scale: "+id);
+        foreach(var field in layout.GetType().GetFields(F).Where(f=>f.FieldType==typeof(float)))
+            Near((float)field.GetValue(layout),(float)field.GetValue(stock),"Body length retains engine layout "+field.Name);
         Check(extended<1&&extended>.4f,"Extended engine scale remains in its native supported range");
         return runner;
     }
@@ -228,10 +221,25 @@ public static class BodyRecipeProbe
             else
             {
                 Check(recipe!=null,"Measured shipping recipe exists: "+id);
+                var preserved=car.GetComponentsInChildren<Transform>(true).Where(t=>t.IsChildOf(car.transform.Find("Axle_F"))||t.IsChildOf(car.transform.Find("Axle_R"))||t.name.Contains("Drivetrain")).ToDictionary(t=>t,t=>Tuple.Create(t.localPosition,t.localScale));
+                var cab=Child(car.interior,"[fixture loaded cab]");Set(car,"loadedInterior",cab.gameObject);
+                var ext=Child(car.interior,"[fixture external]");Set(car,"loadedExternalInteractables",ext.gameObject);
+                var controls=Child(ext,"Interactables");var window=Child(controls,"WindowL");window.localPosition=new Vector3(1,2,.809f);
+                var compressor=Child(controls,"C_BrakeCompressor");compressor.localPosition=new Vector3(1,2,9.919f);
+                var chainPosition=car.frontCoupler.visualCoupler.chain.position;var interiorPosition=car.interior.position;
+                var audio=Child(car.interior,"LocoS282A_Audio(Clone)");var engineAudio=Child(audio,"[sim] Engine");
+                var fireAudio=Child(engineAudio,"Fire");var layeredFire=Child(Child(fireAudio,"Fire_Layered"),"fireWeakSource");
+                var bellAudio=Child(engineAudio,"Bell_Layered");var fixedAudio=Child(engineAudio,"Wheels");
                 var owner=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
+                Near(cab.localPosition.z,-delta,"Loaded cab follows rear body");Near(window.localPosition.z,.809f-delta,"Rear external control follows cab");
+                Near(compressor.localPosition.z,9.919f,"Front compressor control stays fixed");
+                Near(fireAudio.localPosition.z,-delta,"Coherent fire audio follows cab");Near(layeredFire.localPosition.z,0,"Layered fire source retains parent-relative pose");
+                Near(bellAudio.localPosition.z,-delta+(id==36?-.3f:0),"Bell audio follows fitting");Near(fixedAudio.localPosition.z,0,"Wheel audio stays fixed");
+                Check(car.interior.position==interiorPosition&&car.frontCoupler.visualCoupler.chain.position==chainPosition,"Interior parent and front coupling mounts stay fixed");
                 Near(car.InterCouplerDistance,13.56f+delta,"Measured physical coupling distance");Near(car.logicCar.length,car.InterCouplerDistance,"Native logic length follows anchors");
-                Check(car.RearCouplerAnchor.localPosition==rear,"Rear anchor fixed");
+                Check(car.FrontCouplerAnchor.localPosition==anchors,"Front anchor fixed");Near(car.RearCouplerAnchor.localPosition.z,rear.z-delta,"Rear anchor follows body");
                 var front=car.FrontCouplerAnchor.localPosition;
+
                 var layout=Get(recipe,"Layout");var presentation=Call("BodyLengthPresentation","Begin",car,layout);
                 foreach(var filter in car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&f.sharedMesh.name.StartsWith("Rearranged body")))
                 {
@@ -239,58 +247,62 @@ public static class BodyRecipeProbe
                     foreach(var v in mesh.vertices)Check(!float.IsNaN(v.z)&&!float.IsInfinity(v.z),"Finite native body output");
                     Check(mesh.normals.Length==mesh.vertexCount,"Native body normal stream retained");
                     Check(mesh.subMeshCount==sourceMeshes[filter].subMeshCount,"Native material slots retained");
-                    var original=sourceMeshes[filter];var before=UsedBounds(original,filter.transform,car.transform);var after=UsedBounds(mesh,filter.transform,car.transform);
-                    float Expected(float z)=>z<=5.65f?z:z>=8.55f?z+delta:5.65f+(z-5.65f)*(2.9f+delta)/2.9f;
+                    // Coarse bodies also contain fixed suspension/chassis. Their
+                    // low rear bracket can set the whole-mesh minimum after
+                    // shortening; measure the roof/barrel band for body extent.
+                    float minHeight=filter.name.Contains("body_LOD")?2.5f:float.NegativeInfinity;
+                    var original=sourceMeshes[filter];var before=UsedBounds(original,filter.transform,car.transform,minHeight);var after=UsedBounds(mesh,filter.transform,car.transform,minHeight);
+                    float Expected(float z)=>(z<=5.65f?z:z>=8.55f?z+delta:5.65f+(z-5.65f)*(2.9f+delta)/2.9f)-delta;
                     float lo=Expected(before.min.z),hi=Expected(before.max.z);
-                    if(filter.name=="s282a_sand_dome"){float shift=delta*((7.1785125f-5.65f)/2.9f);lo=before.min.z+shift;hi=before.max.z+shift;}
-                    if(filter.name=="s282a_bell"){lo=before.min.z+(id==36?-.3f:0);hi=before.max.z+(id==36?-.3f:0);}
-                    if(filter.name=="s282a_bell_air_line"){lo=before.min.z;hi=before.max.z+(id==36?-.3f:0);}
+                    if(filter.name=="s282a_sand_dome"){float shift=delta*((7.1785125f-5.65f)/2.9f)-delta;lo=before.min.z+shift;hi=before.max.z+shift;}
+                    if(filter.name=="s282a_bell"){lo=before.min.z-delta+(id==36?-.3f:0);hi=before.max.z-delta+(id==36?-.3f:0);}
+                    if(filter.name=="s282a_bell_air_line"){lo=before.min.z-delta;hi=before.max.z-delta+(id==36?-.3f:0);}
                     Near(after.min.z,lo,"Native body part rear envelope: "+filter.name);Near(after.max.z,hi,"Native body part front envelope: "+filter.name);
-                    Near(after.size.x,before.size.x,"Native body width retained");Near(after.size.y,before.size.y,"Native body height retained");
+                    var fullBefore=UsedBounds(original,filter.transform,car.transform);var fullAfter=UsedBounds(mesh,filter.transform,car.transform);
+                    Near(fullAfter.size.x,fullBefore.size.x,"Native body width retained");Near(fullAfter.size.y,fullBefore.size.y,"Native body height retained");
                     for(int channel=0;channel<8;channel++)
                     {var oldUV=new List<Vector4>();var newUV=new List<Vector4>();original.GetUVs(channel,oldUV);mesh.GetUVs(channel,newUV);if(oldUV.Count!=0)Check(newUV.Count==mesh.vertexCount,"Native body UV channel retained");}
                 }
                 var runner=Gear(car,owner,id);
+                foreach(var pose in preserved)Check(pose.Key.localPosition==pose.Value.Item1&&pose.Key.localScale==pose.Value.Item2,"Body change retains native bogie/drive placement and scale");
+
                 var split=car.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)");
-                if(id==36)
-                {
-                    float shift=(float)Get(layout,"GiantDriverShift");
-                    float centre=(6.30256176f+4.74950171f)*.5f+shift;
-                    var cylinder=split.Find("s282a_cylinder_l").GetComponent<MeshFilter>().sharedMesh;
-                    float cylinderRear=8.802825f+delta;
-                    Check(cylinderRear-(centre+1.4f)>.12f,"Very-short giant driver clears cylinder rear plane by at least 120 mm");
-                }
                 var fittingPoses=new Dictionary<Transform,Vector3>();
+                var cabPoses=new Dictionary<Transform,Vector3>();
                 foreach(int lod in new[]{0,1})foreach(string name in new[]{"s282a_air_tank_l","s282a_air_tank_r","s282a_air_pump","s282a_air_pump_input_pipe"})
                 {var part=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)/"+name);fittingPoses.Add(part,part.localPosition);}
+                foreach(int lod in new[]{0,1})
+                {var part=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)/s282a_cab");cabPoses.Add(part,part.position);}
                 Call(T("WheelRearranger"),"FinishBodyFittings",runner,presentation,layout);
-                if(id==0||id==34)
-                {
-                    File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"arranged-"+id+".json"),Geometry(car,id).ToString(Newtonsoft.Json.Formatting.None));
-                    foreach(int lod in new[]{0,1})foreach(string side in new[]{"l","r"})
-                    {
-                        var part=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)/s282a_air_tank_"+side);
-                        var bounds=UsedBounds(part.GetComponent<MeshFilter>().sharedMesh,part,car.transform);
-                        Check(bounds.min.y>2.21f&&bounds.min.y<2.24f,"Reservoir saddle feet seat on the running board");
-                        Check(bounds.max.y<2.82f,"Raised reservoir retains an inverted lower saddle");
-                        Check(Math.Abs(bounds.center.x)>1.17f&&Math.Abs(bounds.center.x)<1.22f,"Reservoir uses measured outward mount");
-                    }
-                }
+                foreach(var pose in fittingPoses)Check((pose.Key.localPosition-pose.Value).sqrMagnitude<1e-8f,"Body length retains front reservoir/compressor poses");
+                foreach(var pose in cabPoses)Check((pose.Key.position-(pose.Value-car.transform.TransformVector(Vector3.forward*delta))).sqrMagnitude<1e-8f,"Cab overhang follows body delta with unchanged bogies");
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"arranged-"+id+".json"),Geometry(car,id).ToString(Newtonsoft.Json.Formatting.None));
                 Call("BodyLengthRestoration","CompletePresentation",car,id);Call("BodyLengthRestoration","CompletePresentation",car,id);
                 Check(car.FrontCouplerAnchor.localPosition==front,"Presentation does not reapply length");
                 Call(T("BodyLengthRestoration"),"AssertCommitted",owner);
+                var replacement=Child(car.interior,"[fixture reloaded cab]");Set(car,"loadedInterior",replacement.gameObject);
+                Call("BodyLengthCab","Refresh",car);Call("BodyLengthCab","Refresh",car);
+                Near(replacement.localPosition.z,-delta,"Reloaded cab receives rear offset exactly once");
+                var dummy=Child(car.interior,"[fixture dummy]");Set(car,"loadedDummyExternalInteractables",dummy.gameObject);
+                var dummyControls=Child(dummy,"Interactables");var dummyWindow=Child(dummyControls,"WindowR");dummyWindow.localPosition=Vector3.forward*.809f;
+                Call("BodyLengthCab","Refresh",car);Near(dummyWindow.localPosition.z,.809f-delta,"Dummy cab control receives rear offset");
                 var payload=(JObject)Call("BodyLengthRestoration","SaveApplied",car,new JObject{["version"]=1,["arrangement"]=id});
                 Check(ReferenceEquals(recipe,Call("BodyLengthRecipe","Read",payload)),"Real recipe save/read identity");
-                if(id==0||id==34)
-                {Check((int)payload["bodyLength"]["revision"]==2,"Relocated short recipe is revision 2");var old=(JObject)payload.DeepClone();old["bodyLength"]["revision"]=1;bool refused=false;try{Call("BodyLengthRecipe","Read",old);}catch(InvalidOperationException){refused=true;}Check(refused,"Unaccepted short revision 1 is explicitly rejected");}
                 Call(T("BodyLengthPresentation"),"Suspend",presentation);
                 foreach(var pose in fittingPoses)Check((pose.Key.localPosition-pose.Value).sqrMagnitude<1e-8f,"Fitting owner restores its pre-application pose");
                 Call(T("BodyLengthRestoration"),"RestoreStock",owner);
+                Near(replacement.localPosition.z,0,"Loaded cab restores original pose");Near(dummyWindow.localPosition.z,.809f,"Dummy restores original pose");
+                Near(fireAudio.localPosition.z,0,"Cab audio restores original pose");Near(bellAudio.localPosition.z,0,"Bell audio restores original pose");
                 Near(car.logicCar.length,13.56f,"Exact original stock length restored");
                 Check(car.FrontCouplerAnchor.localPosition==anchors,"Original front anchor restored");
+                Check(car.RearCouplerAnchor.localPosition==rear,"Original rear anchor restored");
                 foreach(var pair in sourceMeshes)Check(pair.Key.sharedMesh==pair.Value,"Original native mesh reference restored");
                 var again=Call("BodyLengthRestoration","RestoreEarly",car,recipe);Call(T("BodyLengthRestoration"),"AssertCommitted",again);
+                var audioPool=Child(null,"[fixture audio pool]");audio.SetParent(audioPool,false);
+                car.Fire_OnCarAboutToBeDestroyed();Near(fireAudio.localPosition.z,0,"Native deletion restores pooled audio child poses");
+                Near(bellAudio.localPosition.z,0,"Native deletion restores pooled bell poses");
                 Call("BodyLengthRestoration","ResetForPool",car);Near(car.logicCar.length,13.56f,"Pool restore uses real recipe baseline");
+                UnityEngine.Object.Destroy(audioPool.gameObject);
             }
             observations.Add(new JObject{["id"]=id,["deltaM"]=delta,["couplingDistanceM"]=13.56f+delta});
             UnityEngine.Object.Destroy(car.interior.gameObject);UnityEngine.Object.Destroy(car.gameObject);

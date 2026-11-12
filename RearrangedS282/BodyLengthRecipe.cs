@@ -38,7 +38,7 @@ namespace RearrangedS282
         internal BodyLengthLayout Layout {get;private set;}
 
         internal static BodyLengthRecipe Native(int id)
-            => recipes.TryGetValue("s282-b99-length-"+id,out var recipe)?recipe:null;
+            => recipes.TryGetValue("s282-b99-rear-"+id,out var recipe)?recipe:null;
 
         internal static void EnsureNative()
         {
@@ -68,24 +68,16 @@ namespace RearrangedS282
                     if(box==null)throw new InvalidOperationException("Measured native collision box is missing: "+path);
                     var center=box.center;var size=box.size;
                     var local=box.transform.worldToLocalMatrix*root.localToWorldMatrix;
-                    if(name=="front")center+=local.MultiplyVector(Vector3.forward*delta);
+                    if(name=="cabin")center-=local.MultiplyVector(Vector3.forward*delta);
                     if(name=="body")
                     {
                         var shift=local.MultiplyVector(Vector3.forward*delta);
                         if(Mathf.Abs(shift.x)+Mathf.Abs(shift.y)>.0001f)throw new InvalidOperationException("Native body box axis changed.");
-                        center+=shift*.5f;size.z+=shift.z;
-                        if(layout.RaisedReservoirs)
-                        {
-                            // Enclose the raised vessels and front crossfeed;
-                            // the 3 m native cabin remains the widest collision box.
-                            var width=local.MultiplyVector(Vector3.right*.55f);
-                            if(Mathf.Abs(width.y)+Mathf.Abs(width.z)>.0001f)throw new InvalidOperationException("Native body box width axis changed.");
-                            size.x+=width.x;
-                        }
+                        center-=shift*.5f;size.z+=shift.z;
                     }
                     boxes.Add(new BodyLengthBox(path,box.center,box.size,center,size));
                 }
-                var recipe=new BodyLengthRecipe("s282-b99-length-"+id,id,layout.RaisedReservoirs?2:1,template,delta,front.localPosition,rear.localPosition,
+                var recipe=new BodyLengthRecipe("s282-b99-rear-"+id,id,1,template,delta,front.localPosition,rear.localPosition,
                     boxes.ToArray(),car=>BodyLengthPresentation.RequireComplete(car,id));
                 recipe.Layout=layout;measured.Add(recipe);
             }
@@ -118,7 +110,7 @@ namespace RearrangedS282
                 arrangement["arrangement"]?.Type!=JTokenType.Integer)
                 throw new InvalidOperationException("Unsupported physical body-length payload; original save data retained.");
             string key=(string)data["recipe"];
-            if(key!=null&&key.StartsWith("s282-b99-length-",StringComparison.Ordinal))EnsureNative();
+            if(key!=null&&key.StartsWith("s282-b99-rear-",StringComparison.Ordinal))EnsureNative();
             if(key==null||!recipes.TryGetValue(key,out var recipe)||recipe.Revision!=(int)data["revision"]||
                 recipe.Arrangement!=(int)arrangement["arrangement"])
                 throw new InvalidOperationException("The saved physical body recipe is unavailable or incompatible: "+key);
