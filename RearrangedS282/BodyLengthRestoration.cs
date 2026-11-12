@@ -1,0 +1,154 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace RearrangedS282
+{
+    // This owner retains the true stock physical baseline independently of the
+    // wheel preparation snapshots, which can be taken after early restoration.
+    internal sealed class BodyLengthRestoration : MonoBehaviour
+    {
+        private TrainCar car;
+        private object logic;
+        private string guid;
+        private BodyLengthDimensions dimensions;
+        private BodyLengthRecipe applied;
+        private Action originalGeometry;
+        private Bounds committedBounds;
+        private bool stockRestored;
+        private BodyLengthPhysical nativePhysical;
+        private readonly HashSet<Transform> physicalTransforms=new HashSet<Transform>();
+        internal bool PresentationComplete {get;private set;}
+        internal bool Committed => applied!=null;
+        internal int Arrangement => applied?.Arrangement ?? 10;
+        internal BodyLengthLayout Layout => applied?.Layout;
+
+        internal static bool Owns(TrainCar car,Transform part)
+        {
+            var owner=car!=null?car.GetComponent<BodyLengthRestoration>():null;
+            return owner!=null&&part!=null&&owner.physicalTransforms.Any(t=>t!=null&&(part==t||part.IsChildOf(t)));
+        }
+        internal static bool OwnsJoint(TrainCar car,Joint joint) => car!=null&&car.GetComponent<BodyLengthRestoration>()!=null&&car.couplers!=null&&
+            car.couplers.Any(c=>c!=null&&c.rigidCJ==joint);
+
+        internal static BodyLengthRestoration RestoreEarly(TrainCar car,BodyLengthRecipe recipe)
+        {
+            if(!S282Target.IsCanonical(car)||car.logicCar==null)
+                throw new InvalidOperationException("Physical body restoration requires the canonical initialized S282 identity.");
+            var owner=car.GetComponent<BodyLengthRestoration>()??car.gameObject.AddComponent<BodyLengthRestoration>();
+            if(owner.applied!=null)
+            {
+                owner.AssertCommitted();
+                if(!ReferenceEquals(owner.applied,recipe))throw new InvalidOperationException("A different body recipe is already committed.");
+                return owner;
+            }
+            recipe.Validate(car.transform);
+            owner.car=car;owner.logic=car.logicCar;owner.guid=car.CarGUID;
+            owner.dimensions=new BodyLengthDimensions(car);
+            owner.dimensions.RequireUncoupled();
+            owner.nativePhysical?.Dispose();
+            owner.nativePhysical=recipe.Layout==null?null:BodyLengthPhysical.Prepare(car,recipe.Layout);
+            owner.originalGeometry=owner.Capture(recipe);
+            owner.physicalTransforms.Add(car.FrontCouplerAnchor);owner.physicalTransforms.Add(car.RearCouplerAnchor);
+            foreach(var plan in recipe.Boxes)owner.physicalTransforms.Add(BodyLengthLayout.Resolve(car.transform,plan.Path));
+            if(owner.nativePhysical!=null)foreach(var part in owner.nativePhysical.Owned)owner.physicalTransforms.Add(part);
+            try{owner.dimensions.Apply(recipe.DeltaM,()=>owner.ApplyGeometry(recipe),owner.originalGeometry);}
+            catch{owner.nativePhysical?.Dispose();owner.nativePhysical=null;throw;}
+            owner.committedBounds=car.Bounds;
+            owner.applied=recipe;owner.PresentationComplete=false;owner.stockRestored=false;
+            return owner;
+        }
+        private Action Capture(BodyLengthRecipe recipe)
+        {
+            var front=car.FrontCouplerAnchor.localPosition;var rear=car.RearCouplerAnchor.localPosition;
+            var boxes=recipe.Boxes.Select(p=>BodyLengthLayout.Resolve(car.transform,p.Path).GetComponent<BoxCollider>()).ToArray();
+            var centers=boxes.Select(b=>b.center).ToArray();var sizes=boxes.Select(b=>b.size).ToArray();
+            var native=nativePhysical?.Capture();
+            return ()=>{
+                car.FrontCouplerAnchor.localPosition=front;car.RearCouplerAnchor.localPosition=rear;
+                for(int i=0;i<boxes.Length;i++){boxes[i].center=centers[i];boxes[i].size=sizes[i];}
+                native?.Invoke();
+            };
+        }
+        private void ApplyGeometry(BodyLengthRecipe recipe)
+        {
+            car.FrontCouplerAnchor.localPosition=recipe.OriginalFront+Vector3.forward*recipe.DeltaM;
+            foreach(var plan in recipe.Boxes)
+            {var box=BodyLengthLayout.Resolve(car.transform,plan.Path).GetComponent<BoxCollider>();box.center=plan.Center;box.size=plan.Size;}
+            nativePhysical?.Apply();
+        }
+        internal void AssertCommitted()
+        {
+            if(car==null||!ReferenceEquals(car.logicCar,logic)||car.CarGUID!=guid||applied==null)
+                throw new InvalidOperationException("Saved physical body identity is not committed.");
+            if(!BodyLengthRecipe.Near(car.FrontCouplerAnchor.localPosition,applied.OriginalFront+Vector3.forward*applied.DeltaM)||
+                !BodyLengthRecipe.Near(car.RearCouplerAnchor.localPosition,applied.OriginalRear)||
+                Mathf.Abs(car.InterCouplerDistance-(dimensions.OriginalAnchorDistanceM+applied.DeltaM))>.001f||
+                Mathf.Abs(car.logicCar.length-car.InterCouplerDistance)>.001f||
+                !BodyLengthRecipe.Near(car.Bounds.center,committedBounds.center)||!BodyLengthRecipe.Near(car.Bounds.size,committedBounds.size))
+                throw new InvalidOperationException("Committed saved body dimensions were changed by a later stage.");
+            foreach(var p in applied.Boxes)
+            {var b=BodyLengthLayout.Resolve(car.transform,p.Path)?.GetComponent<BoxCollider>();if(b==null||!BodyLengthRecipe.Near(b.center,p.Center)||!BodyLengthRecipe.Near(b.size,p.Size))
+                throw new InvalidOperationException("Committed collision geometry was changed by a later stage.");}
+            nativePhysical?.Assert();
+        }
+        internal static void CompletePresentation(TrainCar car,int arrangement)
+        {
+            var owner=car?.GetComponent<BodyLengthRestoration>();
+            if(owner?.applied==null)return;
+            owner.AssertCommitted();
+            if(owner.applied.Arrangement!=arrangement)throw new InvalidOperationException("Presentation arrangement differs from the applied physical recipe.");
+            if(owner.PresentationComplete)return;
+            // No geometry transaction, anchor movement, cache restoration or
+            // length publication belongs in the delayed presentation stage.
+            owner.applied.Presentation(car);
+            owner.AssertCommitted();owner.PresentationComplete=true;
+        }
+        internal static JToken SaveApplied(TrainCar car,JToken source)
+        {
+            var owner=car?.GetComponent<BodyLengthRestoration>();
+            if(owner==null)return source;
+            if(owner.applied==null)
+            {
+                if(!owner.stockRestored)return source;
+                var stock=(JObject)source.DeepClone();stock.Remove(BodyLengthRecipe.SaveMember);return stock;
+            }
+            owner.AssertCommitted();
+            var data=(JObject)source.DeepClone();
+            data["arrangement"]=owner.applied.Arrangement;data[BodyLengthRecipe.SaveMember]=owner.applied.Save();
+            return data;
+        }
+        internal static bool BeforeArrangement(TrainCar car,int id,out string reason)
+        {
+            reason=null;var owner=car?.GetComponent<BodyLengthRestoration>();
+            if(owner?.applied==null||owner.applied.Arrangement==id)return true;
+            try{owner.RestoreStock();return true;}catch(Exception ex){reason=ex.Message;return false;}
+        }
+        internal void RestoreStock()
+        {
+            if(applied==null)return;
+            AssertCommitted();var previous=Capture(applied);
+            dimensions.RestoreGeometry(originalGeometry,previous);
+            nativePhysical?.Dispose();nativePhysical=null;
+            applied=null;PresentationComplete=false;stockRestored=true;
+        }
+        private void OnDestroy(){nativePhysical?.Dispose();}
+        internal static bool ResetForPool(TrainCar car)
+        {
+            var owner=car?.GetComponent<BodyLengthRestoration>();if(owner==null)return true;
+            try
+            {
+                owner.RestoreStock();owner.applied=null;owner.dimensions=null;owner.originalGeometry=null;
+                owner.car=null;owner.logic=null;owner.guid=null;owner.PresentationComplete=false;owner.stockRestored=false;
+                // Keep physical transform ownership for already-created wheel
+                // snapshots on this pooled GameObject, never the old identity.
+                return true;
+            }
+            catch(Exception ex){Main.Logger.LogException("Physical body restoration before pooling failed",ex);return false;}
+        }
+    }
+}
+#endif

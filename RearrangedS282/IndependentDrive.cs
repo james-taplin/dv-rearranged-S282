@@ -47,6 +47,9 @@ namespace RearrangedS282
         NativeSlipRuntimeState state;
         IndependentDriveReplication replication;
         Group[] groups;
+        int[,] contactCounts;
+        bool[] drivenBogies;
+        float[] transmittedForces, bogieForces;
         float radius;
         int powered;
         bool active, released, authority;
@@ -122,6 +125,15 @@ namespace RearrangedS282
                 Rpm=host.GetForwardSpeed()*60f/(2f*Mathf.PI*radius),
                 Replication=replication.Groups[i],
                 RpmPort=authority?new Port(d.Engine.id,new PortDefinition(PortType.READONLY_OUT,PortValueType.RPM,"INDEPENDENT_RPM")):null}).ToArray();
+            contactCounts=new int[groups.Length,host.Bogies.Length];
+            drivenBogies=new bool[host.Bogies.Length];
+            transmittedForces=new float[groups.Length];bogieForces=new float[host.Bogies.Length];
+            for(int i=0;i<groups.Length;i++)
+                for(int b=0;b<host.Bogies.Length;b++)
+                {
+                    contactCounts[i,b]=groups[i].Definition.Contacts[b];
+                    drivenBogies[b]|=contactCounts[i,b]>0;
+                }
             if(authority)
             {
                 state=new NativeSlipRuntimeState(transform,host,groups.Length,++nextGeneration);
@@ -229,24 +241,25 @@ namespace RearrangedS282
             // Validate all contacts before any AddForce, so failure cannot leave a
             // partial group application followed by native whole-car application.
             for(int b=0;b<car.Bogies.Length;b++)
-                if(groups.Any(g=>g.Definition.Contacts[b]>0) && (!car.Bogies[b].enabled || car.Bogies[b].rb==null || car.Bogies[b].rb.isKinematic))
+                if(drivenBogies[b] && (!car.Bogies[b].enabled || car.Bogies[b].rb==null || car.Bogies[b].rb.isKinematic))
                 { Release(); return true; }
             float totalDemand=0;
-            var counts=new int[groups.Length,car.Bogies.Length];
-            var transmitted=new float[groups.Length];
+            bool slipping=false;
             for(int i=0;i<groups.Length;i++)
             {
                 var group=groups[i]; var output=state.GetOutput(i);
                 float demand=group.Definition.Engine.torqueOut.Value/radius;
                 totalDemand+=demand;
                 if(output.wheelslip>0) demand=Mathf.Sign(demand)*Mathf.Max(0,Mathf.Abs(demand)-group.Brake);
-                transmitted[i]=group.Force=car.adhesionController.wheelSlide>0?0:Mathf.Clamp(demand,-output.totalForceLimit,output.totalForceLimit);
-                for(int b=0;b<car.Bogies.Length;b++) counts[i,b]=group.Definition.Contacts[b];
+                transmittedForces[i]=group.Force=car.adhesionController.wheelSlide>0?0:Mathf.Clamp(demand,-output.totalForceLimit,output.totalForceLimit);
+                slipping|=output.wheelslip>0;
             }
             original.generatedForce=totalDemand;
-            var forces=GroupForceRouting.Distribute(transmitted,counts);
-            if((forces.Any(f=>f!=0) || groups.Select((g,i)=>state.GetOutput(i).wheelslip).Any(s=>s>0)) && car.isEligibleForSleep) car.ForceOptimizationState(sleep:false);
-            for(int b=0;b<forces.Length;b++) if(forces[b]!=0) car.Bogies[b].ApplyForce(forces[b]);
+            GroupForceRouting.DistributeInto(transmittedForces,contactCounts,bogieForces);
+            bool pulling=false;
+            for(int b=0;b<bogieForces.Length;b++)pulling|=bogieForces[b]!=0;
+            if((pulling || slipping) && car.isEligibleForSleep) car.ForceOptimizationState(sleep:false);
+            for(int b=0;b<bogieForces.Length;b++) if(bogieForces[b]!=0) car.Bogies[b].ApplyForce(bogieForces[b]);
             PublishReplication();
             return false;
         }

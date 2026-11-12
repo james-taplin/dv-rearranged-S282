@@ -1,3 +1,710 @@
+## CURRENT STOP — 12 November 2026: blocked short-layout clearance
+
+PAUSED as James requested for blockers. The 0.3.0-indev candidate builds but is
+NOT accepted for installation. The -1 m 4-4-0 and 2-6-0 layouts introduce cylinder /
+reservoir intersections on both sides. Existing cylinder lifts (+0.30/+0.21 m)
+and reservoir offset (-0.10 m) must be included. Corrected native triangle checks
+find 191/163 surface crossing points per side; existing stock-length layouts have
+none. The first check incorrectly used stock cylinder height. Do not repeat that
+assumption or mistake the per-vertex shape fixture for full assembled clearance.
+
+See [blocker and pending choice](BODY_LENGTH_BLOCKER_0_3_0.md). James has been asked
+whether to retain -1 m and design a reservoir/pipe relocation (recommended), or
+reduce the short preset to retain the mounts. Do not choose either, continue
+geometry work or rebuild until he answers. The other implementation and native
+restore evidence are preserved. No installation, DV testing, push or publication.
+The unaccepted candidate still enables both short recipes; it is a blocked source /
+build checkpoint, not a test-ready handoff. The entry below describes implemented
+work and is superseded by this stop status where it implies acceptance.
+
+## 12 November 2026 — measured body recipes enabled, 0.3.0-indev
+
+Current work is on `0.3.0-dev` in this checkout. The attached early-restoration
+brief is complete and the next measured recipe phase is implemented. This entry
+supersedes the earlier inactive-feature entries below. Read
+[BODY_LENGTH_RECIPES_0_3_0.md](BODY_LENGTH_RECIPES_0_3_0.md) for dimensions,
+implementation, evidence and limits.
+
+The six-layout matrix is 36 2-2-2 (-2 m), 0 4-4-0 and 34 2-6-0 (-1 m),
+10 stock 2-8-2 (zero/exact originals), 39 4-14-4 and 46 2-10-10-2 (+2 m).
+Stock anchors are z12.225/-1.335: 13.56 m coupling distance. Resized distances
+are 11.56/12.56/15.56 m. Plain barrel cuts are z5.65/8.55 in car coordinates.
+Cab/firebox/rear stay fixed; fittings, physical contact surfaces, all body LODs,
+leading gear and the extended engine solvers consume the measured recipes.
+The giant-driver rig still has hidden unfinished rods/guides; this is not a
+finished 2-2-2 mechanism. Its driver shifts 0.25 m rearward for cylinder clearance.
+
+Manual offline radio selection opts normal S282s into a recipe. Legacy saves and
+automatic/random selections retain prior length. Both chains and hoses, including
+the tender end, must be detached for length changes/restoring stock. No automatic
+disconnection. Applied key/revision saves; native world loads restore dimensions
+before all saved connections and defer presentation without moving those anchors.
+Unique-car recall and multiplayer physical recipes are not enabled.
+
+Native parenting was measured: collision reparents directly to the car; walkable,
+item and camera groups plus chain/hose mounts move to the separate interior.
+Resolve both prefab/live locations, protect physical ownership in snapshots and
+reuse native BoundsUtil AABBs on live boxes. Do not restore the old prefab-path-only
+publication assumption. Existing local exporter supplies unreadable body/contact
+meshes; no game Read/Write changes or new dependency/DLL.
+
+Six measured native-geometry cases and native export fallback passed in the private
+Unity/Mono fixture. Part envelopes, stream retention, small-gear translations, large
+fit solvers, dimensions, applied metadata and repeat/stock/pool restore are checked.
+Native early-load checks passed 1,915 assertions/60 hook visits. Synthetic geometry
+2,781 and legacy ownership 101 passed. Final reviewed candidate receipts and
+fixture provenance live under `build/body-length-real-0.3.0/reviewed`; read their
+scope, not just counts. No full sim/animation or actual DV save/gameplay acceptance.
+
+Handoff package: `release/0.3.0-indev/measured-recipes/reviewed/REARRANGED S282 B99
+FORK 0.3.0-indev.zip`, with Desktop copy under `REARRANGED S282 0.3.0-indev Measured
+Prototype`. Build validation receipt is finalized alongside it. Older measured
+recipe packages are superseded. Runtime-label correction required the last build;
+subsequent fixture/docs updates do not rebuild identical production.
+
+No installation, DV launch/testing, push or publication. Installed 2.1.1 remains
+untouched. James owns six-layout appearance/motion, coupling/hoses, save/reload,
+walkability and curve tests. Preserve current inherited source/history; do not
+switch to the older b99 checkout or treat a build as gameplay acceptance.
+
+## 12 November 2026 — two-stage saved-length restoration demonstrated; live resizing inactive
+
+Completed James's attached build-session brief on `0.3.0-dev`, label
+`0.3.0-indev`. The coupled save-load ordering blocker below is resolved at the
+brief's bounded stopping point. No measured production recipes are registered;
+live body resizing remains inactive. Current detailed report:
+`BODY_LENGTH_RESTORE_0_3_0.md`; exact brief retained in
+`build/body-length-restore-0.3.0/session-brief.txt`.
+
+Native source confirms Awake prepares couplers/collision, and SpawnLoadedCar
+creates the logic identity and places bogies before RestoreCarState. A baseline
+private native-hook fixture verified required objects with sim/ECS/LMS absent.
+No early bogie move was added: current descriptors only cover measured-to-be
+authored anchor/collision-box edits. Real recipes needing pre-initialization
+bogie placement need separate evidence, not copied fixture coordinates.
+
+Implemented synchronous physical restore in the existing LoadingCarState postfix;
+validated versioned key/revision metadata; template/identity preflight BEFORE
+native deletion; an all-required-cars readiness barrier BEFORE the first saved
+connection (including neighbour-first ordering); deferred idempotent presentation
+completion without republishing length; separate stock physical ownership from
+wheel snapshots; applied-only saving, unknown-data preservation, legacy defaults,
+uncoupled stock restoration and pool/new-identity reset. The original dimension
+transaction and guards are unchanged. No new DLL/dependency or car replacement.
+
+Failure policy is concrete and tested: unsupported/incompatible recipes return
+false before old cars are deleted. If early restoration fails after deletion,
+no connection or post-load continuation runs; the Load finalizer invokes native
+cleanup of the failed new world and returns false. It leaves the original save
+untouched and does not recreate the already-deleted old world. Native cleanup
+failure propagates as a fatal aggregate error. Do not silently load stock length,
+bypass the uncoupled guard, or assume a restore-postfix exception is sufficient.
+Physical payloads outside validated native world-load batches and multiplayer
+physical connection restoration are explicitly unsupported pending evidence.
+
+Baselines once: original compiled bridge 221 checks; actual native restore-hook
+availability 31 checks; managed legacy spawn/save ownership 101 checks. One
+integrated Release build passed with zero warnings/errors. Final actual candidate
+DLL/private Unity-Mono restoration fixture: **1,915 assertions / 60 hook visits**;
+dimension fixture 221; legacy ownership 101. Exactly IDs 36/0/34/10/39/46.
+Native joint constructors/hose connections, both orderings/endpoints, old and
+prepared snapshots, persistence, preflight rejection, failed commit/missing
+readiness/runtime baseline, failed-new-world cleanup, repeated load, pooling/new identity,
+stock reset and deferred failure are covered. World/rail/prefab spawn, proximity
+target discovery, deletion internals and post-load stress settling are explicit
+fixture boundaries; this is not a live game save/load or gameplay test. Earlier
+unchanged geometry 3,987 / synthetic section 2,781 retain original limits.
+
+Candidate/receipts/reports: `build/body-length-restore-0.3.0/`.
+ZIP: `release/0.3.0-indev/early-restore/REARRANGED S282 B99 FORK 0.3.0-indev.zip`.
+Desktop: `C:/Users/james/Desktop/Derail Valley Mods/REARRANGED S282 0.3.0-indev Early Restore/`.
+ZIP SHA256 `5A5A3E351310D05721A43792D024E919E3439DCBB9BC85397FB86D63BD6A0E80`.
+Core SHA256 `76A191E1D996D1B9FF5DF7F3162A1D9494FE56163F2F1442FA09CDDFA307EFFD`.
+Both DLLs 0.3.0.0 / 0.3.0-indev; 39 package files, 33 protected seed files unchanged.
+Earlier candidates and inherited uncommitted work are preserved. No production
+rebuild after validation/documentation; fixture/docs provenance is separate.
+No install, DV launch, profile/save creation, game automation, push/publication
+or multiplayer acceptance. James owns later gameplay testing. Next authoring
+scope is actual body/collider/fitting/LOD/running-gear recipes, not another
+investigation of the already-demonstrated early-restore ordering.
+
+## 12 November 2026 — uncoupled physical bridge built; paused at coupled save-load ordering
+
+James authorized proceeding with the uncoupled-only physical prototype inside
+the existing DLL, keeping six arrangements and `0.3.0-indev`, pausing for further
+blockers. Branch remains `0.3.0-dev`; inherited dirty 2.1.1 work preserved.
+
+Implemented `BodyLengthDimensions`: per-car snapshot of original native logic
+identity, anchors, coupler-distance/bounds caches and readonly logic length;
+guards for both chains/hoses, residual joints/adaptation; fixed rear and front
+height/alignment; coordinated length/cache/bounds publish; geometry/commit
+failure rollback; previous resized-state preservation; exact original restoration
+including lazy-cache sentinels; pooled/replaced-identity and inconsistent-baseline
+rejection. No new DLL, dependency, global patch or identity replacement.
+
+The existing private Unity/Mono player verified 221 assertions across exactly
+IDs 36/0/34/10/39/46, first with production source and then the **actual compiled
+candidate DLL**, using the ORIGINAL installed game assembly. Native dimension
+state, track occupancy and identity are exercised on detached inactive component
+rigs/unregistered logic objects. Deltas are fixture stimuli, not S282 body recipes.
+No live car/gameplay/visual, curve, save/reload or multiplayer acceptance claimed.
+Earlier unchanged synthetic section 2,781 / cutter 3,987 checks remain applicable
+with their original limits; no broad regression matrix was rerun.
+
+**Further blocker, paused for discussion:** installed `CarsSaveManager.Load`
+restores every car and then its couplings/hoses synchronously. Rearranged's
+existing `ConventionalSpawn.ApplyWhenReady` yields a frame before applying
+arrangements. A saved resized car would therefore reach this path with its
+coupling joints already created. Refusing then leaves stock dimensions during
+saved connection reconstruction; bypassing the guard moves connected anchors.
+A versioned physical-length restore before native connections is required,
+with failure resolved before coupling. Do not replace logic-car identity,
+silently defer mismatched dimensions, or bypass the uncoupled guard. Exact
+evidence/next boundary: `BODY_LENGTH_PHYSICAL_0_3_0.md` and retained actual
+`build/body-length-physical-0.3.0/CarsSaveManager.cs`.
+
+**Live resizing remains inactive, with no gameplay call sites or authored body
+recipes.** The transaction/guard prototype is implemented, but the six actual
+locomotive bodies, fitting/running-gear/LOD/collision coordination and save/network
+recipe integration are not yet implemented. Do not call this a playable length
+prototype or ask James to accept new body lengths in DV yet.
+
+One integrated Release build: zero warnings/errors, both DLLs version 0.3.0.0 /
+0.3.0-indev. Candidate and receipt: `build/body-length-physical-0.3.0/`.
+ZIP: `release/0.3.0-indev/physical-bridge/REARRANGED S282 B99 FORK 0.3.0-indev.zip`.
+Desktop copy: `C:/Users/james/Desktop/Derail Valley Mods/REARRANGED S282 0.3.0-indev Physical Bridge/`.
+SHA256 `B1247D49C15C6B2A881A6181F52946A7D23F1E6A49D89EB52C8FEDECB1C5E640`.
+39 package files; 33 protected seed members byte-identical; all 102 installed
+mod files verified unchanged. The original foundation package is preserved.
+Native result/hash: `build/body-length-physical-0.3.0/actual-core-validation/validation.json`.
+Native-body bounds inspection used triangle-referenced vertices after correcting
+unused vertices in subframes. Fixture Harmony loading/default-content corrections
+did not trigger production rebuilds; actual-DLL probe explicitly preloads Harmony
+as UMM does. Final fixture/docs are retained separately from production hashes.
+No install, DV launch, profile/save creation, game automation, push or publication.
+
+## 12 November 2026 — 0.3.0-indev body-length foundation; paused at physical integration
+
+James requested exact branch `0.3.0-dev`, build label `0.3.0-indev`, and a bounded
+initial matrix: very short 2-2-2; short 4-4-0/2-6-0; stock 2-8-2; extended
+4-14-4/2-10-10-2. Read the attached feasibility report and current installed/source
+guidance first. The report's suggested 3.0.0 is superseded by James's version.
+Existing dirty 2.1.1 work was preserved; baseline inventory/source hashes and
+HEAD `644f316` are in `build/body-length-0.3.0/baseline/`. No commit or push made.
+
+Implemented exact six-case preset mapping and an independent section-resizing
+helper reusing `ArticulatedFrameClipper`, preserving material/vertex channels,
+rigid end sections, exact original for zero change, non-mutating source ownership
+and disposal. **Live resizing is inactive; no production cuts/deltas, fitting,
+collision, wheelbase, LOD, save or network recipe changes are wired in.** This
+is not a completed six-locomotive visual or physical prototype.
+
+James chose to investigate physical-length integration when the blocker arose.
+Bounded installed-code review confirmed constructor-only readonly `Car.length`,
+private TrainCar coupler-distance/bounds caches and coupling-time joint anchors.
+Track occupancy reads `Car.length` directly. LMS MovePilot does not refresh these.
+No supported native live-length refresh was found. Do not replace car identities
+or silently accept stale dimensions. Implementation is paused for discussion
+before an existing-DLL integration to update those dimensions; recommended first
+scope is uncoupled-only length transitions including restoration. See
+`BODY_LENGTH_0_3_0.md` for exact evidence, limits and next integration requirements.
+No extra DLL/dependency or visual-only fallback was added.
+
+One integrated Release build produced core and bridge with **0 warnings/errors**,
+assembly version 0.3.0.0 / informational version 0.3.0-indev, and matching UMM
+manifest/header. Archive: `release/0.3.0-indev/REARRANGED S282 B99 FORK 0.3.0-indev.zip`.
+Desktop copy: `C:/Users/james/Desktop/Derail Valley Mods/REARRANGED S282 0.3.0-indev/`.
+The package/readme/UMM clearly label body resizing inactive. Seed package members
+outside the explicit DLL/metadata/readme/changelog changes retain byte identity.
+Receipt, final production source snapshot, source/native DLL hashes and build log:
+`build/body-length-0.3.0/`. Stable 2.1.1 archive/install remain unchanged.
+
+Baseline reused clipper: 3,987 assertions / 206 partitions; new targeted helper
+and mapping: 2,781 assertions / six cases, **synthetic geometry only**, including
+UV seams, winding, rigid-end mapping, normals/tangents, restoration by original
+reuse, repeatability, disposal and input rejection. Fixture deltas are not authored
+S282 dimensions. No native Mono hook proof, native-body visual test, gameplay,
+collision/curve/coupling, save/reload or multiplayer acceptance claimed. No DV
+launch, install, save/profile creation, publication or game automation. James
+owns later DV testing; this foundation has no new body-length gameplay to accept.
+
+## 12 November 2026 — final 2.1.1 installed
+
+James authorized installation. Installed the checksum-verified final release with DV closed; all 38 package files verified. All 64 other installed files, including personal settings, remain byte-identical. Full pre-install backup: `B:\GitHub repo\rearranged-s282-multiplayer\build\release-2.1.1\install-fdde4ece1b9c47b6951fceb65c0a4af7\backup`. Receipt: `release/2.1.1/install-receipt.json`. No DV launch or gameplay testing.
+
+## 11 November 2026 — Nexus-ready 2.1.1 package
+
+Requested release package: `release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip`.
+Desktop copy: `C:/Users/james/Desktop/Derail Valley Mods/REARRANGED S282 B99 FORK 2.1.1 Nexus/`.
+UMM manifest, runtime/bridge informational versions and UMM header now label 2.1.1.
+Before relabelling, all 131 runtime source snapshot hashes matched the audited
+checkpoint. One offline Release build passed with zero warnings/errors; comparison
+of 2,438 method bodies, locals and handlers against the audited binaries passed,
+normalizing only the UMM header. Player docs are in `release-copy/2.1.1`.
+The ZIP uses the patched 2.1 seed's unchanged assets, exporter and licences, with
+new DLLs/metadata and concise README, options, catalogue, credits and changelog.
+No testing guide, build receipt, personal settings, logs, source or caches included.
+Nexus description/file copy and package receipts stay outside the ZIP.
+Validation: `build/release-2.1.1/identity-report.json`, `release/2.1.1/release-manifest.json`.
+No installation, upload, publication or DV launch. Installed build remains the
+previous audited 2.1.1-beta.1; settings are untouched. Gameplay testing stays with James.
+## 11 November 2026 — fixed 2.1.1-beta.1 installed with settings preserved
+
+James explicitly authorized installation of the audited/fixed candidate. Installed
+the exact core and bridge from checkpoint `0ab7f2a2c10c395293ebf11aee25906e905ff821`
+into the normal `Mods/RearrangedS282`, with DV closed. Both installed DLL hashes
+match `build/audit-fixes-2.1.1/build-receipt.json`; all 102 installed files were
+verified, with only those two DLLs replaced. Personal `Settings.xml` and every
+other file remain byte-identical to the immediate pre-install state.
+
+Previous DLLs and settings are backed up and hash-verified at
+`build/audit-fixes-2.1.1/install-backups/20261111-201051-90ee06a6/`.
+Full installation receipt: `build/audit-fixes-2.1.1/install-receipt.json`.
+Runtime version remains `2.1.1-beta.1`; display family remains
+`REARRANGED S282 B99 FORK 2.1`. Existing ZIPs were not repackaged/replaced.
+No rebuild, DV launch, gameplay automation, push or publication. Awaiting James's
+DV checks: compound save/reload and repair preservation; cylinder-only automatic
+reapply versus explicit truck/tender changes; stale radio hover; repeated reapply;
+moving/LOD linkage appearance, independent traction, Erie front/tender exhaust;
+host/guest consistency if used (both peers need the same fixed build).
+
+## 11 November 2026 — bounded 2.1.1 audit fixes built; NOT installed at this checkpoint
+
+James authorized the audited bug fixes and low-risk performance improvements,
+preserving function, offline validation only, and explicitly **no installation**.
+Candidate remains `2.1.1-beta.1`: `build/audit-fixes-2.1.1/candidate/`.
+The installed feature build documented below and all release ZIPs are unchanged.
+
+- Pending compound saves retain cylinder temperature, water, water-damage meter
+  and phase for main/HP/tender engines until the matching arrangement restores.
+  Native repairs while pending stay repaired. Explicit arrangement replacement
+  and new flows retire pending stages. No save schema, IDs or calibration changed.
+- Automatic cylinder sizing changes only that option in each car's installed
+  profile. Other preferences require explicit reapply. Background attempts share
+  the native running-gear guard and silently await closed regulator, settled
+  force, slip/slide and independent groups.
+- Radio hover clears when aiming onto an ineligible vehicle.
+- Rod exports are reused within the current MeshFinder/game session; first use
+  refreshes native resources, deleted exports regenerate, and each caller still
+  owns its normalized editable mesh. Existing tender/pin disk-cache policy stays.
+- Traction contact maps and buffers are allocated at binding with unchanged
+  arithmetic and authority rules. Retarget meshes skip uploads/normals/tangents
+  only for exactly unchanged geometry inputs. Transform, renderer, LOD and oil
+  updates continue; no approximate threshold, culling or ECS-sync change.
+
+Affected suites passed baseline before edits. Final offline checks: native
+fleet/compound 22,785 + truck 7; actual candidate in private Unity player 770;
+multiplayer core 190 / bridge 219; radio/settings 474; independent authority 31
+plus existing port tests; articulated native 72 / graph 62; renderer lifetime
+seven modes; linkage geometry 1,250,440 checks, 576 poses, 1,776 integration poses,
+74 cases. Five original-source negative controls fail on the expected save,
+radio, fleet-wait, redundant-upload and export-cache regressions. Final checks pass.
+
+Fixture measurements: 10,000 force-routing calls allocate 0 bytes with buffers
+versus 320,000 with the allocating API; 576 repeated poses cause no additional
+mesh upload; repeated rod requests launch one exporter rather than two. These
+are offline counts, not DV FPS measurements. Final core/bridge build has zero
+warnings/errors. One concrete pending-repair correction required a second build.
+Fixture-only corrections (test variable collision and omitted `.dll` in the
+private-player argument) did not cause production rebuilds. Earlier graph/lifetime
+results remain applicable to unchanged paths; final native/actual-DLL checks
+cover the save correction. Evidence, hashes and local checkpoint receipt:
+`build/audit-fixes-2.1.1/`.
+
+All 102 installed mod files hash-verified unchanged. No DV launch, game/profile
+automation, install, packaging, push or publication. **Awaiting James's testing**:
+pending save/reload and repair; cylinder-only auto reapply versus explicit truck/
+tender changes; valid-to-invalid radio aiming; cold/warm reapply; moving linkage,
+LOD, explosion/repair appearance; independent traction and host/guest settings.
+Do not install without separate authorization. Keep metadata/build-system
+refactoring, ECS synchronization changes and physics retuning out of this task.
+
+## 11 November 2026 — 2.1.1-beta.1 feature test built and installed
+
+James authorized both fleet options, compound physics, build and installation,
+then specified LP tender exhaust/chuffs and a working funnel. Completed on the
+latest texture/changelog-patched 2.1 baseline. UMM family label remains exactly
+`REARRANGED S282 B99 FORK 2.1`; runtime version is **2.1.1-beta.1**. Stable 2.1
+ZIPs remain unchanged. This private physics feature build is not a new accepted
+stable release and has not been published.
+
+- Per-arrangement removal hides locomotive trailing trucks AND removes physical
+  unpowered axles, updating native axle count/adhesion. Default: no removals.
+  Tender axles are excluded. Explicit managed stock ownership persists on saves;
+  untouched stock is never opted in by the preference alone.
+- Fleet-wide working cylinder capacity checkbox defaults off. Native bore/area/
+  volume follow final authored barrel height with native stroke retained. Safe
+  reapply affects managed cars only; optional tender sizing is unchanged.
+- IDs 37/41/42/43/45/46 now use finite rear HP -> receiver -> front LP. Erie43
+  also supplies tender LP; front LP exhaust/chuffs feed the funnel and tender LP
+  feeds its own outlet/readers. HP transfer is internal, without atmospheric
+  chuffs. Detached tender takes no receiver mass. Simple layouts retain native
+  simple expansion. The model is fixed-gamma ideal vapour, not two-phase/IF97;
+  receiver sizing is gameplay calibration, not historically certified balance.
+- Versioned compound save extension, native damage/oiling/repair integration,
+  host authority, pending-load preservation and pooled-flow cleanup are covered.
+
+Both DLLs built with zero warnings/errors. Offline production-native feature
+checks: 22,690; shipping cycle comparison: 102,027; actual candidate in private
+Unity player: 745; native-boundary truck checks: 7. Existing settings, ownership,
+multiplayer, articulated lifecycle, matrix, lifetime and effects checks pass.
+Package validation: 80 checks; all unchanged seed assets/exporter/licenses retain
+byte identity. Fixture scopes/limits and exact reports are documented in
+`FEATURES_2_1_1_IMPLEMENTATION.md` and `build/features-2.1.1/build-receipt.json`.
+No DV launch or game automation; driving/audio/live multiplayer acceptance remains
+with James. Targeted checks: `FEATURE_TEST_2_1_1.txt` (also installed).
+
+Installed to the normal `Mods/RearrangedS282`; 40 package files verified,
+101 previous files backed up and verified. Settings and all non-package files
+are unchanged. Backup: `build/install-backups/2.1.0-before-2.1.1-beta.1-20261111-e8490e33/RearrangedS282`.
+Receipt: `build/features-2.1.1/install-receipt.json`.
+Core SHA256: `E47C133CA97E55390662073F0F1CDDC2F5B3DFF58807384EA84FA793841DE40D`.
+Bridge SHA256: `98ECE56C36A200CA41DD127E92D17920F4760F65ECA7BAF5985279B49EA14CF1`.
+Private ZIP SHA256: `FCF515A3B7D638273F4D8E7A51178BA0606D8885B4D53C1DE99032ACC8C28B31`.
+Package/desktop paths are in `release/2.1.1-beta.1/release-manifest.json`.
+No push, Nexus upload or publication.
+
+## 11 November 2026 — 2.1 changelog clarification installed
+
+At James's request, corrected three documentation points: the validation text now
+distinguishes the texture-corrected core from the earlier identity comparison;
+older 20/24-point oil saves must be saved through the corrected version before
+mod removal for native-compatible projection; and affected Franklin wheels
+temporarily use native appearance when Model Tweaks is present. The release
+changelog and embedded Nexus copy were updated together.
+
+Both authoritative 2.1 ZIPs and the installed changelog are updated. ZIP SHA256
+`8E639815D735152F8EC7E75871B0411F82D374F4896DD7A81B808EB654769AED`;
+core remains `B6D422127E15F90BC95B0D12C60EA8CBE548A09101F7AB1BC1EA07075FEBB8E8`.
+Only CHANGELOG.txt changed within the 39-member archive; all 38 other members
+are byte-identical. All 39 installed package files match; every other installed
+file, including Settings.xml, is unchanged. Package validation passed 80 checks.
+No rebuild, game launch, gameplay acceptance, push or publication occurred.
+The previous archive, documentation and installed changelog are backed up in
+`build/changelog-correction-20261111/prior-package-and-installed/`; receipt and
+package report are in `build/changelog-correction-20261111/`. The runtime build
+fingerprint remains the same as the texture-corrected core: its fingerprint
+includes the two DLLs and runtime assets, not the changelog.
+
+## 11 November 2026 — 2.1 texture correction installed
+
+James reported atlas artwork across the new Franklin rod/crank and the steam
+header end. The Franklin generated meshes had 0–1 UVs on the native rod atlas;
+the generated header cap used a rectangle spanning several collar UV islands.
+Franklin parts now use a small patch inside the measured native broad rod face,
+including the gearbox bearing collar, with the native rod material. The cap
+uses a small region of the original pipe shaft island. Geometry, original source
+materials and explosion registration remain in place. Actual in-game appearance,
+paint and explosion/repair appearance await James's testing.
+
+The corrected 2.1.0 core and changelog are installed; all 39 package members
+match, and the other installed files and settings were hash-verified unchanged.
+Both authoritative 2.1 ZIPs were replaced with the revised package; previous
+ZIP and replaced files are preserved under `build/texture-fix-20261111/before-texture-fix/`.
+New ZIP SHA256 `BBFCCFBB34332427260105BBC53A23815328437353E2B48BE6E52442170FDA21`;
+core SHA256 `B6D422127E15F90BC95B0D12C60EA8CBE548A09101F7AB1BC1EA07075FEBB8E8`.
+Release version remains 2.1.0; multiplayer peers must use the same revised ZIP,
+because build fingerprints include the core DLL. No game launch or publication.
+
+Offline validation: baseline steam duct 112,498 checks, corrected 112,618 with
+new cap-island assertions; Franklin UV patch checked inside the largest measured
+native rod-face triangle; actual-DLL Unity mechanism fixture 16,252 checks for
+five Franklin layouts/26 sides/24 phases, zero unexpected contacts; renderer
+lifecycle modes passed; core build zero warnings/errors; package 80 checks.
+The Unity fixture is headless and does not validate final materials or gameplay.
+Receipt and reports are in `build/texture-fix-20261111/`.
+
+## 11 November 2026 — stable 2.1 installed at James's request
+
+Derail Valley was closed. Installed the exact39-file stable ZIP labelled
+**REARRANGED S282 B99 FORK 2.1**, version2.1.0. All39 installed package files
+match the release manifest. Seven existing files changed and ARRANGEMENTS.txt
+was added; all62 non-package files, including Settings.xml, remain byte-identical.
+The existing2.1 bridge was already the packaged build and remains unchanged.
+
+All100 previous files backed up and individually hash-verified under
+`build/install-backups/2.1.0-before-stable-2.1-20261111-4d61af08/RearrangedS282/`.
+Receipt: `build/stable-2.1-20261111/install-receipt.json`, also beside both ZIPs.
+Core SHA256`854EEB1DC01D8E35B69FA2C4427EA39D7E283C2C1B47EE68DD1AD935BFE53DD8`;
+settings SHA256`9645E3727F1E176709345887C609235A2CD6C7D26F2ED5B7A755FA3E33D516C2`.
+Both stable release ZIPs remain unchanged. No game launch, save edit or publication.
+James owns gameplay/structural and multiplayer acceptance. This entry supersedes
+the packaging-only installation status below.
+
+## 11 November 2026 — first stable 2.1 UMM/Nexus package prepared
+
+James explicitly requested first-stable packaging with all implemented features
+and fixes and exact label **REARRANGED S282 B99 FORK 2.1**. Version is2.1.0
+in manifest and informational metadata,2.1.0.0 in both assemblies. Core title,
+product and UMM header carry the exact label. See `STABLE_2_1_RELEASE.md`.
+
+Authoritative new ZIP: `release/2.1-stable/REARRANGED S282 B99 FORK 2.1.zip`;
+desktop copy in `Derail Valley Mods/REARRANGED S282 B99 FORK 2.1 Nexus/`.
+SHA256`7A9EF0836F19D6EF5D449EDABA588FAF0DB8CDAABC7FAE6A7A8DA19DD0951FBD`.
+39 files,80 package checks pass. Complete player README/options/catalogue,
+cumulative changelog since original/B99 development, credits and plain Nexus
+copy are under `release-copy/2.1/` and beside the ZIP. Assets/exporter/licences
+retain protected byte identity. No personal settings, API, logs or PDBs bundled.
+
+Stable core SHA256`854EEB1DC01D8E35B69FA2C4427EA39D7E283C2C1B47EE68DD1AD935BFE53DD8`.
+All432 types/2,259 methods match the validated pin-repair core except its one
+UMM title literal; locals/handlers also compared. Assembly metadata is stable.
+Previously validated2.1 bridge reused unchanged. Final core build zero warnings/
+errors; one additional build corrected the concrete AssemblyTitle property.
+Evidence/receipts: `build/stable-2.1-20261111/`, manifest beside each ZIP.
+Local source checkpoint is recorded there; active branch/index left unchanged.
+
+Older `S282 REARRANGED B99 FORK 2.1.zip` copies are preserved and superseded;
+they predate owned-locomotive/final pin fixes. Installed trace DLL/settings are
+unchanged. No installation, DV launch, push or publication. Stable is James's
+release designation; latest gameplay and multiplayer acceptance remain with him.
+
+## 11 November 2026 — Franklin pin visibility repaired, offline only
+
+See `FRANKLIN_PIN_REPAIR_20261111.md`. Installed S282ModelTweaks1.1.0 owns
+the disabled native wheel renderers and visible child wheel replacements;
+the paintable child includes its own pin. Franklin was splitting the hidden
+native mesh and copying its disabled state, leaving that child pin drawn.
+The reversible pin lease now uses native wheel bodies/pins on affected Franklin
+wheels and temporarily hides the exact known replacement root. Switching away
+or failed binding restores its prior activity and native renderer state.
+Model Tweaks paintable wheel appearance is consequently replaced by native
+appearance while Franklin is active, then restored outside Franklin.
+
+The previous trace DLL fails the new regression. Repaired actual-DLL Unity
+fixture:16,252 checks, all five layouts/26 sides/24 phases, including exact
+installed replacement geometry, duplicate suppression, rollback and rebind.
+Native control:13,624 checks includingID10; eight recorded failures pass the
+validator with fixture rod/pin observations. Quartering1,917+310, structural
+matrix2,758/96 and all seven renderer-lifetime modes pass. One clean core build;
+candidate/evidence under `build/franklin-pin-repair-20261111/`. Quartering stub
+was missing GetInstanceID from the preceding trace change; fixed the fixture.
+The original live89/96 +5/6 remains historical, not a fresh gameplay pass.
+
+No installation, package replacement, publication or DV launch. James owns
+the game rerun; installation requires separate authorization. The installed
+trace DLL/settings and prepared2.1 archives remain untouched. Local source
+checkpoint details and hashes are in the repair receipt.
+
+## 10 November 2026 — owned S282 2.1 test build installed
+
+James explicitly authorized installation for his testing, preserving settings and
+leaving the 2.1 release ZIP alone. Confirmed Derail Valley closed. Installed the
+validated private core and optional bridge plus a test-labelled Info.json only:
+version2.1.0, display `S282 REARRANGED B99 FORK 2.1 (owned-locomotive test)`.
+Core SHA256: `D62193779E6BB06CBB676B40429DB66419C3272A332D1493EFF319DEAB2B2E16`.
+Bridge SHA256: `B111C55690C2BB5A4F0F2B49DD3A5A35BBD2A1E182479CB930F2D492959ADA13`.
+
+All100 previous2.0.9.9.2 files backed up and individually hash-verified under
+`build/install-backups/2.0.9.9.2-before-owned-2.1-20261110-4031dc4e/RearrangedS282/`.
+Only three files replaced; the other97 files, including Settings.xml, remain
+byte-identical. Settings SHA256 remains
+`9645E3727F1E176709345887C609235A2CD6C7D26F2ED5B7A755FA3E33D516C2`.
+Receipt: `build/owned-2.1/install-receipt.json`.
+
+Both desktop and repository 2.1 release ZIP copies remain unchanged, SHA256
+`7AA964257933E1C4D7EF1A1D991392BA22110B3286D469EF4454CC34C4B606EC`; neither
+contains the owned/save feature yet. No rebuild, ZIP replacement, publication,
+game launch or save/profile edit. Gameplay acceptance remains with James; see
+`OWNED_LOCO_2_1_IMPLEMENTATION.md`. This supersedes the installation status below.
+
+## 10 November 2026 — owned S282 and oil-save compatibility implemented, offline only
+
+James authorized implementation for 2.1 and offline checks, explicitly excluding
+installation and replacement of the prepared release ZIP. See
+`OWNED_LOCO_2_1_IMPLEMENTATION.md` for the behavior, format, exact evidence and
+remaining James-owned game acceptance. Native identity owns graph/oil preparation,
+arrangement save/load and cleanup; manual conversion is separately gated by the
+matching native restoration controller's completed loading and S9/S10 state.
+Unknown unique cars retain data but cannot convert. Unique new spawns stay stock.
+Late LocoOwnership validation no longer loses the previously unread arrangement.
+
+Owned oiling saves project six native records plus a versioned 18-point extension;
+old 6/20/24-point inputs remain readable, future/unknown extensions are retained,
+and startup ticks/interim saves do not lose pending extra oil state. Actual native
+flow/Harmony removal on .NET Framework 4.8 passes, including a second unpatched
+native save/load. No GUID/livery/type/ownership/restoration/tender reference changes,
+shared-prefab edits, dependency or separate persistence service were introduced.
+
+Final offline checks: spawn96, native oil696, actual Harmony removal4, articulated
+native72 + graph61, radio468, bridge219 + core174, Delta134. Integrated 2.1 core and
+bridge build: zero warnings/errors, private `build/owned-2.1/candidate/` only.
+Baseline checks passed before edits (spawn75, oil655). Fixture corrections and the
+new decimal-comma validation fix are explained in the implementation note.
+All100 installed files and both existing ZIP copies are hash-unchanged.
+The installed version remains2.0.9.9.2; the existing2.1 ZIP does NOT contain this
+feature. No game launch, save/profile mutation, install, package replacement or
+publication. Game/garage/purchase-sale/removal/multiplayer acceptance awaits James.
+
+Local checkpoint `37fa2bc0782ffa4c820a299177d3545154465d2c` on
+`codex/owned-s282-2.1-offline-20261110` preserves the current runtime source
+(including the pre-existing Franklin/2.1 changes), feature fixtures and notes.
+It was created with an isolated index; the active `codex/s282-multiplayer` branch
+and normal index remain untouched. It is not pushed. The private build receipt
+records both this snapshot and the original dirty-base provenance. Final runtime
+source hashes match that receipt; all102 protected installed/ZIP files rechecked.
+
+## 8 November 2026 — Franklin mechanical drive clarification
+
+An offline 2-4-4-2 (ID31) rigid-crank/input concept has been modelled and swept
+at 720 phases on four sides; see `experiments/franklin-input-prototype/README.md`.
+Its own rods clear in the straight sampled fixture, but the actual main pin
+intersects the arm eye in 447–632 of 720 poses per side; a wheel-relative fit
+lower bound exceeds the eye slack. The simple rigid eye is not viable as-is.
+Input stub stops 0.724 mm before a solid gearbox cover and is not a real input.
+Static inspection OBJs and evidence are retained. No production or install change.
+
+Follow-up 2.0.9.9 measurement is in `FRANKLIN_2099_DETAIL_MEASUREMENTS.md`:
+fitted native wheel rim centres, solid gearbox-cover centre, 24-phase selected
+rod/box distances and actual shaft-joint/rotation observations across all five
+layouts. The existing shafts sample at two turns per wheel-animation cycle;
+their joint surfaces overlap in sampled straight poses. This is not a candidate
+crank-clearance or gameplay pass. Private fixture controls pass; exact source
+and result hashes and geometry limits are recorded. No production changes.
+
+James selected 2.0.9.9 beta as the baseline moving toward 2.1 stable. Initial
+offline 4-phase measurements of wheel-origin, actual presented pin and box
+origin across all five layouts are in `FRANKLIN_2099_MEASUREMENTS.md`, with
+104 pose records under `evidence/franklin-measurement-2099/`. The measured
+box transform origin is not a confirmed input shaft axis, and wheel transform
+origin is provisional; measure both before committing crank geometry. New
+private fixture passed after regenerating stale generated configuration; no
+production rebuild, game launch or installation occurred.
+
+Patent first sheet has now been visually inspected; the labelled, unmodified
+linework is `FRANKLIN_PATENT_ANNOTATED.png` (editable overlay SVG alongside).
+`FRANKLIN_POST_2_1_PLAN.md` now contains the candidate part inventory and the
+important existing 13.5 mm rod/wheel orbit discrepancy: prove both crank
+endpoints before selecting constraints or new runtime motion. Gearbox reuse,
+clearance, shaft phase/ratio and final 2.1 baseline remain unproven. This is
+research/design, not an implemented or validated repair.
+
+The post-2.1 roadmap entry is in `TODO.md`; the linked plan now includes the
+Franklin US2441199A Figure 1/1a reference and numbered crank-to-cambox parts.
+The patent text describes a wheel-axis-centred return-crank eye and flexible,
+sliding input to a fixed gearbox; visually inspect the actual drawing before
+choosing geometry. Research only; the 2.1 baseline remains to be identified.
+
+Follow-up comparison and proposed post-2.1 work are in
+`FRANKLIN_POST_2_1_PLAN.md`. Upstream `origin/main` explicitly enabled the
+native crank on its duplex setup, and its Franklin shafts and crank had
+separate clip tracks; the original TODO described Type B as incomplete.
+The current bundle, prefab variants and clips match upstream. The plan maps
+all five current layouts and preserves independent phase and articulation;
+it does not claim a fresh original or current in-game comparison. Research and
+planning only; no implementation, build, installation or DV launch.
+
+James reports that players miss the crank and asks whether Franklin needs it.
+The T1 Trust describes Franklin Type B driven by a return crank on the main
+driver crankpin, gearbox and jointed driveshafts to the cam gear:
+https://prrt1steamlocomotivetrust.com/faq/ . A timed mechanical input is needed;
+the absence of a Walschaerts rod train does not mean there is no drive. Other
+arrangements may drive the camshaft differently. Do not claim the hidden arm was
+mechanically unnecessary in a real locomotive merely because it was disconnected
+in this model.
+
+The 6 November evidence establishes the narrower software result: the hidden
+native Walschaerts arm had no modeled Franklin joint, and its renderer did not
+drive the separately animated shafts or simulation. The recorded solid-cover
+intersection remains an overlap, not proof that the arm was a valid connection.
+Hiding it removed a visible crank-like feature and does not provide a plausible
+replacement drive path. Original upstream TODO also says the rest of the Franklin
+Type B gear needs modelling. The exact intended original drive path and extent of
+the current visual gap remain unverified; compare original assets and in-game
+poses before designing a replacement. A coherent Franklin drive is a possible
+post-2.1 project, not an established need to rebuild the entire system. Preserve
+the existing physics, phase and articulation unless evidence requires changes.
+No code, build or installation was changed for this clarification.
+
+## 6 November 2026 — 2.0.9.9 Franklin renderer correction built and installed
+
+James authorized implementation, affected checks, a corrected beta build and
+installation with backup/settings preservation. Installed version is **2.0.9.9**.
+Only the native Walschaerts return-crank detail/coarse renderers are suppressed
+on Franklin31/32/38/40/47. Source bones stay active; real native pins, main/coupling
+rods, Franklin shafts, controllers and cylinder geometry remain. Stock, Mallets,
+Erie and Little Boy keep their Walschaerts gear. No physics/network/save policy
+changed. Runtime source inventory differs from2.0.9.8 in exactly four files:
+Articulated/Triplex setup and Quartering/Stage2RuntimeChecks diagnostics.
+
+The updated diagnostic distinguishes `unusedEccentric` from `driverPins`. It
+requires hidden unused detail/coarse/connecting-rod presentation, retained source
+bone/mesh, visible meshed main rods and actual native driver pins in detail LODs.
+Expected actual pin counts are8 for31/32,6 for38/40 and12 for47. The old
+`compactTriplexCrankPins` field counted the unwanted arm and has been removed.
+Catalogue/matrix remain51arrangements and96 main structural cases.
+
+Affected validation passed:
+
+- Compact setup:1,139 checks /96 repeated cases.
+- Quartering:1,917 checks +290 linkage checks /96 cases /163 engine pairs.
+- StructuralMatrix:2,758 assertions /96 cases; StructuralReadiness:21 checks.
+- RendererLifetime:all seven modes; FranklinOutlets:10,740 checks /1,512 cases.
+- New-core native Unity sweep:720 phases,two patterns,straight support, all five
+  Franklin layouts plus nativeWals10:8,640 layout poses,250,596 checks,zero
+  unexpected contacts. All37,440 Franklin engine-side samples hide the arm;
+  native control hidden samples=0. Actual pin seating and remaining pairs pass.
+- One integrated Release core+bridge build:zero warnings/errors. Package:80 checks.
+
+Evidence/receipts: `build/franklin-fix-2.0.9.9/`; compact setup at
+`build/franklin-crank-fix-2099/compact-setup/`; diagnostic fixtures at
+`build/franklin-hide-diag-20261106/`. Earlier differential evidence remains scoped
+to its recorded pre-implementation candidate. Geometry/phase fixtures and managed
+structural tests do not establish full TrainCar/gameplay or live multiplayer acceptance.
+
+Test ZIP:
+`C:\Users\james\Desktop\Derail Valley Mods\RearrangedS282-B99-2.0.9.9-beta-Test\RearrangedS282-B99-2.0.9.9-beta.zip`.
+Repository copy: `release/2.0.9.9-beta/RearrangedS282-B99-2.0.9.9-beta.zip`.
+38files,32 protected2.0.9.8 package members byte-identical; six intended runtime/
+manifest/tester-document members updated. Plain README/changelog/credits retained.
+
+SHA256:
+
+- ZIP: `CFBA4E3B84DE1ECD08278D44D3C8B510827D2E7AF5CF420D2748D0A5F3D38BBB`.
+- Core: `F177C78ED795A7503B6A030783B870AF819A23668809D4636A1E47DC68BE9A92`.
+- Bridge: `6881DB0BEED88D75A680517D88DABC371752082A35FA3E6910A59646D6CD8466`.
+
+Complete previous2.0.9.8 installation backup,100 files individually verified:
+`B:\GitHub repo\rearranged-s282-multiplayer\build\install-backups\2.0.9.8-before-2.0.9.9-20261106-120359\RearrangedS282`.
+Installed38 packaged files by verified overlay. All other existing files preserved.
+Settings.xml SHA256 remains
+`9645E3727F1E176709345887C609235A2CD6C7D26F2ED5B7A755FA3E33D516C2`.
+`install-receipt.json` records the backup and installed hashes. No DV launch.
+
+This is an uncommitted local test build from checkpoint644f316 plus the recorded
+source hashes; dirty provenance is explicit. No commit,push,Nexus upload or GitHub
+release performed. The2.0.9.8 final release archive is unchanged.
+
+Awaiting James's2.0.9.9 testing: rerun structural sweep; inspect both sides of all
+five Franklin layouts through a revolution,near/far views,reapply; switch to stock
+and Walschaerts (including Little Boy),then back. Check pooling and explosion/
+repair. Old2.0.9.8 structural captures remain historical,not a2.0.9.9 pass.
+
+## 6 November 2026 — pre-implementation Franklin crank investigation
+
+Read the latest `FRANKLIN_CRANK_ROLE_INVESTIGATION_2026_11_06.md` before repair.
+The crank mounts on the wheel crankpin, but its free stud penetrates a SOLID
+Franklin cover: no modeled aperture/socket/bearing or drive joint was found there.
+Earlier claims that the intersection established a necessary Franklin connection
+are withdrawn, as is the earlier main-rod-bearing claim. Actual rod bearings use
+separate native wheel pins.
+
+The private renderer-only candidate passes the corrected720-phase comparison
+across Franklin31/32/38/40/47:26engine-sides,37,440detail/coarse-hide samples,
+4,075,200transform comparisons,51,840dynamic-retarget mesh comparisons. Other
+renderer states and actual pin seating are preserved. Native WalsID10 stays visible.
+Follow-up24-phase checks pass15 baseline/candidate renderer restoration cycles.
+Smallest tested change: hide only native cutoff-base detail/coarse renderers in
+the two Franklin setup methods; retain source bone, rods, pins, shafts and casing
+geometry. Keep stock/Walschaerts/Mallet/LittleBoy out of scope. Implementation
+must also correct diagnostics demanding a visible crank/bearing.
+
+James owns gameplay: full TrainCar switching/pooling and production LOD binding
+remain outside this offline proof. Production code, installation/settings and ZIP
+are unchanged; no production build, install, commit or push. Only private evidence
+and these notes changed. The previous synthetic bend contact does not reproduce
+James's straight-track clipping and must not justify cylinder changes.
+
 ## 5 November 2026 — final package record and GitHub source push
 
 James requested pushing the 2.0.9.8 final-beta source and updated docs to his
@@ -5294,6 +6001,219 @@ No change to Derailroader, the user's chuff patcher, installed mods or saves was
 The only ZIP is a local stage 2 development trial. No release, commit, push or
 publication was performed.
 
+
+
+
+
+# Franklin native wheel-driven fit — 8 November 2026
+
+An offline 2.0.9.9 ID31 exploration used native PositionConstraint and
+RotationConstraint on duplicate presentation parts. Across 720 sampled phases
+on four engine sides, measured coupling-eye offsets fit nominal bore allowances,
+but the front eye's remaining estimated radial margin is only 0.026 mm, close to
+the 0.020 mm circle-fit tolerance. This is not exact concentricity. Main-rod
+crosshead seating, corrected-part collisions, articulation and in-game behaviour
+remain unverified. The existing presentation instead positions pins from the
+coupling rod animation and rotates them with their wheels. No production or
+installed mod was changed for this experiment. See
+`experiments/franklin-native-fit/README.md` for results, hashes, reproduction and
+limits, and `FRANKLIN_POST_2_1_PLAN.md` for the next decision points. James owns
+DV testing; no DV test was run.
+
+# Franklin crosshead connection investigation — 8 November 2026
+
+The 2.0.9.9 ID31 native crosshead has a candidate circular linkage boss near
+the cutoff-link pivot; the shortened main rod has a closed tapered end, not a
+resolved far-end circular bearing. Offline, the wheel-driven pin-to-candidate-
+boss distance varied 76.2 mm front / 76.7 mm rear over 720 phases on all four
+sides. A rigid rod cannot span both centres throughout that motion by rotation
+alone. The exact main-rod joint axis remains to be independently confirmed;
+the probe did not test a new crosshead trajectory or a native AimConstraint.
+Plan new main-rod bearing geometry and the missing crank/gearbox connection,
+and test native wheel-phased crosshead motion before assuming a custom solver.
+See `experiments/franklin-crosshead-fit/README.md` and the post-2.1 plan for
+full evidence, mesh choices and limitations. No production/installed changes
+or DV testing.
+
+# Franklin wheel-phased crosshead experiment — 8 November 2026
+
+The native crosshead boss is a confirmed linkage pivot; the intended main-rod
+bearing axis is still not independently established, and the shortened rod
+has no resolved small-end eye. A private test used a newly baked Unity clip,
+sampled from the native wheel phase, PositionConstraints and AimConstraint to
+move a crosshead mesh proxy and aim a 1.600 m trial rod. At 1,440 phases in
+both seek orders, worst centre errors were 0.535 mm front / 0.263 mm rear; the
+unchanged-track negative control missed by 45.54 / 48.16 mm. The new slider
+deviates from the original by up to 48.18 mm. This is a marker fit with two
+frames of constraint settling, not proven bearing clearance, production phase
+integration, real-time behaviour, piston/guide fit, collision or gameplay
+acceptance. See `experiments/franklin-slider-fit/README.md` and the post-2.1
+plan. No production or installed changes; James owns DV testing.
+
+# Franklin guide clearance and aim follow-up — 8 November 2026
+
+In the ID31 offline 720-phase fixture, an AimConstraint with a 15-degree
+local-axis bias and a matching trial rod axis reduced the prior near-horizontal
+error to at most 0.00110 mm; the cause inside Unity remains unconfirmed. The
+native altered guide reconstruction had zero crosshead surface intersections
+at all sampled poses on four sides, and about 1.327 mm closest surface distance
+at four quarter poses. Piston-rod/casing surfaces intersected in all poses for
+both native and candidate; the initial witness is at the expected entry and
+does not prove hidden bore clearance. The circular crosshead boss is a native
+linkage pivot but not a confirmed original main-rod bearing; its rod eye is
+absent. See `experiments/franklin-guide-clearance/README.md`, including source,
+hashes, limits and the schematic cycle GIF. Straight fixture only; no DV test,
+production change or installed change.
+
+# Franklin piston and articulated follow-up — 8 November 2026
+
+The exact original casing has a triangle at drive Z 8.9312 m covering the
+visible piston shaft centre. Both the current and proposed crosshead shafts
+intersect this closed entry face; sampled interior sections do not establish
+continuous bore or piston-head clearance. The candidate crosshead boss is a
+well-supported linkage axis for a new design, not a provable original main-rod
+bearing: the existing shortened rod has no resolved eye. The private duplex
+native-constraint fixture ran 360 phases at three synthetic support angles and
+two engine phase patterns. On all four sides the candidate crosshead had zero
+detected surface crossings against its guide, coupling proxy, 18 Franklin
+auxiliary meshes or the other engine casing, subject to fixture limitations.
+Oiling1 remains on the original crosshead and would need integration with the
+new motion (up to 48.22 mm difference in the probe). Details, source, geometry
+snapshot and limitations: `experiments/franklin-piston-articulation/README.md`.
+No production/installed change or DV test; James owns gameplay acceptance.
+
+# Franklin cylinder clarification — 8 November 2026
+
+James correctly observed that the existing piston rod already enters the
+cylinder. The entry-face overlap measured above exists in the native baseline
+and the candidate; it is not by itself a proven defect or a reason to model a
+port or hidden piston head. Retain the existing casing unless a visible problem
+or specific integration need is demonstrated. The crosshead and crank work
+remains subject to its separately documented attachment and motion checks.
+
+# Franklin integrated motion prototype — 8 November 2026
+
+The private 2.0.9.9 ID31 fixture now exercises a wheel-fixed crank mesh, a
+procedural 1.600 m main rod with eyes, the wheel-phased crosshead and constrained
+Oiling1/Oiling2 using native PositionSyncProvider/Consumer types together. At
+360 straight-cycle poses per side the rod-to-proposed-boss centre error was at
+most 0.00105 mm and both manually synced provider/consumer positions coincided
+at recorded precision. Selected crank mesh pairs had no detected crossings.
+Trial rod/crosshead and rod/guide overlaps remain: the original rod also
+overlaps both, and all trial guide-hit poses had baseline guide hits, but this
+does not prove equivalent contact location or appearance. A coarser synthetic
+articulation/phase-offset stress retained alignment. The proposed small-end
+axis, real oil controller and phase integration, mesh clearances and gearbox
+input connection remain open. See `experiments/franklin-integrated-prototype/README.md`.
+No production or installed changes or DV test.
+
+# Franklin gearbox collar and small-end prototype — 8 November 2026
+
+Private ID31 geometry adds a hub sleeve, shaft-facing collar mounted to the
+existing solid gearbox cover, and an outboard small eye and crosshead pin.
+At 360 straight sampled phases per side, no selected rod/crank, rod/crosshead,
+eye/pin or collar/shaft surface crossings occurred; their respective sampled
+distance lower bounds were 17.499, 1.224, 1.941 and 3.078 mm. Rod/guide
+crossings remain, with no candidate-only hit pose against the native baseline;
+contact locations and visibility have not been established. An earlier
+offset crossed the crank in 21/360 poses before revision. The wheel shaft passes
+through the solid cover as an intentional visual overlap, like the existing
+piston; no actual internal gearbox gear engagement is proved. Preserve native
+cylinder presentation. See
+`experiments/franklin-gearbox-bearing/README.md` for source, six static OBJ
+trial parts, negative control, coarse articulation stress and all limits.
+No production/installed change or DV testing.
+
+# Franklin locomotive-context Unity render and rod normals — 8 November 2026
+
+The private Unity player captured the experimental ID31 mechanism on a
+straight, reconstructed complete engine using the actual cached LMS static
+body, both engine groups, native smokebox and leading/trailing wheelsets.
+The tender and live TrainCar are absent, unpowered-wheel spin is illustrative,
+and the right-hand close-ups hide body/guides. The 60-frame GIF and provenance
+are in `experiments/franklin-unity-full-locomotive/`. Unity's actual trial rod
+has normal discontinuities at eight coincident web vertex pairs, up to 46.917
+degrees; geometric creases and diagnostic materials must be considered, but
+the current procedural mesh is not final-quality shading. Production work must
+author deliberate normals/tangents and inspect both sides. No DV test, install
+or production change.
+
+# Franklin gearbox-visible Unity render — 8 November 2026
+
+A further private Unity player capture shows the experimental ID31 front-right
+gearbox in all three camera views throughout 60 wheel phases. The main view
+includes the existing output shafts and Franklin cylinder; the input detail
+hides the wheel and rod, not the box. The GIF is
+`experiments/franklin-unity-gearbox-view/franklin-gearbox-visible.gif`; source,
+provenance and scope are in the adjacent README. This is an isolated diagnostic
+render, not gameplay or evidence of internal gearbox simulation. No production
+or installed changes and no DV test.
+
+# Franklin Unity prototype render — 8 November 2026
+
+The experimental ID31 front-right crank, gearbox collar, rod and small end were
+rendered in the private Unity 2019.4 Direct3D11 player over 60 phases. The GIF
+uses three Unity camera views with diagnostic materials; the gearbox is hidden
+in the crank-input inset only. It is an isolated prototype visual, not a DV
+recording or clearance acceptance. See
+`experiments/franklin-unity-render/README.md` and
+`experiments/franklin-unity-render/franklin-unity-prototype.gif`. No production
+or installed changes, and no DV test.
+
+
+### 8 November 2026 — Franklin 2.0.9.9.1 requested; not yet installed
+
+James authorized a completed Franklin crank, gearbox and corrected rod for every Franklin arrangement and installation for his testing. The existing ID31 mechanism remains a private manually sampled fixture; its real animation, oiling and lifecycle have not been integrated, and it has not been fitted to IDs 32, 38, 40 and 47. Do not package this fixture as an all-arrangement production build. The installed 2.0.9.9 core still has SHA256 `F177C78ED795A7503B6A030783B870AF819A23668809D4636A1E47DC68BE9A92` and was not modified.
+
+A separate ID31 rod shading study in `experiments/franklin-rod-normal-study/README.md` adds deliberate smooth bearing normals, hard web edges and tangents, and passes its triangle-winding audit. Its Unity private-player 360-phase geometry run had no sampled rod/crank, rod/crosshead or rod/coupling crossings on all four ID31 sides; the existing rod/guide overlap limitation remains. It is not a watertight production mesh or live integration. Follow the study README for exact remaining fitting, animation/oiling, lifecycle, packaging and validation work. The user-approved install remains outstanding. Unity Mod Manager's version parser ignores the fifth numeric component, so `2.0.9.9.1` compares equal to `2.0.9.9`; the assembly version and visible package label need separate handling. James owns DV testing; do not launch the game.
+
+### 8 November 2026 — Franklin repeatable-unit preparation
+
+James clarified that the Franklin units are repeatable and requested preparation to adapt the work across all arrangements. Inspection confirms that 38/40/47 clone the standard 2-4-4-2 Franklin drivetrain; 32 uses a 4444 front variant and standard rear. Treat scale, retarget, engine phase and mounting differences as fit parameters, not separate-gear redesigns or assumed blockers. `FRANKLIN_ALL_ARRANGEMENTS_IMPLEMENTATION.md` records the ready-to-pick-up path. `experiments/franklin-rod-normal-study/prepare-fit-inventory.ps1` regenerated an inventory from existing 2.0.9.9 evidence after checking seven source hashes, baseline/native/bundle provenance and per-side datum consistency: 5 arrangements, 26 engine sides, four sampled straight-support phases. It is preparation, not production integration, a fresh clearance test or installation. User authorization to build and install remains; James performs DV testing.
+
+### 8 November 2026 — 2.0.9.9.1 Franklin test installed
+
+Supersedes the earlier preparation-only entries. James authorized the implementation and installation. The repeatable wheel-driven crank, gearbox input, closed connecting rod with authored normals/tangents and small-end pin are integrated for Franklin IDs 31/32/38/40/47. `FRANKLIN_20991_TEST_INSTALL.md` contains implementation scope, exact test evidence and remaining visual/gameplay limits. The final core SHA256 is `63FEA125BAE296D6B23508B9F9694F0EB4306A127B69EE2F1F12C8DB4AB70340`; [install receipt](build/franklin-20991-final/install-receipt.json). All 100 files in the prior installation were backed up and hash verified under `build/install-backups/2.0.9.9-before-2.0.9.9.1-20261108/RearrangedS282`; settings and the other 96 files were preserved; the README and changelog were updated along with core and Info. The final package changes those same four files versus the 2.0.9.9 beta. The requested five-component label is UMM Info and CLR informational version; CLR assembly version remains 2.0.9.9 and UMM compares only the first four components. Multiplayer build identity uses the full informational version and fingerprint.
+
+The compiled production candidate passed 360 straight-cycle phases across 26 sides, and a reverse 36-phase 0/±15° articulation/independent-pattern fixture; final labelled assembly has identical method bodies and passed its own 12-phase all-layout smoke, including stale-X and dispose/rebind. Guide triangles still overlap candidate and native rods in some sampled poses, with no candidate-only overlap poses; actual locations/appearance remain for James to judge. Fixture consumers and guides are reconstructed and the gearbox cover entry is intentional. James owns game testing; no DV session was launched.
+
+### 9 November 2026 — structural false failure in 2.0.9.9.1; fix prepared
+
+James's saved `stage2-runtime-checks.json` reported seven Franklin arrangement failures and one ID47 return failure, all the same rod visibility assertion; stock restoration succeeded. The diagnostic still inspected the intentionally unmeshed old main-rod source rather than `FranklinUnitPresentation`'s actual owned rod. The installed compiled DLL reproduces that failure for all five Franklin IDs in the private Unity fixture. `STRUCTURAL_20992_FIX.md` records the saved evidence, focused reporter fix, actual Unity negative controls, eight saved-case validator replays, matrix and quartering tests, and limits. A tested 2.0.9.9.2 candidate is packaged under `release/2.0.9.9.2-structural-test/` but **not installed**; installation needs James's separate authorization. The installed 2.0.9.9.1 core remains SHA256 `63FEA125BAE296D6B23508B9F9694F0EB4306A127B69EE2F1F12C8DB4AB70340`. James owns the actual DV retest.
+
+### 9 November 2026 — structural fix installed for retest
+
+James explicitly authorized installation. The tested 2.0.9.9.2 structural-report fix is now installed; core SHA256 `8CE83B07854E46ABA7F7327355B65996E1E02645923F7DBA6F4C167146272E34`, with a hash-verified 100-file backup of 2.0.9.9.1 at `build/install-backups/2.0.9.9.1-before-2.0.9.9.2-20261109/RearrangedS282/`. Settings and unrelated files are unchanged. See `STRUCTURAL_20992_FIX.md` and `build/structural-failure-20261109/install-receipt.json`. James's in-game structural rerun remains pending; do not launch DV.
+
+### 9 November 2026 — 2.1 UMM Nexus archive prepared
+
+At James's request, prepared the pure UMM download `C:\Users\james\Desktop\Derail Valley Mods\S282 REARRANGED B99 FORK 2.1.zip` (repository copy `release/2.1/S282 REARRANGED B99 FORK 2.1.zip`), SHA256 `7AA964257933E1C4D7EF1A1D991392BA22110B3286D469EF4454CC34C4B606EC`. It contains exactly one `RearrangedS282/` mod root with manifest, 2.1 core and optional bridge, four required assets, the 13 runtime exporter files, and required licence/notice files: 33 files total, no personal settings, logs, test documents or development artifacts. Manifest ID remains `RearrangedS282`; Info version is 2.1.0 and display title is `S282 REARRANGED B99 FORK 2.1`. Both assemblies have 2.1.0.0 assembly version and 2.1.0 informational version. The retained runtime/legal assets match the 2.0.9.9.2 package; 2.1 core and bridge method bodies match that candidate exactly. Build came from the recorded dirty worktree, commit 644f316 plus source hashes at `build/nexus-2.1/source-hashes.json`; provenance and archive validation are in `build/nexus-2.1/` outside the ZIP.
+
+Checks: clean core and bridge build; 2.1 compiled Unity report fixture passed all five Franklin layouts and the eight saved structural-case replays; 219 bridge and 170 core multiplayer boundary checks passed; the packaged 13-file exporter successfully exported native wheel OBJ geometry into a private scratch folder. This is prepackaged, not installed or uploaded. The current installation remains 2.0.9.9.2. James's live structural rerun, gameplay and live multiplayer acceptance remain outstanding; previous 2.0.9.9.1 live structural report failed for the stale rod diagnostic, now fixed in 2.0.9.9.2 and included here.
+
+## 11 November 2026 — Franklin structural pin visibility investigation
+
+The saved 2.1 runtime report records disabled native driver-pin renderers for Franklin IDs 31, 32, 38, 40 and 47; their replacement main rods pass, and the pins have meshes and detail-LOD membership. Preserved report: `build/franklin-pin-visibility-20261111/reported-runtime-checks.json` (SHA256 `613024C0D07B452CD3B5861E7F9B1850992A48E96DFFC4D9CF4F6923C4151507`). The installed core inspected was the owned-locomotive test build identified above; do not assume this report establishes the state of the separate public ZIP.
+
+Confirmed in installed code and source: `FranklinPinPresentation.BindWithRetirement` copies each native wheel renderer's `enabled` value to the new pin once, at creation; it does not continuously synchronize that value. A disabled source at that moment could produce these symptoms, but the saved report and log do not capture the source-wheel state then or rule out later changes. Root cause remains unconfirmed. Next investigation should capture wheel and pin enabled states at binding and at the diagnostic snapshot, and trace any intervening writer. No production fix, build, installation or game test was performed for this investigation.
+
+## 11 November 2026 — Franklin wheel/pin trace prepared
+
+Using the preserved owned-test 2.1 core (SHA256 `D62193779E6BB06CBB676B40429DB66419C3272A332D1493EFF319DEAB2B2E16`), a controlled offline Unity fixture demonstrated across all five Franklin IDs that forcing a wheel renderer disabled at binding creates a disabled pin and re-enabling the wheel later does not update that pin. This confirms the mechanism, not its occurrence in the saved game run. The previous compact fixture started with enabled native wheel renderers, so did not cover this scenario.
+
+Prepared a diagnostics-only trace in `FranklinPinPresentation.cs` and `WheelRearranger.Quartering.cs`: while the structural test is running, log wheel/pin enabled and active states at bind keyed by drive instance ID, and add corresponding wheel/pin state fields to the diagnostic snapshot. No pin behavior was changed and no structural failure was suppressed. Built candidate `build/franklin-pin-visibility-20261111/trace-bin/RearrangedS282.dll`, SHA256 `CEF1C4EFA265EFB7E6DEF75818F514533AF6934475A8C293DFF735A65C09F056`. Compared to recorded owned-test source hashes, only the two trace files changed. The offline Unity fixture passed all five layouts and positive/negative trace-state controls; results are under `build/franklin-pin-visibility-20261111/trace-fixture-negative/`. Offline fixture is not a live structural rerun.
+
+James restored the owned-test mod folder; its installed core hash matches `D621...E16`. Trace candidate is not installed. James owns Derail Valley testing; separate installation authorization and his structural rerun are needed to learn actual binding and snapshot states before choosing a production fix. Preserve `stage2-runtime-checks.json` and Player.log from that run. Do not claim the saved run's root cause or a fix until the trace establishes it.
+
+### 11 November 2026 — trace build installed at James's request
+
+James reports the arrangements looked visually correct during manual changes despite the structural failure. He authorized the diagnostic trace build installation and will run the structural check. With DV closed, replaced only `RearrangedS282.dll`; verified installed trace SHA256 `CEF1C4EFA265EFB7E6DEF75818F514533AF6934475A8C293DFF735A65C09F056`, preserved the previous owned-test core at `build/franklin-pin-visibility-20261111/pre-trace-install/`, and verified Settings.xml unchanged (SHA256 `9645E3727F1E176709345887C609235A2CD6C7D26F2ED5B7A755FA3E33D516C2`). Receipt: `build/franklin-pin-visibility-20261111/install-receipt.json`. This is instrumentation, not a repair; inspect the new structural report and Player.log together after James tests, comparing bind and snapshot instance IDs before concluding cause. No DV gameplay was performed by Codex.
+
+### 11 November 2026 — live structural trace results
+
+James ran the trace build and reported that normal manual arrangement changes looked visually fine. Preserved the latest report and Player.log under `build/franklin-pin-visibility-20261111/live-trace/`; report SHA256 `48A80AE568248C413EF84421DC8130C238C68DF453EC75F74713067D57AE3DCB`, log SHA256 `0B1A7F58DEA6D113650B992573907979F088812E089AA55A519C913C2D16A29C`. Results remain 89/96 main, 5/6 return, stock restored. All 68 logged pin bindings copied `wheelRendererEnabled=False` to `pinRendererEnabled=False`; all pin observations in the eight failing cases show both still disabled at the snapshot. Main rods pass. This confirms the immediate failure mechanism in the live test; what disabled the source renderer is not yet identified.
+
+Crucial additional evidence: the existing articulated render log enumerates active, enabled wheel-renderer children such as `s282_wheels_driving_1/s282_wheels_driving_1(Clone)` for the triplex rear. FranklinPinPresentation currently splits and copies the parent wheel MeshFilter/MeshRenderer, not this child. The visual appearance James reports can therefore coexist with disabled parent renderers; do not blindly force the detached pin on or weaken the test, as that may duplicate the native pin in a visible child or leave the wrong geometry driving. Identify the presentation ownership and split/restore/LOD/material behavior of those children first; the cause of child creation is not confirmed. The earlier fixture reconstructed parent-only native wheels and did not represent this live hierarchy. No repair is installed yet.
 
 
 

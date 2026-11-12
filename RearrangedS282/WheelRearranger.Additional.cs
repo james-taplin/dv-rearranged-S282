@@ -54,6 +54,7 @@ namespace RearrangedS282
             var drives = new[] {driveL, driveR};
             var sources = new[] {thirdLeftDriveWheel, thirdRightDriveWheel};
             float middleZ = (secondRightDriveWheel.localPosition.z + thirdRightDriveWheel.localPosition.z) * .5f;
+            middleZ+=BodyLayout?.GiantDriverShift??0f;
             for (int i = 0; i < giantSingleWheels.Length; i++)
             {
                 if (giantSingleWheels[i] == null)

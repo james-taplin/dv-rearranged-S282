@@ -56,11 +56,12 @@ namespace RearrangedS282
             layout.DriverZ[6] = native[5] - layout.Pitch;
             float radius = fourthLeftDriveWheel.localPosition.y;
             float trailingLimit = body.InverseTransformPoint(rearBogie.TransformPoint(TriplexTrailingLimit)).z;
-            float s = (cylinderFront - trailingLimit - FourteenTruckSpacing - MalletTrailingRadius - MalletEngineGap)
+            float targetFront=cylinderFront+BodyFrontExtension;
+            float s = (targetFront - trailingLimit - FourteenTruckSpacing - MalletTrailingRadius - MalletEngineGap)
                 / (cylinderFront - layout.DriverZ[6] + radius);
             if (!(s > .4f && s < 1f)) throw new InvalidOperationException("4-14-4 drivers do not fit the S282 frame (scale " + s + ").");
             layout.Scale = s; layout.Radius = s * radius;
-            layout.Offset = cylinderFront * (1f - s);
+            layout.Offset = targetFront-cylinderFront*s;
             layout.DriveOffset = layout.Offset - FourteenDriverShift;
             // Leading truck where it was before the drivers moved back.
             layout.Lead2 = layout.Offset + s * layout.DriverZ[0] + layout.Radius + MalletTrailingRadius + FourteenLeadingGap;

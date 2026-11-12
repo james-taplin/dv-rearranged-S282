@@ -17,7 +17,11 @@ namespace RearrangedS282
             try
             {
                 foreach(var drive in drives)
-                    if(drive!=null)franklinPinLeases.Add(FranklinPinPresentation.BindWithRetirement(drive,blindDriverBigWeight,transform,MeshFinder.Instance.ReadableRetargetMesh,renderers=>explosionMaterials?.Forget(renderers)));
+                    if(drive!=null)
+                    {
+                        franklinPinLeases.Add(FranklinPinPresentation.BindWithRetirement(drive,blindDriverBigWeight,transform,MeshFinder.Instance.ReadableRetargetMesh,renderers=>explosionMaterials?.Forget(renderers)));
+                        franklinPinLeases.Add(FranklinUnitPresentation.Bind(drive,id,drive==driveL||drive==driveR,transform,renderers=>explosionMaterials?.Forget(renderers)));
+                    }
             }
             catch{SuspendFranklinDriverPins();throw;}
         }

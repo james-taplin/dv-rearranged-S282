@@ -1,0 +1,136 @@
+param(
+    [string]$GamePath='B:\SteamLibrary\steamapps\common\Derail Valley',
+    [string]$MultiplayerApiPath='B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/reviewed'),
+    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/0.3.0-indev/measured-recipes/reviewed'),
+    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 0.3.0-indev Measured Prototype'
+)
+$ErrorActionPreference='Stop'
+$root=$PSScriptRoot
+$version='0.3.0-indev'
+$seed=Join-Path $root 'release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip'
+if((Get-FileHash -LiteralPath $seed).Hash -ne 'D0CAB5F3B762E23BE32EA2A37BB6EE82D5B63B44780B50A48B912B7309C100F4'){
+    throw 'Verified final 2.1.1 seed changed'
+}
+$info=Get-Content -LiteralPath (Join-Path $root 'Info.json') -Raw | ConvertFrom-Json
+if($info.Version -ne $version){throw 'Source manifest is not 0.3.0-indev'}
+$out=[IO.Path]::GetFullPath($OutputDirectory)
+$candidate=Join-Path $out 'candidate'
+if(Test-Path -LiteralPath $candidate){throw 'Candidate exists; inspect it before starting another production build'}
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+$installed=Join-Path $GamePath 'Mods/RearrangedS282'
+function InstalledHashes {
+    @(Get-ChildItem -LiteralPath $installed -File -Recurse | Get-FileHash -Algorithm SHA256 | Sort-Object Path | Select-Object Path,Hash)
+}
+$installedBefore=InstalledHashes
+$installedBefore | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'installed-before.json') -Encoding utf8
+
+# One integrated build: the bridge's project reference builds the core with the
+# same Stage/version/output properties. No second unchanged core build is needed.
+$log=Join-Path $out 'build.log'
+& 'C:\Program Files\dotnet\dotnet.exe' build (Join-Path $root 'RearrangedS282.Multiplayer/RearrangedS282.Multiplayer.csproj') `
+    -c Release '-p:Stage=3' "-p:Version=$version" "-p:InformationalVersion=$version" `
+    "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath" -o $candidate 2>&1 | Tee-Object -FilePath $log
+if($LASTEXITCODE -ne 0){throw '0.3.0-indev integrated core/bridge build failed'}
+foreach($name in @('RearrangedS282.dll','RearrangedS282.Multiplayer.dll')){
+    $dll=Join-Path $candidate $name
+    if(-not(Test-Path -LiteralPath $dll)){throw "Missing build artifact: $name"}
+    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '0.3.0.0'){
+        throw "Incorrect assembly version: $name"
+    }
+    if([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -ne $version){
+        throw "Incorrect informational version: $name"
+    }
+}
+$stage=Join-Path $out 'staging'
+if(Test-Path -LiteralPath $stage){throw 'Package staging exists; inspect before replacing'}
+Expand-Archive -LiteralPath $seed -DestinationPath $stage
+$mod=Join-Path $stage 'RearrangedS282'
+Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $candidate 'RearrangedS282.Multiplayer.dll'),
+    (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_0_3_0.txt') -Destination $mod
+foreach($name in @('README.txt','CHANGELOG.txt')){
+    $path=Join-Path $mod $name
+    $baseline=Get-Content -LiteralPath $path -Raw
+    $header=@"
+REARRANGED S282 B99 FORK $version — 12 November 2026
+Measured six-arrangement physical body-length prototype. Manual single-player
+radio selections enable the five resized layouts; 2-8-2 is exact stock.
+Saved dimensions restore before native connections. Legacy saves keep stock
+length until deliberately converted. No installation or DV testing.
+Read BODY_LENGTH_TEST_0_3_0.txt for scope and validation limits.
+
+The following is the retained 2.1.1 baseline reference/history:
+
+"@
+    Set-Content -LiteralPath $path -Value ($header+$baseline) -Encoding utf8
+}
+$changed=@('RearrangedS282/RearrangedS282.dll','RearrangedS282/RearrangedS282.Multiplayer.dll',
+    'RearrangedS282/Info.json','RearrangedS282/README.txt','RearrangedS282/CHANGELOG.txt')
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive=[IO.Compression.ZipFile]::OpenRead($seed)
+$unchanged=0
+try{
+    foreach($entry in $archive.Entries){
+        if(-not $entry.Name -or $entry.FullName.Replace('\','/') -in $changed){continue}
+        $stream=$entry.Open(); $sha=[Security.Cryptography.SHA256]::Create()
+        try{$expected=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')}
+        finally{$sha.Dispose();$stream.Dispose()}
+        if((Get-FileHash -LiteralPath (Join-Path $stage $entry.FullName)).Hash -ne $expected){
+            throw "Protected seed member changed: $($entry.FullName)"
+        }
+        $unchanged++
+    }
+}finally{$archive.Dispose()}
+if(Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object Name -in @('Settings.xml','MultiplayerAPI.dll')){
+    throw 'Private settings or build-only multiplayer API in package'
+}
+$release=[IO.Path]::GetFullPath($PackageDirectory)
+New-Item -ItemType Directory -Force -Path $release,$DesktopDirectory | Out-Null
+$zip=Join-Path $release 'REARRANGED S282 B99 FORK 0.3.0-indev.zip'
+if(Test-Path -LiteralPath $zip){throw 'Development ZIP already exists; inspect before replacing'}
+Compress-Archive -LiteralPath $mod -DestinationPath $zip
+$desktopZip=Join-Path $DesktopDirectory (Split-Path -Leaf $zip)
+Copy-Item -LiteralPath $zip -Destination $desktopZip
+Copy-Item -LiteralPath (Join-Path $root 'BODY_LENGTH_TEST_0_3_0.txt') -Destination $DesktopDirectory
+$hash=(Get-FileHash -LiteralPath $zip).Hash
+if((Get-FileHash -LiteralPath $desktopZip).Hash -ne $hash){throw 'Desktop ZIP differs'}
+$snapshot=Join-Path $out 'source-snapshot'
+New-Item -ItemType Directory -Force -Path $snapshot | Out-Null
+$sources=@(Get-ChildItem -LiteralPath (Join-Path $root 'RearrangedS282'),(Join-Path $root 'RearrangedS282.Multiplayer') -Recurse -File |
+    Where-Object {$_.Extension -in @('.cs','.csproj') -and $_.FullName -notmatch '\\(obj|bin)\\'})
+$sourceHashes=@(foreach($sourceFile in $sources){
+    $relative=$sourceFile.FullName.Substring($root.Length+1)
+    $target=Join-Path $snapshot $relative
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+    Copy-Item -LiteralPath $sourceFile.FullName -Destination $target
+    [ordered]@{path=$relative;sha256=(Get-FileHash -LiteralPath $target).Hash}
+})
+foreach($name in @('Info.json','Build.BodyLength.ps1','Validate.BodyLength.ps1','BODY_LENGTH_0_3_0.md','BODY_LENGTH_PHYSICAL_0_3_0.md','BODY_LENGTH_RESTORE_0_3_0.md','BODY_LENGTH_RECIPES_0_3_0.md','BODY_LENGTH_TEST_0_3_0.txt','Validate.BodyRestore.ps1','Validate.BodyRecipes.ps1')){
+    Copy-Item -LiteralPath (Join-Path $root $name) -Destination $snapshot
+}
+$fixtureSnapshot=Join-Path $snapshot 'evidence/body-length-tests'
+New-Item -ItemType Directory -Force -Path $fixtureSnapshot | Out-Null
+Get-ChildItem -LiteralPath (Join-Path $root 'evidence/body-length-tests') -File -Filter '*.cs' | Copy-Item -Destination $fixtureSnapshot
+Get-ChildItem -LiteralPath (Join-Path $root 'evidence/body-length-tests') -File -Filter '*.py' | Copy-Item -Destination $fixtureSnapshot
+Copy-Item -LiteralPath (Join-Path $root 'Validate.BodyDimensions.ps1') -Destination $snapshot
+$installedAfter=InstalledHashes
+if(($installedBefore | ConvertTo-Json -Compress) -ne ($installedAfter | ConvertTo-Json -Compress)){
+    throw 'Installed mod changed during the offline build'
+}
+$receipt=[ordered]@{
+    version=$version;branch=(& git -C $root branch --show-current);head=(& git -C $root rev-parse HEAD)
+    inheritedDirtyBaseline=(Join-Path $root 'build/body-length-0.3.0/baseline/working-tree.txt');sourceSnapshot=$snapshot;sourceHashes=$sourceHashes
+    buildLog=$log;liveBodyResizingActive=$true;status='Measured single-player recipes enabled; final native candidate validation recorded separately'
+    coreSHA256=(Get-FileHash -LiteralPath (Join-Path $candidate 'RearrangedS282.dll')).Hash
+    bridgeSHA256=(Get-FileHash -LiteralPath (Join-Path $candidate 'RearrangedS282.Multiplayer.dll')).Hash
+    nativeAssemblies=@(Get-FileHash -LiteralPath (Join-Path $GamePath 'DerailValley_Data/Managed/Assembly-CSharp.dll'),
+        (Join-Path $GamePath 'Mods/LocoMeshSplitter/LocoMeshSplitter.dll') | Select-Object Path,Hash)
+    zip=$zip;desktop=$desktopZip;zipSHA256=$hash
+    packageFiles=@(Get-ChildItem -LiteralPath $mod -Recurse -File).Count;unchangedSeedMembers=$unchanged
+    installed=$false;installedFilesVerifiedUnchanged=$installedAfter.Count;gameLaunched=$false;published=$false
+    validation='Baseline synthetic geometry 2781 and previous actual-core restoration 1915 checks passed once. Measured-recipe and restoration checks against this candidate recorded separately; no gameplay acceptance.'
+}
+$receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'build-receipt.json') -Encoding utf8
+$receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $release 'build-receipt.json') -Encoding utf8
+Set-Content -LiteralPath (Join-Path $release 'CHECKSUMS.txt') -Value ($hash+'  '+(Split-Path -Leaf $zip)) -Encoding ascii
+Write-Output "Built $zip ($hash); no installation; measured single-player body recipes enabled."

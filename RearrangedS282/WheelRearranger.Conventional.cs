@@ -35,6 +35,23 @@ namespace RearrangedS282
         }
 #endif
 
+        // Background reapply waits silently on exactly the same native guards
+        // as a manual switch. Remote snapshots retain their existing bypass.
+        internal bool CanAutomaticallyReapply => !skipWheelArrangementChange && !conventionalFault &&
+            (independentDrive == null || independentDrive.Settled) && ConventionalRunningGearReady(false);
+
+        private bool ConventionalRunningGearReady(bool remote)
+        {
+            var car = GetComponent<TrainCar>();
+            var sim = car?.SimController;
+            return S282Target.CanModify(car) && sim?.simFlow != null &&
+                sim.simFlow.TryGetPort("throttle.EXT_IN", out var throttle) &&
+                sim.drivingForce != null && sim.wheelslipController != null && car.adhesionController != null &&
+                (remote || (!car.derailed && !car.isExploded && Mathf.Abs(car.GetForwardSpeed()) <= .01f &&
+                    throttle.Value <= .001f && Mathf.Abs(sim.drivingForce.generatedForce) <= 500f &&
+                    !sim.wheelslipController.IsWheelslipping && !car.adhesionController.IsWheelSliding));
+        }
+
         private bool TrySwitchConventional(int id)
         {
             LastSwitchRestoredStock = false;
@@ -43,21 +60,32 @@ namespace RearrangedS282
                 !remote && independentDrive != null && !independentDrive.Settled) return false;
             loco = GetComponent<TrainCar>();
             var sim = loco?.SimController;
-            if (!S282Target.IsNormal(loco) || sim?.simFlow == null ||
-                !sim.simFlow.TryGetPort("throttle.EXT_IN", out var throttle) ||
-                sim.drivingForce == null || sim.wheelslipController == null || loco.adhesionController == null ||
-                (!remote && (loco.derailed || loco.isExploded || Mathf.Abs(loco.GetForwardSpeed()) > .01f ||
-                    throttle.Value > .001f || Mathf.Abs(sim.drivingForce.generatedForce) > 500f ||
-                    sim.wheelslipController.IsWheelslipping || loco.adhesionController.IsWheelSliding)))
+            if (!ConventionalRunningGearReady(remote))
             {
                 Main.Logger.Warning("Use a repaired, stationary S282 with its regulator closed and wheel slip/driving force settled before switching.");
                 return false;
             }
+            if(requestBodyLength&&MultiplayerSync.InSession&&
+                (BodyLengthPresets.TryGetInitialTest(id,out _)||loco.GetComponent<BodyLengthRestoration>()?.Committed==true))
+            {LastConventionalError="Physical body-length recipes are a single-player prototype.";return false;}
+            BodyLengthRecipe requestedBody=null;
+            if(requestBodyLength)
+            {
+                try{requestedBody=BodyLengthLayout.ForManual(id);}
+                catch(Exception ex){LastConventionalError=ex.Message;return false;}
+                if(requestedBody!=null&&!S282Target.IsNormal(loco))
+                {LastConventionalError="This physical prototype requires a normal S282; unique-car restoration is not enabled.";return false;}
+                if(requestedBody!=null&&loco.GetComponent<BodyLengthRestoration>()?.Arrangement!=id&&!BodyLengthDimensions.IsUncoupled(loco))
+                {LastConventionalError="Detach both locomotive couplers and air hoses before changing body length.";return false;}
+            }
+            if(!BodyLengthRestoration.BeforeArrangement(loco,id,out var bodyReason))
+            {LastConventionalError=bodyReason;return false;}
             bool wantsTender = ArrangementSettings != null && ArrangementSettings.PoweredTenderEnabled(id);
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
             if (Stage2RuntimeChecks.Running && structuralTenderOverride.HasValue) wantsTender = structuralTenderOverride.Value;
 #endif
-            if (stockGeometry == null && id == 10 && !wantsTender) return true;
+            bool removeTruck=ArrangementSettings?.RemoveTrailingTruck(id)==true;
+            if (stockGeometry == null && id == 10 && !wantsTender && !removeTruck) return true;
             LastConventionalError = null;
             skipWheelArrangementChange = true;
             try
@@ -98,6 +126,8 @@ namespace RearrangedS282
                     }
                 }
                 float quarteringCycle = CaptureQuarteringCycle();
+                if(requestedBody!=null)BodyLengthRestoration.RestoreEarly(loco,requestedBody);
+                BodyLengthPresentation.Suspend(loco);
                 if (cylinderCalibration == null)
                     cylinderCalibration = new CylinderCalibration(sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>().ToArray(),
                         stage2Physics.DriverRadius, stage2Physics.OriginalSlipCoefficient,
@@ -106,6 +136,7 @@ namespace RearrangedS282
                 {
                     if (wantsTender) { preparedGeometry.Restore(); EnsurePoweredTenderSource(); }
                     RestoreConventionalStock(quarteringCycle);
+                    if(removeTruck)ApplyStockTrailingTruckRemoval();
                 }
                 else
                 {
@@ -121,6 +152,8 @@ namespace RearrangedS282
                     Suspend4144Geometry();
                     SuspendDriverLayout();
                     preparedGeometry.Restore();
+                    var bodyLayout=BodyLayout;
+                    var bodyPresentation=bodyLayout==null?null:BodyLengthPresentation.Begin(loco,bodyLayout);
                     currentWA = WheelArrangementType.s282;
                     if (wantsTender) EnsurePoweredTenderSource();
                     if (WheelArrangement.IsArticulatedId(id))
@@ -140,12 +173,13 @@ namespace RearrangedS282
                         else
                         {
                             ApplyLegacyGeometry(id);
+                            ApplyShortBodyGear(id);
                             if (id == (int)WheelArrangementType.s462Scotch) ApplyScotchGliderGeometry();
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             if (id == (int)WheelArrangementType.s262) ApplyPrairieForwardSpacing(false);
                             ApplyDriverLayout(id);
                             ApplyConnectingRodSpacing(id, id == (int)WheelArrangementType.s262
-                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : 0f);
+                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : BodyFrontExtension);
                             if (id == (int)WheelArrangementType.s262)
                             {
                                 // One retarget owns the existing Prairie span plus
@@ -168,6 +202,8 @@ namespace RearrangedS282
                     }
                     ApplyCylinderCasings(id);
                     ApplyFranklinDriverPins(id);
+                    trailingTruckRemoved=removeTruck;
+                    if(removeTruck)RemoveSelectedTrailingTruck();
                     foreach (var bogie in loco.Bogies)
                         bogie.axles = Enumerable.Range(0, bogie.transform.Find("bogie_car").childCount)
                             .Select(i => bogie.transform.Find("bogie_car").GetChild(i))
@@ -177,7 +213,7 @@ namespace RearrangedS282
                         .Concat(BigMalletExtraAxles())
                         .Where(t => t != null && t.gameObject.activeInHierarchy).Select(t => t.GetComponent<PoweredWheel>()).ToArray();
                     int total = loco.Bogies.Sum(b => b.Axles.Length);
-                    var wheels = WheelArrangement.LocomotiveWheels(id);
+                    var wheels = EffectiveLocomotiveWheels(id);
                     int expectedPowered = WheelArrangement.IsArticulatedId(id) ? wheels.Skip(1).Take(wheels.Length - 2).Sum() / 2 : wheels[1] / 2;
                     if (powered.Length != expectedPowered || total != wheels.Sum() / 2)
                         throw new InvalidOperationException("Active physical axles do not match the selected arrangement.");
@@ -198,15 +234,19 @@ namespace RearrangedS282
                     {
                         var active = sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>()
                             .Where(e => !(e is ArticulatedRearEngine aux) || (aux.Active && !aux.TenderMode)).ToArray();
-                        cylinderCalibration.Apply(active, sim.drivingForce.wheelRadius, mass, fraction, powered.Length);
+                        if(ArrangementSettings.scaleCylinderCapacity)cylinderCalibration.ApplyGeometry(active,WorkingBoreScale);
+                        else cylinderCalibration.Apply(active, sim.drivingForce.wheelRadius, mass, fraction, powered.Length);
                         Main.Logger.Log($"Design cylinder calibration: area x{cylinderCalibration.AreaScale:F4}; " +
                             $"reference pull {cylinderCalibration.BeforeForceN / 1000:F1} -> {cylinderCalibration.AfterForceN / 1000:F1} kN; design ratio ceiling {cylinderCalibration.TargetRatio:F3} at 124 t rated mass.");
                     }
                     ApplySteamConnections(id);
+                    if(id==46)ApplyShortBodyGear(id);
+                    if(bodyLayout!=null)FinishBodyFittings(bodyPresentation,bodyLayout);
                     RefreshConventionalRollingAudio();
                 }
                 if (id != 10) ApplyDriverQuartering(quarteringCycle, true);
                 SelectPoweredTender(wantsTender);
+                articulatedSimulation?.ConfigureCompound(id);
                 ConfigureIndependentDrive(quarteringCycle);
                 UpdateExternalControlPositions();
                 RestoreNativeLubricatorAnimation();
@@ -234,10 +274,15 @@ namespace RearrangedS282
             {
                 LastConventionalError = ex.Message;
                 Main.Logger.LogException("Conventional trial conversion failed; restoring stock", ex);
-                try { if (stockGeometry != null) { RestoreConventionalStock(); LastSwitchRestoredStock = true; } }
+                try { if (stockGeometry != null) {
+                    var physical=loco.GetComponent<BodyLengthRestoration>();
+                    if(physical?.Committed==true&&!BodyLengthDimensions.IsUncoupled(loco))
+                    {conventionalFault=true;Main.Logger.Error("Body presentation failed after saved connections; retained committed physical anchors. Reload a compatible build.");}
+                    else {physical?.RestoreStock();RestoreConventionalStock();LastSwitchRestoredStock=true;}
+                } }
                 catch (Exception restore) { Main.Logger.LogException("Stock restoration failed", restore); }
                 // An incomplete setup must never be repeated over partially generated geometry.
-                conventionalFault = stockGeometry != null && preparedGeometry == null;
+                conventionalFault |= stockGeometry != null && preparedGeometry == null;
                 return false;
             }
             finally { skipWheelArrangementChange = false; DeltaTrailingTruckCompatibility.Refresh(loco); }
@@ -245,10 +290,12 @@ namespace RearrangedS282
 
         private void RestoreConventionalStock(float? quarteringCycle = null)
         {
+            BodyLengthPresentation.Suspend(loco);
             float cycle = quarteringCycle ?? CaptureQuarteringCycle();
             ReleaseIndependentDrive();
             DetachTenderEngine();
             poweredTenderSelected = false;
+            trailingTruckRemoved = false;
             cylinderCalibration?.Restore();
             preliminaryDriverShare = float.NaN;
             SuspendHiddenNativeLinkages();
@@ -332,7 +379,7 @@ namespace RearrangedS282
                     var parent = t.parent; int sibling = t.GetSiblingIndex();
                     var name = t.name; bool active = t.gameObject.activeSelf;
                     bool pose = t != car.transform && t.GetComponent<Rigidbody>() == null;
-                    restore.Add(() => { if (t == null) return; t.name = name;
+                    restore.Add(() => { if (t == null || BodyLengthRestoration.Owns(car,t)) return; t.name = name;
                         if (pose) {
                             if (t.parent != parent) t.SetParent(parent, false);
                             t.SetSiblingIndex(sibling);
@@ -354,7 +401,7 @@ namespace RearrangedS282
                 foreach (var j in car.GetComponentsInChildren<Joint>(true))
                 { if (DeltaTrailingTruckCompatibility.IsPresentation(j.transform)) continue;
                     var anchor = j.connectedAnchor; bool auto = j.autoConfigureConnectedAnchor;
-                    restore.Add(() => { if (j != null) { j.autoConfigureConnectedAnchor = false; j.connectedAnchor = anchor; j.autoConfigureConnectedAnchor = auto; } }); }
+                    restore.Add(() => { if (j != null && !BodyLengthRestoration.OwnsJoint(car,j)) { j.autoConfigureConnectedAnchor = false; j.connectedAnchor = anchor; j.autoConfigureConnectedAnchor = auto; } }); }
                 foreach (var b in car.Bogies)
                 { var axles = b.Axles; restore.Add(() => b.axles = axles); }
                 foreach (var wheel in car.GetComponentsInChildren<PoweredWheel>(true))
@@ -384,7 +431,7 @@ namespace RearrangedS282
                 {
                     if (mount == null) continue;
                     var position = mount.localPosition;
-                    restore.Add(() => { if (mount != null) mount.localPosition = position; });
+                    restore.Add(() => { if (mount != null && !BodyLengthRestoration.Owns(car,mount)) mount.localPosition = position; });
                 }
             }
             public void Restore() { foreach (var action in restore) action(); }

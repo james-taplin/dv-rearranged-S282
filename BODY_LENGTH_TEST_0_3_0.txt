@@ -1,0 +1,42 @@
+BLOCKED CHECKPOINT — NOT ACCEPTED FOR INSTALLATION.
+The short 4-4-0 and 2-6-0 cylinders intersect their reservoirs.
+Awaiting James's reservoir-relocation versus reduced-shortening decision.
+The archive was built before this clearance finding; its embedded guide predates it.
+See BODY_LENGTH_BLOCKER_0_3_0.md. No installation or DV testing.
+
+REARRANGED S282 B99 FORK 0.3.0-indev
+12 November 2026 — measured body-length prototype
+
+Manual single-player radio selections on normal S282s:
+2-2-2     very short: -2.00 m; coupling distance 11.56 m
+4-4-0     short:      -1.00 m; coupling distance 12.56 m
+2-6-0     short:      -1.00 m; coupling distance 12.56 m
+2-8-2     exact stock:         coupling distance 13.56 m
+4-14-4    extended:   +2.00 m; coupling distance 15.56 m
+2-10-10-2 extended:   +2.00 m; coupling distance 15.56 m
+
+Detach BOTH chains and air hoses, including the tender end, before changing
+or restoring body length. Existing stationary/repaired/closed-regulator guards
+still apply. Equipment is never disconnected automatically.
+
+The rear/cab/firebox remain fixed. A measured 2.90 m barrel bay changes length;
+the front, collision/contact surfaces, lights, smoke and carrying wheels follow.
+Sand dome and very-short bell retain their sizes. Reservoirs retain their mounts;
+the feed pipe has a designed return route for the very-short front assembly.
+Extended engine solvers consume the extra space. Boiler simulation is unchanged.
+
+Old saves and automatic/random legacy choices do not opt into physical resizing.
+A deliberately converted locomotive saves its applied recipe/revision and restores
+physical dimensions before native saved connections. Unknown/incompatible recipes
+refuse loading. A failed early commit blocks connections and cleans the failed
+new world; the original save remains untouched. It cannot recreate the old world.
+
+Physical recipes are not supported for unique-car recall or multiplayer. Other
+arrangements retain legacy body length; leaving a resized arrangement restores
+stock dimensions and requires both ends detached. 2-2-2 retains the unfinished
+giant-driver mechanism and hidden rods.
+
+Offline/native fixture results and limitations are in BODY_LENGTH_RECIPES_0_3_0.md.
+No installation or DV testing has been performed. James owns gameplay acceptance:
+check these six layouts only, stock restoration/repetition, near/distant appearance,
+fittings/pipes, walkable surfaces, coupling/hoses, save/reload and curve clearance.

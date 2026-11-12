@@ -89,6 +89,7 @@ namespace RearrangedS282
             var mount = nativeOilMounts.FirstOrDefault(m => m.Provider == provider.transform);
             var retarget = provider.GetComponentInParent<DriveRetarget>();
             if (mount != null && retarget != null) retarget.BindOilCup(provider.transform, mount.NativeLocal, consumer);
+            FranklinUnitPresentation.BindOil(provider.transform, consumer);
             // Keep the six native circuits bound even on the two renderer-only
             // novelty layouts; hide their unsupported cups and hold their oil full.
             consumer.gameObject.SetActive(NativeOilCupsVisible);

@@ -1,6 +1,23 @@
-# Rearranged S282 for Derail Valley B99
+**BLOCKED CHECKPOINT:** Short 4-4-0 / 2-6-0 cylinder-reservoir clashes. No installation or DV testing. See [pending decision](BODY_LENGTH_BLOCKER_0_3_0.md).
 
-The installed test candidate is **2.0.9.8**. It retains all prior fixes and makes the structural test select locomotives with loaded exterior interactions and stop explicitly if that prerequisite becomes unavailable. James's latest in-game sweep passed **all 96 structural cases and six return checks**, with stock restored and tender preferences preserved. Visual/driving and live multiplayer acceptance remain pending before publication or 2.1 stable. Current evidence, package hashes and the reviewed native guide-oilcup concern are in the [handover](CURRENT_HANDOVER.md); the [2.0.9.5 audit](VERSION_AUDIT_2_0_9_5.md) and [2.0.9.4 audit](VERSION_AUDIT_2_0_9_4.md) remain historical.
+# 0.3.0-indev measured body-length prototype
+
+Current branch: `0.3.0-dev`. Six manual single-player layouts now use measured
+short, stock and extended bodies. See [implementation/evidence](BODY_LENGTH_RECIPES_0_3_0.md)
+and [current handover](CURRENT_HANDOVER.md). Both chains and hoses must be detached
+to change length. No installation or DV testing; unique recall and multiplayer
+physical resizing are unsupported. The following stable-release material is
+retained history.
+
+# REARRANGED S282 B99 FORK 2.1
+
+The first stable release is **2.1**, with UMM/runtime version **2.1.0**. It includes all implemented features and fixes from the original mod and B99 continuation: 51 arrangements, 45 optional powered-tender choices, native articulated engines and independent drive, oiling, owned/restored S282 support, native-compatible oil saves, multiplayer radio/host permissions, restored linkages and the final Franklin pin correction. The manifest, compiled metadata and UMM panel display **REARRANGED S282 B99 FORK 2.1**.
+
+The UMM-ready archive is [REARRANGED S282 B99 FORK 2.1.zip](<release/2.1-stable/REARRANGED S282 B99 FORK 2.1.zip>). Read the [player guide](release-copy/2.1/README.txt), [all 51 arrangements](release-copy/2.1/ARRANGEMENTS.txt), [options](release-copy/2.1/UMM_OPTIONS.md), [cumulative changelog](release-copy/2.1/CHANGELOG.txt) and [credits](release-copy/2.1/CREDITS.txt). Plain-text [Nexus copy](release-copy/2.1/NEXUS_DESCRIPTION.txt) is ready. Packaging does not install or publish the mod.
+
+The stable core retains the validated pin-repair candidate's compiled methods except for its UMM title string; metadata is aligned to 2.1.0. The package passed 80 checks. Scoped offline evidence and the latest James-owned game acceptance are distinguished in [STABLE_2_1_RELEASE.md](STABLE_2_1_RELEASE.md). The older prepared `S282 REARRANGED B99 FORK 2.1.zip` is preserved and superseded by this archive. Current installation status is in the [handover](CURRENT_HANDOVER.md).
+
+The following development notes retain the history leading to 2.1.
 
 The earlier 2.0.9.1-beta corrected independent-slip startup and RPM binding. [Drivetrain investigation](BUGS_2026_10_31.md) · [Multiplayer startup investigation](MULTIPLAYER_STARTUP_REPORT_2026_10_31.md)
 
@@ -10,7 +27,7 @@ Every player uses their own Wheel Rearranger radio. The host validates changes a
 
 Multiplayer is optional. Absent/inactive Multiplayer and its internal single-player mode retain normal single-player controls with no multiplayer status or permission UI. Online peers need the same complete S282 package and **DV Multiplayer 0.1.16.0-beta**. LocoMeshSplitter remains required. Leave Realistic Firing off.
 
-The source review covers the Stage 3 core and optional bridge. The Nexus final-beta release copy is under [release-copy/2.0.9.8-beta](release-copy/2.0.9.8-beta/README.txt), including the [full changelog since 2.0.9.3-beta](release-copy/2.0.9.8-beta/CHANGELOG.txt) and paste-ready Nexus text. Package hashes and preparation status are recorded in the handover. Older release-copy directories are historical.
+The source review covers the Stage 3 core and optional bridge. Current corrected-beta tester copy is under [release-copy/2.0.9.9-beta](release-copy/2.0.9.9-beta/README.txt), including the [changelog since 2.0.9.3-beta](release-copy/2.0.9.9-beta/CHANGELOG.txt). Earlier Nexus copy under2.0.9.8-beta is historical. Package hashes and preparation status are recorded in the handover.
 
 See [current handover](CURRENT_HANDOVER.md) and [optional tester checklist](MULTIPLAYER_TESTING.txt). Code and native fixtures do not establish live multiplayer acceptance. Powered-tender independent slip, actual peer audio/visual/driving behavior and live save/reconnect tests remain outside local validation.
 
@@ -133,6 +150,6 @@ B99 fork: https://github.com/james-taplin/dv-rearranged-S282
 
 The runtime targets .NET Framework 4.8 against the installed B99 game and Mesh Splitter assemblies. Select Stage 3 to compile the full arrangement catalogue. The optional bridge references DV Multiplayer API 1.1. The reviewed 2.0.9.5 core, package and offline evidence are identified in the [version audit](VERSION_AUDIT_2_0_9_5.md).
 
-For a release, `Build.Multiplayer.ps1` stages the matching pair of assemblies and `Package.Nexus.ps1` consumes the source receipt and version-specific player copy. The 2.0.9.8 Nexus final beta reuses the installed/tested DLLs, with full changes since 2.0.9.3-beta and current player documentation. A verified source-checkpoint receipt preserves the original build's provenance without rebuilding unchanged runtime code. Uploading remains James's action; live multiplayer and gameplay feedback remain part of the beta before 2.1 stable.
+For the first stable 2.1 release, `Validate.Stable21Identity.ps1` verifies candidate method identity and metadata, and `Package.Stable21.ps1` combines that core, the previously validated matching 2.1 bridge, protected assets/licences and the new cumulative player copy. The existing `Validate.MultiplayerPackage.ps1` verifies the resulting archive. The isolated local source checkpoint and hash receipts preserve provenance without changing the active branch/index. Uploading remains James's action.
 
-The current [options guide](release-copy/2.0.9.8-beta/UMM_OPTIONS.md) and [changelog](release-copy/2.0.9.8-beta/CHANGELOG.txt) describe the final beta. Current development work is tracked in the [handover](CURRENT_HANDOVER.md) and [to-do ledger](TODO.md).
+The current [options guide](release-copy/2.1/UMM_OPTIONS.md) and [changelog](release-copy/2.1/CHANGELOG.txt) describe 2.1 stable. Current development work is tracked in the [handover](CURRENT_HANDOVER.md) and [to-do ledger](TODO.md).

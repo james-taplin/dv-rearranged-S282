@@ -12,7 +12,7 @@ namespace RearrangedS282
 {
     // Per-instance lifecycle only: shared loco definitions and prefabs are never
     // edited. Native simCarState follows ordinary S282 save/restore, including a
-    // pending choice that could not safely be applied. Unique cars are excluded.
+    // pending choice that could not safely be applied, including unique cars.
     internal sealed class ConventionalSpawn : MonoBehaviour
     {
         private static readonly System.Random Random = new System.Random();
@@ -23,6 +23,7 @@ namespace RearrangedS282
 
         internal static void RegisterPatches(Harmony harmony)
         {
+            BodyLengthLoad.Register(harmony);
             harmony.CreateClassProcessor(typeof(TrainCarStarted)).Patch();
             harmony.CreateClassProcessor(typeof(NewLogicCar)).Patch();
             harmony.CreateClassProcessor(typeof(ReturningToPool)).Patch();
@@ -30,7 +31,7 @@ namespace RearrangedS282
             harmony.CreateClassProcessor(typeof(LoadingCarState)).Patch();
         }
 
-        private static bool IsS282(TrainCar candidate) => S282Target.IsNormal(candidate) && candidate.logicCar != null;
+        private static bool IsS282(TrainCar candidate) => S282Target.IsCanonical(candidate) && candidate.logicCar != null;
 
         private static ConventionalSpawn For(TrainCar candidate)
         {
@@ -46,7 +47,7 @@ namespace RearrangedS282
             if (MultiplayerSync.DeferAutomatic(candidate)) return;
             var owner = For(candidate);
             if (owner == null) return;
-            owner.state.SelectInitial(Main.settings, Random);
+            owner.state.SelectInitial(Main.settings, Random, S282Target.IsNormal(candidate));
             owner.StartPending();
         }
 
@@ -54,7 +55,7 @@ namespace RearrangedS282
         {
             var owner = For(candidate);
             if (owner == null || !WheelArrangement.IsSupportedId(id)) return;
-            owner.state.RecordApplied(id);
+            owner.state.RecordApplied(id,candidate.GetComponent<WheelRearranger>()?.LocomotiveTrailingTruckRemoved==true);
             owner.CancelPending();
         }
 
@@ -64,7 +65,8 @@ namespace RearrangedS282
             if (!IsS282(car)) return;
             // Newly instantiated/native-pooled stock needs no geometry or sim
             // edit, even if loaded with its regulator open or while derailed.
-            if (state.PendingId == (int)WheelArrangementType.s282 && !(Main.settings?.PoweredTenderEnabled((int)WheelArrangementType.s282) ?? false) && car != null &&
+            if (state.PendingId == (int)WheelArrangementType.s282 && !state.ManagedStockOverride && !(Main.settings?.PoweredTenderEnabled((int)WheelArrangementType.s282) ?? false) && car != null &&
+                car.GetComponent<BodyLengthRestoration>()?.Committed!=true &&
                 (car.GetComponent<WheelRearranger>() == null || car.GetComponent<WheelRearranger>().currentWA == WheelArrangementType.s282))
             {
                 state.RecordApplied((int)WheelArrangementType.s282);
@@ -102,7 +104,8 @@ namespace RearrangedS282
                     var rearranger = car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>();
                     if (rearranger.TrySwitchStage2(id))
                     {
-                        state.RecordApplied(id);
+                        BodyLengthRestoration.CompletePresentation(car,id);
+                        state.RecordApplied(id,rearranger.LocomotiveTrailingTruckRemoved);
                         Main.Logger.Log($"Restored/assigned {car.ID}: {WheelArrangement.WheelArrangementNames[id]}.");
                     }
                     else
@@ -127,7 +130,7 @@ namespace RearrangedS282
         {
             var sim = car.SimController;
             int id = state.PendingId.Value;
-            return !car.derailed && !car.isExploded && car.entity != null && car.entity.IsConverted &&
+            return S282Target.CanModify(car) && !car.derailed && !car.isExploded && car.entity != null && car.entity.IsConverted &&
                 car.AreBogiesFullyInitialized() && Mathf.Abs(car.GetForwardSpeed()) <= .01f &&
                 sim?.simFlow != null && sim.simFlow.TryGetPort("throttle.EXT_IN", out var throttle) && throttle.Value <= .001f &&
                 sim.drivingForce != null && Mathf.Abs(sim.drivingForce.generatedForce) <= 500f &&
@@ -155,7 +158,9 @@ namespace RearrangedS282
         {
             private static bool Prefix(TrainCar __instance)
             {
-                if (!S282Target.IsNormal(__instance)) return true;
+                if (__instance == null) return true;
+                if (!S282Target.IsCanonical(__instance) && __instance.GetComponent<ConventionalSpawn>() == null &&
+                    __instance.GetComponent<WheelRearranger>() == null && __instance.GetComponent<BodyLengthRestoration>() == null) return true;
                 MultiplayerSync.Forget(__instance);
                 var owner = __instance.GetComponent<ConventionalSpawn>();
                 if (owner != null)
@@ -165,7 +170,7 @@ namespace RearrangedS282
                     owner.waitingReported = false;
                 }
                 var rearranger = __instance.GetComponent<WheelRearranger>();
-                if (rearranger != null && !rearranger.ResetConventionalForPool())
+                if (!BodyLengthRestoration.ResetForPool(__instance) || rearranger != null && !rearranger.ResetConventionalForPool())
                 {
                     // CarSpawner has already removed this car from AllCars and
                     // called InteriorOnDestroy. Follow its unpooled teardown
@@ -193,8 +198,11 @@ namespace RearrangedS282
             private static void Postfix(SimCarStateSave __instance, JObject __result)
             {
                 if (__result == null) return;
-                var owner = For(__instance.GetComponent<TrainCar>());
-                if (owner != null) __result[ConventionalArrangementState.SaveKey] = owner.state.SavePayload();
+                var candidate = __instance.GetComponent<TrainCar>();
+                var owner = candidate?.GetComponent<ConventionalSpawn>();
+                if (owner == null || !string.Equals(owner.state.Guid, candidate.CarGUID, StringComparison.Ordinal))
+                    owner = For(candidate);
+                if (owner != null) __result[ConventionalArrangementState.SaveKey] = BodyLengthRestoration.SaveApplied(candidate,owner.state.SavePayload());
             }
         }
 
@@ -203,13 +211,16 @@ namespace RearrangedS282
         {
             private static void Postfix(TrainCar spawnedCar, JObject simCarState)
             {
+                // Synchronous physical stage: no coroutine, sim, bogie or LMS
+                // readiness dependency. A batch failure prevents all connections.
+                if(!BodyLengthLoad.RestoreEarly(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject))return;
                 if (MultiplayerSync.DeferAutomatic(spawnedCar)) return;
                 var owner = For(spawnedCar);
                 if (owner == null) return;
                 owner.CancelPending();
                 if (!owner.state.LoadPayload(simCarState?[ConventionalArrangementState.SaveKey]))
                     Main.Logger.Warning($"{owner.car.ID}: unsupported arrangement save data retained; stock running gear will be used until a radio selection replaces it.");
-                owner.state.SelectInitial(Main.settings, Random);
+                owner.state.SelectInitial(Main.settings, Random, false);
                 owner.StartPending();
             }
         }

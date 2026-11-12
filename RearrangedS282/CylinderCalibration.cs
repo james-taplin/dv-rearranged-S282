@@ -20,6 +20,7 @@ namespace RearrangedS282
         private readonly Snapshot[] stock;
         private readonly double originalCoefficient;
         internal float AreaScale { get; private set; } = 1f;
+        internal bool GeometrySizing { get; private set; }
         internal double ReferenceGripN { get; private set; }
         internal double TargetRatio { get; private set; }
         internal double BeforeForceN { get; private set; }
@@ -90,6 +91,20 @@ namespace RearrangedS282
             Math.Abs((float)Area.GetValue(s.Engine) - (float)Math.PI / 4f * s.Engine.cylinderBore * s.Engine.cylinderBore) < .000001f &&
             Math.Abs((float)Volume.GetValue(s.Engine) - (float)Area.GetValue(s.Engine) * s.Engine.pistonStroke * 1000f) < .001f);
 
+        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale)
+        {
+            Restore();
+            foreach(var engine in engines)
+            {
+                var source=stock.Single(s=>ReferenceEquals(s.Engine,engine));
+                float scale=boreScale(engine);
+                if(!TractiveEffortModel.Finite(scale)||scale<.1f||scale>3f)throw new InvalidOperationException("Invalid working cylinder bore scale.");
+                float bore=source.Bore*scale,area=(float)Math.PI*.25f*bore*bore;
+                engine.cylinderBore=bore;Area.SetValue(engine,area);Volume.SetValue(engine,area*source.Stroke*1000f);
+            }
+            GeometrySizing=true;
+        }
+
         internal void ApplyTender(ReciprocatingSteamEngine engine, float radius)
         {
             if (engine == null || !(radius > 0f) || !TractiveEffortModel.Finite(radius))
@@ -115,6 +130,7 @@ namespace RearrangedS282
         {
             foreach (var s in stock) { s.Engine.cylinderBore = s.Bore; Area.SetValue(s.Engine, s.Area); Volume.SetValue(s.Engine, s.Volume); }
             AreaScale = 1f; BeforeForceN = AfterForceN = ReferenceGripN = TargetRatio = 0d;
+            GeometrySizing=false;
             TenderAreaScale = 1f;
             MinimumFactorOfAdhesion = TenderMinimumFactorOfAdhesion = 0d;
         }

@@ -1,6 +1,7 @@
 #if B99_ALL_STANDARD
 using System;
 using System.Linq;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using DV.Simulation.Cars;
 using DV.ThingTypes;
@@ -22,10 +23,17 @@ namespace RearrangedS282
     internal static class BigEndOiling
     {
         private sealed class Extension { internal ManualOilingPointsDefinition.OilingPointDefinition[] Points; }
-        private sealed class State { internal bool[] Active; internal ManualOilingPoints.OilingPoint[] Points; }
+        private sealed class State
+        {
+            internal bool[] Active;
+            internal ManualOilingPoints.OilingPoint[] Points;
+            internal JToken SavedExtension;
+            internal JArray PendingExtraPoints;
+        }
         private static readonly ConditionalWeakTable<ManualOilingPointsDefinition, Extension> Extensions = new ConditionalWeakTable<ManualOilingPointsDefinition, Extension>();
         private static readonly ConditionalWeakTable<ManualOilingPoints, State> States = new ConditionalWeakTable<ManualOilingPoints, State>();
         internal const string PortSuffix = "_RSBIG";
+        internal const string SaveKey = "RearrangedS282ExtraOil";
 
         internal static void Register(Harmony harmony)
         {
@@ -37,9 +45,11 @@ namespace RearrangedS282
                 postfix: new HarmonyMethod(typeof(BigEndOiling), nameof(HoldUnusedFull)));
             harmony.Patch(AccessTools.Method(typeof(ManualOilingPoints), nameof(ManualOilingPoints.SetSaveStateData)),
                 prefix: new HarmonyMethod(typeof(BigEndOiling), nameof(FitSavedOil)));
+            harmony.Patch(AccessTools.Method(typeof(ManualOilingPoints), nameof(ManualOilingPoints.GetSaveStateData)),
+                postfix: new HarmonyMethod(typeof(BigEndOiling), nameof(SaveNativeOil)));
         }
 
-        private static bool IsS282(TrainCar car) => S282Target.IsNormal(car) &&
+        private static bool IsS282(TrainCar car) => S282Target.IsCanonical(car) &&
             car.transform.Find("LocoS282A_Body") != null;
 
         internal static ManualOilingPointsDefinition Definition(TrainCar car) =>
@@ -117,6 +127,17 @@ namespace RearrangedS282
         {
             var points = Points(flow);
             if (!TryGetOwnedState(points, out var state)) return;
+            // Startup ticks may hold currently unused extras full before the
+            // saved arrangement can apply. Restore their loaded values once the
+            // real allocation arrives; native six-point state is never rewound.
+            if (state.PendingExtraPoints != null && MultiplayerSync.IsSimulationAuthority)
+                for (int i = 0; i < state.PendingExtraPoints.Count; i++)
+                {
+                    var point = points.oilingPoints[i + BigEndOilingPlan.NativePoints];
+                    point.pointDoorExtIn.Value = state.PendingExtraPoints[i]["open"].Value<bool>() ? 1f : 0f;
+                    point.SetSaveStateData(points, (JObject)state.PendingExtraPoints[i]);
+                }
+            state.PendingExtraPoints = null;
             state.Active = active;
             HoldUnusedFull(points);
         }
@@ -142,17 +163,79 @@ namespace RearrangedS282
         {
             try
             {
-                if (__0 == null || !TryGetOwnedState(__instance, out _)) return;
+                if (__0 == null || !TryGetOwnedState(__instance, out var state)) return;
+                state.SavedExtension = __0[SaveKey]?.DeepClone();
+                state.PendingExtraPoints = null;
                 if (!(__0["oilingPoints"] is JArray saved)) return;
+                if (saved.Count == BigEndOilingPlan.TotalPoints)
+                {
+                    RememberExtraPoints(state, saved);
+                    return;
+                }
                 // Preserve every shipped index while appending the four extra
                 // points. Unknown lengths are left to the native exact-length
                 // loader rather than truncating or guessing another mod's data.
                 if (saved.Count != BigEndOilingPlan.NativePoints && saved.Count != BigEndOilingPlan.LegacyTotalPoints) return;
                 var fitted = (JObject)__0.DeepClone();
-                fitted["oilingPoints"] = BigEndOilingPlan.FitSavedPoints(saved, __instance.oilingPoints.Length);
+                var points = BigEndOilingPlan.FitSavedPoints(saved, __instance.oilingPoints.Length);
+                if (saved.Count == BigEndOilingPlan.NativePoints && ValidExtension(state.SavedExtension))
+                {
+                    var extras = (JArray)state.SavedExtension["points"];
+                    for (int i = 0; i < extras.Count; i++) points[i + BigEndOilingPlan.NativePoints] = extras[i].DeepClone();
+                }
+                fitted["oilingPoints"] = points;
+                if (saved.Count == BigEndOilingPlan.LegacyTotalPoints || ValidExtension(state.SavedExtension))
+                    RememberExtraPoints(state, points);
                 __0 = fitted;
             }
             catch (Exception ex) { Main.Logger.Warning("Saved oil levels could not be fitted to the big-end cups: " + ex.Message); }
+        }
+
+        private static bool ValidExtension(JToken token)
+        {
+            if (!(token is JObject data) || data["version"]?.Type != JTokenType.Integer ||
+                !string.Equals(data["version"].ToString(), "1", StringComparison.Ordinal) ||
+                !(data["points"] is JArray points) || points.Count != BigEndOilingPlan.TotalPoints - BigEndOilingPlan.NativePoints) return false;
+            return ValidPoints(points);
+        }
+
+        private static bool ValidPoints(JArray points)
+        {
+            foreach (var point in points)
+            {
+                if (!(point is JObject) || point["open"]?.Type != JTokenType.Boolean ||
+                    (point["oilLevel"]?.Type != JTokenType.Float && point["oilLevel"]?.Type != JTokenType.Integer)) return false;
+                if (!double.TryParse(point["oilLevel"].ToString(Newtonsoft.Json.Formatting.None), NumberStyles.Float, CultureInfo.InvariantCulture, out double level) ||
+                    double.IsNaN(level) || level < 0 || level > 1) return false;
+            }
+            return true;
+        }
+
+        private static void RememberExtraPoints(State state, JArray points)
+        {
+            var extras = new JArray(points.Skip(BigEndOilingPlan.NativePoints).Select(p => p.DeepClone()));
+            if (ValidPoints(extras)) state.PendingExtraPoints = extras;
+        }
+
+        // A save produced with the mod must also load with its hooks absent.
+        // Native ManualOilingPoints rejects arrays longer than its six points.
+        private static void SaveNativeOil(ManualOilingPoints __instance, ref JObject __result)
+        {
+            if (__result == null || !TryGetOwnedState(__instance, out var state) ||
+                !(__result["oilingPoints"] is JArray points) || points.Count != BigEndOilingPlan.TotalPoints) return;
+            var saved = (JObject)__result.DeepClone();
+            saved["oilingPoints"] = new JArray(points.Take(BigEndOilingPlan.NativePoints).Select(p => p.DeepClone()));
+            if (state.SavedExtension != null && !ValidExtension(state.SavedExtension))
+                saved[SaveKey] = state.SavedExtension.DeepClone(); // future/unknown data survives native fallback
+            else
+            {
+                var extension = state.SavedExtension is JObject prior ? (JObject)prior.DeepClone() : new JObject();
+                extension["version"] = 1;
+                extension["points"] = state.PendingExtraPoints?.DeepClone() ??
+                    new JArray(points.Skip(BigEndOilingPlan.NativePoints).Select(p => p.DeepClone()));
+                saved[SaveKey] = extension;
+            }
+            __result = saved;
         }
     }
 }

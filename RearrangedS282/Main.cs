@@ -80,7 +80,8 @@ namespace RearrangedS282
 #endif
 				stage2Harmony.CreateClassProcessor(typeof(CommsRadio_Awake_Patch)).Patch();
 				modEntry.OnGUI = entry => {
-                    GUILayout.Label("Running Rearranged S282 " + RunningVersion);
+                    GUILayout.Label("REARRANGED S282 B99 FORK 0.3.0-indev\nVersion " + RunningVersion);
+                    GUILayout.Label("Body-length prototype: six single-player radio layouts. Detach both chains and air hoses before changing length.");
 #if B99_ALL_STANDARD
 					MultiplayerSync.Draw();
 					GUILayout.Label(WheelArrangement.SupportedCount + " ARRANGEMENTS — ARTICULATED TRIPLEX AND OPTIONAL POWERED TENDER\n" +
@@ -108,6 +109,7 @@ namespace RearrangedS282
                     bool optionsEnabled = GUI.enabled;
                     GUI.enabled = optionsEnabled && !MultiplayerSync.IsClient;
                     DrawPoweredTenderSettings();
+                    DrawTrailingTruckSettings();
                     GUI.enabled = optionsEnabled;
 					if (CommsRadioS282Rearranger.ReapplyStatus != null) GUILayout.Label(CommsRadioS282Rearranger.ReapplyStatus);
 					if (DeltaTrailingTruckCompatibility.Status != null) GUILayout.Label(DeltaTrailingTruckCompatibility.Status);
@@ -199,6 +201,22 @@ namespace RearrangedS282
 
 #if B99_ALL_STANDARD
         private static bool showPoweredTenderSettings;
+        private static bool showTrailingTruckSettings;
+        private static void DrawTrailingTruckSettings()
+        {
+            showTrailingTruckSettings=GUILayout.Toggle(showTrailingTruckSettings,"Locomotive trailing trucks — arrangement options");
+            if(!showTrailingTruckSettings)return;
+            GUILayout.Label("Checked arrangements remove the locomotive's trailing truck and physical axles. Tender trucks are retained. Reapply while stopped; unchecked restores the authored truck.");
+            settings.removedTrailingTruckArrangements ??= Array.Empty<int>();
+            for(int id=0;id<WheelArrangement.SupportedCount;id++)
+            {
+                if(!TruckOptions.Supports(id))continue;
+                bool previous=settings.RemoveTrailingTruck(id);
+                bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — remove locomotive trailing truck");
+                if(selected&&!previous)settings.removedTrailingTruckArrangements=settings.removedTrailingTruckArrangements.Append(id).ToArray();
+                if(!selected&&previous)settings.removedTrailingTruckArrangements=settings.removedTrailingTruckArrangements.Where(x=>x!=id).ToArray();
+            }
+        }
         private static void DrawPoweredTenderSettings()
         {
             showPoweredTenderSettings = GUILayout.Toggle(showPoweredTenderSettings, "Powered tender — arrangement options (test)");

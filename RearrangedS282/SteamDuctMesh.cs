@@ -45,8 +45,15 @@ namespace RearrangedS282
                 CollarUV = ids.Select(i => uv[i]).ToArray(); CollarTriangles = collar.Select(i => remap[i]).ToArray();
                 var cap = ids.Where(i => Math.Abs(vertices[i].z - CollarDepth) < .00001f).ToArray();
                 if (cap.Length < 3) throw new ArgumentException("Original steam transfer collar has no usable end plate.");
-                CapUVMin = new Vector2(cap.Min(i => uv[i].x), cap.Min(i => uv[i].y));
-                CapUVMax = new Vector2(cap.Max(i => uv[i].x), cap.Max(i => uv[i].y));
+                // The end-plane vertices include several collar UV islands;
+                // their bounding box crosses unrelated atlas artwork. Map the
+                // generated blank end to a small patch of the actual pipe skin.
+                float uMin = ProfileUV.Min(p => p.x), uMax = ProfileUV.Max(p => p.x);
+                float vStart = ProfileUV.Average(p => p.y);
+                float uCentre = (uMin + uMax) * .5f, vCentre = (vStart + EndV) * .5f;
+                float uHalf = (uMax - uMin) * .05f, vHalf = Math.Abs(vStart - EndV) * .01f;
+                CapUVMin = new Vector2(uCentre - uHalf, vCentre - vHalf);
+                CapUVMax = new Vector2(uCentre + uHalf, vCentre + vHalf);
                 CollarNormals = new Vector3[ids.Length];
                 for (int i = 0; i < CollarTriangles.Length; i += 3)
                 {

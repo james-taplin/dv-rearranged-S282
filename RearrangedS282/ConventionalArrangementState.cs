@@ -12,10 +12,12 @@ namespace RearrangedS282
         internal const string SaveKey = "RearrangedS282";
         private const int SaveVersion = 1;
         private JToken unrecognizedPayload;
+        private JToken retainedPhysicalPayload;
         internal string Guid { get; private set; }
         internal bool HasSelection { get; private set; }
         internal int? PendingId { get; private set; }
         internal int AppliedId { get; private set; } = (int)WheelArrangementType.s282;
+        internal bool ManagedStockOverride {get;private set;}
 
         internal bool BeginIdentity(string guid)
         {
@@ -29,23 +31,28 @@ namespace RearrangedS282
         {
             Guid = null;
             HasSelection = false;
+            ManagedStockOverride=false;
             PendingId = null;
             AppliedId = (int)WheelArrangementType.s282;
             unrecognizedPayload = null;
+            retainedPhysicalPayload = null;
         }
 
-        internal void SelectInitial(Settings settings, Random random)
+        internal void SelectInitial(Settings settings, Random random, bool allowRandom = true)
         {
             if (HasSelection) return;
-            PendingId = settings != null && settings.spawnRandomWA
+            PendingId = allowRandom && settings != null && settings.spawnRandomWA
                 ? settings.PickRandomArrangement(random) : (int)WheelArrangementType.s282;
             HasSelection = true;
+            ManagedStockOverride=PendingId==10&&allowRandom&&settings!=null&&settings.spawnRandomWA&&settings.RemoveTrailingTruck(10);
         }
 
         // Unknown/corrupt future data is retained verbatim until the player
         // explicitly chooses a supported arrangement.
         internal bool LoadPayload(JToken payload)
         {
+            retainedPhysicalPayload=null;
+            ManagedStockOverride=false;
             HasSelection = true;
             if (payload == null)
             {
@@ -64,6 +71,8 @@ namespace RearrangedS282
                 format == SaveVersion && WheelArrangement.IsSupportedId(id))
             {
                 PendingId = id;
+                retainedPhysicalPayload=data["bodyLength"]?.DeepClone();
+                ManagedStockOverride=id==10&&data["managedStock"]?.Type==JTokenType.Boolean&&(bool)data["managedStock"];
                 unrecognizedPayload = null;
                 return true;
             }
@@ -72,22 +81,28 @@ namespace RearrangedS282
             return false;
         }
 
-        internal void RecordApplied(int id)
+        internal void RecordApplied(int id,bool managedStockOverride=false)
         {
             if (!WheelArrangement.IsSupportedId(id)) throw new ArgumentOutOfRangeException(nameof(id));
             AppliedId = id;
+            ManagedStockOverride=id==10&&managedStockOverride;
             HasSelection = true;
             PendingId = null;
             unrecognizedPayload = null;
+            retainedPhysicalPayload = null;
         }
 
         internal JToken SavePayload()
         {
-            return unrecognizedPayload?.DeepClone() ?? new JObject
+            if(unrecognizedPayload!=null)return unrecognizedPayload.DeepClone();
+            var data=new JObject
             {
                 ["version"] = SaveVersion,
                 ["arrangement"] = PendingId ?? AppliedId
             };
+            if(ManagedStockOverride)data["managedStock"]=true;
+            if(retainedPhysicalPayload!=null)data["bodyLength"]=retainedPhysicalPayload.DeepClone();
+            return data;
         }
     }
 }

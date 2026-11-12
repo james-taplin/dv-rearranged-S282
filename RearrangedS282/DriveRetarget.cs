@@ -45,6 +45,9 @@ namespace RearrangedS282
             internal Vector3 FarPin;
             internal Quaternion PinBasis;
             internal float BossWidth;
+            internal bool MeshPoseSet;
+            internal Matrix4x4 LastAnchorPose;
+            internal float LastSpan;
         }
 
         private readonly List<Entry> entries = new List<Entry>();
@@ -58,6 +61,14 @@ namespace RearrangedS282
         internal Action<IEnumerable<Renderer>> Retire;
 
         internal float Shift => shift;
+
+        // A Franklin assembly replacing a retargeted renderer must bind to the
+        // actual presented transform; the animated source can have no mesh.
+        internal Transform PresentedTransform(Transform source)
+        {
+            var entry=entries.FirstOrDefault(e=>e.Source==source);
+            return entry?.Proxy!=null?entry.Proxy:source;
+        }
 
         // shift: drive-local metres along +z applied to the cylinder side.
         internal static DriveRetarget Bind(Transform drive, float shift, Func<string, Role?> classify, Transform lodSearchRoot)
@@ -333,27 +344,37 @@ namespace RearrangedS282
                     // cab/oiler frame, independent of drive scale, offset or yaw.
                     var nativePose = drive.worldToLocalMatrix * e.Source.localToWorldMatrix;
                     var anchoredInSource = e.Source.worldToLocalMatrix * e.Anchor.localToWorldMatrix * e.NativeDriveInAnchor * nativePose;
+                    bool meshChanged;
                     if (e.AnchoredPart)
                     {
                         e.Proxy.localPosition = Vector3.zero; e.Proxy.localRotation = Quaternion.identity; e.Proxy.localScale = Vector3.one;
-                        for (int i = 0; i < e.NativeVertices.Length; i++)
-                            e.WorkVertices[i] = anchoredInSource.MultiplyPoint3x4(e.NativeVertices[i]);
+                        meshChanged = !e.MeshPoseSet || !e.LastAnchorPose.Equals(anchoredInSource);
+                        if (meshChanged)
+                            for (int i = 0; i < e.NativeVertices.Length; i++)
+                                e.WorkVertices[i] = anchoredInSource.MultiplyPoint3x4(e.NativeVertices[i]);
+                        e.LastAnchorPose = anchoredInSource;
                     }
                     else
                     {
                         var targetPin = anchoredInSource.MultiplyPoint3x4(e.FarPin);
                         float span = targetPin.magnitude;
                         e.PresentedPins[1] = span;
-                        RodRemesher.RemeshInto(e.NativeVertices, e.NativePins, e.PresentedPins, e.WorkVertices, e.BossWidth);
+                        meshChanged = !e.MeshPoseSet || e.LastSpan != span;
+                        if (meshChanged) RodRemesher.RemeshInto(e.NativeVertices, e.NativePins, e.PresentedPins, e.WorkVertices, e.BossWidth);
+                        e.LastSpan = span;
                         e.Proxy.localPosition = Vector3.zero;
                         // Apply the native basis first, keeping its roll when the
                         // span swings under cutoff or articulated front-engine yaw.
                         e.Proxy.localRotation = Quaternion.FromToRotation(e.FarPin.normalized, targetPin.normalized) * e.PinBasis;
                         e.Proxy.localScale = Vector3.one;
                     }
-                    e.EditedMesh.vertices = e.WorkVertices;
-                    e.EditedMesh.RecalculateBounds(); e.EditedMesh.RecalculateNormals();
-                    if (e.HasUv) e.EditedMesh.RecalculateTangents();
+                    if (meshChanged)
+                    {
+                        e.EditedMesh.vertices = e.WorkVertices;
+                        e.EditedMesh.RecalculateBounds(); e.EditedMesh.RecalculateNormals();
+                        if (e.HasUv) e.EditedMesh.RecalculateTangents();
+                        e.MeshPoseSet = true;
+                    }
                     continue;
                 }
                 var local = e.Source.InverseTransformVector(worldShift);
@@ -374,10 +395,14 @@ namespace RearrangedS282
                     // shaft absorbs its small phase-dependent length difference;
                     // both bearing ends stay rigid instead of breathing in Z.
                     e.PresentedPins[1] = length;
-                    RodRemesher.RemeshInto(e.NativeVertices, e.NativePins, e.PresentedPins, e.WorkVertices);
-                    e.EditedMesh.vertices = e.WorkVertices;
-                    e.EditedMesh.RecalculateBounds(); e.EditedMesh.RecalculateNormals();
-                    if (e.HasUv) e.EditedMesh.RecalculateTangents();
+                    if (!e.MeshPoseSet || e.LastSpan != length)
+                    {
+                        RodRemesher.RemeshInto(e.NativeVertices, e.NativePins, e.PresentedPins, e.WorkVertices);
+                        e.EditedMesh.vertices = e.WorkVertices;
+                        e.EditedMesh.RecalculateBounds(); e.EditedMesh.RecalculateNormals();
+                        if (e.HasUv) e.EditedMesh.RecalculateTangents();
+                        e.LastSpan = length; e.MeshPoseSet = true;
+                    }
                     e.Proxy.localScale = Vector3.one;
                 }
                 else e.Proxy.localScale = new Vector3(1f, 1f, length / e.MeshLength);

@@ -74,14 +74,54 @@ namespace RearrangedS282
                         g.GetLODs().Length != 0 && g.GetLODs()[0].renderers.Contains(renderer))
                 };
             }
+            JObject UnusedEccentric(Transform source)
+            {
+                var renderer = source != null ? source.GetComponent<MeshRenderer>() : null;
+                var coarse = source != null ? source.Find("s282_mech_connect_to_cutoff_base_LOD1") : null;
+                var rod = source != null ? source.Find("s282_mech_connect_to_cutoff_rod") : null;
+                return new JObject {
+                    ["boneActive"] = source != null && source.gameObject.activeInHierarchy,
+                    ["mesh"] = source != null && source.GetComponent<MeshFilter>()?.sharedMesh != null,
+                    ["detailHidden"] = renderer != null && !renderer.enabled,
+                    ["coarseHidden"] = coarse == null || !coarse.gameObject.activeInHierarchy ||
+                        coarse.GetComponent<MeshRenderer>()?.enabled == false,
+                    ["connectingRodHidden"] = rod == null || !rod.gameObject.activeInHierarchy
+                };
+            }
+            JObject MainRod(Animator animator)
+            {
+                // The source bone and its former retarget proxy are intentionally
+                // unmeshed. The active unit owns a sibling rendered rod instead.
+                FranklinUnitPresentation active = null;
+                foreach (var unit in animator.GetComponents<FranklinUnitPresentation>())
+                {
+                    if (unit == null || !unit.isActiveAndEnabled) continue;
+                    if (active != null) return Part(null);
+                    active = unit;
+                }
+                return Part(active != null ? active.DiagnosticMainRod : null);
+            }
             foreach (var animator in setups.Select(s => s.animator)
                 .Where(a => a != null && a.isActiveAndEnabled &&
                     (a.runtimeAnimatorController == AssetBundleLoader.FranklinBAnimCtrl ||
                      a.runtimeAnimatorController == AssetBundleLoader.FranklinBAnimCtrl4444)).Distinct())
                 rows.Add(new JObject {
                     ["drive"] = animator.name,
-                    ["mainRod"] = Part(animator.transform.Find("s282_mech_wheels_connect/s282_mech_push_rod_to_connect")),
-                    ["crank"] = Part(animator.transform.Find("s282_mech_wheels_connect/s282_mech_connect_to_cutoff_base"))
+                    ["mainRod"] = MainRod(animator),
+                    ["unusedEccentric"] = UnusedEccentric(animator.transform.Find("s282_mech_wheels_connect/s282_mech_connect_to_cutoff_base")),
+                    ["driverPins"] = new JArray(animator.transform.Cast<Transform>()
+                        .Where(t => t.gameObject.activeInHierarchy &&
+                            t.name.StartsWith("[Rearranged native driver pin] wheel ", StringComparison.Ordinal))
+                        .Select(t => {
+                            var pin = Part(t);
+                            pin["wheel"] = int.TryParse(t.name.Substring("[Rearranged native driver pin] wheel ".Length), out int wheel) ? wheel : 0;
+                            var wheelTransform = animator.transform.Find("s282_wheels_driving_" + wheel);
+                            pin["traceDriveInstanceId"] = animator.transform.GetInstanceID();
+                            pin["traceWheelRendererEnabled"] = wheelTransform != null && wheelTransform.GetComponent<MeshRenderer>()?.enabled == true;
+                            pin["traceWheelActive"] = wheelTransform != null && wheelTransform.gameObject.activeInHierarchy;
+                            pin["tracePinRendererEnabled"] = t.GetComponent<MeshRenderer>()?.enabled == true;
+                            return pin;
+                        }))
                 });
             return rows;
         }

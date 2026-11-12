@@ -31,12 +31,12 @@ namespace DV.ThingTypes {
 }
 namespace DV { public sealed class Globals { public static Globals G=new(); public DV.ThingTypes.DVObjectModel Types=new(); } }
 public sealed class TrainCar : UnityEngine.Component {
-    public bool uniqueCar,derailed,isExploded; public object logicCar=new(); public string CarGUID="A",ID="S282";
+    public bool uniqueCar,derailed,isExploded; public float Speed; public object logicCar=new(); public string CarGUID="A",ID="S282";
     public DV.ThingTypes.TrainCarType carType=DV.ThingTypes.TrainCarType.LocoSteamHeavy;
     public DV.ThingTypes.TrainCarLivery carLivery=DV.Globals.G.Types.Normal;
     public Entity entity=new(); public Adhesion adhesionController=new(); public DV.Simulation.Cars.SimController SimController=new();
     public UnityEngine.Component interior;
-    public bool AreBogiesFullyInitialized()=>true; public float GetForwardSpeed()=>0; public void PrepareForDestroy() {}
+    public bool AreBogiesFullyInitialized()=>true; public float GetForwardSpeed()=>Speed; public void PrepareForDestroy() {}
     public void InitializeNewLogicCar() {} public void ReturnCarToPool() {}
 }
 public sealed class Entity { public bool IsConverted=true; }
@@ -64,7 +64,16 @@ namespace HarmonyLib {
     }
 }
 namespace RearrangedS282 {
-    internal sealed class Settings { internal bool spawnRandomWA; internal int Choice=34; internal int PickRandomArrangement(Random random)=>Choice; internal bool PoweredTenderEnabled(int id)=>false; }
+    // This suite checks legacy ownership. Physical load transactions are
+    // exercised separately against the original game in the native fixture.
+    internal static class BodyLengthLoad { internal static void Register(HarmonyLib.Harmony h){} internal static bool RestoreEarly(TrainCar c,Newtonsoft.Json.Linq.JObject p)=>true; }
+    internal sealed class BodyLengthRestoration : UnityEngine.Component {
+        internal bool Committed=>false;
+        internal static void CompletePresentation(TrainCar c,int id){}
+        internal static bool ResetForPool(TrainCar c)=>true;
+        internal static Newtonsoft.Json.Linq.JToken SaveApplied(TrainCar c,Newtonsoft.Json.Linq.JToken p)=>p;
+    }
+    internal sealed class Settings { internal bool spawnRandomWA,RemoveStockTruck; internal int Choice=34; internal int PickRandomArrangement(Random random)=>Choice; internal bool PoweredTenderEnabled(int id)=>false;internal bool RemoveTrailingTruck(int id)=>id==10&&RemoveStockTruck; }
     internal static class Main { internal static Settings settings=new(); internal static Logger Logger=new(); }
     internal static class MultiplayerSync {
         internal static bool Guest;
@@ -75,7 +84,9 @@ namespace RearrangedS282 {
     internal sealed class Logger { internal void Log(string message) {} internal void Warning(string message) {} internal void Error(string message) {} internal void LogException(string message,Exception error) {} }
     internal sealed class WheelRearranger : UnityEngine.Component {
         internal WheelArrangementType currentWA=WheelArrangementType.s282; internal int Applied,Reset;
-        internal bool TrySwitchStage2(int id) { Applied++; currentWA=(WheelArrangementType)id; return true; }
+        internal bool LocomotiveTrailingTruckRemoved;
+        internal bool AllowSwitch=true;
+        internal bool TrySwitchStage2(int id) { Applied++; if(!AllowSwitch)return false; currentWA=(WheelArrangementType)id;LocomotiveTrailingTruckRemoved=Main.settings.RemoveTrailingTruck(id); return true; }
         internal bool ResetConventionalForPool() { Reset++; currentWA=WheelArrangementType.s282; return true; }
     }
 }

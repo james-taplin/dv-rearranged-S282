@@ -20,7 +20,8 @@ static class Program {
     static ConventionalArrangementState State(ConventionalSpawn owner)=>(ConventionalArrangementState)typeof(ConventionalSpawn).GetField("state",Private).GetValue(owner);
 
     public static void Main(string[] args) {
-        foreach(string kind in new[]{"generic heavy","custom steam","copied stock ID","demonstrator livery","unique stock","missing livery","missing logic"}) {
+        StockTruckOwnership();
+        foreach(string kind in new[]{"generic heavy","custom steam","copied stock ID","demonstrator livery","missing livery","missing logic"}) {
             var car=Car();
             if(kind=="generic heavy")car.carLivery=new(){id="LocoSteamHeavy"};
             if(kind=="custom steam")car.carLivery=new(){id="CCL_CustomSteam"};
@@ -88,8 +89,8 @@ static class Program {
         random.uniqueCar=true; var late=randomOwner.Started.Single().Routine; late.MoveNext(); late.MoveNext();
         Check(random.GetComponent<WheelRearranger>()==null,"Identity change cancels queued conversion before geometry mutation");
         var unrelated=Data(); var copy=unrelated.DeepClone(); Save(random,unrelated);
-        Check(JToken.DeepEquals(copy,unrelated),"Excluded car with existing owner does not overwrite saves");
-        ConventionalSpawn.RecordApplied(random,35); Check(State(randomOwner).PendingId==34,"Excluded car cannot update stale owner state");
+        Check((int)unrelated[ConventionalArrangementState.SaveKey]["arrangement"]==34&&State(randomOwner).PendingId==34,"Temporary unique flag retains pending save ownership");
+        ConventionalSpawn.RecordApplied(random,35); Check(State(randomOwner).AppliedId==35,"Existing owner can record an accepted arrangement despite flag changes");
         var pool=Car(); ConventionalSpawn.RecordApplied(pool,35); var poolOwner=pool.GetComponent<ConventionalSpawn>();
         var gear=pool.gameObject.AddComponent<WheelRearranger>();
         Check((bool)Hook("ReturningToPool","Prefix",pool)&&gear.Reset==1&&!State(poolOwner).HasSelection,"Owned normal pool return restores and clears selection");
@@ -103,7 +104,7 @@ static class Program {
         var enter=typeof(S282SpawnScope).GetMethod("Enter",Private);var exit=typeof(S282SpawnScope).GetMethod("Exit",Private);
         var uniqueArgs=new object[]{true,null};enter.Invoke(null,uniqueArgs);
         Check(!S282Target.IsNormal(normal),"Unique spawn excluded during Awake before instance flag assignment");
-        var unclaimed=Car();Start(unclaimed);Check(unclaimed.GetComponent<ConventionalSpawn>()==null,"Unique spawn scope prevents premature lifecycle ownership");
+        var unclaimed=Car();Start(unclaimed);Check((int)Save(unclaimed)[ConventionalArrangementState.SaveKey]["arrangement"]==10,"Unique spawn scope claims native persistence but never randomizes");
         var nested=new object[]{false,null};enter.Invoke(null,nested);
         Check(S282Target.IsNormal(normal),"Nested ordinary spawn uses its own native argument");
         exit.Invoke(null,new object[]{nested[1],null});Check(!S282Target.IsNormal(normal),"Nested scope restores unique parent");
@@ -112,7 +113,65 @@ static class Program {
         enter.Invoke(null,uniqueArgs);exit.Invoke(null,new object[]{null,null});
         Check(!S282Target.IsNormal(normal),"Skipped prefix finalizer cannot overwrite another spawn scope");
         exit.Invoke(null,new object[]{uniqueArgs[1],null});Check(S282Target.IsNormal(normal),"Ordinary eligibility restored after spawn completes");
+        OwnedChecks();
         Console.WriteLine(checks);
         File.WriteAllText(args[0],new JObject{["passed"]=true,["checks"]=checks,["limitations"]="Managed train/registry/coroutine stand-ins; actual production ownership and save-hook bodies, no Unity runtime"}.ToString());
+    }
+    static void StockTruckOwnership()
+    {
+        var previous=RearrangedS282.Main.settings;RearrangedS282.Main.settings=new Settings{RemoveStockTruck=true};
+        var untouched=Car();Start(untouched);
+        Check(untouched.GetComponent<WheelRearranger>()==null,"Truck preference does not manage an untouched native stock spawn");
+        var managed=Car();var wheels=managed.gameObject.AddComponent<WheelRearranger>();wheels.LocomotiveTrailingTruckRemoved=true;
+        ConventionalSpawn.RecordApplied(managed,10);var saved=Save(managed);
+        Check((bool?)saved[ConventionalArrangementState.SaveKey]["managedStock"]==true,"Explicit stock truck override persists its opt-in ownership");
+        var reloaded=Car();Hook("LoadingCarState","Postfix",reloaded,saved);var owner=reloaded.GetComponent<ConventionalSpawn>();
+        Check(owner.Started.Count>0,"Saved managed stock bypasses the untouched-stock no-op path");
+        var routine=owner.Started.Last().Routine;routine.MoveNext();routine.MoveNext();
+        Check(reloaded.GetComponent<WheelRearranger>()?.LocomotiveTrailingTruckRemoved==true,"Managed stock truck removal reapplies on safe reload");
+        RearrangedS282.Main.settings.RemoveStockTruck=false;var gear=reloaded.GetComponent<WheelRearranger>();gear.TrySwitchStage2(10);ConventionalSpawn.RecordApplied(reloaded,10);
+        Check(Save(reloaded)[ConventionalArrangementState.SaveKey]["managedStock"]==null,"Restoring native truck removes managed stock override marker");
+        RearrangedS282.Main.settings=previous;
+    }
+
+    static void OwnedChecks() {
+        var moving=Car();moving.Speed=3;Hook("LoadingCarState","Postfix",moving,Data());var movingOwner=moving.GetComponent<ConventionalSpawn>();
+        var movingRoutine=movingOwner.Started.Last().Routine;movingRoutine.MoveNext();movingRoutine.MoveNext();
+        Check(moving.GetComponent<WheelRearranger>()==null&&(int)Save(moving)[ConventionalArrangementState.SaveKey]["arrangement"]==34,"Moving load retains saved choice without unsafe geometry edits");
+        moving.Speed=0;var refused=moving.gameObject.AddComponent<WheelRearranger>();refused.AllowSwitch=false;movingRoutine.MoveNext();
+        Check(refused.Applied==1&&State(movingOwner).PendingId==34&&(int)Save(moving)[ConventionalArrangementState.SaveKey]["arrangement"]==34,"A refused conversion retains saved intent and stops retrying geometry");
+        moving.logicCar=null;
+        Check((int)Save(moving)[ConventionalArrangementState.SaveKey]["arrangement"]==34,"Existing same-GUID save owner retains data even after logic detaches");
+        var unique=Car();unique.uniqueCar=true;Start(unique);
+        Check(S282Target.IsCanonical(unique)&&!S282Target.CanModify(unique),"Unknown unique native S282 prepares/saves but cannot be manually converted");
+        Check((int)Save(unique)[ConventionalArrangementState.SaveKey]["arrangement"]==10&&unique.GetComponent<WheelRearranger>()==null,"Unique new spawn stays stock even with random spawning enabled");
+        var payload=Data();var original=payload.DeepClone();Hook("LoadingCarState","Postfix",unique,payload);
+        var owner=unique.GetComponent<ConventionalSpawn>();var queued=owner.Started.Last().Routine;queued.MoveNext();queued.MoveNext();
+        Check(State(owner).PendingId==34&&unique.GetComponent<WheelRearranger>()==null,"Incomplete unique restoration keeps saved intent without changing running gear");
+        Check(JToken.DeepEquals(payload,original)&&(int)Save(unique)[ConventionalArrangementState.SaveKey]["arrangement"]==34,"Unique pending save retains arrangement and leaves input document unchanged");
+        unique.uniqueCar=false;queued.MoveNext();
+        Check(unique.GetComponent<WheelRearranger>()?.currentWA==(WheelArrangementType)34&&(int)Save(unique)[ConventionalArrangementState.SaveKey]["arrangement"]==34,"Late LocoOwnership flag validation applies the original arrangement, never writes default 10");
+        var controller=new DV.LocoRestoration.LocoRestorationController {locoLivery=unique.carLivery,loco=unique,saveData=new JObject{["loco"]=unique.CarGUID},loadingDone=true};
+        DV.LocoRestoration.LocoRestorationController.allLocoRestorationControllers.Add(controller);
+        foreach(int stage in Enumerable.Range(0,11)) {
+            controller.State=(DV.LocoRestoration.LocoRestorationController.RestorationState)stage;
+            Check(S282Target.CanModify(unique)==(stage>=9),"Native restoration stage gate "+stage+" even after ownership clears unique flag");
+        }
+        controller.loadingDone=false;Check(!S282Target.CanModify(unique),"Restoration still loading cannot be converted");controller.loadingDone=true;
+        controller.loco=null;unique.uniqueCar=true;Check(S282Target.CanModify(unique),"Garage recall resolves completed restoration by saved GUID");
+        var cache=Save(unique);var dormant=cache.DeepClone();Hook("ReturningToPool","Prefix",unique);
+        Check(!State(owner).HasSelection&&JToken.DeepEquals(cache,dormant),"Deletion clears instance ownership without modifying native dormant cached state");
+        for(int cycle=0;cycle<2;cycle++) {
+            var recalled=Car();recalled.uniqueCar=true;Hook("LoadingCarState","Postfix",recalled,cache);
+            var recalledOwner=recalled.GetComponent<ConventionalSpawn>();var routine=recalledOwner.Started.Last().Routine;routine.MoveNext();routine.MoveNext();
+            cache=Save(recalled);
+            Check(State(recalledOwner).PendingId==null&&(int)cache[ConventionalArrangementState.SaveKey]["arrangement"]==34,"Same-GUID unique cache/load cycle "+cycle);
+        }
+        var unknown=new JObject{["version"]=99,["arrangement"]=999,["extra"]="retain"};
+        Hook("LoadingCarState","Postfix",unique,new JObject{[ConventionalArrangementState.SaveKey]=unknown});
+        Check(JToken.DeepEquals(Save(unique)[ConventionalArrangementState.SaveKey],unknown),"Unique future arrangement payload retained verbatim");
+        var cleanup=Car();ConventionalSpawn.RecordApplied(cleanup,34);var gear=cleanup.gameObject.AddComponent<WheelRearranger>();cleanup.uniqueCar=true;
+        Hook("ReturningToPool","Prefix",cleanup);Check(gear.Reset==1,"Flag change cannot disable existing running-gear cleanup");
+        DV.LocoRestoration.LocoRestorationController.allLocoRestorationControllers.Clear();
     }
 }

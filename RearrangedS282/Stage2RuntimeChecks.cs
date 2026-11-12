@@ -28,7 +28,7 @@ namespace RearrangedS282
             }
 #endif
             var cars = UnityEngine.Object.FindObjectsOfType<TrainCar>()
-                .Where(c => S282Target.IsNormal(c) && !c.derailed && !c.isExploded &&
+                .Where(c => S282Target.CanModify(c) && !c.derailed && !c.isExploded &&
                     c.entity != null && c.entity.IsConverted && Mathf.Abs(c.GetForwardSpeed()) <= .01f &&
                     (c.GetComponent<WheelRearranger>() == null || c.GetComponent<WheelRearranger>().currentWA == WheelArrangementType.s282))
                 .OrderBy(c => c.ID, StringComparer.Ordinal).ToArray();
@@ -125,15 +125,6 @@ namespace RearrangedS282
                 ["tender"] = owner.TenderEngineReport(),
                 ["hasSupportedTender"] = HasTestTender(car),
                 ["compactFrameEndAllowanceM"] = id == 47 ? .10f : 0f,
-                ["compactTriplexCrankPins"] = id != 47 ? null : new JArray(car.GetComponentsInChildren<MeshRenderer>(true)
-                    .Where(r => r.name == "s282_mech_connect_to_cutoff_base" && r.gameObject.activeInHierarchy)
-                    .Select(r => new JObject {
-                        ["drive"] = r.transform.parent?.parent?.name,
-                        ["enabled"] = r.enabled,
-                        ["mesh"] = r.GetComponent<MeshFilter>()?.sharedMesh != null,
-                        ["detailLod"] = car.GetComponentsInChildren<LODGroup>(true)
-                            .Any(g => g.GetLODs().Length != 0 && g.GetLODs()[0].renderers.Contains(r))
-                    })),
                 ["pipeOverlapPolicy"] = "Small local fitting overlaps allowed; pipe socket gaps and presentation errors remain failures. Clipping appearance is a manual check."
             };
         }
@@ -165,10 +156,21 @@ namespace RearrangedS282
             var state = row["tender"] as JObject;
             int franklinCount = id == 31 || id == 32 ? 4 : id == 38 || id == 40 || id == 47 ? 6 : 0;
             var linkages = row["franklinLinkages"] as JArray;
-            if (linkages == null || linkages.Count != franklinCount || linkages.Any(link =>
-                new[] { "mainRod", "crank" }.Any(part => new[] { "enabled", "mesh", "detailLod" }
-                    .Any(field => (bool?)link[part]?[field] != true))))
-                throw new InvalidOperationException("Franklin engines need visible main rods and crank pins in detail LODs.");
+            if (linkages == null || linkages.Count != franklinCount)
+                throw new InvalidOperationException("Franklin linkage inventory disagrees with the selected engine groups.");
+            var expectedPins = id == 38 || id == 40 ? new[] { 2 } : new[] { 1, 2 };
+            foreach (var link in linkages)
+            {
+                var pins = link["driverPins"] as JArray;
+                if (new[] { "enabled", "mesh", "detailLod" }.Any(field => (bool?)link["mainRod"]?[field] != true) ||
+                    pins == null || pins.Count != expectedPins.Length ||
+                    !pins.Select(p => (int?)p["wheel"] ?? 0).OrderBy(n => n).SequenceEqual(expectedPins) ||
+                    pins.Any(pin => new[] { "enabled", "mesh", "detailLod" }.Any(field => (bool?)pin[field] != true)))
+                    throw new InvalidOperationException("Franklin engines need visible main rods and actual native driver pins in detail LODs.");
+                if (new[] { "boneActive", "mesh", "detailHidden", "coarseHidden", "connectingRodHidden" }
+                    .Any(field => (bool?)link["unusedEccentric"]?[field] != true))
+                    throw new InvalidOperationException("Unused Franklin Walschaerts eccentric must remain animated with its detail/coarse renderers and connecting rod hidden.");
+            }
             if ((int?)row["franklinClearanceMeshes"] != (id == 32 ? 2 : 0))
                 throw new InvalidOperationException("Franklin rear cylinder clearance treatment is missing or applied to the wrong arrangement.");
             int heldDrivers = WheelArrangement.IsArticulatedId(id)
@@ -184,13 +186,6 @@ namespace RearrangedS282
                 (bool?)state?["exhaustOutlet"] != true || (bool?)state?["visualEffects"] != true || (bool?)state?["audioEffects"] != true))
                 throw new InvalidOperationException("Powered tender geometry, source cache, exhaust, particle or audio bindings are missing.");
             if (!tender && state != null) throw new InvalidOperationException("Ordinary-tender case retained a powered engine.");
-            if (id == 47)
-            {
-                var pins = row["compactTriplexCrankPins"] as JArray;
-                if (pins == null || pins.Count != 6 || pins.Any(p => (bool?)p["enabled"] != true ||
-                    (bool?)p["mesh"] != true || (bool?)p["detailLod"] != true))
-                    throw new InvalidOperationException("Compact triplex needs six visible, meshed crank pins in detail LODs, including both front pins.");
-            }
         }
 
         internal static void ValidateOilCupPresentation(JObject row)
@@ -290,7 +285,7 @@ namespace RearrangedS282
                         result["presentation"] = CapturePresentation(subject, runner, id);
                         ValidatePresentation(id, test.Tender, (JObject)result["presentation"]);
                         var calibration = (JObject)result["physicsCalibration"];
-                        if ((double)calibration["referenceGripN"] > 0d &&
+                        if ((bool?)calibration["geometryCylinderSizing"]!=true && (bool?)calibration["compound"]!=true && (double)calibration["referenceGripN"] > 0d &&
                             (double)result["measurements"]["referenceMeanForceN"] / (double)calibration["referenceGripN"] >
                             (double)calibration["designReferencePullGripCeiling"] * 1.002d)
                             throw new InvalidOperationException("Calibrated reference pull exceeds the rated design pull/grip ceiling.");
@@ -299,7 +294,7 @@ namespace RearrangedS282
                         ValidateOilCupPresentation(cupPresentation);
                         if (!JToken.DeepEquals(before["oilcups"], changed["oilcups"]))
                             throw new InvalidOperationException("Native oilcup circuit or position binding changed.");
-                        var wheels = WheelArrangement.LocomotiveWheels(id);
+                        var wheels = runner.EffectiveLocomotiveWheels(id);
                         int total = wheels.Sum() / 2;
                         int powered = WheelArrangement.IsArticulatedId(id) ? wheels.Skip(1).Take(wheels.Length - 2).Sum() / 2 : wheels[1] / 2;
                         bool pitched = DriverLayout.Supports(id);

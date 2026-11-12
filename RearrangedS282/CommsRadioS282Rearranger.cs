@@ -65,7 +65,7 @@ namespace RearrangedS282
             if (Stage2RuntimeChecks.Running) { ReapplyStatus = "Wait for the structural test to finish before reapplying."; return; }
 #endif
 			var target = SettingsTarget;
-			if (!S282Target.IsNormal(target) || signalOrigin == null ||
+			if (!S282Target.CanModify(target) || signalOrigin == null ||
 				(target.transform.position - signalOrigin.position).magnitude > SIGNAL_RANGE)
 			{
 				ReapplyStatus = "Highlight the S282 with the wheel-arranger radio before opening UMM.";
@@ -185,7 +185,7 @@ namespace RearrangedS282
 				return;
 			}
 
-			if (!S282Target.IsNormal(car))
+			if (!S282Target.CanModify(car))
 			{
 				Debug.LogError("Tried to rearrange something that wasn't an S282.");
 				return;
@@ -286,11 +286,12 @@ namespace RearrangedS282
 						trainCar = TrainCar.Resolve(Hit.transform.root);
 
 						//Only highlight this traincar if it's an unexploded S282
-						if (S282Target.IsNormal(trainCar)
+						if (S282Target.CanModify(trainCar)
 							&& !trainCar.transform.GetComponent<ExplosionModelHandler>().usingExplodedModel)
 						{
 							PointToCar(trainCar);
 						}
+						else PointToCar(null);
 					}
 
 					break;
@@ -329,7 +330,7 @@ namespace RearrangedS282
 			switch (CurrentState)
 			{
 				case State.SelectS282:
-					if (S282Target.IsNormal(PointedCar))
+					if (S282Target.CanModify(PointedCar))
 					{
 						SelectedCar = PointedCar;
 						PointedCar = null;
@@ -405,7 +406,7 @@ namespace RearrangedS282
 				Main.Logger.Error("Tried to select null locomotive");
 				return false;
 			}
-			if (!S282Target.IsNormal(SelectedCar))
+			if (!S282Target.CanModify(SelectedCar))
 			{
 				Main.Logger.Error("Tried to rearrange something that wasn't an S282");
 				return false;

@@ -35,6 +35,8 @@ namespace RearrangedS282
         private static long sessionEpoch, lastHostEpoch;
         private static int retainedTombstones;
         private static TrainCar applyingCar;
+        private static TrainCar fleetReapplyCar;
+        private static Settings fleetReapplySettings;
         private static CarSpawner observedSpawner;
         private static readonly Dictionary<string, NetworkArrangement> states = new Dictionary<string, NetworkArrangement>(StringComparer.Ordinal);
         private static readonly Dictionary<string, Settings> profiles = new Dictionary<string, Settings>(StringComparer.Ordinal);
@@ -226,7 +228,7 @@ namespace RearrangedS282
         {
             if (car != null && !string.IsNullOrEmpty(car.CarGUID))
             {
-                if (InSession && preparing.TryGetValue(car.CarGUID, out var pending)) return pending;
+                if (preparing.TryGetValue(car.CarGUID, out var pending)) return pending;
                 if (InSession && profiles.TryGetValue(car.CarGUID, out var profile)) return profile;
             }
             return Main.settings;
@@ -236,7 +238,7 @@ namespace RearrangedS282
         {
             if (IsClient) return accepted && ReferenceEquals(car, applyingCar);
             if (car != null && !string.IsNullOrEmpty(car.CarGUID))
-                preparing[car.CarGUID] = CloneSettings(Main.settings);
+                preparing[car.CarGUID] = CloneSettings(ReferenceEquals(car, fleetReapplyCar) ? fleetReapplySettings : Main.settings);
             return true;
         }
 
@@ -260,6 +262,8 @@ namespace RearrangedS282
                     var tenderChoices = profile.poweredTenderArrangements.Where(value => value != id);
                     bool selected = car.GetComponent<WheelRearranger>()?.PoweredTenderSelected ?? false;
                     profile.poweredTenderArrangements = (selected ? tenderChoices.Concat(new[] { id }) : tenderChoices).ToArray();
+                    bool removed=car.GetComponent<WheelRearranger>()?.LocomotiveTrailingTruckRemoved==true;
+                    profile.removedTrailingTruckArrangements=profile.removedTrailingTruckArrangements.Where(value=>value!=id).Concat(removed?new[]{id}:Array.Empty<int>()).ToArray();
                 }
             }
             preparing.Remove(car.CarGUID);
@@ -281,6 +285,7 @@ namespace RearrangedS282
             {
                 var stock = CloneSettings(Main.settings);
                 stock.poweredTenderArrangements = Array.Empty<int>();
+                stock.removedTrailingTruckArrangements=Array.Empty<int>();
                 preparing[car.CarGUID] = stock;
                 OnApplied(car, (int)WheelArrangementType.s282);
             }
@@ -335,7 +340,7 @@ namespace RearrangedS282
         internal static bool RequestChange(TrainCar car, int id, out string reason)
         {
             reason = null;
-            if (!ValidCar(car) || !WheelArrangement.IsSupportedId(id)) { reason = "Select a valid S282 arrangement."; return false; }
+            if (!ValidCar(car) || !S282Target.CanModify(car) || !WheelArrangement.IsSupportedId(id)) { reason = "Select an eligible S282; complete native restoration and servicing first."; return false; }
             if (IsClient)
             {
                 if (!accepted || !canChange || SendRequest == null) { reason = "The host has locked arrangement changes for this player, or this build has not been accepted."; return false; }
@@ -346,7 +351,7 @@ namespace RearrangedS282
                 return true;
             }
             if (IsHost) return TryHostRequest(car.CarGUID, id, RevisionFor(car.CarGUID), out reason);
-            bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchStage2(id);
+            bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchBodyLength(id);
             if (result) ConventionalSpawn.RecordApplied(car, id);
             else reason = car.GetComponent<WheelRearranger>()?.LastConventionalError ?? "Stop, repair and close the regulator; let driving force and wheel slip settle first.";
             return result;
@@ -362,6 +367,7 @@ namespace RearrangedS282
 #endif
             var car = Cars().FirstOrDefault(c => ValidCar(c) && string.Equals(c.CarGUID, guid, StringComparison.Ordinal));
             if (car == null) { reason = "The host cannot find that S282."; return false; }
+            if (!S282Target.CanModify(car)) { reason = "Complete native restoration and servicing before changing this S282."; return false; }
             bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchStage2(id);
             if (result) ConventionalSpawn.RecordApplied(car, id);
             else reason = car.GetComponent<WheelRearranger>()?.LastConventionalError ?? "The host refused the change: stop, repair and close the regulator; let driving force and wheel slip settle first.";
@@ -415,6 +421,24 @@ namespace RearrangedS282
             if (IsHost || role == Role.Client && accepted || lastApplied.Count != 0) ObserveCarDeletion();
             if (Time.unscaledTime < nextTick) return;
             nextTick = Time.unscaledTime + .5f;
+            if(!IsClient
+#if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
+                && !Stage2RuntimeChecks.Running
+#endif
+                )
+                foreach(var pair in lastApplied.ToArray())
+                    if(pair.Key!=null && pair.Value.Settings.scaleCylinderCapacity != Main.settings.scaleCylinderCapacity)
+                    {
+                        var rearranger=pair.Key.GetComponent<WheelRearranger>();
+                        if(rearranger?.HasManagedGeometry!=true || !rearranger.CanAutomaticallyReapply)continue;
+                        // Only the fleet option is automatic. Keep every other
+                        // preference at the profile actually installed on this car.
+                        fleetReapplySettings=CloneSettings(pair.Value.Settings);
+                        fleetReapplySettings.scaleCylinderCapacity=Main.settings.scaleCylinderCapacity;
+                        fleetReapplyCar=pair.Key;
+                        try { RequestChange(pair.Key,(int)rearranger.currentWA,out _); }
+                        finally { fleetReapplyCar=null;fleetReapplySettings=null; }
+                    }
             if (IsHost)
             {
                 foreach (var car in Cars().Where(ValidCar).ToArray())
@@ -431,7 +455,7 @@ namespace RearrangedS282
                 // but the native model/material swap must finish repair before
                 // rebuilding its running gear. Leave the newest revision queued
                 // and do not count wreck time toward initialization failure.
-                if (car.isExploded || car.GetComponent<ExplosionModelHandler>()?.usingExplodedModel == true)
+                if (!S282Target.CanModify(car) || car.isExploded || car.GetComponent<ExplosionModelHandler>()?.usingExplodedModel == true)
                 {
                     waitingSince.Remove(car.CarGUID);
                     continue;
@@ -483,12 +507,12 @@ namespace RearrangedS282
 
         private static IEnumerable<TrainCar> Cars() => CarSpawner.Instance != null ? CarSpawner.Instance.AllCars : Enumerable.Empty<TrainCar>();
         private static bool ValidGuid(string guid) => Guid.TryParse(guid, out _);
-        private static bool ValidCar(TrainCar car) => S282Target.IsNormal(car) && car.logicCar != null && ValidGuid(car.CarGUID);
+        private static bool ValidCar(TrainCar car) => S282Target.IsCanonical(car) && car.logicCar != null && ValidGuid(car.CarGUID);
         private static bool ReadyForRemote(TrainCar car, int id) => car.entity != null && car.entity.IsConverted && car.AreBogiesFullyInitialized() &&
             car.SimController?.simFlow != null && car.SimController.drivingForce != null && car.SimController.wheelslipController != null &&
             car.SimController.tractionPortsFeeder != null && car.SimController.poweredWheels?.poweredWheels != null &&
             car.SimController.simFlow.TryGetPort("throttle.EXT_IN", out _) &&
-            car.adhesionController != null && (id == (int)WheelArrangementType.s282 && !DeserializeSettings(states[car.CarGUID].SettingsJson).PoweredTenderEnabled(id) ||
+            car.adhesionController != null && (id == (int)WheelArrangementType.s282 && !DeserializeSettings(states[car.CarGUID].SettingsJson).PoweredTenderEnabled(id) && !DeserializeSettings(states[car.CarGUID].SettingsJson).RemoveTrailingTruck(id) ||
             car.GetComponent<S282AMeshLoader>() != null && car.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)") != null);
 
         private static string SerializeSettings(Settings settings) => JsonConvert.SerializeObject(settings, JsonSettings);
@@ -500,6 +524,7 @@ namespace RearrangedS282
             // choices must not invalidate the whole network profile. Normalize
             // this copy only, preserving the user's own saved preferences.
             clone.poweredTenderArrangements = clone.poweredTenderArrangements?.Where(PoweredTenderPolicy.Supports).Distinct().ToArray() ?? Array.Empty<int>();
+            clone.removedTrailingTruckArrangements=clone.removedTrailingTruckArrangements?.Where(TruckOptions.Supports).Distinct().ToArray()??Array.Empty<int>();
             return clone;
         }
         private static bool ValidProfile(string json)
@@ -510,7 +535,8 @@ namespace RearrangedS282
                 Enum.IsDefined(typeof(Settings.X102Options), settings.x62Options) && Enum.IsDefined(typeof(Settings.X82Options), settings.x82Options) &&
                 Enum.IsDefined(typeof(Settings.X102Options), settings.x102Options) &&
                 (settings.poweredTenderArrangements == null || settings.poweredTenderArrangements.Length <= WheelArrangement.SupportedCount &&
-                    settings.poweredTenderArrangements.All(PoweredTenderPolicy.Supports));
+                    settings.poweredTenderArrangements.All(PoweredTenderPolicy.Supports)) &&
+                (settings.removedTrailingTruckArrangements==null || settings.removedTrailingTruckArrangements.Length<=WheelArrangement.SupportedCount && settings.removedTrailingTruckArrangements.All(TruckOptions.Supports));
         }
 
         internal static void Draw()

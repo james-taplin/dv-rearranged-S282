@@ -24,6 +24,8 @@ namespace RearrangedS282
             ["effectiveDriverShare"] = float.IsNaN(preliminaryDriverShare) ? JValue.CreateNull() : new JValue(preliminaryDriverShare),
             ["effectiveDriverWeightPerAxleN"] = EffectiveDriverWeightPerAxleN,
             ["cylinderAreaScale"] = cylinderCalibration?.AreaScale ?? 1f,
+            ["geometryCylinderSizing"] = cylinderCalibration?.GeometrySizing ?? false,
+            ["compound"] = articulatedSimulation?.CompoundActive ?? false,
             ["dimensionsConsistent"] = cylinderCalibration == null || cylinderCalibration.Consistent,
             ["referencePullBeforeN"] = cylinderCalibration?.BeforeForceN ?? 0d,
             ["referencePullAfterN"] = cylinderCalibration?.AfterForceN ?? 0d,
@@ -35,7 +37,7 @@ namespace RearrangedS282
             ["minimumDesignFactorOfAdhesion"] = cylinderCalibration?.MinimumFactorOfAdhesion ?? 0d,
             ["tenderMinimumDesignFactorOfAdhesion"] = cylinderCalibration?.TenderMinimumFactorOfAdhesion ?? 0d,
             ["tenderCylinderAreaScale"] = cylinderCalibration?.TenderAreaScale ?? 1f,
-            ["limitations"] = "Rated 124 t effective adhesion and reduction-only cylinder design. Reference grip is at rated mass; live grip follows actual resource mass and native rail/sanding state. Legacy stockReferenceRatioCeiling aliases the design ceiling. No physical axle-mass redistribution. Erie tender cylinders designed separately at 50 t / .8 driven share; its simplified traction clamp remains. No sustained-power or speed guarantee."
+            ["limitations"] = "Rated 124 t effective adhesion; default capacity is reduction-only, optional geometry sizing retains native stroke and follows authored barrel height. Compound layouts use finite ideal-vapour HP/receiver/LP physics; native parallel-TE comparison does not establish compound pull. Live grip follows actual mass and native rails/sanding. No physical axle-mass redistribution or sustained-power guarantee."
         };
 
         internal JObject RearDriverFollowerReport()

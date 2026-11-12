@@ -207,12 +207,16 @@ namespace RearrangedS282
             var main = RequireArticulatedPart(rod, "s282_mech_push_rod_to_connect");
             main.gameObject.SetActive(true);
             // Earlier presentation setup can leave these native renderers hidden.
-            // A Franklin engine always needs its main rod and crank bearing.
+            // Keep the main rod visible; its bearing is the separate native pin.
             main.GetComponent<MeshRenderer>().enabled = true;
             main.GetComponent<MeshFilter>().sharedMesh = shortRod;
             var cutoff = RequireArticulatedPart(rod, "s282_mech_connect_to_cutoff_base");
             cutoff.gameObject.SetActive(true);
-            cutoff.GetComponent<MeshRenderer>().enabled = true;
+            // The stock Walschaerts return crank has no modeled Franklin joint.
+            // Retain its animated source bone while suppressing both presentations.
+            cutoff.GetComponent<MeshRenderer>().enabled = false;
+            var coarseCutoff = cutoff.Find("s282_mech_connect_to_cutoff_base_LOD1");
+            if (coarseCutoff != null) coarseCutoff.GetComponent<MeshRenderer>().enabled = false;
             cutoff.localPosition = new Vector3(.15f, 0, 0);
             SetPartActive(cutoff, "s282_mech_connect_to_cutoff_rod", false);
             var shortSide = rod.Find("[Rearranged two-axle rod]");
@@ -425,7 +429,8 @@ namespace RearrangedS282
 
         private void BindSplitArticulatedFrame(int id, Vector3 worldPin)
         {
-            if(!articulatedFrameMeshes.ContainsKey(id))
+            int key=id+(BodyLayout!=null?1000:0);
+            if(!articulatedFrameMeshes.ContainsKey(key))
             {
                 var parts=new List<Transform>();
                 try
@@ -477,7 +482,7 @@ namespace RearrangedS282
                             parts.Add(part); articulatedAssets.Add(part);
                         }
                     }
-                    articulatedFrameMeshes.Add(id,parts.ToArray());
+                    articulatedFrameMeshes.Add(key,parts.ToArray());
                 }
                 catch
                 {
@@ -486,7 +491,7 @@ namespace RearrangedS282
                 }
             }
             foreach(var pair in articulatedFrameMeshes)
-                foreach(var part in pair.Value) part.gameObject.SetActive(pair.Key==id);
+                foreach(var part in pair.Value) part.gameObject.SetActive(pair.Key==key);
             foreach(string name in ArticulatedSplitFrames)
                 RequireArticulatedPart(splitLoco,name).gameObject.SetActive(false);
         }

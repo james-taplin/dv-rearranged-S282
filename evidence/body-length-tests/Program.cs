@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using RearrangedS282;
+using UnityEngine;
+
+internal static class Program
+{
+    private static int checks;
+    private static void Check(bool condition, string message)
+    {
+        checks++;
+        if (!condition) throw new Exception(message);
+    }
+    private static bool Near(float a, float b) => Math.Abs(a - b) < 2e-5f;
+    private static void Reject(Action action, string message)
+    {
+        bool rejected = false;
+        try { action(); } catch (ArgumentException) { rejected = true; }
+        Check(rejected, message);
+    }
+
+    private static int Main(string[] args)
+    {
+        var source = Tube();
+        var original = Signature(source);
+        var cases = new[] {
+            (36, BodyLengthPreset.VeryShort, -1.6f, "2-2-2"),
+            (0, BodyLengthPreset.Short, -.8f, "4-4-0"),
+            (34, BodyLengthPreset.Short, -.8f, "2-6-0"),
+            (10, BodyLengthPreset.Stock, 0f, "2-8-2 baseline"),
+            (39, BodyLengthPreset.Extended, 1.4f, "4-14-4"),
+            (46, BodyLengthPreset.Extended, 1.4f, "2-10-10-2")
+        };
+        foreach (var item in cases)
+        {
+            Check(BodyLengthPresets.TryGetInitialTest(item.Item1, out var preset) && preset == item.Item2,
+                "Wrong requested preset: " + item.Item4);
+            // Synthetic fixture dimensions ONLY. These are not authored S282 cuts
+            // or length deltas, and must not be copied into production recipes.
+            var map = new BodySectionMap(-1f, 1f, item.Item3);
+            Check(Near(map.MapZ(-4f), -4f), "Rear datum moved");
+            Check(Near(map.MapZ(4f), 4f + item.Item3), "Front datum did not follow delta");
+            Check(Near(map.MapZ(-1f), -1f) && Near(map.MapZ(1f), 1f + item.Item3), "Boundary mapping");
+            float previous = map.MapZ(-4f);
+            for (int step = 1; step <= 160; step++)
+            {
+                float next = map.MapZ(-4f + step * .05f);
+                Check(next > previous, "Section folded over");
+                previous = next;
+            }
+            string signature;
+            using (var result = BodySectionResizer.Create(source, map))
+            {
+                Check(result.Sections.Count == (item.Item3 == 0f ? 1 : 3), "Wrong section count");
+                if (item.Item3 == 0f) Check(ReferenceEquals(result.Sections[0], source), "Stock must be exact original");
+                var positions = result.Sections.SelectMany(m => m.vertices).ToArray();
+                Check(Near(positions.Min(p => p.z), -4f) && Near(positions.Max(p => p.z), 4f + item.Item3), "Wrong total length");
+                foreach (var mesh in result.Sections)
+                {
+                    Check(mesh.subMeshCount == 2, "Material slots changed");
+                    Check(mesh.normals.Length == mesh.vertices.Length && mesh.tangents.Length == mesh.vertices.Length &&
+                        mesh.colors.Length == mesh.vertices.Length, "Attributes missing");
+                    for (int channel = 0; channel < 8; channel++)
+                        Check(mesh.Uv(channel).Length == mesh.vertices.Length, "UV channel missing");
+                    for (int section = 0; section < mesh.subMeshCount; section++)
+                    {
+                        var triangles = mesh.GetTriangles(section);
+                        for (int i = 0; i < triangles.Length; i += 3)
+                        {
+                            var a = mesh.vertices[triangles[i]];
+                            var b = mesh.vertices[triangles[i + 1]];
+                            var c = mesh.vertices[triangles[i + 2]];
+                            var normal = Vector3.Cross(b - a, c - a);
+                            Check(normal.sqrMagnitude > 1e-12f, "Degenerate triangle");
+                            Check(Vector3.Dot(normal, new Vector3(a.x + b.x + c.x, a.y + b.y + c.y, 0)) > 0,
+                                "Triangle winding changed");
+                        }
+                    }
+                    Check(mesh.tangents.All(t => t.w == -1f), "Tangent handedness changed");
+                }
+                if (item.Item3 != 0f)
+                {
+                    Check(Seam(result.Sections[0], -1f).SetEquals(Seam(result.Sections[1], -1f)), "Rear seam opened");
+                    Check(Seam(result.Sections[1], 1f + item.Item3).SetEquals(Seam(result.Sections[2], 1f + item.Item3)), "Front seam opened");
+                    Check(result.Sections[0].vertices.All(p => p.z <= -1f + 1e-5f), "Rear span distorted");
+                    Check(result.Sections[2].vertices.All(p => p.z >= 1f + item.Item3 - 1e-5f), "Front span distorted");
+                }
+                signature = string.Join("|", result.Sections.Select(Signature));
+            }
+            using (var again = BodySectionResizer.Create(source, map))
+                Check(signature == string.Join("|", again.Sections.Select(Signature)), "Repeated application accumulated deformation");
+            Check(Signature(source) == original && !source.destroyed, "Original mesh changed or destroyed");
+        }
+        for (int id = -1; id <= 52; id++)
+            Check(BodyLengthPresets.TryGetInitialTest(id, out _) == cases.Any(c => c.Item1 == id), "Test expanded beyond requested arrangements");
+        Reject(() => new BodySectionMap(1f, -1f, 1f), "Reversed cuts accepted");
+        Reject(() => new BodySectionMap(1f, 1f, 1f), "Zero span accepted");
+        Reject(() => new BodySectionMap(-1f, 1f, -2f), "Collapsed section accepted");
+        Reject(() => new BodySectionMap(-1f, 1f, -3f), "Inverted section accepted");
+        Reject(() => new BodySectionMap(float.NaN, 1f, 0f), "NaN accepted");
+        Reject(() => new BodySectionMap(-1f, 1f, float.PositiveInfinity), "Infinity accepted");
+        Reject(() => new BodySectionMap(0f, float.MaxValue, float.MaxValue), "Overflow accepted");
+        Reject(() => new BodySectionMap(-1f, 1f, 1f).MapZ(float.NaN), "Non-finite coordinate accepted");
+        source.isReadable = false;
+        using (var stock = BodySectionResizer.Create(source, new BodySectionMap(-1, 1, 0)))
+            Check(ReferenceEquals(stock.Sections[0], source), "Stock tried to read native GPU-only mesh");
+        bool unreadableRejected = false;
+        try { BodySectionResizer.Create(source, new BodySectionMap(-1, 1, 1)); }
+        catch (InvalidOperationException) { unreadableRejected = true; }
+        Check(unreadableRejected, "Unreadable changed mesh accepted");
+        source.isReadable = true;
+        bool outsideRejected = false;
+        try { BodySectionResizer.Create(source, new BodySectionMap(-10, -9, 1)); }
+        catch (InvalidOperationException) { outsideRejected = true; }
+        Check(outsideRejected, "Unspanned section accepted");
+        NormalTransform();
+        var disposable = BodySectionResizer.Create(source, new BodySectionMap(-1, 1, .5f));
+        disposable.Dispose(); disposable.Dispose();
+        Check(disposable.Sections.All(m => m.destroyed) && !source.destroyed, "Result ownership or idempotent disposal failed");
+        var report = new {
+            passed = true, checks, cases = cases.Select(c => c.Item4).ToArray(),
+            evidence = "Actual production section helper and frame clipper with existing lightweight Unity mesh stand-ins; synthetic two-material tube, eight UV channels, seams, winding, exact stock, repetition, disposal and invalid-input checks.",
+            limitations = "No native S282 cut positions or dimensions authored. No game/Unity runtime, final shading, fittings, LOD membership, physical resizing, collision, save/reload or multiplayer acceptance. Fixture deltas are not production recipes."
+        };
+        File.WriteAllText(args[0], JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+        Console.WriteLine("PASS " + checks + " assertions; six requested cases (synthetic geometry only).");
+        return 0;
+    }
+
+    private static void NormalTransform()
+    {
+        var source = Tube();
+        var n = new Vector3(1f, 0f, 1f).normalized;
+        source.normals = Enumerable.Repeat(n, source.vertices.Length).ToArray();
+        var tangent = new Vector3(1f, 0f, -1f).normalized;
+        source.tangents = Enumerable.Repeat(new Vector4(tangent.x, 0, tangent.z, -1), source.vertices.Length).ToArray();
+        using var result = BodySectionResizer.Create(source, new BodySectionMap(-1, 1, 2));
+        var normal = result.Sections[1].normals[0];
+        var t = result.Sections[1].tangents[0];
+        var expected = new Vector3(1, 0, .5f).normalized;
+        Check(Near(normal.x, expected.x) && Near(normal.z, expected.z), "Normal inverse transpose missing");
+        Check(Near(Vector3.Dot(normal, new Vector3(t.x, t.y, t.z)), 0f), "Mapped tangent not perpendicular");
+    }
+
+    private static HashSet<string> Seam(Mesh mesh, float z)
+    {
+        var values = new HashSet<string>();
+        for (int i = 0; i < mesh.vertices.Length; i++)
+        {
+            var p = mesh.vertices[i];
+            if (!Near(p.z, z)) continue;
+            var uv = mesh.Uv(0)[i];
+            values.Add($"{Math.Round(p.x, 4)},{Math.Round(p.y, 4)},{Math.Round(uv.x, 4)},{Math.Round(uv.y, 4)}");
+        }
+        Check(values.Count > 0, "Missing seam");
+        return values;
+    }
+
+    private static string Signature(Mesh mesh) => JsonSerializer.Serialize(new {
+        positions = mesh.vertices.Select(v => new[] { v.x, v.y, v.z }),
+        normals = mesh.normals.Select(v => new[] { v.x, v.y, v.z }),
+        tangents = mesh.tangents.Select(v => new[] { v.x, v.y, v.z, v.w }),
+        colors = mesh.colors.Select(v => new[] { v.r, v.g, v.b, v.a }),
+        uv = Enumerable.Range(0, 8).Select(c => mesh.Uv(c).Select(v => new[] { v.x, v.y, v.z, v.w })),
+        triangles = Enumerable.Range(0, mesh.subMeshCount).Select(mesh.GetTriangles)
+    });
+
+    private static Mesh Tube()
+    {
+        const int sides = 12;
+        var mesh = new Mesh { name = "synthetic tube", subMeshCount = 2 };
+        var vertices = new List<Vector3>(); var normals = new List<Vector3>();
+        for (int ring = 0; ring < 2; ring++)
+            for (int i = 0; i < sides; i++)
+            {
+                float x = (float)Math.Cos(i * 2 * Math.PI / sides), y = (float)Math.Sin(i * 2 * Math.PI / sides);
+                vertices.Add(new Vector3(x, y, ring == 0 ? -4 : 4)); normals.Add(new Vector3(x, y, 0));
+            }
+        mesh.SetVertices(vertices); mesh.SetNormals(normals);
+        mesh.SetTangents(Enumerable.Repeat(new Vector4(0, 0, 1, -1), vertices.Count).ToList());
+        mesh.SetColors(vertices.Select(p => new Color((p.x + 1) / 2, (p.y + 1) / 2, .5f)).ToList());
+        for (int channel = 0; channel < 8; channel++)
+            mesh.SetUVs(channel, vertices.Select(p => new Vector4(p.x + channel, p.z, p.y, channel)).ToList());
+        for (int section = 0; section < 2; section++)
+        {
+            var triangles = new List<int>();
+            for (int i = section; i < sides; i += 2)
+            {
+                int next = (i + 1) % sides;
+                triangles.AddRange(new[] { i, next, sides + i, next, sides + next, sides + i });
+            }
+            mesh.SetTriangles(triangles, section);
+        }
+        return mesh;
+    }
+}

@@ -56,12 +56,12 @@ namespace RearrangedS282
         }
 
         private static bool IsDeltaChange(object change) => change != null && configField != null &&
-            IsDelta(configField.GetValue(change)) && S282Target.IsNormal(carField?.GetValue(change) as TrainCar);
+            IsDelta(configField.GetValue(change)) && S282Target.IsCanonical(carField?.GetValue(change) as TrainCar);
 
         private static void BeginApply(object __instance, object config, out object __state)
         {
             __state = applyingDelta;
-            if (IsDelta(config) && S282Target.IsNormal(carField?.GetValue(__instance) as TrainCar)) applyingDelta = __instance;
+            if (IsDelta(config) && S282Target.IsCanonical(carField?.GetValue(__instance) as TrainCar)) applyingDelta = __instance;
         }
 
         private static Exception EndApply(object __state, Exception __exception)
@@ -82,7 +82,7 @@ namespace RearrangedS282
             if (!IsDelta(__1)) return true;
             var owner = __0 as Component;
             var car = carField.GetValue(__0) as TrainCar;
-            if (!S282Target.IsNormal(car)) return true;
+            if (!S282Target.IsCanonical(car)) return true;
             var body = bodyField.GetValue(__0) as GameObject;
             try
             {

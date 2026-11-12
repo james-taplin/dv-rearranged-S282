@@ -14,6 +14,17 @@ namespace RearrangedS282
             if (forces == null || axleCounts == null || axleCounts.GetLength(0) != forces.Length || axleCounts.GetLength(1) == 0)
                 throw new ArgumentException("Group/bogie dimensions do not match.");
             var output = new float[axleCounts.GetLength(1)];
+            DistributeInto(forces, axleCounts, output);
+            return output;
+        }
+
+        // Same operation order as Distribute, with a caller-owned output buffer.
+        public static void DistributeInto(float[] forces, int[,] axleCounts, float[] output)
+        {
+            if (forces == null || axleCounts == null || output == null || ReferenceEquals(forces, output) ||
+                axleCounts.GetLength(0) != forces.Length || axleCounts.GetLength(1) != output.Length || output.Length == 0)
+                throw new ArgumentException("Group/bogie dimensions do not match.");
+            Array.Clear(output, 0, output.Length);
             for (int group = 0; group < forces.Length; group++)
             {
                 float force = forces[group];
@@ -29,7 +40,6 @@ namespace RearrangedS282
                 for (int bogie = 0; bogie < output.Length; bogie++)
                     output[bogie] += force * ((float)axleCounts[group, bogie] / count);
             }
-            return output;
         }
     }
 }

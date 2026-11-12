@@ -1,0 +1,234 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Serialization;
+using HarmonyLib;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+public static class BodyRecipeProbe
+{
+    const BindingFlags F=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|BindingFlags.Instance;
+    static Assembly core,lms;
+    static int checks;
+    static JObject data;
+    static readonly Dictionary<string,Mesh> nativeMeshes=new Dictionary<string,Mesh>();
+    static Type T(string name)=>core.GetType("RearrangedS282."+name,true);
+    static object Get(object o,string name)=>o.GetType().GetField(name,F)?.GetValue(o)??o.GetType().GetProperty(name,F)?.GetValue(o);
+    static void Set(object o,string name,object value)=>o.GetType().GetField(name,F).SetValue(o,value);
+    static object Call(Type type,string name,object instance,params object[] args)
+    {try{return type.GetMethods(F).Single(m=>m.Name==name&&m.IsStatic==(instance==null)&&m.GetParameters().Length==args.Length).Invoke(instance,args);}catch(TargetInvocationException ex){throw ex.InnerException;}}
+    static object Call(string type,string name,params object[] args)=>Call(T(type),name,null,args);
+    static void Check(bool value,string label){if(!value)throw new Exception(label);checks++;}
+    static void Near(float a,float b,string label)=>Check(Math.Abs(a-b)<.001f,label+": "+a+" / "+b);
+    static Vector3 V(JToken t)=>new Vector3((float)t[0],(float)t[1],(float)t[2]);
+    static Bounds UsedBounds(Mesh mesh,Transform part,Transform car)
+    {
+        var matrix=car.worldToLocalMatrix*part.localToWorldMatrix;var vertices=mesh.vertices;
+        var used=mesh.triangles.Distinct().ToArray();var bounds=new Bounds(matrix.MultiplyPoint3x4(vertices[used[0]]),Vector3.zero);
+        foreach(int i in used)bounds.Encapsulate(matrix.MultiplyPoint3x4(vertices[i]));return bounds;
+    }
+    static bool Canonical(TrainCar car,ref bool __result){__result=car!=null;return false;}
+    static Transform Child(Transform parent,string name){var go=new GameObject(name);go.transform.SetParent(parent,false);return go.transform;}
+    static Mesh Native(string key)
+    {
+        if(nativeMeshes.TryGetValue(key,out var found))return found;
+        var raw=data["meshes"][key];var mesh=new Mesh{name=(string)raw["name"],indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+        mesh.vertices=raw["vertices"].Select(V).ToArray();mesh.triangles=raw["triangles"].SelectMany(t=>t.Select(i=>(int)i)).ToArray();
+        mesh.RecalculateNormals();mesh.RecalculateBounds();nativeMeshes.Add(key,mesh);return mesh;
+    }
+    static GameObject Template()
+    {
+        var go=new GameObject("[body recipe native template]");go.SetActive(false);
+        var nodes=new Dictionary<string,List<Tuple<Transform,JObject>>>();
+        foreach(JObject n in data["nodes"])
+        {
+            string path=(string)n["path"];int slash=path.LastIndexOf('/');
+            var parent=slash<0?go.transform:nodes[path.Substring(0,slash)].Last().Item1;
+            var t=Child(parent,slash<0?path:path.Substring(slash+1));t.localPosition=V(n["position"]);t.localScale=V(n["scale"]);
+            var q=n["rotation"];t.localRotation=new Quaternion((float)q[0],(float)q[1],(float)q[2],(float)q[3]);
+            t.gameObject.SetActive((bool)n["active"]);
+            if(!nodes.TryGetValue(path,out var list))nodes.Add(path,list=new List<Tuple<Transform,JObject>>());list.Add(Tuple.Create(t,n));
+            foreach(var p in n["parts"].Where(p=>(string)p["type"]=="MeshFilter"))
+            {
+                string meshName=(string)data["meshes"][(string)p["mesh"]]["name"];
+                if(!path.Contains("Static_LOD")&&!path.StartsWith("[buffers]"))continue;
+                var filter=t.gameObject.AddComponent<MeshFilter>();filter.sharedMesh=Native((string)p["mesh"]);
+                t.gameObject.AddComponent<MeshRenderer>();
+            }
+        }
+        foreach(JObject c in data["colliders"])
+        {
+            string path=(string)c["path"];
+            if(!path.StartsWith("[colliders]/")||path.Contains("/[old]/"))continue;
+            var entry=nodes[path].First(n=>JToken.DeepEquals(n.Item2["matrix"],c["matrix"]));var t=entry.Item1;
+            Collider collider;
+            switch((string)c["type"])
+            {
+                case "BoxCollider":var box=t.gameObject.AddComponent<BoxCollider>();box.center=V(c["center"]);box.size=V(c["size"]);collider=box;break;
+                case "MeshCollider":var mesh=t.gameObject.AddComponent<MeshCollider>();mesh.sharedMesh=Native((string)c["mesh"]);mesh.convex=(bool)c["convex"];collider=mesh;break;
+                case "CapsuleCollider":var capsule=t.gameObject.AddComponent<CapsuleCollider>();capsule.center=V(c["center"]);capsule.radius=(float)c["radius"];capsule.height=(float)c["height"];capsule.direction=(int)c["direction"];collider=capsule;break;
+                case "SphereCollider":var sphere=t.gameObject.AddComponent<SphereCollider>();sphere.center=V(c["center"]);sphere.radius=(float)c["radius"];collider=sphere;break;
+                default:throw new Exception("Unexpected native collider");
+            }
+            collider.enabled=(bool)c["enabled"];
+        }
+        foreach(int lod in new[]{0,1})
+        {
+            var splitter=lms.GetType("LocoMeshSplitter.MeshSplitters.S282A.S282ALOD"+lod+"MeshSplitter",true);
+            var source=(GameObject)splitter.GetProperty("SplitLocoBodyLOD"+lod,F).GetValue(null);
+            var clone=UnityEngine.Object.Instantiate(source,go.transform.Find("LocoS282A_Body/Static_LOD"+lod));
+            clone.name="s282a_split_body(Clone)";clone.transform.localPosition=Vector3.forward*(lod==0?4.88f:4.885f);clone.SetActive(true);
+        }
+        return go;
+    }
+    static TrainCar Rig(GameObject template)
+    {
+        var go=UnityEngine.Object.Instantiate(template);go.SetActive(false);
+        var car=go.AddComponent<TrainCar>();car.rb=go.AddComponent<Rigidbody>();car.rb.isKinematic=true;
+        var logic=(DV.Logic.Job.Car)FormatterServices.GetUninitializedObject(typeof(DV.Logic.Job.Car));
+        typeof(DV.Logic.Job.Car).GetField("carGuid",F).SetValue(logic,Guid.NewGuid().ToString());
+        typeof(DV.Logic.Job.Car).GetField("length",F).SetValue(logic,13.56f);car.logicCar=logic;
+        var front=go.transform.Find("[coupler front]").gameObject.AddComponent<Coupler>();
+        var rear=go.transform.Find("[coupler rear]").gameObject.AddComponent<Coupler>();
+        car.couplers=new[]{front,rear};front.train=rear.train=car;front.isFrontCoupler=true;
+        var visual=go.transform.Find("[buffers]/BuffersAndChainRig").gameObject.AddComponent<VisualCouplerInit>();
+        visual.chain=visual.transform.Find("ChainCoupler");visual.hoses=visual.transform.Find("hoses");front.visualCoupler=visual;
+        // Native Bounds is initially cached before native Awake reparents groups.
+        Set(car,"_bounds",TrainCarColliders.GetCollisionBounds(car));Set(car,"_interCouplerDistance",13.56f);
+        var interior=Child(null,"[body recipe separate native interior]");Set(car,"interior",interior);
+        foreach(string path in new[]{"[walkable]","[items]","[camera dampening]"})go.transform.Find("[colliders]/"+path).SetParent(interior,true);
+        go.transform.Find("[colliders]/[collision]").SetParent(go.transform,true);
+        visual.chain.SetParent(interior,true);visual.hoses.SetParent(interior,true);
+        return car;
+    }
+    static Component Gear(TrainCar car,object owner,int id)
+    {
+        var runner=car.gameObject.AddComponent(T("WheelRearranger"));Set(runner,"loco",car);
+        if(id==36||id==0||id==34)
+        {
+            var bogie=car.transform.Find("Axle_F/bogie_car");
+            var front=bogie.Cast<Transform>().First(t=>t.localPosition.z>2.4f);var before=front.position;
+            Set(runner,"firstFrontAxle",front);
+            var cylinder=car.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)/s282a_cylinder_l");
+            var cylinderBefore=cylinder.position;
+            Call(T("WheelRearranger"),"ApplyShortBodyGear",runner,id);
+            float delta=id==36?-2:-1;
+            Near((front.position-before).z,delta,"Leading physical axle consumes short-body delta");
+            Near((cylinder.position-cylinderBefore).z,delta,"Cylinder fitting consumes short-body delta");
+            if(id==36)Check(!cylinder.parent.Find("s282a_crosshead_guide_l").gameObject.activeSelf,"Unfinished giant-driver guide remains hidden");
+            return runner;
+        }
+        var body=car.transform.Find("LocoS282A_Body/MovingParts_LOD0");
+        Set(runner,"articulatedFrontFrame",Child(body,"[recipe layout frame]"));
+        Set(runner,"rearBogie",car.transform.Find("Axle_R/bogie_car"));
+        Set(runner,"lfCylinder",car.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)/s282a_cylinder_l"));
+        string[] names={"firstLeftDriveWheel","secondLeftDriveWheel","thirdLeftDriveWheel","fourthLeftDriveWheel","fifthLeftDriveWheel","sixthLeftDriveWheel"};
+        var drive=body.Find("LocoS282A_Drivetrain L");
+        for(int i=0;i<names.Length;i++)
+        {
+            var wheel=i<4?drive.Find("s282_wheels_driving_"+(i+1)):Child(drive,"[fixture prepared extra driver "+i+"]");
+            if(i>=4)wheel.localPosition=new Vector3(0,.71f,i==4?1.65f:.1f);Set(runner,names[i],wheel);
+        }
+        string measure=id==39?"Measure4144":"MeasureBigMallet";
+        object[] args=id==39?Array.Empty<object>():new[]{Enum.ToObject(T("WheelArrangementType"),id)};
+        var layout=Call(T("WheelRearranger"),measure,runner,args);float extended=(float)Get(layout,"Scale");
+        var field=owner.GetType().GetField("applied",F);var saved=field.GetValue(owner);field.SetValue(owner,null);
+        var stock=Call(T("WheelRearranger"),measure,runner,args);field.SetValue(owner,saved);
+        Check(extended>(float)Get(stock,"Scale"),"Extended engine solver uses extra room: "+id);
+        Check(extended<1&&extended>.4f,"Extended engine scale remains in its native supported range");
+        return runner;
+    }
+    public static IEnumerator Run(string output)
+    {
+        string bin=Path.GetDirectoryName(typeof(BodyRecipeProbe).Assembly.Location);
+        var config=JObject.Parse(File.ReadAllText(Path.Combine(bin,"recipe-config.json")));
+        var inspect=InspectBodyNative.Run(Path.Combine(Path.GetDirectoryName(output),"inspect.json"));while(inspect.MoveNext())yield return inspect.Current;
+        core=Assembly.LoadFrom((string)config["core"]);lms=Assembly.LoadFrom(Path.Combine((string)config["lms"],"LocoMeshSplitter.dll"));
+        data=JObject.Parse(File.ReadAllText((string)config["native"]));
+        T("Main").GetProperty("ModPath",F).GetSetMethod(true).Invoke(null,new object[]{(string)config["mod"]+Path.DirectorySeparatorChar});
+        var logger=T("Main").GetProperty("Logger",F);logger.GetSetMethod(true).Invoke(null,new[]{Activator.CreateInstance(logger.PropertyType,new object[]{"BodyRecipeFixture"})});
+        var finder=FormatterServices.GetUninitializedObject(T("MeshFinder"));
+        Set(finder,"bodyExports",new Dictionary<string,Mesh>());T("MeshFinder").GetField("_instance",F).SetValue(null,finder);
+        var paths=Activator.CreateInstance(T("MeshExportPaths"),F,null,new object[]{(string)config["mod"],Directory.GetParent((string)config["managed"]).FullName},null);
+        T("MeshFinder").GetField("exportPaths",F).SetValue(null,paths);
+        var harmony=new Harmony("s282.body.measured.recipes.fixture");
+        harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
+        var template=Template();Call("BodyLengthRecipe","RegisterNative",template);
+        foreach(string name in new[]{"s282_body_player_collider","s282_body_item_collider","s282_locomotive_body_LOD3"})
+        {
+            var source=nativeMeshes.Values.Single(m=>m.name==name);
+            var gpu=UnityEngine.Object.Instantiate(source);gpu.name=name;gpu.UploadMeshData(true);
+            Check(!gpu.isReadable,"Private fixture input is GPU-only: "+name);
+            var readable=(Mesh)Call(T("MeshFinder"),"ReadableBodyMesh",finder,gpu);
+            Check(readable.isReadable&&readable.vertexCount>0,"Existing exporter supplies readable native body geometry");
+            Check((readable.bounds.min-source.bounds.min).magnitude<.001f&&(readable.bounds.max-source.bounds.max).magnitude<.001f,"Native body export retains measured bounds: "+name);
+            UnityEngine.Object.Destroy(gpu);
+        }
+        var observations=new JArray();
+        foreach(int id in new[]{36,0,34,10,39,46})
+        {
+            var car=Rig(template);float delta=id==36?-2:id==0||id==34?-1:id==10?0:2;
+            var anchors=car.FrontCouplerAnchor.localPosition;var rear=car.RearCouplerAnchor.localPosition;
+            var sourceMeshes=car.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh);
+            var recipe=Call("BodyLengthRecipe","Native",id);
+            if(id==10){Check(recipe==null,"Stock has no deforming physical recipe");Near(car.InterCouplerDistance,13.56f,"Stock distance");}
+            else
+            {
+                Check(recipe!=null,"Measured shipping recipe exists: "+id);
+                var owner=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
+                Near(car.InterCouplerDistance,13.56f+delta,"Measured physical coupling distance");Near(car.logicCar.length,car.InterCouplerDistance,"Native logic length follows anchors");
+                Check(car.RearCouplerAnchor.localPosition==rear,"Rear anchor fixed");
+                var front=car.FrontCouplerAnchor.localPosition;
+                var layout=Get(recipe,"Layout");var presentation=Call("BodyLengthPresentation","Begin",car,layout);
+                foreach(var filter in car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&f.sharedMesh.name.StartsWith("Rearranged body")))
+                {
+                    var mesh=filter.sharedMesh;Check(mesh.vertexCount>0,"Native resized mesh nonempty");
+                    foreach(var v in mesh.vertices)Check(!float.IsNaN(v.z)&&!float.IsInfinity(v.z),"Finite native body output");
+                    Check(mesh.normals.Length==mesh.vertexCount,"Native body normal stream retained");
+                    Check(mesh.subMeshCount==sourceMeshes[filter].subMeshCount,"Native material slots retained");
+                    var original=sourceMeshes[filter];var before=UsedBounds(original,filter.transform,car.transform);var after=UsedBounds(mesh,filter.transform,car.transform);
+                    float Expected(float z)=>z<=5.65f?z:z>=8.55f?z+delta:5.65f+(z-5.65f)*(2.9f+delta)/2.9f;
+                    float lo=Expected(before.min.z),hi=Expected(before.max.z);
+                    if(filter.name=="s282a_sand_dome"){float shift=delta*((7.1785125f-5.65f)/2.9f);lo=before.min.z+shift;hi=before.max.z+shift;}
+                    if(filter.name=="s282a_bell"){lo=before.min.z+(id==36?-.3f:0);hi=before.max.z+(id==36?-.3f:0);}
+                    if(filter.name=="s282a_bell_air_line"){lo=before.min.z;hi=before.max.z+(id==36?-.3f:0);}
+                    Near(after.min.z,lo,"Native body part rear envelope: "+filter.name);Near(after.max.z,hi,"Native body part front envelope: "+filter.name);
+                    Near(after.size.x,before.size.x,"Native body width retained");Near(after.size.y,before.size.y,"Native body height retained");
+                    for(int channel=0;channel<8;channel++)
+                    {var oldUV=new List<Vector4>();var newUV=new List<Vector4>();original.GetUVs(channel,oldUV);mesh.GetUVs(channel,newUV);if(oldUV.Count!=0)Check(newUV.Count==mesh.vertexCount,"Native body UV channel retained");}
+                }
+                var runner=Gear(car,owner,id);
+                var split=car.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)");
+                if(id==36)
+                {
+                    float shift=(float)Get(layout,"GiantDriverShift");
+                    float centre=(6.30256176f+4.74950171f)*.5f+shift;
+                    var cylinder=split.Find("s282a_cylinder_l").GetComponent<MeshFilter>().sharedMesh;
+                    float cylinderRear=8.802825f+delta;
+                    Check(cylinderRear-(centre+1.4f)>.12f,"Very-short giant driver clears cylinder rear plane by at least 120 mm");
+                }
+                Call(T("WheelRearranger"),"FinishBodyFittings",runner,presentation,layout);
+                Call("BodyLengthRestoration","CompletePresentation",car,id);Call("BodyLengthRestoration","CompletePresentation",car,id);
+                Check(car.FrontCouplerAnchor.localPosition==front,"Presentation does not reapply length");
+                Call(T("BodyLengthRestoration"),"AssertCommitted",owner);
+                var payload=(JObject)Call("BodyLengthRestoration","SaveApplied",car,new JObject{["version"]=1,["arrangement"]=id});
+                Check(ReferenceEquals(recipe,Call("BodyLengthRecipe","Read",payload)),"Real recipe save/read identity");
+                Call(T("BodyLengthPresentation"),"Suspend",presentation);
+                Call(T("BodyLengthRestoration"),"RestoreStock",owner);
+                Near(car.logicCar.length,13.56f,"Exact original stock length restored");
+                Check(car.FrontCouplerAnchor.localPosition==anchors,"Original front anchor restored");
+                foreach(var pair in sourceMeshes)Check(pair.Key.sharedMesh==pair.Value,"Original native mesh reference restored");
+                var again=Call("BodyLengthRestoration","RestoreEarly",car,recipe);Call(T("BodyLengthRestoration"),"AssertCommitted",again);
+                Call("BodyLengthRestoration","ResetForPool",car);Near(car.logicCar.length,13.56f,"Pool restore uses real recipe baseline");
+            }
+            observations.Add(new JObject{["id"]=id,["deltaM"]=delta,["couplingDistanceM"]=13.56f+delta});
+            UnityEngine.Object.Destroy(car.interior.gameObject);UnityEngine.Object.Destroy(car.gameObject);
+        }
+        File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["recipes"]=observations,
+            ["scope"]="Actual production DLL; original locally measured B99 hierarchy/mesh geometry and LMS runtime splits in private Unity/Mono. Modern groups explicitly reparented as native Awake does. Native shape, dimension, lifecycle, save and extended engine-solver checks. No sim/animator/full-conversion or DV gameplay acceptance."}.ToString());
+    }
+}

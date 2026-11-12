@@ -29,6 +29,7 @@ namespace RearrangedS282
             internal readonly List<Mesh> Meshes=new List<Mesh>();
             internal readonly List<GameObject> Objects=new List<GameObject>();
             internal readonly List<(LODGroup group,LOD[] lods,Vector3 reference,float size)> Lods=new List<(LODGroup,LOD[],Vector3,float)>();
+            internal readonly List<Action> RestorePresentation=new List<Action>();
             internal Action<IEnumerable<Renderer>> Retire;
             private bool disposed;
             public void Dispose()
@@ -39,9 +40,10 @@ namespace RearrangedS282
                 Retire?.Invoke(Objects.Where(item=>item!=null).SelectMany(item=>item.GetComponentsInChildren<Renderer>(true)).ToArray());
                 foreach(var item in Lods)if(item.group!=null){item.group.SetLODs(item.lods);item.group.localReferencePoint=item.reference;item.group.size=item.size;}
                 foreach(var item in Filters)if(item.filter!=null)item.filter.sharedMesh=item.original;
+                for(int i=RestorePresentation.Count-1;i>=0;i--)RestorePresentation[i]();
                 foreach(var item in Objects)if(item!=null){item.SetActive(false);Object.Destroy(item);}
                 foreach(var mesh in Meshes)if(mesh!=null)Object.Destroy(mesh);
-                Lods.Clear();Filters.Clear();Objects.Clear();Meshes.Clear();
+                Lods.Clear();Filters.Clear();Objects.Clear();Meshes.Clear();RestorePresentation.Clear();
             }
         }
 
@@ -65,6 +67,7 @@ namespace RearrangedS282
                     if(wheel==null||!wheel.gameObject.activeSelf)continue;
                     var filter=wheel.GetComponent<MeshFilter>();var renderer=wheel.GetComponent<MeshRenderer>();
                     if(filter==null||filter.sharedMesh==null||renderer==null)throw new InvalidOperationException("Franklin driver has no native renderer/mesh.");
+                    UseNativeWheel(wheel,renderer,lease);
                     var original=filter.sharedMesh;var readable=Read(original,readableSource);
                     boundsExtension=Mathf.Max(boundsExtension,Mathf.Max(0,nativeLongDriver.bounds.max.x-original.bounds.max.x)+.02f);
                     try
@@ -124,6 +127,25 @@ namespace RearrangedS282
             }
             catch{lease.Dispose();throw;}
             finally{if(longReadable!=null)Object.Destroy(longReadable);}
+        }
+
+        private static void UseNativeWheel(Transform wheel,MeshRenderer renderer,Lease lease)
+        {
+            // S282ModelTweaks 1.1.0 disables the native renderer and adds this
+            // wheel with a separate paintable child containing its own pin.
+            // Splitting only the hidden native mesh leaves that short pin drawn.
+            // Franklin already owns native wheel/pin geometry and its LODs: use
+            // that presentation here, then restore the foreign hierarchy exactly.
+            var replacement=wheel.Find(wheel.name+"(Clone)");
+            if(replacement==null||!replacement.gameObject.activeSelf||
+                replacement.GetComponent<MeshFilter>()?.sharedMesh?.name!=wheel.name+".001")return;
+            bool enabled=renderer.enabled;
+            lease.RestorePresentation.Add(()=>{
+                if(renderer!=null)renderer.enabled=enabled;
+                if(replacement!=null)replacement.gameObject.SetActive(true);
+            });
+            replacement.gameObject.SetActive(false);
+            renderer.enabled=true;
         }
 
         private static Mesh Read(Mesh source,Func<Mesh,Mesh> provider)

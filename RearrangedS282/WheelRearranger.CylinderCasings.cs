@@ -144,6 +144,7 @@ namespace RearrangedS282
 
         private void ApplyCylinderCasings(int id)
         {
+            workingBoreScales.Clear();
             if (id == (int)WheelArrangementType.s282) return;
             if (WheelArrangement.IsArticulatedId(id)) CacheFranklinCasings();
             bool fullArrangement = UsesFullCylinderCasings(id);
@@ -179,6 +180,9 @@ namespace RearrangedS282
                 float sz = sizeFrame.MultiplyVector(Vector3.forward).magnitude;
                 float originY = transform.InverseTransformPoint(nativeToWorld.MultiplyPoint3x4(Vector3.zero)).y;
                 float targetY = CylinderCasingShape.ComputeTargetY(sy, template.MinY, template.PistonY, originY);
+                // The legacy barrel mapper blends 85% of the requested bulk
+                // correction; full normalization restores nominal barrel size.
+                RecordWorkingBoreScale(filter,fullCasing?1f:sy+(targetY-sy)*CylinderCasingShape.BulkStrength);
                 if (Mathf.Abs(targetY - sy) < .001f && !compactRearNose && !compactTriplexNose) continue;
                 var meshFromMappedNative = filter.transform.worldToLocalMatrix * nativeToWorld;
                 var vertices = new Vector3[template.Vertices.Length];

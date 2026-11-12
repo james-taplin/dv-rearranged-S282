@@ -46,6 +46,8 @@ namespace RearrangedS282
 		[Draw("x-8-2 trailing truck style:", DrawType.ToggleGroup)] public X82Options x82Options = X82Options.small_wheels;
 		[Draw("x-10-2 trailing truck style:", DrawType.ToggleGroup)] public X102Options x102Options = X102Options.small_wheels;
 
+		[Header("Working cylinder capacity")]
+		[Draw("Match working cylinder capacity to cylinder size (fleet-wide; applies when stopped):", Height = HEIGHT)] public bool scaleCylinderCapacity = false;
 		[Header("Valve gear")]
 		[System.Xml.Serialization.XmlIgnore] internal bool nearVanillaCylinderCasings = true;
 		[Draw("Show x-4-x valve gear:", Height = HEIGHT)] public bool show4CoupledValveGear = false;
@@ -135,6 +137,8 @@ namespace RearrangedS282
 		public List<WheelArrangementType> RandomWAs = new();
 #if B99_ALL_STANDARD
 		public int[] poweredTenderArrangements = new[] { 43 };
+		public int[] removedTrailingTruckArrangements = Array.Empty<int>();
+		internal bool RemoveTrailingTruck(int id) => TruckOptions.Supports(id) && removedTrailingTruckArrangements != null && removedTrailingTruckArrangements.Contains(id);
 		internal bool PoweredTenderEnabled(int id) => PoweredTenderPolicy.Supports(id) && poweredTenderArrangements != null && poweredTenderArrangements.Contains(id);
 #endif
 

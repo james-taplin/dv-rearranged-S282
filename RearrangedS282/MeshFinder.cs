@@ -25,6 +25,34 @@ namespace RearrangedS282
 		private static string assetStudioPath => exportPaths.ToolDirectory;
 		private static string exportPathFull => exportPaths.ExportDirectory;
 		private static readonly String sideRodMeshName = "s282_mech_wheels_connect";
+		// Only trust rod exports made in this process: a new game session must
+		// refresh them from its own native resources before reusing them.
+		private readonly HashSet<string> retargetExports = new HashSet<string>(StringComparer.Ordinal);
+#if B99_ALL_STANDARD
+        private readonly Dictionary<string,Mesh> bodyExports=new Dictionary<string,Mesh>(StringComparer.Ordinal);
+        internal Mesh ReadableBodyMesh(Mesh mesh)
+        {
+            if(mesh==null)throw new ArgumentNullException(nameof(mesh));
+            if(mesh.isReadable)return mesh;
+            string name=mesh.name.Replace(" Instance","").Replace("(Clone)","").Trim();
+            if(name!="s282_body_player_collider"&&name!="s282_body_item_collider"&&
+                name!="s282_locomotive_body_LOD2"&&name!="s282_locomotive_body_LOD3")
+                throw new InvalidOperationException("Unmeasured unreadable body mesh: "+name);
+            if(bodyExports.TryGetValue(name,out var cached))return cached;
+            generateMeshFromGameFiles(name);
+            var readable=new OBJLoader().Load(Path.Combine(exportPathFull,name+".obj"));
+            if(readable==null||!readable.isReadable||readable.vertexCount==0)
+                throw new InvalidOperationException("Native body export is unavailable: "+name);
+            // Restore AssetStudio's X reflection while retaining imported hard
+            // edge normals and UVs. Never change the production Read/Write flag.
+            var vv=readable.vertices;for(int i=0;i<vv.Length;i++)vv[i].x=-vv[i].x;readable.vertices=vv;
+            var nn=readable.normals;for(int i=0;i<nn.Length;i++)nn[i].x=-nn[i].x;readable.normals=nn;
+            for(int s=0;s<readable.subMeshCount;s++)
+            {var tt=readable.GetTriangles(s);for(int i=0;i<tt.Length;i+=3){int t=tt[i];tt[i]=tt[i+2];tt[i+2]=t;}readable.SetTriangles(tt,s);}
+            readable.RecalculateTangents();readable.RecalculateBounds();
+            UnityEngine.Object.DontDestroyOnLoad(readable);bodyExports.Add(name,readable);return readable;
+        }
+#endif
 
 		public Mesh TwoAxleSideRodMesh
 		{ get; private set; }
@@ -81,7 +109,7 @@ namespace RearrangedS282
 			// when switching arrangements rather than launching two extractors again.
 			bool tenderCradle = name == "bogie2_LOD0" || name == "bogie2_LOD1";
 			bool nativePinWheel = name == "s282_wheels_driving_1" || name == "s282_wheels_driving_2" || name == "s282_wheels_driving_3";
-			if ((!tenderCradle && !nativePinWheel) || !File.Exists(Path.Combine(exportPathFull, name + ".obj"))) generateMeshFromGameFiles(name);
+			if ((!tenderCradle && !nativePinWheel && !retargetExports.Contains(name)) || !File.Exists(Path.Combine(exportPathFull, name + ".obj"))) generateMeshFromGameFiles(name);
 			var readable = new OBJLoader().Load(Path.Combine(exportPathFull, name + ".obj"));
 			if (readable == null || !readable.isReadable || readable.vertexCount == 0)
 			{
@@ -93,6 +121,7 @@ namespace RearrangedS282
 				name == "s282_mech_lubricator_part_1" || name == "s282_mech_lubricator_part_1_LOD1" ||
 				name == "s282_wheels_driving_1" || name == "s282_wheels_driving_2" || name == "s282_wheels_driving_3")
 				NormalizeLinkageImport(readable);
+			retargetExports.Add(name);
 			return readable;
 		}
 

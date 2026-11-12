@@ -331,7 +331,10 @@ namespace RearrangedS282
             main.GetComponent<MeshFilter>().sharedMesh = MeshFinder.Instance.DuplexMainRodMesh;
             var cutoff = RequireArticulatedPart(rod, "s282_mech_connect_to_cutoff_base");
             cutoff.gameObject.SetActive(true);
-            cutoff.GetComponent<MeshRenderer>().enabled = true;
+            // Preserve the animated source, not the unused Walschaerts crank mesh.
+            cutoff.GetComponent<MeshRenderer>().enabled = false;
+            var coarseCutoff = cutoff.Find("s282_mech_connect_to_cutoff_base_LOD1");
+            if (coarseCutoff != null) coarseCutoff.GetComponent<MeshRenderer>().enabled = false;
             cutoff.localPosition = new Vector3(.15f, 0f, 0f);
             SetPartActive(cutoff, "s282_mech_connect_to_cutoff_rod", false);
             var shoes = drive.Find("s282a_brake_shoes(Clone)");

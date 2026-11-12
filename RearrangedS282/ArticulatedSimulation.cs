@@ -16,8 +16,9 @@ using UnityEngine;
 namespace RearrangedS282
 {
     // L74's native arrangement: two native engines, one native traction/slip group.
-    // Own only the extra definitions and this car's connection arrays. The original
-    // S282 engine, boiler, controllers and component order are never rewritten.
+    // Own this car's definitions and connection arrays. The main factory delegates
+    // unchanged native behaviour outside compounds; boiler/controllers/order and
+    // shared native definitions are retained.
     internal sealed class ArticulatedSimulation : MonoBehaviour
     {
         internal const string MainEngineId = "steamEngine";
@@ -38,6 +39,9 @@ namespace RearrangedS282
         private ArticulatedRearEngine rear, middle;
         private Port torqueSum, exhaustSum, intakeSum;
         private string failure;
+        private CompoundSteamCircuit compound;
+        internal bool CompoundActive => compound?.Active==true;
+        internal void ConfigureCompound(int id) => compound?.Configure(id);
 
         internal bool IsActive => rear != null && rear.Active;
         internal ReciprocatingSteamEngine MainEngine { get; private set; }
@@ -67,7 +71,7 @@ namespace RearrangedS282
 
         private static HarmonyMethod Hook(string method) => new HarmonyMethod(typeof(ArticulatedSimulation), method);
 
-        private static bool IsS282(TrainCar car) => S282Target.IsNormal(car) &&
+        private static bool IsS282(TrainCar car) => S282Target.IsCanonical(car) &&
             car.transform.Find("LocoS282A_Body") != null;
 
         private static void BeforeInitialize(SimController __instance, TrainCar trainCar, DamageController damageController)
@@ -112,6 +116,7 @@ namespace RearrangedS282
         private void Prepare(SimController sim, DamageController damageController)
         {
             Restore();
+            compound?.ResetForFlow();
             if (Flow != null) Owners.Remove(Flow);
             Flow = null;
             MainEngine = null;
@@ -154,6 +159,12 @@ namespace RearrangedS282
             definitions = new GameObject("Rearranged articulated native definitions");
             definitions.transform.SetParent(sim.transform, false);
             ownedGraph = definitions.AddComponent<SimConnectionDefinition>();
+            compound=new CompoundSteamCircuit();
+            var compoundMain=definitions.AddComponent<CompoundMainDefinition>();
+            foreach(var field in typeof(ReciprocatingSteamEngineDefinition).GetFields(BindingFlags.Instance|BindingFlags.Public))
+                if(!field.IsInitOnly)field.SetValue(compoundMain,field.GetValue(main));
+            compoundMain.Circuit=compound;
+            compoundMain.ID=main.ID;
             var aux = definitions.AddComponent<ArticulatedRearEngineDefinition>();
             foreach (var field in typeof(ReciprocatingSteamEngineDefinition).GetFields(BindingFlags.Instance | BindingFlags.Public))
                 if (!field.IsInitOnly && (field.FieldType == typeof(float) || field.FieldType == typeof(int)))
@@ -202,7 +213,7 @@ namespace RearrangedS282
             foreach (var item in order)
             {
                 if (item.ID == "steamConsumptionCalculator") extendedOrder.Add(intake);
-                extendedOrder.Add(item);
+                extendedOrder.Add(ReferenceEquals(item,main)?compoundMain:item);
                 if (ReferenceEquals(item, main)) extendedOrder.AddRange(new SimComponentDefinition[] { aux, auxMiddle, torque, exhaust });
             }
             ownedGraph.executionOrder = IndependentDriveReplication.AppendDefinitions(definitions, extendedOrder.ToArray());
@@ -247,6 +258,7 @@ namespace RearrangedS282
                 flow.TryGetPort(ExhaustId + ".OUT", out exhaustSum) && flow.TryGetPort(IntakeId + ".OUT", out intakeSum),
                 "Native articulated aggregation ports were not constructed.");
             Flow = flow;
+            compound.Bind(MainEngine,rear,middle,flow.OrderedSimComps.OfType<Boiler>().SingleOrDefault());
             Owners.Remove(flow);
             Owners.Add(flow, this);
             Restore();
@@ -296,6 +308,7 @@ namespace RearrangedS282
 
         internal void Restore()
         {
+            compound?.Suspend();
             if (rear == null) return;
             rear.Disable();
             middle?.Disable();
@@ -358,6 +371,9 @@ namespace RearrangedS282
     internal sealed class ArticulatedRearEngine : ReciprocatingSteamEngine
     {
         internal bool Active;
+        internal CompoundSteamCircuit Compound;
+        private readonly CompoundStageState stageState = new CompoundStageState();
+        internal void CompleteStageRestore(bool restore) => stageState.Complete(this, restore);
         // Tender engine: after each tick the pull and exhaust are moved out of the
         // ports the loco sums read, and kept here for the tender. The previous
         // values are put back before the next tick so the native smoothing holds.
@@ -398,7 +414,8 @@ namespace RearrangedS282
                     tenderRpm.Value = EffectiveCrankRpm;
                     crankRpm.port = tenderRpm;
                 }
-                base.Tick(delta);
+                if(Compound?.Handles(this)==true){if(delta>0)Compound.Tick(this,delta);}
+                else base.Tick(delta);
             }
             finally { crankRpm.port = originalRpm; }
             if (!TenderMode) return;
@@ -421,6 +438,17 @@ namespace RearrangedS282
             ashesInPipesReadOut.Value = 0f;
             // Keep native chest/temperature/water/crack state: no free refill,
             // implicit repair, event-counter update, or extra dormant engine tick.
+        }
+        public override JObject GetSaveStateData()
+        {
+            var data=base.GetSaveStateData();
+            stageState.Save(this,data,Compound?.Handles(this)==true);
+            return data;
+        }
+        public override void SetSaveStateData(JObject data)
+        {
+            if(data==null)return;
+            base.SetSaveStateData(data);stageState.Load(this,data);
         }
     }
 }
