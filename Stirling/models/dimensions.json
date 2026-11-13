@@ -25,6 +25,14 @@
   "guardBottomY": 2.173122118,
   "guardWheelRadialClearance": 0.065,
   "guardDecorativeApertures": 0,
+  "oilcupRelief": {
+    "centerY": 1.629873927,
+    "centerZ": 5.526031732559204,
+    "radius": 0.637,
+    "segments": 256,
+    "minimumRunningClearance": 0.01,
+    "scope": "Native body and continuous closed-to-open lid envelope; functional open-edge notch per side"
+  },
   "fixedObjects": 66,
   "motionObjects": 1,
   "nativeGeometryIncluded": false,

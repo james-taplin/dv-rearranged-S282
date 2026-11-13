@@ -32,6 +32,10 @@ public static class StirlingContactChecks
             Hit("rearCarrying", new Vector3(2f, .36f, 3.10f), Vector3.left, 2f - .8065f, .002f);
             Hit("frontCarrying", new Vector3(2f, .36f, 10.20f), Vector3.left, 2f - .8065f, .002f);
             Hit("barrel", new Vector3(2f, 2.6096185f, 8.2f), Vector3.left, 2f - .65f, .018f);
+            // The imported fender contact must share the visible central notch.
+            float notch=First(vertices,triangles,new Vector3(2f,2.23f,5.5260317f),Vector3.left);
+            if(notch<1.06f)throw new Exception(collider.name+" blocks the oilcup relief with old fender contact");
+            probes["oilcupNotchClear"]=true;
             Hit("solidGuard", new Vector3(2f, 3.05f, 5.5260317f), Vector3.left, 2f - 1.015f, .003f);
             Hit("runningBoard", new Vector3(1.10f, 4f, 3.15f), Vector3.down, 4f - 2.10f, .003f);
             Hit("frontRunningBoard", new Vector3(1.10f, 4f, 8.0f), Vector3.down, 4f - 2.10f, .003f);

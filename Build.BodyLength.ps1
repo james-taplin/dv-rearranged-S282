@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$GamePath='B:\SteamLibrary\steamapps\common\Derail Valley',
     [string]$MultiplayerApiPath='B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
     [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/final-build'),
@@ -12,7 +12,7 @@ $seed=Join-Path $root 'release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip'
 if((Get-FileHash -LiteralPath $seed).Hash -ne 'D0CAB5F3B762E23BE32EA2A37BB6EE82D5B63B44780B50A48B912B7309C100F4'){
     throw 'Verified final 2.1.1 seed changed'
 }
-$assets=Join-Path $root 'build/stirling-fit/assets-metal-corrected'
+$assets=Join-Path $root 'build/stirling-fit/assets-oilcup-relief'
 $assetReport=Get-Content -LiteralPath (Join-Path $assets 'authoring-validation.json') -Raw | ConvertFrom-Json
 $bundle=Join-Path $assets 'stirling_bodywork'
 if(-not $assetReport.passed -or -not $assetReport.originalMeshKitOnly -or (Get-FileHash -LiteralPath $bundle).Hash -ne $assetReport.bundleSha256 -or
@@ -55,10 +55,11 @@ $mod=Join-Path $stage 'RearrangedS282'
 $kit=Join-Path $mod 'assets/Stirling'
 New-Item -ItemType Directory -Force -Path $kit | Out-Null
 Copy-Item -LiteralPath $bundle -Destination $kit
-Copy-Item -LiteralPath (Join-Path $root 'Stirling/HANDOVER.md') -Destination (Join-Path $mod 'SUPER_SINGLE_SOURCE.md')
+[IO.File]::WriteAllText((Join-Path $mod 'SUPER_SINGLE_SOURCE.md'),[IO.File]::ReadAllText((Join-Path $root 'Stirling/HANDOVER.md')).Replace('../SUPER_SINGLE_3_0_3.md','SUPER_SINGLE_3_0_3.md'))
 Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $candidate 'RearrangedS282.Multiplayer.dll'),
     (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt'),
-    (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md') -Destination $mod
+    (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md'),
+    (Join-Path $root 'SUPER_SINGLE_3_0_3.md') -Destination $mod
 foreach($name in @('README.txt','CHANGELOG.txt')){
     $path=Join-Path $mod $name
     $baseline=Get-Content -LiteralPath $path -Raw

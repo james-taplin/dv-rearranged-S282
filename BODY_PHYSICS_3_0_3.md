@@ -1,7 +1,8 @@
 > Super Single integration update: see [SUPER_SINGLE_3_0_3.md](SUPER_SINGLE_3_0_3.md).
 > ID36 now uses the slim1.3m boiler profile and authored geometry mass; the
 > earlier length-only Single measurements below are historical. The integrated
-> candidate is on an oilcup-clearance hold, despite passed independent fixtures.
+> oilcup-clearance hold is resolved by measured fender reliefs and native side-entry
+> crosshead seats. The integrated build is staged with bounded offline validation.
 
 # Fleet body and geometry-derived physics — 3.0.3-indev
 

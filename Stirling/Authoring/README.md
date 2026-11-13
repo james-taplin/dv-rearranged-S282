@@ -18,7 +18,7 @@ Run Unity in batch mode against that project with execute method
 - `STIRLING_MESH_KIT`: absolute path to `Stirling/models/stirling_bodywork.json`.
 - `STIRLING_MOTION_KIT`: absolute path to `Stirling/models/stirling_motion.json`.
 - `STIRLING_BODYWORK_OUTPUT`: absolute output directory, normally
-  `build/stirling-fit/assets-metal-corrected` for this exact-validated revision.
+  `build/stirling-fit/assets-oilcup-relief` for this exact-validated revision.
 
 The output `stirling_bodywork` bundle contains the active fixed visual prefab at
 `assets/stirling/stirling_bodywork.prefab`, the separately owned driver mesh at
@@ -71,3 +71,11 @@ startup or save/reload. The lease follows the inspected native 1.5.4 lifecycle
 and the previous S060 implementation. Actual native fixture evidence for this
 revision is recorded separately; earlier S060 validation is reference evidence,
 not acceptance of this new model. James owns DV testing.
+
+The 3.0.3 oilcup revision cuts an axle-centred circular relief of radius 0.637 m
+through each fender panel and lower bead. The crown and outer trim are retained.
+`validate_model.py` measures triangle interiors against the swept native cup and
+full lid-opening envelope, including a phase-sampling allowance; it does not
+substitute vertex-only bounds for clearance. The production contact generator
+uses this same authored fender mesh. `oilcup-clearance.json` records the native
+measurement provenance.

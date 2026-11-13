@@ -156,7 +156,7 @@ namespace RearrangedS282
             rod.localPosition = new Vector3(StirlingLayout.RodPlaneX, pinY, pinZ);
             rod.localRotation = Quaternion.AngleAxis(Mathf.Atan2(-dy, dz) * Mathf.Rad2Deg - 15f, Vector3.right);
             crosshead.localPosition = new Vector3(StirlingLayout.CrossheadPlaneX, StirlingLayout.DriverY, sliderZ);
-            if(crossOil!=null){crossOil.position=crosshead.TransformPoint(0,.07f,0);crossConsumer?.Sync();}
+            if(crossOil!=null){crossOil.position=crosshead.TransformPoint(StirlingLayout.CrossheadOilOutboard,StirlingLayout.CrossheadOilHeight,0);crossConsumer?.Sync();}
             if(rodOil!=null){rodOil.position=rod.TransformPoint(Quaternion.Euler(15,0,0)*new Vector3(0,StirlingLayout.RodBigEndRadius,0));rodConsumer?.Sync();}
         }
 

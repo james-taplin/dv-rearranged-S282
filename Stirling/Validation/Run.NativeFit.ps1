@@ -1,9 +1,9 @@
-param([string]$Core='', [string]$Mod='', [string]$Label='baseline')
+﻿param([string]$Core='', [string]$Mod='', [string]$Label='baseline')
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $nativeRepo='B:/GitHub repo/rearranged-s282-multiplayer'
-if(-not $Core){$Core=Join-Path $repo 'build/body-physics-3.0.3/super-single-review-fixes/candidate/RearrangedS282.dll'}
-if(-not $Mod){$Mod=Join-Path $repo 'build/body-physics-3.0.3/super-single-review-fixes/staging/RearrangedS282'}
+if(-not $Core){$Core=Join-Path $repo 'build/body-physics-3.0.3/super-single-oilcup-final/candidate/RearrangedS282.dll'}
+if(-not $Mod){$Mod=Join-Path $repo 'build/body-physics-3.0.3/super-single-oilcup-final/staging/RearrangedS282'}
 $out=Join-Path $repo "build/stirling-fit/$Label"
 $managed='B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/Managed'
 $lms=Join-Path $nativeRepo 'build/body-length-physical-0.3.0/lms'

@@ -23,6 +23,10 @@ namespace RearrangedS282
         // FranklinRodMesh retains its machined bearing thickness/offset; only
         // its pin-to-pin length changes. The piston follows its small-end plane.
         internal const float CrossheadPlaneX = RodPlaneX + .084f;
+        // Native long cup's angled stem enters the crosshead side. Root stays
+        // upright; the original mirrored left/right cups retain their handedness.
+        internal const float CrossheadOilOutboard = .105f;
+        internal const float CrossheadOilHeight = .07f;
         internal const float CylinderZ = 9.4f;
         internal const float CylinderLength = 1.05f;
         internal const float CylinderRadius = .24f;

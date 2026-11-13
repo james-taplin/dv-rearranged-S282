@@ -1,7 +1,7 @@
-param(
-    [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-review-fixes/candidate/RearrangedS282.dll'),
+﻿param(
+    [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-oilcup-final/candidate/RearrangedS282.dll'),
     [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/recipes-validation'),
-    [string]$ProductionMod=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-review-fixes/staging/RearrangedS282'),
+    [string]$ProductionMod=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-oilcup-final/staging/RearrangedS282'),
     [switch]$CompatibilityOnly,
     [switch]$PhysicsOnly,
     [switch]$MassOnly

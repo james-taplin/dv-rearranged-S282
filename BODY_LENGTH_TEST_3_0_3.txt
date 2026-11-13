@@ -1,4 +1,4 @@
-3.0.3-indev SUPER SINGLE - BLOCKED STAGING CHECKPOINT
+﻿3.0.3-indev SUPER SINGLE - STAGED; BOUNDED OFFLINE VALIDATION COMPLETE
 13 November 2026. STAGE ONLY: no installation or DV testing.
 
 Integrated52cf1a3 and835e10d, renamed2-2-2 Super Single at unchanged ID36.
@@ -9,9 +9,15 @@ All other approved body profiles and attached-tender operating rules remain.
 Oilcup toggle removed; one cup per driven crank pin and crosshead on each side,
 including extra engines/powered tender. Super Single4 total, stock Mikado10.
 Old6/20/24-point oil saves preserve their existing indices and levels.
-However, the proposed Single bearing-top cup does not satisfy the recorded
-fender clearance envelope. Placement is PAUSED for James's decision. Read
-SUPER_SINGLE_3_0_3.md. This is not an oilcup-finished or accepted test build.
+The Single fenders now have a circular central relief for the native cups and
+full lid-opening envelope. Crosshead cups use their native angled side-entry
+stems at a measured outboard mount. Four cups total remain required.
+Final build: zero warnings/errors; affected native fixture47,070 checks and
+5,760 cup-motion poses;33 contact checks;14,417 independent slider assertions.
+Read SUPER_SINGLE_3_0_3.md for retained fleet evidence, receipt and limits.
+James: check all four lid/refill interactions, both sides through a revolution,
+fender opening, conversion/restoration, paint/burn/repair and save/reload after
+separately authorising installation. Offline checks do not replace DV acceptance.
 Legacy stock-length222 retains its old unfinished mechanism until conversion.
 
 Structural button: a deliberately converted3.0.3 subject is inspected in place

@@ -31,6 +31,10 @@ REAR=2.82867
 BARREL_REAR=4.68204
 BARREL_FRONT=8.88292
 CARRYING_WHEELS=((3.10,.36,.355),(10.20,.36,.355))
+# Full native cup/lid swept AABB reaches radius .625572m; polygon apothem
+# retains >10mm clearance. Concentric functional notch, no decorative holes.
+OIL_RELIEF_RADIUS=.637
+OIL_RELIEF_SEGMENTS=256
 PALETTE={'green':(.045,.18,.115,1),'black':(.035,.043,.052,1),
          'brass':(.72,.48,.17,1),'steel':(.46,.53,.56,1),
          'red':(.38,.055,.04,1),'glass':(.08,.17,.21,1)}
@@ -115,6 +119,8 @@ for side in (-1,1):
     xa,xb=sorted((side*.975,side*1.015))
     points=[(CY+(R+.09)*math.sin(ga+(math.pi-2*ga)*i/128),CZ+(R+.09)*math.cos(ga+(math.pi-2*ga)*i/128)) for i in range(129)]
     guard=extrude_profile('solid_guard_'+lab,points,xa,xb)
+    boolean(guard,cylinder('oilcup swept clearance',(side*.995,CY,CZ),
+        OIL_RELIEF_RADIUS,.20,'x',group=None,segments=OIL_RELIEF_SEGMENTS))
     # Broad arched top follows the rotating envelope with 65 mm clear gap.
     xinner,xouter=sorted((side*.67,side*1.035))
     ring('guard_cap_'+lab,xinner,xouter,R+.065,R+.09,'green',start=ga,end=math.pi-ga)
@@ -124,7 +130,9 @@ for side in (-1,1):
         cylinder('guard_rivet_'+lab+str(j),(side*1.025,CY+(R+.035)*math.sin(a),CZ+(R+.035)*math.cos(a)),.013,.018,'x','brass',segments=10)
     # Horizontal lower lip and mounting legs, all clear of the wheel envelope.
     half=math.sqrt((R+.09)**2-(guard_bottom-CY)**2)
-    cube('guard_lower_bead_'+lab,(xa-.006,guard_bottom-.015,CZ-half),(xb+.006,guard_bottom+.015,CZ+half),'brass')
+    bead=cube('guard_lower_bead_'+lab,(xa-.006,guard_bottom-.015,CZ-half),(xb+.006,guard_bottom+.015,CZ+half),'brass')
+    boolean(bead,cylinder('oilcup bead clearance',(side*.995,CY,CZ),
+        OIL_RELIEF_RADIUS,.20,'x',group=None,segments=OIL_RELIEF_SEGMENTS))
     for d in (-1,1):
         z=CZ+d*(half+.03)
         cube('guard_mount_'+lab+str(d),(xa-.03,BOARDY,z-.045),(xb+.03,guard_bottom+.025,z+.045),'black')
@@ -319,6 +327,8 @@ manifest=dict(design='Stirling-inspired 2-2-2 modelling checkpoint',
     carryingWheelContext=[dict(centerZ=z,centerY=y,treadRadius=r) for z,y,r in CARRYING_WHEELS],
     guardBottomY=guard_bottom,guardWheelRadialClearance=.065,
     guardDecorativeApertures=0,
+    oilcupRelief=dict(centerY=CY,centerZ=CZ,radius=OIL_RELIEF_RADIUS,segments=OIL_RELIEF_SEGMENTS,
+        minimumRunningClearance=.010,scope='Native body and continuous closed-to-open lid envelope; functional open-edge notch per side'),
     fixedObjects=len(FIXED),motionObjects=1,
     nativeGeometryIncluded=False,
     previewContext='Original approximate body/cab/fittings/carrying wheels only; runtime uses measured existing 222 donor. Context excluded from mesh kit.',

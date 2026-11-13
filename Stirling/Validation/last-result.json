@@ -1,22 +1,26 @@
 {
   "date": "2026-11-13",
   "version": "3.0.3-indev",
-  "status": "oilcup placement paused; independent native fitting checks passed",
-  "releaseReady": false,
-  "nativeFixture": {
-    "passed": true,
-    "checks": 982,
-    "contactRayChecks": 30,
-    "authoredMassParts": 68,
-    "fixture": "build/stirling-fit/3.0.3-integration/run-4bfc34879b304078901f7a88eb41af3e"
-  },
-  "coreSha256": "1C3D1B4FCDB8BDA1E67715D0BB9C35909CC50962A618770A433934BF784C1231",
-  "sourceCommits": [
-    "835e10d",
-    "52cf1a3"
-  ],
+  "status": "staged; bounded offline checks passed; awaits James gameplay acceptance",
+  "offlinePassed": true,
   "installed": false,
   "gameLaunched": false,
-  "blocker": "Native closed lid rises47.1968mm above mount; recorded rod-top/fender bead clearance13mm. Placement decision and full-cycle/open-lid clearance required.",
+  "coreSha256": "9651E0A88287F3AA8D795ABF370FB56FE103FC42CC8E8CCF3E206C90D5271A98",
+  "nativeFixture": {
+    "checks": 47070,
+    "poses": 5760,
+    "contactChecks": 33,
+    "fixture": "build/stirling-fit/3.0.3-oilcup-final-proof/run-b9ba06fa5db046d583fdb94ff354c16f",
+    "minimumFenderGapM": 0.0104805529,
+    "minimumCrossheadRailGapM": 0.010641722,
+    "authoredMassKg": 8905.539,
+    "authoredMassParts": 68
+  },
+  "sourceCommits": [
+    "835e10d",
+    "52cf1a3",
+    "b00fd61"
+  ],
+  "finalProvenance": "../../SUPER_SINGLE_3_0_3.md",
   "historicalEvidence": "source-52cf1a3-result.json"
 }

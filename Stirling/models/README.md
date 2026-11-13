@@ -22,8 +22,11 @@ checked and rejected for this role because that livery paints it red.
   connecting rod, crosshead, piston rod, cylinder and guide motion/geometry.
 - `dimensions.json`: measured source datums and the chosen first-pass proportions.
 
-The current fenders are solid: the initial decorative apertures were removed at
-James's request. The crown, top-third coverage, rim trim and fasteners remain.
+The initial decorative apertures remain removed. The 3.0.3 revision adds one
+functional circular notch at the middle of each lower edge, following the native
+oilcup's swept path. Its axle-centred radius is0.637m and the crown, outer trim
+and fasteners remain. `../previews/stirling_oilcup_relief.png` shows that revision;
+older solid-fender pictures retain their historical meaning.
 The context carrying wheels now use the measured inward placements: rear Z3.10,
 front Z10.20, both centre Y0.36 and native effective tread radius 0.355 m.
 

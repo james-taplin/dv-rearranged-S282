@@ -2,7 +2,9 @@
 
 Integrated into 0.3.0-dev as 2-2-2 Super Single at ID36, with radial boiler/mass
 physics and oilcup rework. Read [../SUPER_SINGLE_3_0_3.md](../SUPER_SINGLE_3_0_3.md)
-for the current oilcup-clearance hold, artifacts and independent offline results.
+for the current circular fender relief, native side-entry crosshead oil mounts,
+artifacts and independent offline results. The prior clearance hold is resolved
+by these measured changes; final acceptance remains offline only.
 Older branch/build/hash evidence below retains its historical provenance.
 
 # Stirling Single — native fitting checkpoint, 13 November 2026

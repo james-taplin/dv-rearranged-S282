@@ -173,6 +173,7 @@ public static partial class BodyRecipeProbe
         if(T("StirlingPresentation").GetMethod("BindRunningGear",F)!=null)CheckStirlingMaterials(car,presentation);
         var lease=car.GetComponentsInChildren(T("StirlingBodywork"),true).Single();
         var authored=(Transform)Get(lease,"Root");
+        CheckStirlingOil(car,motion,authored,output);
         var withKit=Call("BodyMassPhysics","Measure",car);
         authored.gameObject.SetActive(false);
         var withoutKit=Call("BodyMassPhysics","Measure",car);
@@ -188,6 +189,7 @@ public static partial class BodyRecipeProbe
             foreach(var pair in capsules)Check(pair.Key.center==pair.Value.Item1&&pair.Key.radius==pair.Value.Item2&&pair.Key.height==pair.Value.Item3,"Exact pre-carrying capsule profile restored");
         }
         foreach(var item in motion)Call(T("StirlingMotion"),"Dispose",item);
+        foreach(var check in OilRestoreChecks)check();OilRestoreChecks.Clear();
         Call(T("StirlingPresentation"),"Dispose",presentation);Call(T("BodyLengthPresentation"),"Suspend",body);Call(T("BodyLengthRestoration"),"RestoreStock",owner);
         foreach(var pair in sourceMeshes)Check(pair.Key.sharedMesh==pair.Value,"Exact native donor mesh reference restored: "+pair.Key.name);
         foreach(var check in contactRestoreChecks)check();
