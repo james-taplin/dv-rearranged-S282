@@ -232,6 +232,14 @@ namespace RearrangedS282
                 if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
                 var row=runner.CaptureBodyPhysics();report["bodyPhysics"]=row;
                 ValidateBodyPhysics((int)runner.currentWA,row);
+                var mechanics=Capture(subject);
+                mechanics["quartering"]=runner.QuarteringReport();
+                mechanics["rearDriverFollowers"]=runner.RearDriverFollowerReport();
+                mechanics["physicsCalibration"]=runner.PreliminaryPhysicsReport();
+                mechanics["steamConnections"]=runner.SteamConnectionReport();
+                report["mechanics"]=mechanics;
+                ValidateSelectedMechanics((int)runner.currentWA,mechanics);
+                ValidateSteamConnections((JObject)mechanics["steamConnections"]);
                 ValidateOilCupPresentation((JObject)row["oilcups"]);
                 report["presentation"]=CapturePresentation(subject,runner,(int)runner.currentWA);
                 ValidatePresentation((int)runner.currentWA,runner.PoweredTenderSelected,(JObject)report["presentation"]);
@@ -242,6 +250,24 @@ namespace RearrangedS282
             report["limitations"]="Selected arrangement only; no water manipulation or automatic body conversions. Run after each deliberate fleet selection. Offline fixtures separately cover all51 profile calculations and restoration. Motion/gameplay acceptance remains separate.";
             System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
             Running=false;Status=(bool)report["passed"]?"Selected 3.0.3 body, boiler, mass, oiling and structure passed; see report.":"Selected 3.0.3 structural check failed; see report.";
+        }
+        internal static void ValidateSelectedMechanics(int id,JObject row)
+        {
+            var wheels=WheelArrangement.LocomotiveWheels(id);
+            int total=wheels.Sum()/2, powered=wheels.Skip(1).Take(wheels.Length-2).Sum()/2;
+            if((int?)row["axles"]!=total||(int?)row["entityAxles"]!=total||
+                (int?)row["powered"]!=powered||(int?)row["poweredPort"]!=powered)
+                throw new InvalidOperationException("Selected-body axle counts disagree with the arrangement.");
+            if((bool?)row["articulated"]!=WheelArrangement.IsArticulatedId(id))
+                throw new InvalidOperationException("Selected-body articulated constraints disagree with the arrangement.");
+            if((bool?)row["quartering"]?["passed"]!=true)
+                throw new InvalidOperationException("Selected-body drivetrain quartering is incorrect or missing.");
+            if((bool?)row["rearDriverFollowers"]?["passed"]!=true)
+                throw new InvalidOperationException("Selected-body rear driver followers are unbound or out of phase.");
+            if((bool?)row["physicsCalibration"]?["dimensionsConsistent"]!=true)
+                throw new InvalidOperationException("Selected-body cylinder bore, area, volume, stroke or count are inconsistent.");
+            if(powered==0&&((bool?)row["tractionEnabled"]!=false||(bool?)row["engineBrakingReaderBound"]!=false))
+                throw new InvalidOperationException("Unpowered arrangement retained traction or engine braking.");
         }
         internal static void ValidateBodyPhysics(int id,JObject row)
         {

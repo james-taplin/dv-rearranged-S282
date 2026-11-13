@@ -17,6 +17,21 @@ internal static class Fleet303
         foreach(int id in Enumerable.Range(0,51))
         {
             check(Accept(id,Good(id)),"Fleet body profile accepted "+id);
+            var layout=WheelArrangement.LocomotiveWheels(id);
+            var mechanics=new JObject{["axles"]=layout.Sum()/2,["entityAxles"]=layout.Sum()/2,
+                ["powered"]=layout.Skip(1).Take(layout.Length-2).Sum()/2,["poweredPort"]=layout.Skip(1).Take(layout.Length-2).Sum()/2,
+                ["articulated"]=WheelArrangement.IsArticulatedId(id),["quartering"]=new JObject{["passed"]=true},
+                ["rearDriverFollowers"]=new JObject{["passed"]=true},["physicsCalibration"]=new JObject{["dimensionsConsistent"]=true},
+                ["tractionEnabled"]=id!=33,["engineBrakingReaderBound"]=id!=33};
+            bool Mechanics(JObject value){try{Stage2RuntimeChecks.ValidateSelectedMechanics(id,value);return true;}catch(InvalidOperationException){return false;}}
+            check(Mechanics(mechanics),"Selected mechanics valid "+id);
+            foreach(string key in new[]{"axles","entityAxles","powered","poweredPort","articulated","quartering","rearDriverFollowers","physicsCalibration"})
+            {var broken=(JObject)mechanics.DeepClone();broken.Remove(key);check(!Mechanics(broken),"Missing mechanics rejected "+key);}
+            foreach(string key in new[]{"axles","entityAxles","powered","poweredPort"})
+            {var broken=(JObject)mechanics.DeepClone();broken[key]=(int)broken[key]+1;check(!Mechanics(broken),"Wrong mechanics rejected "+key);}
+            foreach(string key in new[]{"quartering","rearDriverFollowers","physicsCalibration"})
+            {var broken=(JObject)mechanics.DeepClone();broken[key][key=="physicsCalibration"?"dimensionsConsistent":"passed"]=false;check(!Mechanics(broken),"Failed mechanics rejected "+key);}
+
             foreach(string field in new[]{"arrangementId","massEnabled","massArrangement","dryMassKg","ratedMassKg","geometryDeltaKg","deltaM","pilotM","physicalRecipe","boiler","superSingle","singleMotions"})
             {var row=Good(id);row.Remove(field);check(!Accept(id,row),"Missing fleet evidence rejected "+field);}
             foreach(string field in new[]{"diameterM","lengthM","volumeLitres"})

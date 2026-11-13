@@ -1,3 +1,24 @@
+## CURRENT — 13 November 2026: structural-check update installed
+
+Selected-body3.0.3 checks now also validate quartering, axle/simulation counts,
+steam connections, rear-driver followers and cylinder-cache consistency, reusing
+existing reports. See [STRUCTURAL_3_0_3_REVIEW.md](STRUCTURAL_3_0_3_REVIEW.md).
+4,947 offline validator assertions pass across96 catalogue cases; build has
+zero warnings/errors. This does not establish most/all runtime fault detection.
+Body/physics/oilcup implementation is unchanged; earlier native evidence retains
+its original hashes. No DV launch/testing was performed; James owns gameplay.
+
+Installed and verified45 package files, preserving settings and non-package files.
+Complete previous3.0.3 backup verified112files before overlay:
+`C:/Users/james/Desktop/Derail Valley Mods/Backups/RearrangedS282 3.0.3 before structural update 20261113-124846/RearrangedS282`.
+The earlier complete3.0.2 backup remains intact. Final package/install receipt:
+`release/3.0.3-indev/structural-selected-validated`.
+Core SHA256 `D5D9BEEBDD8B573051F0211D483B4B8E30C7AF3FD7BBC79A5DFC67917B1AD553`.
+No push/publication. Run the structural button after each deliberate body selection;
+the unconverted-stock matrix does not exercise all new body/boiler conversions.
+
+## Previous installation record
+
 ## CURRENT — 13 November 2026: 3.0.3-indev installed for James's testing
 
 James explicitly authorised backing up installed3.0.2 and installing the validated
