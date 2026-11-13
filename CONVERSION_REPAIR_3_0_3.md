@@ -1,3 +1,17 @@
+## CURRENT — 13 November 2026, 22:20 GMT: conversion repair installed
+
+Installed James-authorized 3.0.3-indev conversion repair from source commit
+458150e. Verified all 44 package files after backing up and hash-verifying all
+113 files of the previous installed build. Settings and unrelated files preserved.
+Backup: C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 3.0.3 before conversion repair 20261113-222000\RearrangedS282
+Core SHA256: CEE8EF0720AD64C7A0A59802B9B14DA275432884ADFA8C0F69DC0C690844D08B
+Receipts: release/3.0.3-indev/conversion-repair/install-receipt.json and the
+Desktop Staged conversion repair folder. No new build or DV launch/testing.
+Rotation remains deferred. Awaiting James's DV testing of repeat conversions,
+4-14-4 -> Single -> 4-14-4 and 0-8-0 with both tender modes.
+
+## Original staging record
+
 # Conversion repair — 3.0.3-indev, staged 13 November 2026
 
 Scope: repair the 0-8-0 structural refusal and repeat-selection 4-14-4 oilcups,
