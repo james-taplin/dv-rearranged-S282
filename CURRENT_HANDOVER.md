@@ -1,3 +1,18 @@
+## CURRENT — 13 November 2026: post-install Berkshire refusal investigated
+
+Read Player/UMM logs ending 22:40:26 and structural report at 22:32:45.
+Installed core still matches CEE8EF07...D08B. Structural: 95/96 primary and
+6/6 return-to-Erie passed; both 0-8-0 and 4-14-4 tender modes passed. Remaining
+2-6-6-2 powered-tender case refused at 0.015 m/s versus 0.01 cutoff.
+Fresh-spawn automatic conversion separately fails mass capture on Cruz's
+unreadable mod_s282_belpaire mesh. Later manual Berkshire succeeds, then seven
+switch attempts return false with a blank swallowed error; exact underlying
+exception is not recoverable from these logs. Manual body conversion is not
+covered by the legacy structural sweep. See BERKSHIRE_REFUSAL_3_0_3.md for
+evidence, confirmed versus suspected causes and bounded next repair.
+No production changes, new build, installation or DV testing in this check.
+Rotation remains deferred; installed build remains the 22:20 conversion repair.
+
 ## CURRENT — 13 November 2026, 22:20 GMT: conversion repair installed
 
 Installed James-authorized 3.0.3-indev conversion repair from source commit
