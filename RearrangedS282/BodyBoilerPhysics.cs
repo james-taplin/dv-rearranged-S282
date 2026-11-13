@@ -80,7 +80,7 @@ namespace RearrangedS282
             private readonly int? prior;
             private readonly int id;
             private bool changed;
-            internal Change(BodyBoilerPhysics owner,int id,bool conserve)
+            internal Change(BodyBoilerPhysics owner,int id,bool normalize)
             {
                 this.owner=owner;this.id=id;prior=owner.applied;
                 previous=CacheFields.Select(f=>f.GetValue(owner.boiler)).ToArray();
@@ -90,7 +90,7 @@ namespace RearrangedS282
                 try
                 {
                     owner.definition.diameter=BodyPhysicsProfile.Diameter(id,owner.originalDiameter);
-                    after=conserve?ResizeConserving(before,(float)target[0],owner.definition,owner.boiler.angleExtIn.Value):before;
+                    after=normalize?ResizeNormalized(before,(float)previous[0],(float)target[0],owner.definition,owner.boiler.angleExtIn.Value):before;
                 }
                 finally{owner.definition.diameter=diameter;}
             }
@@ -119,27 +119,35 @@ namespace RearrangedS282
             definition.length=length;definition.diameter=diameter;definition.spawnWaterLevel=water;
             Vessel.SetValue(boiler,vessel);applied=id;
             boiler.pressureReadOut.Value=vessel.pressure;boiler.temperatureReadOut.Value=vessel.waterTemp;
+            boiler.enthalpyReadOut.Value=vessel.enthalpy*1000f;
             WaterLevel.Invoke(boiler,new object[]{0f});
         }
-        internal static WaterPressureVessel ResizeConserving(WaterPressureVessel source,float volume,BoilerDefinition definition,float angle)
+        internal static WaterPressureVessel ResizeNormalized(WaterPressureVessel source,float sourceVolume,float volume,BoilerDefinition definition,float angle)
         {
-            if(source==null||!Finite(volume)||volume<=0||!Finite(source.mass)||source.mass<0||!Finite(source.enthalpy))
+            if(source==null||!Finite(sourceVolume)||sourceVolume<=0||!Finite(volume)||volume<=0||
+                !Finite(source.mass)||source.mass<0||!Finite(source.enthalpy)||!Finite(source.pressure)||!Finite(source.waterVolume))
                 throw new InvalidOperationException("Native boiler contents are invalid.");
-            var next=new WaterPressureVessel(volume,source.pressure,source.mass){enthalpy=source.enthalpy};
+            // Manual conversion preserves intensive state, not absolute inventory.
+            // Scaling mass and total enthalpy together retains specific volume
+            // and specific enthalpy for the native saturated-vessel solver.
+            float ratio=volume/sourceVolume;
+            var next=new WaterPressureVessel(volume,source.pressure,source.mass*ratio){enthalpy=source.enthalpy*ratio};
             next.Update();
             float fraction=next.waterVolume/volume;
             // Only accept the range modeled by the native saturated vessel.
             // Its solver does not itself reject an overfilled shortened boiler.
-            if(!Finite(next.pressure)||!Finite(fraction)||next.pressure<1f||fraction<0f||fraction>=definition.steamOutletNormalizedWaterLevel)
-                throw new InvalidOperationException("Too much water for the selected boiler. Reduce the water level before shortening it.");
+            if(!Finite(next.pressure)||!Finite(next.mass)||!Finite(next.enthalpy)||!Finite(next.waterTemp)||!Finite(fraction)||next.pressure<1f||fraction<0f)
+                throw new InvalidOperationException("Native boiler normalization produced invalid contents.");
+            if(fraction>=definition.steamOutletNormalizedWaterLevel)
+                throw new InvalidOperationException("The boiler is already overfilled. Reduce the water level before conversion.");
             if(next.pressure>definition.safetyValveOpeningPressure+.01f)
                 throw new InvalidOperationException("The selected boiler would exceed its native safety pressure. Let the boiler cool before conversion.");
             float targetLength=volume/BodyPhysicsProfile.VolumeLitres(definition.diameter,1f,definition.capacityMultiplier);
             float level=fraction+(targetLength/definition.diameter)*.5f*Mathf.Tan(-angle*Mathf.Deg2Rad);
             if(source.mass>0f&&level<definition.crownSheetNormalizedWaterLevel)
-                throw new InvalidOperationException("The selected boiler would expose its crown sheet. Add water before lengthening it.");
-            if(next.mass!=source.mass||next.enthalpy!=source.enthalpy)
-                throw new InvalidOperationException("Native boiler conversion did not conserve its contents.");
+                throw new InvalidOperationException("The selected boiler would expose its crown sheet. Add water or use level track before conversion.");
+            if(Mathf.Abs(next.pressure-source.pressure)>.01f||Mathf.Abs(fraction-source.waterVolume/sourceVolume)>.0001f)
+                throw new InvalidOperationException("Native boiler normalization did not retain pressure and water-fill percentage.");
             return next;
         }
         internal static JObject Report(TrainCar car)

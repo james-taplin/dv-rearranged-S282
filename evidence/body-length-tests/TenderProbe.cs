@@ -50,6 +50,7 @@ public static partial class BodyRecipeProbe
         var harmony=new Harmony("s282.body.tender.fixture");
         harmony.Patch(typeof(TrainCar).GetMethod("ForceOptimizationState",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
         var track=Track();
+        foreach(bool strengthened in new[]{false,true})
         foreach(int id in new[]{36,0,34,10,39,46})
         {
             float delta=id==36?-2:id==0||id==34?-1:id==10?0:2;
@@ -58,7 +59,9 @@ public static partial class BodyRecipeProbe
             a.state=ChainCouplerInteraction.State.Attached_Tight;
             a.hoseAndCock.connectedTo=b.hoseAndCock;b.hoseAndCock.connectedTo=a.hoseAndCock;
             typeof(Coupler).GetMethod("CreateRigidJoint",F).Invoke(a,null);
-            var joint=a.rigidCJ;joint.xMotion=joint.yMotion=joint.zMotion=ConfigurableJointMotion.Locked;joint.autoConfigureConnectedAnchor=true;
+            var joint=a.rigidCJ;
+            if(strengthened){joint.xMotion=joint.yMotion=joint.zMotion=ConfigurableJointMotion.Locked;joint.autoConfigureConnectedAnchor=true;}
+            var originalMotion=joint.xMotion;var originalAuto=joint.autoConfigureConnectedAnchor;var originalLimit=joint.linearLimit.limit;
             var originalJointAnchor=joint.anchor;
             var root=tender.rb.position;var front=loco.FrontCouplerAnchor.localPosition;var originalRear=loco.RearCouplerAnchor.localPosition;
             object scope=Call("BodyLengthTender","Begin",loco,delta);var recipe=Call("BodyLengthRecipe","Native",id);
@@ -68,7 +71,7 @@ public static partial class BodyRecipeProbe
             Check(loco.FrontCouplerAnchor.localPosition==front&&loco.transform.position==Vector3.zero,"Tender conversion holds locomotive/front fixed");
             Check(a.rigidCJ==joint&&a.coupledTo==b&&b.coupledTo==a,"Native joint identity and coupling partners retained");
             Check(a.GetAirHoseConnectedTo()==b&&b.GetAirHoseConnectedTo()==a,"Native air hose partners retained");
-            Check(joint.autoConfigureConnectedAnchor&&joint.xMotion==ConfigurableJointMotion.Locked,"Native settled tender joint flags retained");
+            Check(joint.autoConfigureConnectedAnchor==originalAuto&&joint.xMotion==originalMotion&&joint.yMotion==originalMotion&&joint.zMotion==originalMotion&&joint.linearLimit.limit==originalLimit,"Native limited/strengthened tender joint flags and limit retained");
             Near(joint.anchor.z,originalJointAnchor.z-delta,"Existing joint locomotive endpoint follows rear anchor");
             Check(a.state==ChainCouplerInteraction.State.Attached_Tight,"Native tight chain state retained");
             yield return null;
@@ -91,7 +94,8 @@ public static partial class BodyRecipeProbe
             tender.rearCoupler.coupledTo=loco.frontCoupler;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Tender far end must be free");tender.rearCoupler.coupledTo=null;
             tender.rearCoupler.hoseAndCock.connectedTo=loco.frontCoupler.hoseAndCock;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Tender far air hose must be detached");tender.rearCoupler.hoseAndCock.connectedTo=null;
             a.coupledTo=null;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Unattached locomotive refuses");a.coupledTo=b;
-            joint.zMotion=ConfigurableJointMotion.Limited;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Unsettled tender joint refuses");joint.zMotion=ConfigurableJointMotion.Locked;
+            joint.zMotion=ConfigurableJointMotion.Free;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Unconstrained tender joint refuses");joint.zMotion=originalMotion;
+            var originalConnected=joint.connectedBody;joint.connectedBody=null;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Joint to wrong body refuses");joint.connectedBody=originalConnected;
             b.hoseAndCock.connectedTo=loco.frontCoupler.hoseAndCock;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Wrong air hose partner refuses");b.hoseAndCock.connectedTo=a.hoseAndCock;
             var obstruction=new GameObject("[tender swept-space obstruction]");obstruction.transform.position=new Vector3(0,2,root.z-delta);obstruction.AddComponent<BoxCollider>().size=new Vector3(1,2,1);Physics.SyncTransforms();
             Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Occupied tender movement space refuses before mutation");UnityEngine.Object.DestroyImmediate(obstruction);

@@ -82,21 +82,26 @@ public static partial class BodyRecipeProbe
             var car=Rig(template);var boiler=AddSimulation(car);var definition=car.GetComponent<BoilerDefinition>();
             float diameter=id==36?1.3f:1.7f;
             float expected=Mathf.PI*diameter*diameter*.25f*(8.8f+delta)*.85f*1000f;
-            boiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f*expected/stockVolume});
+            boiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f});
             var before=(WaterPressureVessel)Get(boiler,"vessel");float mass=before.mass,energy=before.enthalpy;
             var port=boiler.pressureReadOut;var change=Call("BodyBoilerPhysics","Prepare",car,id);
             if(change!=null)
             {
                 Call(change.GetType(),"Apply",change);
                 var after=(WaterPressureVessel)Get(boiler,"vessel");
-                Check(after.mass==mass&&after.enthalpy==energy,"Live conversion preserves native contents "+id);
+                Check(Math.Abs(after.mass-mass*expected/stockVolume)<.01f,"Live conversion scales total water/steam mass "+id);
+                Check(Math.Abs(after.enthalpy-energy*expected/stockVolume)<4f,"Live conversion scales stored heat "+id);
+                Check(Math.Abs(after.pressure-before.pressure)<.01f&&Math.Abs(after.waterVolume/expected-before.waterVolume/stockVolume)<.0001f,"Live conversion retains pressure/fill "+id);
+                Near(boiler.waterMassReadOut.Value,after.mass,"Native water mass readout updated");
+                float heat=((Port)Get(boiler,"enthalpyReadOut")).Value,expectedHeat=after.enthalpy*1000f;
+                Check(Math.Abs(heat-expectedHeat)<=Math.Max(1f,Math.Abs(expectedHeat)*.000001f),"Native heat readout updated: "+heat+" expected "+expectedHeat);
                 Check(ReferenceEquals(port,boiler.pressureReadOut),"All native engine connections retain the same boiler port");
                 Check(Math.Abs((float)Get(boiler,"totalVolume")-expected)<.01,"Derived native volume "+id);
                 Near(definition.length,8.8f+delta,"Per-instance definition matches live cache");
                 Near(definition.diameter,diameter,"Per-instance radial profile matches live cache");
                 Near(definition.spawnWaterLevel,13000f*expected/stockVolume,"Repair fill retains baseline fraction");
                 var save=boiler.GetSaveStateData();var loaded=new Boiler(definition);loaded.SetSaveStateData(save);
-                Check(Math.Abs(((WaterPressureVessel)Get(loaded,"vessel")).mass-mass)<.1f,"Native saved water reconstructs with target capacity");
+                Check(Math.Abs(((WaterPressureVessel)Get(loaded,"vessel")).mass-after.mass)<.1f,"Native saved water reconstructs with target capacity");
                 Call(change.GetType(),"Rollback",change);
                 Check(ReferenceEquals(Get(boiler,"vessel"),before),"Rollback restores original native vessel object");
                 Near(definition.length,8.8f,"Rollback restores stock definition");
@@ -124,8 +129,18 @@ public static partial class BodyRecipeProbe
         }
         Mark("unsafe fill cases");
         var unsafeCar=Rig(template);var unsafeBoiler=AddSimulation(unsafeCar);var originalVessel=Get(unsafeBoiler,"vessel");
-        Refuse(()=>Call("BodyBoilerPhysics","Prepare",unsafeCar,36),"Full native spawn boiler refuses -2 m overfill");
-        Check(ReferenceEquals(Get(unsafeBoiler,"vessel"),originalVessel),"Refusal does not consume/refill the boiler");
+        var cold=(WaterPressureVessel)originalVessel;
+        foreach(int targetId in new[]{36,46,36,10})
+        {
+            var normalized=Call("BodyBoilerPhysics","Prepare",unsafeCar,targetId);
+            Call(normalized.GetType(),"Apply",normalized);
+            var contents=(WaterPressureVessel)Get(unsafeBoiler,"vessel");
+            float capacity=(float)Get(unsafeBoiler,"totalVolume");
+            Check(Math.Abs(contents.pressure-cold.pressure)<.01f&&Math.Abs(contents.waterVolume/capacity-cold.waterVolume/stockVolume)<.0001f,"Spawn boiler cold normalization/round trip "+targetId);
+        }
+        Check(Math.Abs(((WaterPressureVessel)Get(unsafeBoiler,"vessel")).mass-cold.mass)<.1f,"Round trip restores original inventory within native precision");
+        unsafeBoiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.99f});
+        Refuse(()=>Call("BodyBoilerPhysics","Prepare",unsafeCar,36),"Already overfilled boiler still refuses");
         unsafeBoiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.55f});
         Refuse(()=>Call("BodyBoilerPhysics","Prepare",unsafeCar,39),"Extension refuses exposed crown sheet");
         UnityEngine.Object.DestroyImmediate(unsafeCar.interior.gameObject);UnityEngine.Object.DestroyImmediate(unsafeCar.gameObject);

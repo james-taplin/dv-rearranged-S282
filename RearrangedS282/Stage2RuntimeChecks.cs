@@ -501,10 +501,11 @@ namespace RearrangedS282
                 report["tenderPreferencesUnchanged"] = preferencesUnchanged;
                 report["passed"] = (bool?)report["aborted"] != true && results.Count == cases.Length && results.All(r => (bool)r["passed"]) && returns.All(r => (bool)r["passed"]) && restored && preferencesUnchanged && report["restoreError"] == null;
             }
-            report["limitations"] = "Stationary structural checks only. Driving, loaded pull, slip onset, rods, audio, particles and distant/unload behaviour need manual testing.";
+            report["manualBodyConversionVerified"] = false;
+            report["limitations"] = "Legacy running-gear matrix only; manual body/boiler/tender conversion is not exercised. Stationary structural checks only. Driving, loaded pull, slip onset, rods, audio, particles and distant/unload behaviour need manual testing.";
             System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath, "stage2-runtime-checks.json"), report.ToString());
             Running = false;
-            Status = (bool)report["passed"] ? "All " + cases.Length + " stationary structural cases and repeated Erie checks passed. Motion and crank clearance remain untested. See stage2-runtime-checks.json."
+            Status = (bool)report["passed"] ? "All " + cases.Length + " stationary running-gear cases and repeated Erie checks passed. Manual body/boiler/tender conversion remains untested. See stage2-runtime-checks.json."
                 : (bool?)report["aborted"] == true ? "Structural test stopped: " + (string)report["error"] : "Structural checks failed. See stage2-runtime-checks.json and the game log.";
             Main.Logger.Log(Status);
         }

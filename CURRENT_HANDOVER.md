@@ -1,3 +1,55 @@
+## CURRENT — 13 November 2026: settled tender and normalized boiler fix installed
+
+James confirmed that manually rejected locomotives were stationary and settled.
+Player.log from the 16:47 session records 19 attached-tender joint refusals and
+7 boiler-content refusals; the 16:43 report passed the legacy 96-case gear
+matrix, which bypasses the manual body/boiler/tender transaction. Actual joint
+flags were not logged. Source and native fixture confirm the old Locked-only
+assumption incorrectly rejected the game's ordinary Limited joint. Native
+coupling adaptation completion does not itself change those motion flags.
+
+Accept and preserve native Limited or strengthened Locked constraints. Keep
+active-adaptation, stationary, connected-body/partner, hose, free tender rear,
+track-end and swept-space checks. Do not recreate or force-lock the joint.
+Manual boiler conversion scales total water/steam mass and total enthalpy by
+new/current capacity; native pressure and water-fill percentage remain stable.
+This deliberately changes inventory and stored heat during conversion, rather
+than conserving absolute contents. Normal simulation and saved-content loading
+are not normalized. Native mass/heat readouts update with the vessel. Closed
+regulator/stationary requirements, unsafe pressure, overfill and target-grade
+crown-sheet protection remain. Existing saves do not need migration.
+
+Build zero warnings/errors. Actual-candidate native physics fixture: 6,357
+assertions across all 51 profiles, hot resizing, native save reconstruction,
+rollback, cold stock -> Super Single -> longest -> Single -> stock round trip,
+and overfill/low-water refusal. 5,562 extracted structural assertions pass.
+The combined native run completed the six detailed recipes, all twelve tender
+cases (six arrangements in native Limited and strengthened Locked forms), and
+Cruz compatibility before failing a strict float-equality heat-readout assertion.
+The fixture now uses a relative float tolerance and private-field reflection;
+only the affected physics section was rerun, against the same production DLL.
+No claim that the whole combined run passed. Evidence is in
+build/body-physics-3.0.3/normalization-validation and normalization-physics.
+Physics rerun: 123.45 seconds, peak working set 3,261,542,400 bytes, below the
+existing 4 GiB/240-second limits. No production rebuild for fixture changes.
+
+The legacy runtime test explicitly reports manualBodyConversionVerified=false;
+its success message no longer implies manual conversion acceptance. Selected
+body checks remain snapshots after a deliberate manual conversion. No live DV
+test, full radio transaction, or claim of exhaustive runtime coverage occurred.
+James should retry stock -> Super Single -> long -> stock with connected tender,
+rear clear, locomotive stopped and regulator closed, checking pressure/fill.
+
+Installed 44 verified package files after a complete verified 113-file backup:
+C:/Users/james/Desktop/Derail Valley Mods/Backups/RearrangedS282 3.0.3 before normalization fix 20261113-170939/RearrangedS282
+Settings and unrelated files preserved; original 3.0.2 backup still intact.
+Release, staging and installation receipts: release/3.0.3-indev/normalization.
+Core SHA256: 57EA68095B55193B0254EBA73FBEFC06B178210E9F9C2089D019479DE71A9623
+ZIP SHA256: 1352532D12F0C8216C63AB1D5AB6BC1F315E5F877FAE05542BD737BA9BC7948D
+Installed with DV closed; awaiting James's gameplay testing. No publication.
+
+## Previous installation record
+
 ## CURRENT — 13 November 2026: structural startup and door-bolt fixes installed
 
 James reported clicking the structural button did not start it with two freshly

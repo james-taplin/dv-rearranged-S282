@@ -99,8 +99,16 @@ constant. None of these sources measures the fictional game's component masses.
 
 Per-instance dry mass uses the installed controller's private CarMass setter and
 public UpdateTrainCarMass. Shared vehicle types are never edited. Native resource
-mass remains separate, so conversions neither duplicate water weight nor refill
-the boiler. The native half-body/half-bogie mass split stays; incremental mass
+mass remains separate, so water weight is not added to dry mass. Manual conversion
+now normalizes water/steam inventory and total enthalpy by new capacity / current
+capacity, preserving native pressure and water-fill percentage. This deliberately
+exchanges inventory and stored heat at conversion; it is not mass/energy
+conservation or a free refill to a fixed level. Existing saves and normal
+simulation do not normalize. Native water-mass and heat readouts update with the
+vessel; the native resource controller remains responsible for operating mass.
+Overfill, exposed crown sheet on the target grade, and unsafe pressure still
+refuse before applying. The locomotive must remain stopped with regulator closed.
+ The native half-body/half-bogie mass split stays; incremental mass
 moments adjust the body centre while preserving bogie placement.
 The stock whole-car moment is captured once. Current bogie positions are used
 only to solve the new body's share of that moment, preventing an artificial

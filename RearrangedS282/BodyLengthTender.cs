@@ -64,9 +64,9 @@ namespace RearrangedS282
                 throw new InvalidOperationException("The tender must be fully on one clear track segment, away from junctions and track ends.");
             joints=new[]{loco.rearCoupler.rigidCJ,near.rigidCJ}.Where(j=>j!=null).Distinct()
                 .Select(j=>new JointPose{Joint=j,Anchor=j.anchor,Connected=j.connectedAnchor,Auto=j.autoConfigureConnectedAnchor}).ToArray();
-            if(joints.Length==0||joints.Any(j=>j.Joint.xMotion!=ConfigurableJointMotion.Locked||
-                j.Joint.yMotion!=ConfigurableJointMotion.Locked||j.Joint.zMotion!=ConfigurableJointMotion.Locked))
-                throw new InvalidOperationException("Wait for the native locomotive–tender connection to settle before conversion.");
+            if(joints.Length==0||joints.Any(j=>j.Joint.xMotion==ConfigurableJointMotion.Free||
+                j.Joint.yMotion==ConfigurableJointMotion.Free||j.Joint.zMotion==ConfigurableJointMotion.Free))
+                throw new InvalidOperationException("The locomotive–tender connection must have an intact native joint with constrained linear movement.");
             float current=loco.GetComponent<BodyLengthRestoration>()?.Layout?.Delta??0f;
             Prepare(current-targetDelta); // Rear anchor/tender shift, not length delta.
             Prepare(current); // Existing conversion failure policy restores stock.
@@ -107,12 +107,14 @@ namespace RearrangedS282
             if(plans.ContainsKey(shift))return;
             var plan=At(shift);int steps=Mathf.Max(1,Mathf.CeilToInt(Mathf.Abs(shift)/.20f));
             for(int sample=0;sample<=steps;sample++)CheckSpace(At(shift*sample/steps));
-            // Native settled tender joints are locked. Refuse a curve where an
+            // Native couplings can remain Limited after adaptation; the tender
+            // strengthener may instead lock them. Preserve either form. Refuse a curve where an
             // along-track move cannot retain their attachment within 5 cm.
             foreach(var joint in joints)
             {
                 var j=joint.Joint;
-                if(j.GetComponent<Rigidbody>()!=loco.rb&&j.connectedBody!=loco.rb)
+                var body=j.GetComponent<Rigidbody>();
+                if(!((body==loco.rb&&j.connectedBody==tender.rb)||(body==tender.rb&&j.connectedBody==loco.rb)))
                     throw new InvalidOperationException("The native tender joint does not connect the expected locomotive.");
                 Vector3 local=j.GetComponent<Rigidbody>()==loco.rb?joint.Connected:joint.Anchor;
                 var old=tender.transform.TransformPoint(local);
