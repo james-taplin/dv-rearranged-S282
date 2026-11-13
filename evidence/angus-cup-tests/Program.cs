@@ -36,7 +36,49 @@ class Program {
    }
    Check(!OilCupSeat.TryCouplingTop(rod,rod.TransformPoint(new(0,0,20)),native,out _),"Main-bearing fallback claimed unrelated axle");
   }
-  var report=new{passed=true,checks,source="Production OilCupSeat and extracted actual CreateArticulatedSideRod/ConfigureEngineDrive methods against native rod triangles",limitations="Managed hierarchy and vectors; native click/VR interaction and exact reported Angus pose require game confirmation"};
+  // Reproduce the reported second-matrix failure with the measured seven-driver
+  // rod. The old Single hides lazy renderers absent from the prepared snapshot.
+  var fiveSix=Read(all,"fiveSix");
+  foreach(int side in new[]{-1,1})foreach(float scale in new[]{.55f,.692f,1f}){
+   var drive=new GameObject("seven-driver engine").transform;drive.localScale=new(side,scale,scale);
+   drive.localPosition=new(130,4,20);drive.localRotation=Quaternion.Euler(0,13,0);
+   var rod=Part(drive,"s282_mech_wheels_connect",native);rod.localPosition=new(.9760504f,.3762708f,6.3024797f);
+   var main=Part(rod,"s282_mech_push_rod_to_connect",new Mesh());main.localPosition=new(.10153985f,-.00042936f,-1.55333948f);
+   main.Add("Oiling2").localPosition=new(0,.1433f,0);
+   var seven=Part(rod,"[Rearranged seven-axle rod]",fiveSix);seven.localPosition=new(-.003f,-.004f,-4.65f);seven.localRotation=Quaternion.Euler(0,0,180);
+   var pin=drive.TransformPoint(new(1.07759f,.3758415f,-1.4503615f));
+   Check(OilCupSeat.TryCouplingTop(rod,pin,native,out _),"4-14-4 first selection has seventh bearing");
+   foreach(var r in drive.GetComponentsInChildren<MeshRenderer>(true))r.enabled=false;
+   rod.GetComponent<MeshRenderer>().enabled=true;main.GetComponent<MeshRenderer>().enabled=true;
+   Check(!OilCupSeat.TryCouplingTop(rod,pin,native,out _),"Old Single -> 4-14-4 missing lazy bearing reproduced");
+   seven.GetComponent<MeshRenderer>().enabled=true;
+   var hidden=Part(drive,"intentionally hidden",native);hidden.GetComponent<MeshRenderer>().enabled=false;
+   var owner=new WheelRearranger();owner.SetVisibilityDrives(drive,new GameObject("other side").transform);
+   for(int pass=0;pass<3;pass++){
+    owner.HideSingle();owner.HideSingle(); // repeated entry must retain original states
+    Check(!seven.GetComponent<MeshRenderer>().enabled,"Single hides lazy rod");
+    owner.RestoreSingle();owner.RestoreSingle();
+    Check(!hidden.GetComponent<MeshRenderer>().enabled,"Intentional hidden state preserved");
+    foreach(float z in new[]{8.0018787f,6.3025618f,4.7495017f,3.1960254f,1.65f,.1f,-1.45f})
+     Check(OilCupSeat.TryCouplingTop(rod,drive.TransformPoint(new(1.07759f,.3758415f,z-.0003615f)),native,out _),"Repeated Single -> 4-14-4 retains every bearing, both sides");
+   }
+  }
+  // Visibility ownership is independent of arrangement. Exercise the actual
+  // fleet catalogue's engine/driver cardinalities, including inactive lazy parts.
+  foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount)){
+   var owner=new WheelRearranger();var l=new GameObject("L").transform;var r=new GameObject("R").transform;
+   int drivers=WheelArrangement.LocomotiveWheels(id).Skip(1).Take(WheelArrangement.LocomotiveWheels(id).Length-2).Sum()/2;
+   var items=new System.Collections.Generic.List<(MeshRenderer renderer,bool enabled)>();
+   foreach(var drive in new[]{l,r})for(int i=0;i<drivers+2;i++){
+    var part=Part(drive,"part "+i,native);part.gameObject.SetActive(i%3!=0);
+    var renderer=part.GetComponent<MeshRenderer>();renderer.enabled=i%2==0;items.Add((renderer,renderer.enabled));
+   }
+   owner.SetVisibilityDrives(l,r);owner.HideSingle();
+   Check(items.All(x=>!x.renderer.enabled),"All fleet source renderers hidden during Single: "+id);
+   owner.RestoreSingle();Check(items.All(x=>x.renderer.enabled==x.enabled),"Exact fleet renderer states restored: "+id);
+   owner.HideSingle();owner.RestoreSingle();Check(items.All(x=>x.renderer.enabled==x.enabled),"Repeated fleet round trip: "+id);
+  }
+  var report=new{passed=true,checks,source="Production OilCupSeat, Single visibility lifecycle and extracted engine setup against native rod triangles; all 51 catalogue driver cardinalities and repeated 4-14-4 returns",limitations="Managed hierarchy and vectors; native click/VR interaction and exact reported Angus pose require game confirmation"};
   File.WriteAllText(args[1],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(report));
  }
 }

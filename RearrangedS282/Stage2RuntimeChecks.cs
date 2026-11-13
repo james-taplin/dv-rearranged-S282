@@ -318,6 +318,15 @@ namespace RearrangedS282
 #endif
         }
 
+        // A previous conversion can briefly leave native force/slip state busy.
+        // Wait before mutation; never relax the manual conversion safety gates.
+        private static IEnumerator WaitForConversionReady(WheelRearranger runner)
+        {
+            float deadline=Time.realtimeSinceStartup+3f;
+            while(!runner.CanAutomaticallyReapply&&!runner.ConventionalSetupBlocked&&Time.realtimeSinceStartup<deadline)
+                yield return new WaitForFixedUpdate();
+        }
+
         private static IEnumerator RunAll(WheelRearranger runner, TrainCar subject, TrainCar control)
         {
             var results = new JArray();
@@ -332,6 +341,7 @@ namespace RearrangedS282
             report["tractiveReference"] = TractiveDiagnostics.ReferenceInfo();
             // This override is local to the subject and never writes settings or saves.
             bool prepared = false;
+            yield return WaitForConversionReady(runner);
             try { if (!AbortForReadiness(report, subject, control)) prepared = runner.TrySwitchStructural(10, false); }
             catch (Exception ex) { report["error"] = ex.ToString(); }
             yield return new WaitForFixedUpdate();
@@ -363,6 +373,8 @@ namespace RearrangedS282
                         continue;
                     }
                     bool switched = false;
+                    yield return WaitForConversionReady(runner);
+                    if (AbortForReadiness(report, subject, control)) break;
                     try { switched = runner.TrySwitchStructural(id, test.Tender); }
                     catch (Exception ex) { result["error"] = ex.ToString(); }
                     yield return new WaitForFixedUpdate();
@@ -445,12 +457,12 @@ namespace RearrangedS282
                         if (!JToken.DeepEquals(before["type"], changed["type"]) || !JToken.DeepEquals(before["mass"], changed["mass"]))
                             throw new InvalidOperationException("Shared type or base mass changed.");
                         if (!JToken.DeepEquals(controlBefore, Capture(control))) throw new InvalidOperationException("Control locomotive changed.");
-                        if (!runner.TrySwitchStructural(10, false)) throw new InvalidOperationException("Return to stock failed.");
                         result["passed"] = true;
                     }
                     catch (Exception ex) { result["error"] = ex.ToString(); }
                     // Always attempt stock restoration, including after a failed conversion.
-                    try { runner.TrySwitchStructural(10, false); }
+                    yield return WaitForConversionReady(runner);
+                    try { if(!runner.TrySwitchStructural(10, false)) throw new InvalidOperationException(runner.LastConventionalError??"Return to stock refused."); }
                     catch (Exception ex) { result["error"] = ex.ToString(); result["passed"] = false; }
                     yield return new WaitForFixedUpdate();
                     yield return new WaitForFixedUpdate();
@@ -473,6 +485,8 @@ namespace RearrangedS282
                     Status = "Structural return-to-Erie check: " + WheelArrangement.WheelArrangementNames[id];
                     bool tender = id == 43, switched = false;
                     var row = new JObject { ["id"] = id, ["poweredTender"] = tender, ["passed"] = false }; returns.Add(row);
+                    yield return WaitForConversionReady(runner);
+                    if (AbortForReadiness(report, subject, control)) break;
                     try { switched = runner.TrySwitchStructural(id, tender); }
                     catch (Exception ex) { row["error"] = ex.ToString(); }
                     yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
@@ -490,6 +504,7 @@ namespace RearrangedS282
                     }
                     catch (Exception ex) { row["error"] = ex.ToString(); }
                 }
+                yield return WaitForConversionReady(runner);
                 try { if (!runner.TrySwitchStructural(10, false)) throw new InvalidOperationException("Final stock restoration refused."); }
                 catch (Exception ex) { report["restoreError"] = ex.ToString(); }
                 yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();

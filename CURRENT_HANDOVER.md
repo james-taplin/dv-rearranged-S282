@@ -1,3 +1,20 @@
+## CURRENT — 13 November: shared conversion repair staged, not installed
+
+James deferred rotation and requested 0-8-0/4-14-4 repairs, then asked that the
+shared code be robust across arrangements. Single renderer visibility now has
+owned save/restore, fixing lazy 4-14-4 parts staying hidden after a Single visit
+and covering other generated destination layouts. The structural sweep waits
+up to three seconds on unchanged conversion safety gates; refusal diagnostics
+name actual values, and stock restoration is checked once per case.
+
+Build clean; 5,562 matrix, 309 readiness, 495 managed mesh/visibility and 350
+actual-DLL private Unity assertions pass. These are bounded offline checks,
+not full live conversion acceptance. Historical 0-8-0 failed predicate remains
+unknown; persistent refusals will now be specific. Rotation untouched.
+See [CONVERSION_REPAIR_3_0_3.md](CONVERSION_REPAIR_3_0_3.md).
+Staged in release/3.0.3-indev/conversion-repair and Desktop's Staged conversion
+repair subfolder. Installed normalization DLL remains unchanged; no DV testing.
+
 ## Latest evidence — 13 November evening: rotation during structural matrix
 
 James reports accumulating rotation while the matrix converts L-015. Latest

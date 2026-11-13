@@ -11,10 +11,19 @@ function Extract([string]$marker) {
  if($depth -ne 0){throw "Unbalanced method $marker"}
  $source.Substring($start,$end-$start)
 }
-$methods=@('internal static void Begin()','private static bool HasTestTender(','internal static string StructuralReadinessError(','internal static bool AbortForReadiness(') | ForEach-Object { Extract $_ }
-$actual='using System;using System.Linq;using UnityEngine;using Newtonsoft.Json.Linq;namespace RearrangedS282 { internal static partial class Stage2RuntimeChecks {'+($methods -join "`n")+'}}'
+$methods=@('internal static void Begin()','internal static (int Subject,int Control) SelectStructuralPair(','private static bool StructuralControlEligible(','private static IEnumerator WaitForConversionReady(','private static bool HasTestTender(','internal static string StructuralReadinessError(','internal static bool AbortForReadiness(') | ForEach-Object { Extract $_ }
+$actual='using System;using System.Collections;using System.Linq;using UnityEngine;using Newtonsoft.Json.Linq;namespace RearrangedS282 { internal static partial class Stage2RuntimeChecks {'+($methods -join "`n")+'}}'
+$stageSource=$source
+$source=Get-Content (Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.Conventional.cs') -Raw
+$ready=Extract 'private bool ConventionalRunningGearReady('
+$details=Extract 'private string ConventionalReadinessDetails('
+$automatic=[regex]::Match($source,'internal bool CanAutomaticallyReapply\s*=>.*?;',[Text.RegularExpressions.RegexOptions]::Singleline).Value
+if(-not $automatic){throw 'Automatic readiness property missing'}
+$actual+='namespace RearrangedS282 { internal sealed partial class WheelRearranger {'+$ready+$details+$automatic+' internal bool Ready(bool remote=false)=>ConventionalRunningGearReady(remote); internal string Details()=>ConventionalReadinessDetails();}}'
+$source=$stageSource
 $actual | Set-Content -LiteralPath (Join-Path $out 'ActualReadiness.cs') -Encoding utf8
 $run=Extract 'private static IEnumerator RunAll('
+if(($run.Split(@('yield return WaitForConversionReady(runner);'),[StringSplitOptions]::None).Length-1) -ne 5){throw 'All structural mutation sites must wait on conversion readiness'}
 # Boundary routing guards complement execution of the actual selector/abort methods.
 if(($run.Split(@('AbortForReadiness(report, subject, control)'),[StringSplitOptions]::None).Length-1) -lt 6){throw 'Readiness must guard baseline, both loops and post-yield capture'}
 if(-not $run.Contains('if (AbortForReadiness(report, subject, control)) break;')){throw 'Sweep must stop before converting an unloaded subject'}

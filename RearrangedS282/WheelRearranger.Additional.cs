@@ -1,5 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
+using System.Collections.Generic;
 using DV.Wheels;
 using LocoSim.Implementations.Wheels;
 using UnityEngine;
@@ -13,6 +14,27 @@ namespace RearrangedS282
         // isolated Stirling build supplies authored wheels and fitted motion
         // only when the existing shortened 2-2-2 body recipe is active.
         private readonly Transform[] giantSingleWheels = new Transform[2];
+        private readonly List<(MeshRenderer Renderer,bool Enabled)> singleHiddenRenderers = new List<(MeshRenderer,bool)>();
+
+        private void HideSingleSourceRenderers()
+        {
+            RestoreSingleSourceRenderers();
+            foreach(var drive in new[]{driveL,driveR})
+                foreach(var renderer in drive.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    singleHiddenRenderers.Add((renderer,renderer.enabled));
+                    renderer.enabled=false;
+                }
+        }
+
+        private void RestoreSingleSourceRenderers()
+        {
+            // Includes lazy parts created after preparedGeometry, e.g. the
+            // seventh driver/rod. Preserve intentional hidden states as well.
+            foreach(var entry in singleHiddenRenderers)
+                if(entry.Renderer!=null)entry.Renderer.enabled=entry.Enabled;
+            singleHiddenRenderers.Clear();
+        }
 #if B99_STIRLING_SINGLE
         private readonly StirlingMotion[] stirlingMotion = new StirlingMotion[2];
         internal bool StirlingSingleActive { get; private set; }
@@ -47,8 +69,7 @@ namespace RearrangedS282
             driveL.localScale = new Vector3(-1f, 1f, 1f);
             driveR.localScale = Vector3.one;
             driveL.gameObject.SetActive(true); driveR.gameObject.SetActive(true);
-            foreach (var drive in new[] {driveL, driveR})
-                foreach (var renderer in drive.GetComponentsInChildren<MeshRenderer>(true)) renderer.enabled = false;
+            HideSingleSourceRenderers();
 
             // Leave the native phase, animation and oil-provider hierarchy
             // alive. Its old coupling rods are not part of a single driver.
@@ -179,6 +200,7 @@ namespace RearrangedS282
             }
             StirlingSingleActive = false;
 #endif
+            RestoreSingleSourceRenderers();
             foreach (var wheel in giantSingleWheels) if (wheel != null) wheel.gameObject.SetActive(false);
             GiantSingleDriverDiameter = 0f;
         }

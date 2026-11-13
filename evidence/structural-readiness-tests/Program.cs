@@ -1,13 +1,23 @@
 using System;using System.Collections;using System.IO;using System.Linq;using Newtonsoft.Json.Linq;using RearrangedS282;
 namespace UnityEngine {
  public class Object { public static T[] FindObjectsOfType<T>()=>TrainCar.World.Cast<T>().ToArray(); }
+ public static class Time { public static float realtimeSinceStartup; }
+ public sealed class WaitForFixedUpdate {}
  public static class Mathf {public static float Abs(float value)=>Math.Abs(value);}
  public sealed class GameObject { public T AddComponent<T>() where T:new()=>new T(); }
 }
 internal enum TrainCarType { Loco,Tender }
 internal sealed class Entity {internal bool IsConverted=true;}
 internal sealed class Coupler {internal Coupler coupledTo;internal TrainCar train;}
+internal sealed class Port {internal float Value;}
+internal sealed class SimFlow {internal Port throttle=new Port();internal bool TryGetPort(string id,out Port port){port=throttle;return port!=null;}}
+internal sealed class DrivingForce {internal float generatedForce;}
+internal sealed class Slip {internal bool IsWheelslipping;}
+internal sealed class Adhesion {internal bool IsWheelSliding;}
+internal sealed class Simulation {internal SimFlow simFlow=new SimFlow();internal DrivingForce drivingForce=new DrivingForce();internal Slip wheelslipController=new Slip();}
 internal sealed class TrainCar {
+ internal Simulation SimController=new Simulation();internal Adhesion adhesionController=new Adhesion();
+ internal TrainCar(){owner.car=this;}
  internal static TrainCar[] World=Array.Empty<TrainCar>();internal string ID;internal bool derailed,isExploded,normal=true;internal float speed;
  internal Entity entity=new Entity();internal object loadedExternalInteractables;internal Coupler rearCoupler;
  internal TrainCarType carType;internal bool carLivery=true;internal UnityEngine.GameObject gameObject=new UnityEngine.GameObject();
@@ -15,12 +25,19 @@ internal sealed class TrainCar {
 }
 namespace RearrangedS282 {
  internal enum WheelArrangementType {s282=10}
- internal sealed class WheelRearranger {internal WheelArrangementType currentWA=WheelArrangementType.s282;internal bool PoweredTenderSelected;internal void StartCoroutine(IEnumerator run){Program.Starts++;run.MoveNext();}}
- internal static class S282Target {internal static bool IsNormal(TrainCar car)=>car.normal;}
+ internal sealed class BodyMassPhysics { internal bool Enabled=false; }
+ internal sealed class Drive {internal bool Settled;}
+ internal sealed partial class WheelRearranger {
+ internal TrainCar car;internal bool conventionalFault,skipWheelArrangementChange;internal Drive independentDrive;
+ internal bool ConventionalSetupBlocked {get=>conventionalFault;set=>conventionalFault=value;}
+ internal T GetComponent<T>()where T:class=>car as T;internal WheelArrangementType currentWA=WheelArrangementType.s282;internal bool PoweredTenderSelected;internal void StartCoroutine(IEnumerator run){Program.Starts++;run.MoveNext();}}
+ internal static class S282Target {internal static bool IsNormal(TrainCar car)=>car!=null&&car.normal;internal static bool CanModify(TrainCar car)=>IsNormal(car);}
  internal static class CarTypes {internal static bool IsTender(bool livery)=>livery;}
  internal static class Main {internal static string ModPath;internal static LoggerType Logger=new LoggerType();internal sealed class LoggerType{internal void Warning(string text){}}}
  internal static partial class Stage2RuntimeChecks {
   internal static bool Running;internal static string Status;
+  internal static IEnumerator Wait(WheelRearranger runner)=>WaitForConversionReady(runner);
+  private static IEnumerator RunCurrentBody(WheelRearranger runner,TrainCar subject,TrainCar control)=>RunAll(runner,subject,control);
   private static IEnumerator RunAll(WheelRearranger runner,TrainCar subject,TrainCar control){Program.Subject=subject;Program.Control=control;yield break;}
  }
 }
@@ -54,7 +71,30 @@ internal static class Program {
   Check(Stage2RuntimeChecks.AbortForReadiness(report,loaded,control)&&((string)report["error"]).Contains("Control locomotive L-100"),"Control unloading also interrupts the run");
   Check(Stage2RuntimeChecks.StructuralReadinessError(null,control)!=null,"Missing subject rejected");
   Check(Stage2RuntimeChecks.StructuralReadinessError(loaded,null)!=null,"Missing control rejected");
-  var result=new JObject{["passed"]=true,["checks"]=checks,["scope"]="Actual production Begin, tender predicate and readiness/abort helpers with managed car/coroutine boundaries; source routing guards on RunAll. No live Unity loading or full sweep coroutine execution."};
+  var readyCar=Car("readiness",true,true);var runner=readyCar.owner;
+  Check(runner.Ready(),"Settled closed-regulator conversion accepted");
+  Action reset=()=>{readyCar.speed=0;readyCar.derailed=false;readyCar.isExploded=false;readyCar.SimController.simFlow.throttle.Value=0;readyCar.SimController.drivingForce.generatedForce=0;readyCar.SimController.wheelslipController.IsWheelslipping=false;readyCar.adhesionController.IsWheelSliding=false;};
+  var blockers=new Action[]{()=>readyCar.speed=.02f,()=>readyCar.derailed=true,()=>readyCar.isExploded=true,()=>readyCar.SimController.simFlow.throttle.Value=.01f,()=>readyCar.SimController.drivingForce.generatedForce=501f,()=>readyCar.SimController.wheelslipController.IsWheelslipping=true,()=>readyCar.adhesionController.IsWheelSliding=true};
+  foreach(var block in blockers){
+   reset();block();Check(!runner.Ready(),"Every native safety gate still refuses");
+   UnityEngine.Time.realtimeSinceStartup=0;var waiting=Stage2RuntimeChecks.Wait(runner);int ticks=0;
+   while(waiting.MoveNext()){Check(waiting.Current is UnityEngine.WaitForFixedUpdate,"Wait yields to native fixed simulation");UnityEngine.Time.realtimeSinceStartup+=.1f;if(++ticks==3)reset();Check(ticks<40,"Transient wait bounded");}
+   Check(ticks==3&&runner.Ready(),"Transient native condition clears before conversion");
+   block();UnityEngine.Time.realtimeSinceStartup=0;waiting=Stage2RuntimeChecks.Wait(runner);ticks=0;
+   while(waiting.MoveNext()){UnityEngine.Time.realtimeSinceStartup+=.1f;Check(++ticks<40,"Persistent guard bounded");}
+   Check(!runner.Ready()&&ticks>=29,"Timeout never bypasses native guard");
+  }
+  reset();readyCar.SimController.drivingForce.generatedForce=501f;Check(runner.Details().Contains("force=501"),"Refusal reports actual native force");
+  reset();UnityEngine.Time.realtimeSinceStartup=0;Check(!Stage2RuntimeChecks.Wait(runner).MoveNext(),"Ready conversion incurs no wait");
+  runner.ConventionalSetupBlocked=true;Check(!Stage2RuntimeChecks.Wait(runner).MoveNext(),"Fault does not trigger pointless retries");
+  runner.ConventionalSetupBlocked=false;runner.independentDrive=new Drive();
+  UnityEngine.Time.realtimeSinceStartup=0;var engineWait=Stage2RuntimeChecks.Wait(runner);
+  Check(engineWait.MoveNext(),"Independent engine must settle before structural conversion");runner.independentDrive.Settled=true;
+  Check(!engineWait.MoveNext(),"Independent engine readiness releases wait");
+  runner.skipWheelArrangementChange=true;UnityEngine.Time.realtimeSinceStartup=0;var busyWait=Stage2RuntimeChecks.Wait(runner);
+  Check(busyWait.MoveNext(),"Concurrent conversion cannot start");runner.skipWheelArrangementChange=false;
+  Check(!busyWait.MoveNext(),"Completed conversion releases wait");
+  var result=new JObject{["passed"]=true,["checks"]=checks,["scope"]="Actual production Begin, selector, native readiness predicate, automatic gate and bounded wait with managed car/clock/coroutine boundaries; source routing guards on RunAll. No live Unity loading or full sweep coroutine execution."};
   File.WriteAllText(Path.Combine(args[0],"validation.json"),result.ToString());Console.WriteLine(result);
  }
 }

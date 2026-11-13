@@ -52,17 +52,33 @@ namespace RearrangedS282
                     !sim.wheelslipController.IsWheelslipping && !car.adhesionController.IsWheelSliding));
         }
 
+        private string ConventionalReadinessDetails()
+        {
+            var car=GetComponent<TrainCar>();var sim=car?.SimController;
+            float? throttle=null;
+            if(sim?.simFlow!=null&&sim.simFlow.TryGetPort("throttle.EXT_IN",out var port))throttle=port.Value;
+            return $"eligible={S282Target.CanModify(car)}, speed={car?.GetForwardSpeed():F5} m/s (limit 0.01), " +
+                $"regulator={throttle} (limit 0.001), force={sim?.drivingForce?.generatedForce} N (limit 500), " +
+                $"slip={sim?.wheelslipController?.IsWheelslipping}, slide={car?.adhesionController?.IsWheelSliding}, " +
+                $"derailed={car?.derailed}, exploded={car?.isExploded}, simulationReady={sim?.simFlow!=null}.";
+        }
+
         private bool TrySwitchConventional(int id)
         {
             LastSwitchRestoredStock = false;
             bool remote = MultiplayerSync.ApplyingRemote;
-            if (!WheelArrangement.IsSupportedId(id) || skipWheelArrangementChange || conventionalFault ||
-                !remote && independentDrive != null && !independentDrive.Settled) return false;
+            LastConventionalError=null;
+            if (!WheelArrangement.IsSupportedId(id)) {LastConventionalError="Unsupported arrangement.";return false;}
+            if (skipWheelArrangementChange||conventionalFault)
+            {LastConventionalError=conventionalFault?"Conversion is blocked after an incomplete setup; reload before retrying.":"Another conversion is in progress.";return false;}
+            if (!remote&&independentDrive!=null&&!independentDrive.Settled)
+            {LastConventionalError="Independent engine force/slip state is still settling.";return false;}
             loco = GetComponent<TrainCar>();
             var sim = loco?.SimController;
             if (!ConventionalRunningGearReady(remote))
             {
-                Main.Logger.Warning("Use a repaired, stationary S282 with its regulator closed and wheel slip/driving force settled before switching.");
+                LastConventionalError = "Conversion readiness refused: " + ConventionalReadinessDetails();
+                Main.Logger.Warning(LastConventionalError);
                 return false;
             }
             if(requestBodyLength&&MultiplayerSync.InSession&&
