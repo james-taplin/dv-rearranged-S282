@@ -1,5 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -28,20 +29,27 @@ namespace RearrangedS282
                 var recipe=BodyLengthLayout.ForManual(id);tender=BodyLengthTender.Begin(car,recipe?.DeltaM??0f);
                 BodyMassPhysics.For(car).Enable();
                 bool applied=TrySwitchStage2(id);
-                if(!applied)throw new InvalidOperationException(LastConventionalError??"The arrangement could not be applied.");
+                if(!applied)throw new InvalidOperationException(string.IsNullOrWhiteSpace(LastConventionalError)?"Arrangement "+id+" could not be applied; inspect the preceding conversion exception.":LastConventionalError);
                 physics?.Apply();
                 tender?.Commit();return applied;
             }
             catch(Exception ex)
             {
-                physics?.Rollback();tender?.Rollback();GetComponent<BodyMassPhysics>()?.SetEnabled(hadMass);
+                // Attempt every independent rollback, retaining the initiating
+                // exception even when cleanup itself fails.
+                var failures=new List<Exception>{ex};
+                void Rollback(Action action){try{action();}catch(Exception failure){failures.Add(failure);}}
+                Rollback(()=>physics?.Rollback());Rollback(()=>tender?.Rollback());
+                Rollback(()=>GetComponent<BodyMassPhysics>()?.SetEnabled(hadMass));
                 if(tender!=null&&((int)currentWA!=previous||(GetComponent<BodyLengthRestoration>()?.Committed==true)!=hadBody))
                 {
                     requestBodyLength=hadBody;
-                    if(!TrySwitchStage2(previous))
-                    {conventionalFault=true;Main.Logger.Error("The original body/arrangement could not be restored after a tender placement failure; reload before further conversion.");}
+                    Rollback(()=>{if(!TrySwitchStage2(previous))throw new InvalidOperationException("Original body/arrangement restoration failed: "+LastConventionalError);});
                 }
-                LastConventionalError=ex.Message;Main.Logger.LogException("Attached-tender body conversion refused",ex);return false;
+                Exception failure=failures.Count==1?ex:new AggregateException("Body conversion and rollback failed; reload before further conversion.",failures);
+                if(failures.Count>1)conventionalFault=true;
+                LastConventionalError=ConversionErrorMessage(failure);
+                Main.Logger.LogException("Attached-tender body conversion "+previous+" -> "+id+" refused",failure);return false;
             }
             finally{tender?.Dispose();requestBodyLength=false;}
         }

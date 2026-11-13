@@ -211,6 +211,13 @@ public static partial class BodyRecipeProbe
         var harmony=new Harmony("s282.body.measured.recipes.fixture");
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
         var template=Template();Call("BodyLengthRecipe","RegisterNative",template);Mark("template ready");
+        if((bool?)config["transitionsOnly"]==true)
+        {
+            var transitions=RunBodyTransitionCases(template,harmony);while(transitions.MoveNext())yield return transitions.Current;
+            File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,
+                ["scope"]="Actual body ownership/presentation/tender lifecycle in native Unity with measured geometry; repeated transitions in production order. Constructed track and simulation boundaries; no DV gameplay acceptance."}.ToString());
+            yield break;
+        }
         if((bool?)config["physicsOnly"]==true||(bool?)config["massOnly"]==true)
         {
             var fleet=new JArray();var physicsRun=RunFleetPhysicsCases(template,harmony,fleet,(bool?)config["massOnly"]==true);

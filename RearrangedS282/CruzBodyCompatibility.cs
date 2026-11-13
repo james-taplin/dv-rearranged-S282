@@ -31,6 +31,11 @@ namespace RearrangedS282
             if(configField==null||carField==null||reset==null||reapply==null||apply==null)
                 throw new InvalidOperationException("Cruz compatibility cannot find the installed Car Changer lifecycle.");
             harmony.Patch(apply,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowApply)));
+            var routine=AccessTools.Method(changeType,"ApplyChangeRoutine");
+            if(routine==null)throw new InvalidOperationException("Car Changer apply routine is unavailable.");
+            // Blocking only ApplyS282730A leaves the enclosing coroutine free
+            // to reset native parts, invoke callbacks and reload cab prefabs.
+            harmony.Patch(routine,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowRoutine)));
         }
         private static bool Affected(object change)
         {
@@ -39,6 +44,9 @@ namespace RearrangedS282
         }
         private static bool AllowApply(object __instance)
         {var car=carField.GetValue(__instance) as TrainCar;return !Affected(__instance)||car==null||car.GetComponent<CruzBodyCompatibility>()?.suspended!=true;}
+        private static bool AllowRoutine(object __instance,ref IEnumerator __result)
+        {if(AllowApply(__instance))return true;__result=EmptyRoutine();return false;}
+        private static IEnumerator EmptyRoutine(){yield break;}
         internal static bool Owns(TrainCar car,Transform part)
         {var owner=car.GetComponent<CruzBodyCompatibility>();return owner!=null&&
             (owner.touched.Contains(part)||owner.retired.Any(t=>t!=null&&(t==part||part.IsChildOf(t))));}

@@ -23,6 +23,8 @@ namespace RearrangedS282
         internal int ExplosionMaterialRendererCount => explosionMaterials?.Count ?? 0;
         internal bool ConventionalSetupBlocked => conventionalFault;
         internal string LastConventionalError { get; private set; }
+        internal static string ConversionErrorMessage(Exception ex)
+            => ex.GetType().Name+(string.IsNullOrWhiteSpace(ex.Message)?" (no message; see full exception in log)":": "+ex.Message);
         internal bool LastSwitchRestoredStock { get; private set; }
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
         private bool? structuralTenderOverride;
@@ -32,6 +34,13 @@ namespace RearrangedS282
             structuralTenderOverride = tender;
             try { return TrySwitchStage2(id); }
             finally { structuralTenderOverride = null; }
+        }
+        internal bool TrySwitchStructuralBody(int id,bool tender)
+        {
+            if(!Stage2RuntimeChecks.Running||tender&&!PoweredTenderPolicy.Supports(id))return false;
+            structuralTenderOverride=tender;
+            try{return TrySwitchBodyLength(id);}
+            finally{structuralTenderOverride=null;}
         }
 #endif
 
@@ -88,7 +97,7 @@ namespace RearrangedS282
             if(requestBodyLength)
             {
                 try{requestedBody=BodyLengthLayout.ForManual(id);}
-                catch(Exception ex){LastConventionalError=ex.Message;return false;}
+                catch(Exception ex){LastConventionalError="Body recipe selection failed: "+ConversionErrorMessage(ex);Main.Logger.LogException(LastConventionalError,ex);return false;}
                 if(requestedBody!=null&&!S282Target.IsNormal(loco))
                 {LastConventionalError="This physical prototype requires a normal S282; unique-car restoration is not enabled.";return false;}
                 if(requestedBody!=null&&loco.GetComponent<BodyLengthRestoration>()?.Arrangement!=id&&!BodyLengthDimensions.IsUncoupled(loco)&&!BodyLengthTender.Allows(loco))
@@ -113,7 +122,10 @@ namespace RearrangedS282
 #endif
                 ReleaseIndependentDrive();
                 DeltaTrailingTruckCompatibility.Suspend(loco);
-                CruzBodyCompatibility.Set(loco,requestedBody!=null||loco.GetComponent<BodyLengthRestoration>()?.Committed==true);
+                // Capture and measure the native S282, including automatic first
+                // setup and stock-length manual selections. Resume Cruz in finally
+                // only when no physical recipe remains committed.
+                CruzBodyCompatibility.Set(loco,true);
                 DetachTenderEngine();
                 if (stockGeometry == null)
                 {
@@ -320,7 +332,7 @@ namespace RearrangedS282
             }
             catch (Exception ex)
             {
-                LastConventionalError = ex.Message;
+                LastConventionalError = ConversionErrorMessage(ex);
                 Main.Logger.LogException("Conventional trial conversion failed; restoring stock", ex);
                 try { if (stockGeometry != null) {
                     var physical=loco.GetComponent<BodyLengthRestoration>();

@@ -419,6 +419,9 @@ FodyWeavers.xsd
 # Local evidence: logs, tester material and video frames stay on disk only.
 # Offline validation fixtures and the two files the scripts read are kept.
 evidence/*
+!evidence/structural-body-tests/
+evidence/structural-body-tests/*
+!evidence/structural-body-tests/Program.cs
 !evidence/additional-arrangements-tests/
 !evidence/articulated-effects-tests/
 !evidence/articulated-geometry-tests/

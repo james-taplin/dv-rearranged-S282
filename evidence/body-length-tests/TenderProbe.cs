@@ -105,4 +105,85 @@ public static partial class BodyRecipeProbe
         }
         UnityEngine.Object.Destroy(track.gameObject);
     }
+
+    static IEnumerator RunBodyTransitionCases(GameObject template,Harmony harmony)
+    {
+        harmony.Patch(typeof(TrainCar).GetMethod("ForceOptimizationState",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
+        var track=Track();var loco=Rig(template);Brakes(loco);var tender=Tender(track,-7.135f);
+        harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
+        var boiler=AddSimulation(loco);boiler.SetSaveStateData(new Newtonsoft.Json.Linq.JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f});
+        var a=loco.rearCoupler;var b=tender.frontCoupler;a.coupledTo=b;b.coupledTo=a;
+        a.state=ChainCouplerInteraction.State.Attached_Tight;
+        a.hoseAndCock.connectedTo=b.hoseAndCock;b.hoseAndCock.connectedTo=a.hoseAndCock;
+        typeof(Coupler).GetMethod("CreateRigidJoint",F).Invoke(a,null);
+        var snapshot=Activator.CreateInstance(core.GetType("RearrangedS282.WheelRearranger+GeometryState",true),F,null,new object[]{loco},null);
+        var original=tender.rb.position;
+        // No presentation suspension before BeforeArrangement: use the actual
+        // production ordering, including a frame boundary between conversions.
+        var sequenceMethod=T("Stage2RuntimeChecks").GetMethod("BodyTransitionCases",F);
+        var sequence=sequenceMethod==null?new[]{10,11,14,0,36,39,6,10,11,11,46,10}:(int[])sequenceMethod.Invoke(null,null);
+        foreach(int id in sequence)
+        {
+            Mark("transition "+id);float delta=FleetDelta[id];
+            using(var scope=(IDisposable)Call("BodyLengthTender","Begin",loco,delta))
+            {
+                var physics=Call("BodyBoilerPhysics","Prepare",loco,id);
+                var args=new object[]{loco,id,null};
+                bool accepted=(bool)Call(T("BodyLengthRestoration"),"BeforeArrangement",null,args);
+                Check(accepted,"Production body restoration gate: "+id+" / "+args[2]);
+                var recipe=Call("BodyLengthRecipe","Native",id);
+                if(recipe!=null)
+                {
+                    Call(snapshot.GetType(),"Restore",snapshot);
+                    Call("BodyLengthRestoration","RestoreEarly",loco,recipe);
+                }
+                Call("BodyLengthPresentation","Suspend",loco);
+                Call(snapshot.GetType(),"Restore",snapshot);
+                if(recipe!=null)
+                {
+                    var layout=Get(recipe,"Layout");var presentation=Call("BodyLengthPresentation","Begin",loco,layout);
+                    Call(T("BodyLengthPresentation"),"Finish",presentation,loco,layout);
+                    Call("BodyLengthRestoration","CompletePresentation",loco,id);
+                }
+                Call(T("BodyLengthTender"),"Commit",scope);
+                if(physics!=null)Call(physics.GetType(),"Apply",physics);
+                Near(loco.InterCouplerDistance,13.56f+delta+(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0),"Repeated coupling distance "+id);
+                Near(tender.rb.position.z,original.z-delta,"Repeated tender placement "+id);
+                Check(a.coupledTo==b&&b.coupledTo==a&&a.GetAirHoseConnectedTo()==b,"Repeated native connections "+id);
+                var vessel=(LocoSim.Implementations.WaterPressureVessel)Get(boiler,"vessel");
+                Near(vessel.pressure,8f,"Repeated boiler pressure retained "+id);
+                Check(Math.Abs(vessel.waterVolume/(float)Get(boiler,"totalVolume")-.72f)<.0001f,"Repeated boiler fill retained "+id);
+            }
+            yield return null;
+        }
+        var rotationType=T("Stage2RuntimeChecks");
+        if(rotationType.GetMethod("CaptureRotation",F)!=null)
+        {
+            var baseline=(Newtonsoft.Json.Linq.JObject)Call(rotationType,"CaptureRotation",null,loco);
+            Check(baseline["root"]?["joints"] is Newtonsoft.Json.Linq.JArray,"Actual native pose report captures coupling joints");
+            loco.transform.rotation=Quaternion.AngleAxis(-3f,Vector3.forward);loco.rb.rotation=loco.transform.rotation;
+            Physics.SyncTransforms();
+            var row=new Newtonsoft.Json.Linq.JObject{["rotationBefore"]=baseline};
+            Refused(()=>Call(rotationType,"RecordRotation",null,loco,baseline,row),"Actual native rigid tilt is reported as failure");
+            Check((bool?)row["rotationPassed"]==false&&Math.Abs((double)row["rollFromStartDegrees"]+3)<.001,"Native held left tilt retains signed angle and snapshots");
+            loco.transform.rotation=Quaternion.identity;loco.rb.rotation=Quaternion.identity;
+            var diagnostic=Rig(template);var recipe=Call("BodyLengthRecipe","Native",11);
+            Call("BodyLengthRestoration","RestoreEarly",diagnostic,recipe);
+            harmony.Patch(T("BodyLengthRestoration").GetMethod("RestoreStock",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(InjectEmptyRestorationFailure),F)));
+            injectRestorationFailure=true;
+            try
+            {
+                var args=new object[]{diagnostic,14,null};
+                Check(!(bool)Call(T("BodyLengthRestoration"),"BeforeArrangement",null,args),"Injected native restoration exception refuses conversion");
+                Check(((string)args[2]).Contains("InvalidOperationException")&&((string)args[2]).Contains("14"),"Empty restoration exception retains type and destination");
+            }
+            finally{injectRestorationFailure=false;}
+            Call(T("BodyLengthRestoration"),"RestoreStock",diagnostic.GetComponent(T("BodyLengthRestoration")));
+            UnityEngine.Object.Destroy(diagnostic.interior.gameObject);UnityEngine.Object.Destroy(diagnostic.gameObject);
+        }
+        UnityEngine.Object.DestroyImmediate(a.rigidCJ);a.coupledTo=b.coupledTo=null;
+        UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);UnityEngine.Object.Destroy(tender.gameObject);UnityEngine.Object.Destroy(track.gameObject);
+    }
+    static bool injectRestorationFailure;
+    static void InjectEmptyRestorationFailure(){if(injectRestorationFailure)throw new InvalidOperationException("");}
 }

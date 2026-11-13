@@ -12,7 +12,7 @@ using UnityEngine;
 namespace RearrangedS282
 {
     // Explicitly invoked development test; never runs on load or writes a save.
-    internal static class Stage2RuntimeChecks
+    internal static partial class Stage2RuntimeChecks
     {
         internal static bool Running;
         internal static string Status = "Runtime smoke test has not run.";
@@ -59,7 +59,7 @@ namespace RearrangedS282
             Running = true;
             Status = "Test running on " + subject.ID + " (control " + control.ID + "). Stay near both; close the mod manager so the native simulation can tick.";
 #if B99_ALL_STANDARD
-            if(subject.GetComponent<BodyMassPhysics>()?.Enabled==true)runner.StartCoroutine(RunCurrentBody(runner,subject,control));
+            if(subject.GetComponent<BodyMassPhysics>()?.Enabled==true)runner.StartCoroutine(RunBodySuite(runner,subject,control));
             else runner.StartCoroutine(RunAll(runner, subject, control));
 #else
             runner.StartCoroutine(Run(runner, subject, control));
@@ -241,6 +241,103 @@ namespace RearrangedS282
         // Single and the longest barrel while keeping its crown sheet covered.
         // Validate the deliberately selected fleet conversion in place. The
         // legacy matrix remains available on an unconverted stock test subject.
+        internal static int[] BodyTransitionCases()=>new[]{10,11,11,14,0,36,39,6,20,4,46,10,
+            11,14,0,36,39,6,20,4,46,11,10};
+
+        private static IEnumerator RunBodySuite(WheelRearranger runner,TrainCar subject,TrainCar control)
+        {
+            var report=new JObject{["version"]=Main.RunningVersion,["mode"]="repeated manual body conversions",
+                ["subject"]=subject.ID,["control"]=control.ID,["passed"]=false};
+            yield return RunBodyChanges(runner,subject,control,report);
+            report["passed"]=(bool?)report["manualBodyConversionVerified"]==true;
+            System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
+            Running=false;Status=(bool)report["passed"]?"Repeated body-length, boiler, tender and structural checks passed; see report.":"Repeated body conversion checks failed; see report.";
+            Main.Logger.Log(Status);
+        }
+
+        private static IEnumerator RunBodyChanges(WheelRearranger runner,TrainCar subject,TrainCar control,JObject report)
+        {
+            var cases=BodyTransitionCases();var rows=new JArray();report["bodyChanges"]=rows;
+            report["manualBodyConversionVerified"]=false;
+            int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;
+            JObject controlBefore=null,rotationBaseline=null;bool prepared=false,restored=false;
+            yield return WaitForConversionReady(runner);
+            try
+            {
+                if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                controlBefore=Capture(control);
+                rotationBaseline=CaptureRotation(subject);report["bodyRotationBaseline"]=rotationBaseline;
+                // Validate the attached tender and free rear before any test
+                // mutation; the real conversion checks the swept path each time.
+                using(BodyLengthTender.Begin(subject,subject.GetComponent<BodyLengthRestoration>()?.Layout?.Delta??0f)){}
+                prepared=true;
+            }
+            catch(Exception ex){report["bodyPreflightError"]=ex.ToString();}
+            foreach(int id in prepared?cases:Array.Empty<int>())
+            {
+                Status="Body conversion "+(rows.Count+1)+"/"+cases.Length+": "+WheelArrangement.WheelArrangementNames[id];
+                var row=new JObject{["from"]=(int)runner.currentWA,["id"]=id,["passed"]=false};rows.Add(row);
+                bool switched=false;
+                yield return WaitForConversionReady(runner);
+                try
+                {
+                    if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                    row["rotationBefore"]=CaptureRotation(subject);
+                    switched=runner.TrySwitchStructuralBody(id,false);
+                    if(!switched)throw new InvalidOperationException(runner.LastConventionalError??"Manual body conversion refused.");
+                }
+                catch(Exception ex){row["error"]=ex.ToString();}
+                if(!switched)break;
+                yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
+                for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&!runner.BigEndCupsReady;frame++)yield return null;
+                yield return new WaitForEndOfFrame();
+                try
+                {
+                    if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                    RecordRotation(subject,rotationBaseline,row);
+                    row["bodyPhysics"]=runner.CaptureBodyPhysics();ValidateBodyPhysics(id,(JObject)row["bodyPhysics"]);
+                    ValidateOilCupPresentation((JObject)row["bodyPhysics"]["oilcups"]);
+                    var mechanics=Capture(subject);mechanics["quartering"]=runner.QuarteringReport();
+                    mechanics["rearDriverFollowers"]=runner.RearDriverFollowerReport();mechanics["physicsCalibration"]=runner.PreliminaryPhysicsReport();
+                    row["mechanics"]=mechanics;ValidateSelectedMechanics(id,mechanics);
+                    row["presentation"]=CapturePresentation(subject,runner,id);ValidatePresentation(id,false,(JObject)row["presentation"]);
+                    ValidateSteamConnections(runner.SteamConnectionReport());
+                    using(BodyLengthTender.Begin(subject,BodyPhysicsProfile.Delta(id))){}
+                    if(!JToken.DeepEquals(controlBefore,Capture(control)))throw new InvalidOperationException("Body switching changed the control locomotive.");
+                    row["passed"]=true;
+                }
+                catch(Exception ex){row["error"]=ex.ToString();}
+                System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
+                if((bool?)row["passed"]!=true)break;
+            }
+            if(prepared)
+            {
+                yield return WaitForConversionReady(runner);
+                bool restoreApplied=false;JObject rotationRestore=null;
+                try
+                {
+                    rotationRestore=new JObject{["rotationBefore"]=CaptureRotation(subject)};report["bodyRestoreRotation"]=rotationRestore;
+                    if(!runner.TrySwitchStructuralBody(original,originalTender))throw new InvalidOperationException(runner.LastConventionalError??"Body test restoration refused.");
+                    restoreApplied=true;
+                }
+                catch(Exception ex){report["bodyRestoreError"]=ex.ToString();}
+                yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
+                for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&!runner.BigEndCupsReady;frame++)yield return null;
+                yield return new WaitForEndOfFrame();
+                try
+                {
+                    if(!restoreApplied)throw new InvalidOperationException("Final body arrangement was not restored.");
+                    RecordRotation(subject,rotationBaseline,rotationRestore);
+                    var state=runner.CaptureBodyPhysics();ValidateBodyPhysics(original,state);
+                    restored=(int)runner.currentWA==original&&runner.PoweredTenderSelected==originalTender&&JToken.DeepEquals(controlBefore,Capture(control));
+                }
+                catch(Exception ex){if(report["bodyRestoreError"]==null)report["bodyRestoreError"]=ex.ToString();}
+            }
+            report["bodyFinalArrangementRestored"]=restored;
+            report["manualBodyConversionVerified"]=prepared&&rows.Count==cases.Length&&rows.All(r=>(bool?)r["passed"]==true)&&restored;
+            report["bodyLimitations"]="Actual manual body/boiler/tender path, stationary only. Test normalizes contents and enables the current mass model; restores the starting arrangement and tender mode, not elapsed simulation or absolute water inventory. Driving, rotation and visual acceptance remain manual.";
+        }
+
         private static IEnumerator RunCurrentBody(WheelRearranger runner,TrainCar subject,TrainCar control)
         {
             var report=new JObject{["version"]=Main.RunningVersion,["mode"]="selected 3.0.3 body/physics",["passed"]=false};
@@ -339,10 +436,13 @@ namespace RearrangedS282
             report["motionVerified"] = false;
             report["clearanceVerified"] = false;
             report["tractiveReference"] = TractiveDiagnostics.ReferenceInfo();
+            JObject rotationBaseline=null;
+            try{rotationBaseline=CaptureRotation(subject);report["rotationBaseline"]=rotationBaseline;}
+            catch(Exception ex){report["error"]=ex.ToString();}
             // This override is local to the subject and never writes settings or saves.
             bool prepared = false;
             yield return WaitForConversionReady(runner);
-            try { if (!AbortForReadiness(report, subject, control)) prepared = runner.TrySwitchStructural(10, false); }
+            try { if (rotationBaseline!=null&&!AbortForReadiness(report, subject, control)) prepared = runner.TrySwitchStructural(10, false); }
             catch (Exception ex) { report["error"] = ex.ToString(); }
             yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
@@ -375,7 +475,7 @@ namespace RearrangedS282
                     bool switched = false;
                     yield return WaitForConversionReady(runner);
                     if (AbortForReadiness(report, subject, control)) break;
-                    try { switched = runner.TrySwitchStructural(id, test.Tender); }
+                    try { result["rotationBefore"]=CaptureRotation(subject);switched = runner.TrySwitchStructural(id, test.Tender); }
                     catch (Exception ex) { result["error"] = ex.ToString(); }
                     yield return new WaitForFixedUpdate();
                     yield return new WaitForFixedUpdate();
@@ -390,6 +490,7 @@ namespace RearrangedS282
                     try
                     {
                         if (!switched) throw new InvalidOperationException(runner.LastConventionalError ?? "Conversion refused; check the game log.");
+                        RecordRotation(subject,rotationBaseline,result);
                         result["quartering"] = runner.QuarteringReport();
                         if ((bool)result["quartering"]["passed"] != true)
                             throw new InvalidOperationException("Left/right drivetrain quartering is incorrect; see quartering pairs and wheel angles.");
@@ -487,7 +588,7 @@ namespace RearrangedS282
                     var row = new JObject { ["id"] = id, ["poweredTender"] = tender, ["passed"] = false }; returns.Add(row);
                     yield return WaitForConversionReady(runner);
                     if (AbortForReadiness(report, subject, control)) break;
-                    try { switched = runner.TrySwitchStructural(id, tender); }
+                    try { row["rotationBefore"]=CaptureRotation(subject);switched = runner.TrySwitchStructural(id, tender); }
                     catch (Exception ex) { row["error"] = ex.ToString(); }
                     yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
                     for (int frame = 0; frame < 120 && StructuralReadinessError(subject, control) == null && (!runner.BigEndCupsReady || tender && runner.TenderEffectsRoot == null); frame++) yield return null;
@@ -496,6 +597,7 @@ namespace RearrangedS282
                     try
                     {
                         if (!switched) throw new InvalidOperationException(runner.LastConventionalError ?? "Repeated conversion refused.");
+                        RecordRotation(subject,rotationBaseline,row);
                         row["presentation"] = CapturePresentation(subject, runner, id);
                         ValidatePresentation(id, tender, (JObject)row["presentation"]);
                         ValidateSteamConnections(runner.SteamConnectionReport());
@@ -505,22 +607,24 @@ namespace RearrangedS282
                     catch (Exception ex) { row["error"] = ex.ToString(); }
                 }
                 yield return WaitForConversionReady(runner);
-                try { if (!runner.TrySwitchStructural(10, false)) throw new InvalidOperationException("Final stock restoration refused."); }
+                try { report["finalRotation"]=new JObject{["rotationBefore"]=CaptureRotation(subject)};if (!runner.TrySwitchStructural(10, false)) throw new InvalidOperationException("Final stock restoration refused."); }
                 catch (Exception ex) { report["restoreError"] = ex.ToString(); }
                 yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
                 bool restored = false;
-                try { restored = JToken.DeepEquals(before, Capture(subject)) && JToken.DeepEquals(controlBefore, Capture(control)) && JToken.DeepEquals(tenderBaseline, CaptureTenderBogies(subject)); }
+                try { RecordRotation(subject,rotationBaseline,(JObject)report["finalRotation"]);restored = JToken.DeepEquals(before, Capture(subject)) && JToken.DeepEquals(controlBefore, Capture(control)) && JToken.DeepEquals(tenderBaseline, CaptureTenderBogies(subject)); }
                 catch (Exception ex) { report["restoreError"] = ex.ToString(); }
                 report["finalStockRestored"] = restored;
                 bool preferencesUnchanged = tenderPreferences.SequenceEqual(Main.settings?.poweredTenderArrangements ?? Array.Empty<int>());
                 report["tenderPreferencesUnchanged"] = preferencesUnchanged;
                 report["passed"] = (bool?)report["aborted"] != true && results.Count == cases.Length && results.All(r => (bool)r["passed"]) && returns.All(r => (bool)r["passed"]) && restored && preferencesUnchanged && report["restoreError"] == null;
             }
-            report["manualBodyConversionVerified"] = false;
-            report["limitations"] = "Legacy running-gear matrix only; manual body/boiler/tender conversion is not exercised. Stationary structural checks only. Driving, loaded pull, slip onset, rods, audio, particles and distant/unload behaviour need manual testing.";
+            if((bool?)report["aborted"]!=true&&report["restoreError"]==null&&(bool?)report["finalStockRestored"]==true)
+                yield return RunBodyChanges(runner,subject,control,report);
+            report["passed"]=(bool?)report["passed"]==true&&(bool?)report["manualBodyConversionVerified"]==true;
+            report["limitations"] = "Running-gear matrix plus repeated manual body conversions when preparation succeeds. Stationary only; driving, loaded pull, slip onset, audio, particles, rotation and distant/unload behaviour need manual testing.";
             System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath, "stage2-runtime-checks.json"), report.ToString());
             Running = false;
-            Status = (bool)report["passed"] ? "All " + cases.Length + " stationary running-gear cases and repeated Erie checks passed. Manual body/boiler/tender conversion remains untested. See stage2-runtime-checks.json."
+            Status = (bool)report["passed"] ? "All " + cases.Length + " stationary running-gear cases, repeated Erie and manual body conversions passed. See stage2-runtime-checks.json."
                 : (bool?)report["aborted"] == true ? "Structural test stopped: " + (string)report["error"] : "Structural checks failed. See stage2-runtime-checks.json and the game log.";
             Main.Logger.Log(Status);
         }

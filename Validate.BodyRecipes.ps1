@@ -4,7 +4,8 @@
     [string]$ProductionMod=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-oilcup-final/staging/RearrangedS282'),
     [switch]$CompatibilityOnly,
     [switch]$PhysicsOnly,
-    [switch]$MassOnly
+    [switch]$MassOnly,
+    [switch]$TransitionsOnly
 )
 $ErrorActionPreference='Stop'
 $out=[IO.Path]::GetFullPath($OutputDirectory)
@@ -26,7 +27,7 @@ if(-not(Test-Path -LiteralPath $mod)){
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/staging/RearrangedS282') -Destination $mod -Recurse
 }
 @{managed=$managed;lms=$lms} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bin 'inspect-config.json') -Encoding utf8
-@{core=[IO.Path]::GetFullPath($ProductionCore);managed=$managed;lms=$lms;mod=$mod;native=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/measurement/native.json');compatibilityOnly=[bool]$CompatibilityOnly;physicsOnly=[bool]$PhysicsOnly;massOnly=[bool]$MassOnly;cc='B:/SteamLibrary/steamapps/common/Derail Valley/Mods/DVCarChanger'} |
+@{core=[IO.Path]::GetFullPath($ProductionCore);managed=$managed;lms=$lms;mod=$mod;native=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/measurement/native.json');compatibilityOnly=[bool]$CompatibilityOnly;physicsOnly=[bool]$PhysicsOnly;massOnly=[bool]$MassOnly;transitionsOnly=[bool]$TransitionsOnly;cc='B:/SteamLibrary/steamapps/common/Derail Valley/Mods/DVCarChanger'} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bin 'recipe-config.json') -Encoding utf8
 $run=Join-Path $out ('native-player-'+[Guid]::NewGuid().ToString('N'))
 & (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName BodyRecipeProbe.dll -TypeName BodyRecipeProbe -OutputDirectory $run -MaxWorkingSetMB 4096 -TimeoutSeconds 240

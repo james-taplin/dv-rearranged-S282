@@ -1,3 +1,24 @@
+## CURRENT — 13 November 2026: body transition / rotation candidate validated
+
+James authorized backup and installation after committing, explicitly resolving
+the initial stage/install ambiguity. Candidate 3.0.3-indev is ready in
+release/3.0.3-indev/body-transition-rotation and Desktop's Staged body transition
+rotation folder. Core D35E7F58...F357CCB; installed core remains CEE8EF07...D08B
+until the verified installation receipt is recorded below.
+
+Cruz is suspended for native mass baseline initialization and its entire native
+reapply routine is blocked on resized bodies. Full exceptions and rollback
+failures are retained. Structural tests exercise 23 manual body transitions and
+record root/bogie/interior poses and joints; >1 degree incremental/cumulative
+root roll fails. No rotation physics changes. The historical blank Berkshire
+refusal's exact cause remains unconfirmed; do not claim runtime recovery from
+offline passes alone. See BODY_TRANSITION_REPAIR_3_0_3.md.
+
+Final offline validation: 541,310 combined native assertions; 1,930 native load
+restoration assertions; 143 native repeated-body/boiler/rotation/error checks;
+5,562 matrix, 309 readiness and 24 coroutine/error/rotation regressions.
+Build zero warnings/errors. No DV launched or automated; James owns game testing.
+
 ## CURRENT — 13 November 2026: post-install Berkshire refusal investigated
 
 Read Player/UMM logs ending 22:40:26 and structural report at 22:32:45.

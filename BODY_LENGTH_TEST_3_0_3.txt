@@ -1,4 +1,22 @@
-﻿3.0.3-indev SUPER SINGLE - STAGED; BOUNDED OFFLINE VALIDATION COMPLETE
+CURRENT 3.0.3-indev body-transition repair — 13 November 2026
+Cruz body changes are temporarily suspended for native baseline measurement,
+including fresh automatic setup. Stock bodies resume the selected Cruz changes;
+physical body recipes keep them suspended, including the whole reapply routine.
+Full conversion/restoration exceptions now reach the log, including rollback
+failures and source/destination IDs. The prior Berkshire blank error remains
+unconfirmed until James repeats the runtime sequence; do not call it fixed
+solely because offline transition fixtures pass.
+
+Rotation inspection records root, bogie and interior poses, angular velocity,
+mass/centre of mass and joint settings before/after each conversion. More than
+1 degree of locomotive roll relative to the test start or preceding conversion
+fails the check, including a held tilt with zero angular velocity. Track cant
+at the starting pose is retained as the reference. The snapshots diagnose the
+reported tilt; this build does not claim to fix its physical cause.
+
+Earlier build notes below retain historical evidence, not current install status.
+
+3.0.3-indev SUPER SINGLE - STAGED; BOUNDED OFFLINE VALIDATION COMPLETE
 13 November 2026. STAGE ONLY: no installation or DV testing.
 
 Integrated52cf1a3 and835e10d, renamed2-2-2 Super Single at unchanged ID36.
@@ -20,12 +38,20 @@ fender opening, conversion/restoration, paint/burn/repair and save/reload after
 separately authorising installation. Offline checks do not replace DV acceptance.
 Legacy stock-length222 retains its old unfinished mechanism until conversion.
 
-Structural button: a deliberately converted3.0.3 subject is inspected in place
-for body dimensions, boiler cache, mass, Single motion and oilcup coverage,
-beside an unchanged stock control. Repeat after each manual body selection.
-No water is manipulated to force different capacities through one batch.
-The96-case legacy running-gear matrix remains for an unconverted stock subject.
-Offline fixtures separately cover all51 body/boiler profiles.
+Structural button now exercises 23 ordered manual body conversions, including
+Berkshire reapply, every body-length band, Super Single, moved-pilot layouts,
+extended Mallet and returns to stock. An unconverted subject first runs the
+96-case running-gear matrix. An already body-converted subject runs the body
+sequence directly. Keep both locos nearby and the regulator closed. The test
+loco front and tender rear must be free; connect locomotive/tender air hoses.
+The rear movement area must be clear and remain on one track segment.
+
+The test uses the actual manual body/boiler/tender transaction. It normalizes
+water/steam with capacity, enables the current mass model, and restores the
+starting arrangement and powered-tender choice. It does not restore elapsed
+simulation or absolute water inventory. Use disposable test locomotives.
+Failures stop the body sequence, attempt restoration, and record full errors.
+Passing stationary checks does not establish driving/rotation/visual acceptance.
 
 Historical pre-Super-Single body/physics guide follows. Its old package hashes
 and unfinished222 comments do not describe the new integrated mechanism.

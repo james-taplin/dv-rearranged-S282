@@ -128,7 +128,13 @@ namespace RearrangedS282
         {
             reason=null;var owner=car?.GetComponent<BodyLengthRestoration>();
             if(owner?.applied==null||owner.applied.Arrangement==id)return true;
-            try{owner.RestoreStock();return true;}catch(Exception ex){reason=ex.Message;return false;}
+            try{owner.RestoreStock();return true;}
+            catch(Exception ex)
+            {
+                reason="Body restoration before arrangement "+id+" failed: "+
+                    WheelRearranger.ConversionErrorMessage(ex);
+                Main.Logger.LogException(reason,ex);return false;
+            }
         }
         internal void RestoreStock()
         {

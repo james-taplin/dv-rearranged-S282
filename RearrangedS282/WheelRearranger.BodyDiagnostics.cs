@@ -8,7 +8,7 @@ namespace RearrangedS282
         internal JObject CaptureBodyPhysics()
         {
             var body=loco.GetComponent<BodyLengthRestoration>();
-            body?.AssertCommitted();
+            if(body?.Committed==true)body.AssertCommitted();
             var mass=loco.GetComponent<BodyMassPhysics>();
             var boiler=BodyBoilerPhysics.Report(loco);
             bool single=false;int motions=0,renderers=0;
