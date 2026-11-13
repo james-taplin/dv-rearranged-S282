@@ -13,6 +13,17 @@ internal static class Fleet303
         ["superSingle"]=id==36,["singleMotions"]=id==36?2:0,["singleRenderers"]=id==36?20:0,["driverDiameterM"]=2f*StirlingLayout.DriverRadius};
     internal static void Run(Action<bool,string> check)
     {
+        // Exhaust all eligibility patterns for up to four loaded locomotives.
+        // Candidate ordering must never hide a valid distinct pair.
+        for(int n=0;n<=4;n++)for(int a=0;a<(1<<n);a++)for(int b=0;b<(1<<n);b++)
+        {
+            var subjects=Enumerable.Range(0,n).Select(i=>(a&(1<<i))!=0).ToArray();
+            var controls=Enumerable.Range(0,n).Select(i=>(b&(1<<i))!=0).ToArray();
+            var pair=Stage2RuntimeChecks.SelectStructuralPair(subjects,controls);
+            bool exists=Enumerable.Range(0,n).Any(i=>subjects[i]&&Enumerable.Range(0,n).Any(j=>j!=i&&controls[j]));
+            check((pair.Subject>=0)==exists,"Pair selection finds every available distinct pair");
+            if(exists)check(pair.Subject!=pair.Control&&subjects[pair.Subject]&&controls[pair.Control],"Selected pair respects eligibility");
+        }
         check(WheelArrangement.WheelArrangementNames[36]=="2-2-2 Super Single","Public name retains existing ID36");
         foreach(int id in Enumerable.Range(0,51))
         {

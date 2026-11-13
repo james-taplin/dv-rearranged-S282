@@ -33,23 +33,26 @@ namespace RearrangedS282
                     true)
                 .OrderBy(c => c.ID, StringComparer.Ordinal).ToArray();
             var readyCars = cars.Where(c => c.loadedExternalInteractables != null).ToArray();
-            var subject = readyCars
 #if B99_ALL_STANDARD
-                .OrderByDescending(c=>c.GetComponent<BodyMassPhysics>()?.Enabled==true)
+            readyCars=readyCars.OrderByDescending(c=>c.GetComponent<BodyMassPhysics>()?.Enabled==true).ToArray();
 #endif
-                .FirstOrDefault(c => HasTestTender(c));
-            var control = readyCars.FirstOrDefault(c => c != subject
-#if B99_ALL_STANDARD
-                && c.GetComponent<WheelRearranger>()?.PoweredTenderSelected != true
-                && (c.GetComponent<WheelRearranger>()==null||c.GetComponent<WheelRearranger>().currentWA==WheelArrangementType.s282)
-#endif
-            );
+            // The control is compared with its own captured baseline. Spawn
+            // assignment may change its arrangement; stock identity is unnecessary.
+            var pair=SelectStructuralPair(readyCars.Select(HasTestTender).ToArray(),
+                readyCars.Select(StructuralControlEligible).ToArray());
+            var subject=pair.Subject>=0?readyCars[pair.Subject]:null;
+            var control=pair.Control>=0?readyCars[pair.Control]:null;
             if (subject == null || control == null)
             {
-                Status = "Need two stationary stock S282s with exterior interactions loaded. Stay near both locomotives; couple a regular S282 tender behind the test loco and keep the control unpowered. Close both regulators and use a disposable sandbox.";
+                Status = "Need two stationary S282s with exterior interactions loaded. Stay near both locomotives; couple a regular S282 tender behind the test loco and keep the control unpowered. Close both regulators and use a disposable sandbox.";
                 Main.Logger.Warning(Status);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),
-                    new JObject { ["passed"] = false, ["started"] = false, ["error"] = Status, ["eligibleCars"] = cars.Length, ["loadedEligibleCars"] = readyCars.Length }.ToString());
+                    new JObject { ["passed"] = false, ["started"] = false, ["error"] = Status, ["eligibleCars"] = cars.Length, ["loadedEligibleCars"] = readyCars.Length,
+                        ["subjectFound"] = subject != null, ["controlFound"] = control != null,
+                        ["candidates"] = new JArray(readyCars.Select(c => new JObject {
+                            ["id"] = c.ID, ["hasTestTender"] = HasTestTender(c),
+                            ["arrangement"] = c.GetComponent<WheelRearranger>()?.currentWA.ToString(),
+                            ["poweredTender"] = !StructuralControlEligible(c) })) }.ToString());
                 return;
             }
             var runner = subject.GetComponent<WheelRearranger>() ?? subject.gameObject.AddComponent<WheelRearranger>();
@@ -60,6 +63,25 @@ namespace RearrangedS282
             else runner.StartCoroutine(RunAll(runner, subject, control));
 #else
             runner.StartCoroutine(Run(runner, subject, control));
+#endif
+        }
+
+        internal static (int Subject,int Control) SelectStructuralPair(bool[] subjects,bool[] controls)
+        {
+            if(subjects==null||controls==null||subjects.Length!=controls.Length)
+                throw new ArgumentException("Structural candidate lists differ.");
+            for(int subject=0;subject<subjects.Length;subject++)
+                if(subjects[subject])for(int control=0;control<controls.Length;control++)
+                    if(control!=subject&&controls[control])return(subject,control);
+            return(-1,-1);
+        }
+
+        private static bool StructuralControlEligible(TrainCar car)
+        {
+#if B99_ALL_STANDARD
+            return car.GetComponent<WheelRearranger>()?.PoweredTenderSelected!=true;
+#else
+            return true;
 #endif
         }
 

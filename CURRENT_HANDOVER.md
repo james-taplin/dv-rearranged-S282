@@ -1,3 +1,41 @@
+## CURRENT — 13 November 2026: structural startup and door-bolt fixes installed
+
+James reported clicking the structural button did not start it with two freshly
+spawned stock S282s. Saved report showed2 eligible/loaded cars but no valid pair.
+The log also records automatic spawn assignment to Santa Fe and a separate
+conversion failure on unreadable s282_locomotive_smokebox_door_nuts. The old
+report did not identify each rejected candidate, so the precise live pair is
+not retrospectively established. Source review reproduced two selector defects:
+requiring a stock arrangement for an unchanged control, and greedily choosing a
+subject before finding a compatible distinct control. Both are corrected.
+The control is left unchanged and compared with its own baseline. Its powered
+tender must remain off; the subject still needs an attached regular tender.
+Readiness failures now include candidate IDs, arrangements, tender presence,
+powered-tender status and whether each role was found.
+
+James explicitly approved disregarding the negligible smokebox-door bolts.
+Only that normalized mesh name is excluded from measured components and retained
+in the fixed stock residual. Other unknown unreadable components still refuse.
+Native-only measurement did not locate that generated name; no guessed weight
+or new catalogue measurements were shipped. The exploratory measurement output
+under build is not current production catalogue provenance.
+
+5,562 structural validator assertions pass, including exhaustive eligible-pair
+patterns for0..4 candidates. Actual-DLL native mass fixture27 checks passes,
+including unreadable bolts, unchanged ledger and refusal of other unknown meshes.
+Build zero warnings/errors. These are offline fixtures, not a live button click
+or full gameplay acceptance. James owns the retry; no DV launch/testing occurred.
+
+Installed44 verified package files; complete previous3.0.3 backup113files:
+`C:/Users/james/Desktop/Derail Valley Mods/Backups/RearrangedS282 3.0.3 before startup fix 20261113-133656/RearrangedS282`.
+Settings and non-package files preserved; original3.0.2 backup remains intact.
+Final package/install receipt: `release/3.0.3-indev/startup-bolts`.
+Core SHA256 `81FFBD9FF6F89A2B0D26127C7AB73E9C739F3F02C0D7700F69F0EED93B1DA526`.
+The earlier startup-selection candidate was superseded by the bolt fix before
+installation. Older geometry/physics evidence retains its original DLL hashes.
+
+## Previous installation record
+
 ## CURRENT — 13 November 2026: structural-check update installed
 
 Selected-body3.0.3 checks now also validate quartering, axle/simulation counts,

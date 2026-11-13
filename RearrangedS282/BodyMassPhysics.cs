@@ -153,6 +153,10 @@ namespace RearrangedS282
                 var renderer=filter.GetComponent<MeshRenderer>();var mesh=filter.sharedMesh;
                 if(mesh==null||renderer==null||!renderer.enabled||!Active(filter.transform,root)||!Detail(filter.transform,root))continue;
                 string name=mesh.name.ToLowerInvariant(),part=filter.name.ToLowerInvariant();
+                // James approved leaving this negligible fastener detail in the
+                // fixed stock residual. Its unreadable presentation clone must
+                // not prevent conversion; other unknown components still refuse.
+                if(name.Replace(" instance","").Replace("(clone)","").Trim()=="s282_locomotive_smokebox_door_nuts")continue;
                 bool authored=false;
 #if B99_STIRLING_SINGLE
                 authored=filter.GetComponentsInParent<StirlingBodywork>(true).Length!=0;

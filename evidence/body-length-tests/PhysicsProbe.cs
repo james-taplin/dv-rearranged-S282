@@ -138,6 +138,18 @@ public static partial class BodyRecipeProbe
         Debug.Log("Mass fixture: constructing measured moving geometry");
         var massCar=Rig(template);AddNativeMovingGeometry(massCar);AddSimulation(massCar);AddMassController(massCar);
         Debug.Log("Mass fixture: capturing stock ledger");
+        var beforeDetails=Call("BodyMassPhysics","Measure",massCar);
+        var bolts=GameObject.CreatePrimitive(PrimitiveType.Cube);bolts.name="s282_locomotive_smokebox_door_nuts";
+        bolts.transform.SetParent(massCar.transform,false);
+        var boltMesh=UnityEngine.Object.Instantiate(bolts.GetComponent<MeshFilter>().sharedMesh);
+        boltMesh.name="s282_locomotive_smokebox_door_nuts";
+        bolts.GetComponent<MeshFilter>().sharedMesh=boltMesh;boltMesh.UploadMeshData(true);
+        var afterDetails=Call("BodyMassPhysics","Measure",massCar);
+        Check((float)Get(beforeDetails,"Mass")== (float)Get(afterDetails,"Mass"),"Unreadable door fasteners remain in stock residual without blocking conversion");
+        Check((int)Get(beforeDetails,"Parts")== (int)Get(afterDetails,"Parts"),"Fasteners do not duplicate ledger entries");
+        boltMesh.name="s282_unknown_required_component";
+        Refuse(()=>Call("BodyMassPhysics","Measure",massCar),"Other unknown unreadable components remain protected");
+        bolts.SetActive(false);UnityEngine.Object.Destroy(bolts);UnityEngine.Object.Destroy(boltMesh);
         var owner=Call("BodyMassPhysics","For",massCar);Call(owner.GetType(),"Capture",owner,massCar);Call(owner.GetType(),"Enable",owner);
         var stockCentre=massCar.rb.centerOfMass;float baseline=(float)Get(owner,"stockGeometryMass");
         Debug.Log("Mass fixture: stock component estimate "+baseline);
