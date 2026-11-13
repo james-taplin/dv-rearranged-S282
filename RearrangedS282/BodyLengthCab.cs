@@ -14,6 +14,10 @@ namespace RearrangedS282
         private float bellShift;
         private readonly Dictionary<Transform,Vector3> poses=new Dictionary<Transform,Vector3>();
         private readonly HashSet<Transform> owned=new HashSet<Transform>();
+        private readonly Dictionary<Joint,JointPose> joints=new Dictionary<Joint,JointPose>();
+        private readonly HashSet<Joint> ownedJoints=new HashSet<Joint>();
+        private sealed class JointPose
+        {internal Vector3 Anchor;internal bool Auto;}
         internal static void Set(TrainCar car,float shift,float bellShift=0f)
         {
             var owner=car.GetComponent<BodyLengthCab>();
@@ -23,12 +27,37 @@ namespace RearrangedS282
         internal static bool Owns(TrainCar car,Transform part)
         {var owner=car.GetComponent<BodyLengthCab>();return owner!=null&&owner.owned.Any(t=>t!=null&&(t==part||part.IsChildOf(t)));}
         internal static void Refresh(TrainCar car)=>car.GetComponent<BodyLengthCab>()?.Scan();
+        internal static bool OwnsJoint(TrainCar car,Joint joint)
+        {var owner=car.GetComponent<BodyLengthCab>();return owner!=null&&owner.ownedJoints.Contains(joint);}
         private void Loaded(GameObject _) => Scan();
         private void LateUpdate(){if(shift!=0)Scan();}
         private void RestorePoses()
         {
-            foreach(var pose in poses)if(pose.Key!=null)pose.Key.localPosition=pose.Value;
+            foreach(var pose in poses)if(pose.Key!=null)ShiftRoot(pose.Key,pose.Key.parent.TransformPoint(pose.Value)-pose.Key.position);
+            foreach(var entry in joints)if(entry.Key!=null)
+            {entry.Key.autoConfigureConnectedAnchor=false;entry.Key.connectedAnchor=entry.Value.Anchor;entry.Key.autoConfigureConnectedAnchor=entry.Value.Auto;}
+            joints.Clear();
             poses.Clear();shift=0f;bellShift=0f;
+        }
+        private static void ShiftRoot(Transform part,Vector3 displacement)
+        {
+            // Native controls acquire child rigidbodies after loading. Move their
+            // physics poses explicitly as well as their coherent parent root.
+            var bodies=part.GetComponentsInChildren<Rigidbody>(true).ToDictionary(b=>b,b=>b.position);
+            part.position+=displacement;
+            foreach(var body in bodies)if(body.Key!=null)body.Key.position=body.Value+displacement;
+        }
+        private void RememberJoint(Joint joint,Transform root,Vector3 displacement,bool alreadyMoved)
+        {
+            if(joint==null||joints.ContainsKey(joint)||joint.connectedBody==null||
+                joint.connectedBody.transform==root||joint.connectedBody.transform.IsChildOf(root))return;
+            var offset=joint.connectedBody.transform.InverseTransformVector(displacement);
+            var original=joint.connectedAnchor;bool auto=joint.autoConfigureConnectedAnchor;
+            joints.Add(joint,new JointPose{Anchor=alreadyMoved?original-offset:original,Auto=auto});ownedJoints.Add(joint);
+            // A joint created after the root moved already has the correct native
+            // anchor. Existing joints still point to the fixed interior body.
+            joint.autoConfigureConnectedAnchor=false;
+            if(!alreadyMoved)joint.connectedAnchor=original+offset;
         }
         private void Move(Transform part,float? offset=null)
         {
@@ -36,7 +65,9 @@ namespace RearrangedS282
             foreach(var child in poses.Keys.Where(t=>t!=null&&t.IsChildOf(part)).ToArray())
             {child.localPosition=poses[child];poses.Remove(child);}
             poses.Add(part,part.localPosition);owned.Add(part);
-            part.position+=car.transform.TransformVector(Vector3.forward*(offset??shift));
+            var displacement=car.transform.TransformVector(Vector3.forward*(offset??shift));
+            foreach(var joint in part.GetComponentsInChildren<Joint>(true))RememberJoint(joint,part,displacement,false);
+            ShiftRoot(part,displacement);
         }
         private void Scan()
         {
@@ -62,6 +93,9 @@ namespace RearrangedS282
                 if(root==null)continue;
                 foreach(string path in new[]{"Interactables/WindowL","Interactables/WindowR","Interactables/C_Dynamo","LocoS282A_ExternalInteractables_Labels/Dynamo"})Move(root.Find(path));
             }
+            foreach(var root in poses.Keys.Where(t=>t!=null).ToArray())
+            foreach(var joint in root.GetComponentsInChildren<Joint>(true))
+                RememberJoint(joint,root,car.transform.TransformVector(Vector3.forward*shift),true);
         }
         private void OnDestroy()
         {RestorePoses();if(car!=null){car.InteriorLoaded-=Loaded;car.ExternalInteractableLoaded-=Loaded;car.OnCarAboutToBeDestroyed-=RestorePoses;}}

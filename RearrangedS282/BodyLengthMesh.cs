@@ -30,7 +30,18 @@ namespace RearrangedS282
                         else if(bounds.min.z>6.45f&&bounds.max.z<7.9f&&bounds.min.y>1.5f&&bounds.max.y<3.07f)shift=layout.SandShift;
                         else if(bounds.min.z>6.9f&&bounds.max.z<9f&&bounds.min.y>1.6f&&bounds.max.y<2.21f)shift=0f;
                         else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
-                        var section=Select(input,group.Item1);owned.Add(section);Add(section,shift);
+                        var section=Select(input,group.Item1);owned.Add(section);
+                        // Two narrow native rear frame bars extend to z-2.264,
+                        // almost a metre behind the rear coupling. Short bodies
+                        // need those bars to end at the coupling, with their
+                        // original end caps retained. Rear wheel gear is separate.
+                        if(layout.Delta<0f&&bounds.min.z < -2.20f&&bounds.max.z<.90f&&
+                            bounds.min.y>.73f&&bounds.max.y<.86f&&Mathf.Max(Mathf.Abs(bounds.min.x),Mathf.Abs(bounds.max.x))<.20f)
+                        {
+                            float scale=(bounds.max.z+1.365f)/bounds.size.z;
+                            Transform(section,Matrix4x4.Translate(Vector3.forward*(bounds.max.z*(1f-scale)))*Matrix4x4.Scale(new Vector3(1,1,scale)));
+                        }
+                        Add(section,shift);
                     }
                 }
                 else
@@ -56,9 +67,11 @@ namespace RearrangedS282
                         var v=mesh.vertices;for(int i=0;i<v.Length;i++)v[i].z+=shift.Value;mesh.vertices=v;mesh.RecalculateBounds();
                         pieces.Add(mesh);return;
                     }
-                    using(var sections=BodySectionResizer.Create(mesh,layout.Map,false))
-                        foreach(var section in sections.Sections)
-                            if(section.vertexCount!=0){var copy=Object.Instantiate(section);Translate(copy,layout.RearShift);owned.Add(copy);pieces.Add(copy);}
+                    var mapped=mesh;
+                    foreach(var map in layout.StretchMaps)
+                    using(var sections=BodySectionResizer.Create(mapped,map,false))
+                    {mapped=Merge(sections.Sections.ToList(),source.subMeshCount);owned.Add(mapped);}
+                    Translate(mapped,layout.RearShift);pieces.Add(mapped);
                 }
             }
             finally{foreach(var mesh in owned)if(mesh!=null)Object.Destroy(mesh);}

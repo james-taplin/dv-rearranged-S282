@@ -1,0 +1,29 @@
+REARRANGED S282 B99 FORK 3.0.2-indev - targeted body polish
+
+Same six arrangements: 2-2-2 -2 m; 4-4-0 / 2-6-0 -1 m;
+2-8-2 stock; 4-14-4 / 2-10-10-2 +2 m. Existing running-gear and bogie
+spacing remains unchanged. Front stays fixed, rear body/cab follows length.
+
+Manual body conversion now requires the normal S282 locomotive and tender
+ATTACHED, stationary and repaired, regulator closed, native connection settled,
+and air hoses connected to each other. The tender's rear coupling/air hose
+must be disconnected and its movement space clear. No wagons are repositioned.
+Use one track segment with sufficient room, away from ends/junctions and tight
+curves. Conversion refuses blocked space. Select from outside the cab.
+Switching between the two extreme lengths moves the tender by 4 m.
+
+The tender moves along its native track; its existing joint, chain, air hose
+partners and cock state are retained. Saved dimensions restore before native
+saved connections; saved tender placement is not moved a second time.
+
+Polish: cab/window physics anchors follow the cab, including late-created
+controls; extension preserves the dome opening; short bodies trim the measured
+rear frame bars with end caps retained. Installed Cruz FireboxBelpaire,
+FireboxBoth, FireboxWide and SquareCabWindows changes are suspended per resized
+car using Car Changer's own reset/reapply lifecycle, with selections retained.
+Stock bodies resume those selections. Other Cruz choices remain available.
+
+This remains a six-case prototype. 2-2-2 rods/mechanism are unfinished.
+Fleet expansion and boiler-dependent weight/steam capacity are the following
+phase after polish acceptance. No DV testing is performed by Codex.
+Candidate validation and limitations are in BODY_POLISH_3_0_2.md and receipts.

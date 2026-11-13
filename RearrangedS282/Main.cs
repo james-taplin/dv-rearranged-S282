@@ -61,6 +61,7 @@ namespace RearrangedS282
 				BigEndOiling.Register(stage2Harmony);
 				ArticulatedEffects.Register(stage2Harmony);
 				DeltaTrailingTruckCompatibility.Register(stage2Harmony);
+                CruzBodyCompatibility.Register(stage2Harmony);
 				ConventionalSpawn.RegisterPatches(stage2Harmony);
 				MultiplayerSync.Initialize();
 				modEntry.OnUpdate = (entry, delta) => {
@@ -80,8 +81,8 @@ namespace RearrangedS282
 #endif
 				stage2Harmony.CreateClassProcessor(typeof(CommsRadio_Awake_Patch)).Patch();
 				modEntry.OnGUI = entry => {
-                    GUILayout.Label("REARRANGED S282 B99 FORK 3.0.1-indev\nVersion " + RunningVersion);
-                    GUILayout.Label("Body-length prototype: six single-player radio layouts. Detach both chains and air hoses before changing length.");
+                    GUILayout.Label("REARRANGED S282 B99 FORK 3.0.2-indev\nVersion " + RunningVersion);
+                    GUILayout.Label("Body-length prototype: six single-player layouts. Keep the normal tender attached, regulator closed and tender rear free and clear.");
 #if B99_ALL_STANDARD
 					MultiplayerSync.Draw();
 					GUILayout.Label(WheelArrangement.SupportedCount + " ARRANGEMENTS — ARTICULATED TRIPLEX AND OPTIONAL POWERED TENDER\n" +

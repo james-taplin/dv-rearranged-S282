@@ -75,8 +75,8 @@ namespace RearrangedS282
                 catch(Exception ex){LastConventionalError=ex.Message;return false;}
                 if(requestedBody!=null&&!S282Target.IsNormal(loco))
                 {LastConventionalError="This physical prototype requires a normal S282; unique-car restoration is not enabled.";return false;}
-                if(requestedBody!=null&&loco.GetComponent<BodyLengthRestoration>()?.Arrangement!=id&&!BodyLengthDimensions.IsUncoupled(loco))
-                {LastConventionalError="Detach both locomotive couplers and air hoses before changing body length.";return false;}
+                if(requestedBody!=null&&loco.GetComponent<BodyLengthRestoration>()?.Arrangement!=id&&!BodyLengthDimensions.IsUncoupled(loco)&&!BodyLengthTender.Allows(loco))
+                {LastConventionalError="Attach the locomotive and tender, with the tender's rear end free and clear, before changing body length.";return false;}
             }
             if(!BodyLengthRestoration.BeforeArrangement(loco,id,out var bodyReason))
             {LastConventionalError=bodyReason;return false;}
@@ -92,6 +92,7 @@ namespace RearrangedS282
             {
                 ReleaseIndependentDrive();
                 DeltaTrailingTruckCompatibility.Suspend(loco);
+                CruzBodyCompatibility.Set(loco,requestedBody!=null||loco.GetComponent<BodyLengthRestoration>()?.Committed==true);
                 DetachTenderEngine();
                 if (stockGeometry == null)
                 {
@@ -126,7 +127,19 @@ namespace RearrangedS282
                     }
                 }
                 float quarteringCycle = CaptureQuarteringCycle();
-                if(requestedBody!=null)BodyLengthRestoration.RestoreEarly(loco,requestedBody);
+                if(requestedBody!=null)
+                {
+                    preparedGeometry.Restore();
+                    CruzBodyCompatibility.RestoreNative(loco);
+                    // The legacy no-leading-wheel layouts move the native pilot
+                    // and front coupling by 0.47 m. Undo that known placement
+                    // before validating the next (leading-wheel) body recipe.
+                    var front=loco.FrontCouplerAnchor.localPosition;
+                    var offset=requestedBody.OriginalFront-front;
+                    if(Mathf.Abs(offset.x)<.0001f&&Mathf.Abs(offset.y)<.0001f&&Mathf.Abs(offset.z-.47f)<.0001f)
+                        splitS282A.MovePilot(new Vector2(0f,offset.z));
+                    BodyLengthRestoration.RestoreEarly(loco,requestedBody);
+                }
                 BodyLengthPresentation.Suspend(loco);
                 if (cylinderCalibration == null)
                     cylinderCalibration = new CylinderCalibration(sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>().ToArray(),
@@ -274,7 +287,7 @@ namespace RearrangedS282
                 Main.Logger.LogException("Conventional trial conversion failed; restoring stock", ex);
                 try { if (stockGeometry != null) {
                     var physical=loco.GetComponent<BodyLengthRestoration>();
-                    if(physical?.Committed==true&&!BodyLengthDimensions.IsUncoupled(loco))
+                    if(physical?.Committed==true&&!BodyLengthDimensions.IsUncoupled(loco)&&!BodyLengthTender.Allows(loco))
                     {conventionalFault=true;Main.Logger.Error("Body presentation failed after saved connections; retained committed physical anchors. Reload a compatible build.");}
                     else {physical?.RestoreStock();RestoreConventionalStock();LastSwitchRestoredStock=true;}
                 } }
@@ -283,7 +296,8 @@ namespace RearrangedS282
                 conventionalFault |= stockGeometry != null && preparedGeometry == null;
                 return false;
             }
-            finally { skipWheelArrangementChange = false; DeltaTrailingTruckCompatibility.Refresh(loco); }
+            finally { skipWheelArrangementChange = false; DeltaTrailingTruckCompatibility.Refresh(loco);
+                CruzBodyCompatibility.Set(loco,loco.GetComponent<BodyLengthRestoration>()?.Committed==true); }
         }
 
         private void RestoreConventionalStock(float? quarteringCycle = null)
@@ -377,7 +391,7 @@ namespace RearrangedS282
                     var parent = t.parent; int sibling = t.GetSiblingIndex();
                     var name = t.name; bool active = t.gameObject.activeSelf;
                     bool pose = t != car.transform && t.GetComponent<Rigidbody>() == null;
-                    restore.Add(() => { if (t == null || BodyLengthRestoration.Owns(car,t)) return; t.name = name;
+                    restore.Add(() => { if (t == null || BodyLengthRestoration.Owns(car,t)||CruzBodyCompatibility.Owns(car,t)) return; t.name = name;
                         if (pose) {
                             if (t.parent != parent) t.SetParent(parent, false);
                             t.SetSiblingIndex(sibling);

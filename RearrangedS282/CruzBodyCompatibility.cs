@@ -1,0 +1,106 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using UnityEngine;
+namespace RearrangedS282
+{
+    // Keep Car Changer's selected configs/save lifecycle. Suspend only the
+    // installed Cruz body/cab changes while this car has a physical body recipe.
+    internal sealed class CruzBodyCompatibility : MonoBehaviour
+    {
+        private static Type changeType;
+        private static FieldInfo configField,carField;
+        private static MethodInfo reset,reapply;
+        private static readonly HashSet<string> blocked=new HashSet<string>(StringComparer.Ordinal)
+            {"FireboxBelpaire","FireboxBoth","FireboxWide","SquareCabWindows"};
+        private readonly Dictionary<Transform,Action> nativeState=new Dictionary<Transform,Action>();
+        private readonly HashSet<Transform> retired=new HashSet<Transform>();
+        private readonly HashSet<Transform> touched=new HashSet<Transform>();
+        private TrainCar car;
+        private bool suspended;
+        internal static void Register(Harmony harmony)
+        {
+            changeType=AccessTools.TypeByName("CarChanger.Game.Components.AppliedChange");if(changeType==null)return;
+            configField=AccessTools.Field(changeType,"Config");carField=AccessTools.Field(changeType,"TrainCar");
+            reset=AccessTools.Method(changeType,"ReturnToDefault");reapply=AccessTools.Method(changeType,"ForceApplyChange");
+            var apply=AccessTools.Method(changeType,"ApplyS282730A");
+            if(configField==null||carField==null||reset==null||reapply==null||apply==null)
+                throw new InvalidOperationException("Cruz compatibility cannot find the installed Car Changer lifecycle.");
+            harmony.Patch(apply,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowApply)));
+        }
+        private static bool Affected(object change)
+        {
+            var config=configField.GetValue(change);if(config==null)return false;
+            return blocked.Contains(AccessTools.Field(config.GetType(),"ModificationId")?.GetValue(config) as string??"");
+        }
+        private static bool AllowApply(object __instance)
+        {var car=carField.GetValue(__instance) as TrainCar;return !Affected(__instance)||car==null||car.GetComponent<CruzBodyCompatibility>()?.suspended!=true;}
+        internal static bool Owns(TrainCar car,Transform part)
+        {var owner=car.GetComponent<CruzBodyCompatibility>();return owner!=null&&
+            (owner.touched.Contains(part)||owner.retired.Any(t=>t!=null&&(t==part||part.IsChildOf(t))));}
+        internal static void Set(TrainCar car,bool suspend)
+        {
+            if(changeType==null||car==null)return;
+            var owner=car.GetComponent<CruzBodyCompatibility>();
+            if(owner==null){if(!suspend)return;owner=car.gameObject.AddComponent<CruzBodyCompatibility>();owner.car=car;car.OnCarAboutToBeDestroyed+=owner.Forget;}
+            if(owner.suspended==suspend)return;
+            owner.suspended=suspend;
+            foreach(var change in car.GetComponents(changeType).Where(c=>c!=null&&Affected(c)))
+            {
+                if(suspend)
+                {
+                    // Native modifier cleanup normally waits for deferred Destroy.
+                    // Restore it synchronously, then empty its native undo lists
+                    // so late destruction cannot overwrite the resized body.
+                    var roots=new[]{car.transform,car.interior}.Where(t=>t!=null);
+                    var modifiers=roots.SelectMany(t=>t.GetComponentsInChildren<MonoBehaviour>(true)).Distinct()
+                        .Where(c=>c!=null&&(c.GetType().FullName=="CarChanger.Common.Components.HideTransformsOnChange"||
+                            c.GetType().FullName=="CarChanger.Common.Components.MoveTransformsOnChange"))
+                        .Where(c=>BelongsTo(change,c.transform)).ToArray();
+                    foreach(var modifier in modifiers)owner.RestoreModifier(modifier);
+                    ((MonoBehaviour)change).StopAllCoroutines();
+                    AccessTools.Field(changeType,"_applying").SetValue(change,false);
+                    foreach(string name in new[]{"_body","_interiorLod"})
+                        if(AccessTools.Field(changeType,name).GetValue(change) is GameObject body){owner.retired.Add(body.transform);body.SetActive(false);}
+                    reset.Invoke(change,null);
+                }
+                else reapply.Invoke(change,new object[]{"Rearranged S282 restored stock body",1});
+            }
+            if(!suspend)owner.nativeState.Clear();
+        }
+        private static bool BelongsTo(Component change,Transform candidate)
+        {
+            foreach(string field in new[]{"_body","_interiorLod"})
+                if(AccessTools.Field(changeType,field).GetValue(change) is GameObject body&&
+                    (candidate==body.transform||candidate.IsChildOf(body.transform)))return true;
+            // Window/interior replacements are owned by native ChangeObject
+            // handlers and are restored by ReturnToDefault, not globally scanned.
+            return false;
+        }
+        private void RestoreModifier(MonoBehaviour modifier)
+        {
+            var type=modifier.GetType();var entries=AccessTools.Field(type,"_transforms").GetValue(modifier) as IList;
+            var targets=new List<Transform>();
+            foreach(var entry in entries)
+            {if(entry==null)continue;var target=entry as Transform??AccessTools.Field(entry.GetType(),"Transform")?.GetValue(entry) as Transform;if(target!=null)targets.Add(target);}
+            AccessTools.Method(type,"OnDestroy").Invoke(modifier,null);entries.Clear();
+            foreach(var target in targets)
+            {
+                touched.Add(target);
+                bool active=target.gameObject.activeSelf;var p=target.localPosition;var q=target.localRotation;var s=target.localScale;
+                nativeState[target]=()=>{if(target!=null){target.gameObject.SetActive(active);target.localPosition=p;target.localRotation=q;target.localScale=s;}};
+            }
+        }
+        internal static void RestoreNative(TrainCar car)
+        {var owner=car.GetComponent<CruzBodyCompatibility>();if(owner!=null&&owner.suspended)foreach(var restore in owner.nativeState.Values)restore();}
+        // Native deletion is fired before our stock/pool snapshot restoration.
+        // Retain ownership of touched originals through that restoration.
+        private void Forget(){suspended=false;nativeState.Clear();}
+        private void OnDestroy(){if(car!=null)car.OnCarAboutToBeDestroyed-=Forget;}
+    }
+}
+#endif

@@ -57,7 +57,7 @@ namespace RearrangedS282
         internal void RequireUncoupled()
         {
             RequireIdentity();
-            if (!IsUncoupled(car))
+            if (!IsUncoupled(car)&&!BodyLengthTender.Allows(car))
                 throw new InvalidOperationException("Detach both locomotive couplers and air hoses before changing or restoring body length.");
         }
 

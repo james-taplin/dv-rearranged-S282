@@ -31,8 +31,8 @@ namespace RearrangedS282
             var owner=car!=null?car.GetComponent<BodyLengthRestoration>():null;
             return owner!=null&&part!=null&&(owner.physicalTransforms.Any(t=>t!=null&&(part==t||part.IsChildOf(t)))||BodyLengthCab.Owns(car,part));
         }
-        internal static bool OwnsJoint(TrainCar car,Joint joint) => car!=null&&car.GetComponent<BodyLengthRestoration>()!=null&&car.couplers!=null&&
-            car.couplers.Any(c=>c!=null&&c.rigidCJ==joint);
+        internal static bool OwnsJoint(TrainCar car,Joint joint) => car!=null&&car.GetComponent<BodyLengthRestoration>()!=null&&
+            (BodyLengthCab.OwnsJoint(car,joint)||car.couplers!=null&&car.couplers.Any(c=>c!=null&&c.rigidCJ==joint));
 
         internal static BodyLengthRestoration RestoreEarly(TrainCar car,BodyLengthRecipe recipe)
         {
@@ -45,6 +45,7 @@ namespace RearrangedS282
                 if(!ReferenceEquals(owner.applied,recipe))throw new InvalidOperationException("A different body recipe is already committed.");
                 return owner;
             }
+            CruzBodyCompatibility.Set(car,true);
             recipe.Validate(car.transform);
             owner.car=car;owner.logic=car.logicCar;owner.guid=car.CarGUID;
             owner.dimensions=new BodyLengthDimensions(car);

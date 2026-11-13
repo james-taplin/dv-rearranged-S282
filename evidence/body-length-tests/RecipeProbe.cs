@@ -9,7 +9,7 @@ using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-public static class BodyRecipeProbe
+public static partial class BodyRecipeProbe
 {
     const BindingFlags F=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|BindingFlags.Instance;
     static Assembly core,lms;
@@ -200,6 +200,12 @@ public static class BodyRecipeProbe
         var harmony=new Harmony("s282.body.measured.recipes.fixture");
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
         var template=Template();Call("BodyLengthRecipe","RegisterNative",template);
+        if((bool?)config["compatibilityOnly"]==true)
+        {
+            RunCruzCases(template,Directory.GetParent((string)config["managed"]).Parent.FullName);
+            File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["scope"]="Actual candidate and installed Car Changer lifecycle; constructed config/replacement rigs; reapply queue counted at explicit fixture boundary. Compatibility section only."}.ToString());
+            yield break;
+        }
         foreach(string name in new[]{"s282_body_player_collider","s282_body_item_collider","s282_locomotive_body_LOD3"})
         {
             var source=nativeMeshes.Values.Single(m=>m.name==name);
@@ -225,6 +231,10 @@ public static class BodyRecipeProbe
                 var cab=Child(car.interior,"[fixture loaded cab]");Set(car,"loadedInterior",cab.gameObject);
                 var ext=Child(car.interior,"[fixture external]");Set(car,"loadedExternalInteractables",ext.gameObject);
                 var controls=Child(ext,"Interactables");var window=Child(controls,"WindowL");window.localPosition=new Vector3(1,2,.809f);
+                var interiorBody=car.interior.gameObject.AddComponent<Rigidbody>();interiorBody.isKinematic=true;
+                var windowBody=Child(window,"C_WindowL").gameObject.AddComponent<Rigidbody>();windowBody.useGravity=false;
+                var hinge=windowBody.gameObject.AddComponent<HingeJoint>();hinge.connectedBody=interiorBody;
+                var hingeAnchor=hinge.connectedAnchor;
                 var compressor=Child(controls,"C_BrakeCompressor");compressor.localPosition=new Vector3(1,2,9.919f);
                 var chainPosition=car.frontCoupler.visualCoupler.chain.position;var interiorPosition=car.interior.position;
                 var audio=Child(car.interior,"LocoS282A_Audio(Clone)");var engineAudio=Child(audio,"[sim] Engine");
@@ -232,6 +242,8 @@ public static class BodyRecipeProbe
                 var bellAudio=Child(engineAudio,"Bell_Layered");var fixedAudio=Child(engineAudio,"Wheels");
                 var owner=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
                 Near(cab.localPosition.z,-delta,"Loaded cab follows rear body");Near(window.localPosition.z,.809f-delta,"Rear external control follows cab");
+                Near(hinge.connectedAnchor.z,hingeAnchor.z-delta,"Existing native window hinge follows cab");
+                Near(windowBody.position.z,.809f-delta,"Window rigidbody follows coherent root exactly once");
                 Near(compressor.localPosition.z,9.919f,"Front compressor control stays fixed");
                 Near(fireAudio.localPosition.z,-delta,"Coherent fire audio follows cab");Near(layeredFire.localPosition.z,0,"Layered fire source retains parent-relative pose");
                 Near(bellAudio.localPosition.z,-delta+(id==36?-.3f:0),"Bell audio follows fitting");Near(fixedAudio.localPosition.z,0,"Wheel audio stays fixed");
@@ -257,9 +269,39 @@ public static class BodyRecipeProbe
                     if(filter.name=="s282a_sand_dome"){float shift=delta*((7.1785125f-5.65f)/2.9f)-delta;lo=before.min.z+shift;hi=before.max.z+shift;}
                     if(filter.name=="s282a_bell"){lo=before.min.z-delta+(id==36?-.3f:0);hi=before.max.z-delta+(id==36?-.3f:0);}
                     if(filter.name=="s282a_bell_air_line"){lo=before.min.z-delta;hi=before.max.z-delta+(id==36?-.3f:0);}
-                    Near(after.min.z,lo,"Native body part rear envelope: "+filter.name);Near(after.max.z,hi,"Native body part front envelope: "+filter.name);
+                    if(filter.name=="s282a_body"&&delta<0)
+                    {
+                        // Fixed rear wheel/suspension islands can still set the
+                        // whole-body minimum. Measure the narrow frame bars,
+                        // rather than declaring the wheel support an overhang.
+                        var toCar=car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+                        var vv=mesh.vertices;var bars=mesh.triangles.Distinct().Select(i=>toCar.MultiplyPoint3x4(vv[i]))
+                            .Where(v=>Mathf.Abs(v.x)>.09f&&Mathf.Abs(v.x)<.20f&&v.y>.73f&&v.y<.86f).ToArray();
+                        Check(bars.Length>0&&bars.Min(v=>v.z)>=-1.37f-delta,"Short rear frame bars end at rear coupling");
+                    }
+                    else Near(after.min.z,lo,"Native body part rear envelope: "+filter.name);
+                    Near(after.max.z,hi,"Native body part front envelope: "+filter.name);
                     var fullBefore=UsedBounds(original,filter.transform,car.transform);var fullAfter=UsedBounds(mesh,filter.transform,car.transform);
                     Near(fullAfter.size.x,fullBefore.size.x,"Native body width retained");Near(fullAfter.size.y,fullBefore.size.y,"Native body height retained");
+                    if(delta>0&&filter.name=="s282a_body")
+                    {
+                        var matrix=car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+                        var outputPoints=mesh.vertices.Select(matrix.MultiplyPoint3x4).ToArray();
+                        var cells=outputPoints.GroupBy(v=>((int)Math.Floor(v.x*10000),(int)Math.Floor(v.y*10000),(int)Math.Floor(v.z*10000)))
+                            .ToDictionary(g=>g.Key,g=>g.ToArray());
+                        var sourcePoints=original.vertices;
+                        var opening=original.triangles.Distinct().Select(i=>matrix.MultiplyPoint3x4(sourcePoints[i]))
+                            .Where(v=>v.z>=6.42f&&v.z<=7.94f&&v.y>3f).ToArray();
+                        Check(opening.Length>0,"Measured native dome opening vertices present");
+                        foreach(var point in opening)
+                        {
+                            var wanted=point+Vector3.forward*(float)Get(layout,"SandShift");
+                            int x=(int)Math.Floor(wanted.x*10000),y=(int)Math.Floor(wanted.y*10000),z=(int)Math.Floor(wanted.z*10000);bool found=false;
+                            for(int a=-1;a<=1&&!found;a++)for(int b=-1;b<=1&&!found;b++)for(int c=-1;c<=1&&!found;c++)
+                                if(cells.TryGetValue((x+a,y+b,z+c),out var candidates))found=candidates.Any(v=>(v-wanted).sqrMagnitude<1e-8f);
+                            Check(found,"Extended boiler opening retains native rigid footprint under dome");
+                        }
+                    }
                     for(int channel=0;channel<8;channel++)
                     {var oldUV=new List<Vector4>();var newUV=new List<Vector4>();original.GetUVs(channel,oldUV);mesh.GetUVs(channel,newUV);if(oldUV.Count!=0)Check(newUV.Count==mesh.vertexCount,"Native body UV channel retained");}
                 }
@@ -283,6 +325,11 @@ public static class BodyRecipeProbe
                 var replacement=Child(car.interior,"[fixture reloaded cab]");Set(car,"loadedInterior",replacement.gameObject);
                 Call("BodyLengthCab","Refresh",car);Call("BodyLengthCab","Refresh",car);
                 Near(replacement.localPosition.z,-delta,"Reloaded cab receives rear offset exactly once");
+                var lateBody=Child(replacement,"[fixture late native control]").gameObject.AddComponent<Rigidbody>();lateBody.useGravity=false;
+                lateBody.transform.localPosition=Vector3.forward*.25f;
+                var lateJoint=lateBody.gameObject.AddComponent<HingeJoint>();lateJoint.connectedBody=interiorBody;
+                Call("BodyLengthCab","Refresh",car);
+                Near(lateJoint.connectedAnchor.z,.25f-delta,"Joint initialized after cab move keeps correct native anchor");
                 var dummy=Child(car.interior,"[fixture dummy]");Set(car,"loadedDummyExternalInteractables",dummy.gameObject);
                 var dummyControls=Child(dummy,"Interactables");var dummyWindow=Child(dummyControls,"WindowR");dummyWindow.localPosition=Vector3.forward*.809f;
                 Call("BodyLengthCab","Refresh",car);Near(dummyWindow.localPosition.z,.809f-delta,"Dummy cab control receives rear offset");
@@ -292,6 +339,8 @@ public static class BodyRecipeProbe
                 foreach(var pose in fittingPoses)Check((pose.Key.localPosition-pose.Value).sqrMagnitude<1e-8f,"Fitting owner restores its pre-application pose");
                 Call(T("BodyLengthRestoration"),"RestoreStock",owner);
                 Near(replacement.localPosition.z,0,"Loaded cab restores original pose");Near(dummyWindow.localPosition.z,.809f,"Dummy restores original pose");
+                Near(hinge.connectedAnchor.z,hingeAnchor.z,"Native window hinge anchor restores");
+                Near(lateJoint.connectedAnchor.z,.25f,"Late native joint restores stock anchor");
                 Near(fireAudio.localPosition.z,0,"Cab audio restores original pose");Near(bellAudio.localPosition.z,0,"Bell audio restores original pose");
                 Near(car.logicCar.length,13.56f,"Exact original stock length restored");
                 Check(car.FrontCouplerAnchor.localPosition==anchors,"Original front anchor restored");
@@ -307,6 +356,8 @@ public static class BodyRecipeProbe
             observations.Add(new JObject{["id"]=id,["deltaM"]=delta,["couplingDistanceM"]=13.56f+delta});
             UnityEngine.Object.Destroy(car.interior.gameObject);UnityEngine.Object.Destroy(car.gameObject);
         }
+        RunTenderCases(template);
+        RunCruzCases(template,Directory.GetParent((string)config["managed"]).Parent.FullName);
         File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["recipes"]=observations,
             ["scope"]="Actual production DLL; original locally measured B99 hierarchy/mesh geometry and LMS runtime splits in private Unity/Mono. Modern groups explicitly reparented as native Awake does. Native shape, dimension, lifecycle, save and extended engine-solver checks. No sim/animator/full-conversion or DV gameplay acceptance."}.ToString());
     }

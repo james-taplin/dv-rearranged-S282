@@ -1,4 +1,54 @@
-## CURRENT — 12 November 2026: rearward 3.0.1-indev installed
+## CURRENT — 13 November 2026: 3.0.2-indev polish staged, not installed
+
+James tested 3.0.1: improved silhouettes; displaced windows, extended dome gaps,
+short rear frame overhang, Cruz body conflict and attached-tender refusals.
+Read [BODY_POLISH_3_0_2.md](BODY_POLISH_3_0_2.md). Test logs are preserved under
+`build/body-polish-3.0.2/baseline`; the actual test rolled into Player-prev.log.
+Two coupling-baseline conversion exceptions were also found (IDs 46/36).
+
+Implemented/staged 3.0.2-indev on 0.3.0-dev, same six cases and unchanged gear /
+bogie spacing. Fixes: existing/late cab joint anchors and child rigidbody poses;
+two extension bays retaining the rigid dome opening; measured short rear frame
+bars ending near the coupling with end caps; optional per-car Cruz firebox/window
+suppression through native Car Changer reset/reapply with selections retained;
+restore preparation / known 0.47 m legacy pilot movement before body validation.
+
+James explicitly chose ONLY a fully attached normal loco+tender, regulator
+closed, tender far end free and movement space clear. Manual conversion now
+preflights the unit and moves the tender along its native track, retaining the
+existing native joint / hose partners / chain and cock states. Between extreme
+lengths this is 4 m. First supported placement stays wholly within one track
+segment and refuses blocked space, ends/junction crossings and tight curves.
+Saved-world restoration remains before native connections and never moves the
+saved tender again. Do not revive the detached-tender-only manual rubric.
+
+One agent reviewed the diff; four recovery/guard findings were fixed and
+re-reviewed. Actual-DLL combined body/tender/Cruz fixture passed 534,837 checks
+(mostly vertices), isolated installed Car Changer section 40, native early-load
+restoration 1,915 / 60 hooks. The new window regression fails against 3.0.1 at
+the reported old hinge anchor. Read the report for fixture boundaries, corrected
+fixture assumptions, straight-track scope and exact gameplay limits.
+
+Core SHA256: EA6B684ED55EBFA90E19096A0420DAA780C612D4AF8E3EFF3ABAE0BB0C522AE4.
+Final package/receipts: `release/3.0.2-indev/final-reviewed`; current evidence is
+`build/body-polish-3.0.2/confirmed-validation`, `confirmed-restoration` and
+`final-build`. Final build corrects the settings-panel tender instruction and
+passes the same full targeted checks. Earlier build/fixture directories are
+historical provenance. Desktop folder:
+`C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.2-indev`.
+No installation, DV launch/testing, push or publication during this pass. 3.0.1
+remains installed; full 2.1.1 backup remains verified. James performs DV testing.
+
+Car Changer dependency was investigated against installed 1.5.4 and Cruz's working
+bundle. It is promising for authored body/cab/window/wheel models, particularly
+the Stirling Single, but its stock four driver slots are cosmetic and do not
+replace Rearranged's axle/motion/length/physics ownership. No new required
+dependency is added for polish. After James accepts polish, proceed to appropriate
+fleet body recipes and boiler-dependent mass/steam capacity through measured
+native simulation data. Keep current acceptance to these six; 2-2-2 rods remain
+unfinished. Do not invent boiler/weight scale factors or start a fleet audit.
+
+## HISTORICAL — 12 November 2026: rearward 3.0.1-indev installed
 
 James corrected the body design: preserve each arrangement's existing running
 gear geometry, wheel spacing/sizes and bogie positions. Hold the front fixed;

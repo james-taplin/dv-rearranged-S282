@@ -1,0 +1,188 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DV.PointSet;
+using UnityEngine;
+namespace RearrangedS282
+{
+    // Synchronous manual-only scope. Save restoration still runs detached,
+    // before native saved connections, and never moves the saved tender twice.
+    internal sealed class BodyLengthTender : IDisposable
+    {
+        [ThreadStatic] private static BodyLengthTender active;
+        private readonly TrainCar loco,tender;
+        private readonly Coupler near;
+        private readonly Vector3 originalRear;
+        private readonly RigidbodyPose root;
+        private readonly BogiePose[] bogies;
+        private readonly JointPose[] joints;
+        private readonly Dictionary<float,Plan> plans=new Dictionary<float,Plan>();
+        private readonly bool hose;
+        private readonly ChainCouplerInteraction.State locoState,nearState;
+        private readonly bool locoCock,nearCock;
+        private bool placed;
+        private sealed class RigidbodyPose
+        {
+            internal Rigidbody Body;internal Vector3 Position,Velocity,Angular;internal Quaternion Rotation;
+            internal RigidbodyPose(Rigidbody body){Body=body;Position=body.position;Rotation=body.rotation;Velocity=body.velocity;Angular=body.angularVelocity;}
+            internal void Restore(){Body.position=Position;Body.rotation=Rotation;Body.velocity=Velocity;Body.angularVelocity=Angular;}
+        }
+        private sealed class BogiePose
+        {
+            internal Bogie Bogie;internal RigidbodyPose Pose;internal double Span;internal int Direction;internal Vector3 Rail;
+        }
+        private sealed class JointPose
+        {internal ConfigurableJoint Joint;internal Vector3 Anchor,Connected;internal bool Auto;}
+        private sealed class Plan
+        {internal float Shift;internal Vector3 Position;internal Quaternion Rotation;internal Vector3[] Rail;internal Quaternion Turn;}
+        internal static bool Allows(TrainCar car)
+        {if(active==null||active.loco!=car)return false;active.RequireConnections();return true;}
+        internal static BodyLengthTender Begin(TrainCar loco,float targetDelta)
+        {
+            if(active!=null)throw new InvalidOperationException("A body-length conversion is already in progress.");
+            var scope=new BodyLengthTender(loco,targetDelta);active=scope;return scope;
+        }
+        private BodyLengthTender(TrainCar locomotive,float targetDelta)
+        {
+            loco=locomotive;near=loco.rearCoupler?.coupledTo;tender=near?.train;
+            if(tender==null||tender.carLivery?.id!="LocoS282B"||near!=tender.frontCoupler)
+                throw new InvalidOperationException("Attach the normal S282 tender behind the locomotive before converting body length.");
+            RequireConnections();
+            hose=loco.rearCoupler.hoseAndCock?.IsHoseConnected==true;
+            if(!hose||near.hoseAndCock?.IsHoseConnected!=true)
+                throw new InvalidOperationException("Connect the locomotive and tender air hoses before conversion.");
+            locoState=loco.rearCoupler.state;nearState=near.state;locoCock=loco.rearCoupler.IsCockOpen;nearCock=near.IsCockOpen;
+            if(loco.rb==null||tender.rb==null||loco.derailed||tender.derailed||loco.isExploded||tender.isExploded||
+                Mathf.Abs(loco.GetForwardSpeed())>.01f||Mathf.Abs(tender.GetForwardSpeed())>.01f||tender.rb.angularVelocity.magnitude>.01f)
+                throw new InvalidOperationException("Stop and repair the locomotive and tender before conversion.");
+            originalRear=loco.RearCouplerAnchor.localPosition;root=new RigidbodyPose(tender.rb);
+            bogies=tender.Bogies.Select(b=>new BogiePose{Bogie=b,Pose=new RigidbodyPose(b.rb),Span=b.traveller?.Span??double.NaN,
+                Direction=(int)b.TrackDirectionSign,Rail=b.traveller==null?Vector3.zero:(Vector3)b.traveller.worldPosition+WorldMover.currentMove}).ToArray();
+            if(bogies.Length!=2||bogies.Any(b=>!b.Bogie.fullyInitialized||b.Bogie.track==null||double.IsNaN(b.Span))||
+                bogies.Any(b=>b.Bogie.track!=bogies[0].Bogie.track)||bogies[0].Direction!=bogies[1].Direction)
+                throw new InvalidOperationException("The tender must be fully on one clear track segment, away from junctions and track ends.");
+            joints=new[]{loco.rearCoupler.rigidCJ,near.rigidCJ}.Where(j=>j!=null).Distinct()
+                .Select(j=>new JointPose{Joint=j,Anchor=j.anchor,Connected=j.connectedAnchor,Auto=j.autoConfigureConnectedAnchor}).ToArray();
+            if(joints.Length==0||joints.Any(j=>j.Joint.xMotion!=ConfigurableJointMotion.Locked||
+                j.Joint.yMotion!=ConfigurableJointMotion.Locked||j.Joint.zMotion!=ConfigurableJointMotion.Locked))
+                throw new InvalidOperationException("Wait for the native locomotive–tender connection to settle before conversion.");
+            float current=loco.GetComponent<BodyLengthRestoration>()?.Layout?.Delta??0f;
+            Prepare(current-targetDelta); // Rear anchor/tender shift, not length delta.
+            Prepare(current); // Existing conversion failure policy restores stock.
+            Prepare(0f);
+        }
+        private void RequireConnections()
+        {
+            var far=tender?.rearCoupler;
+            if(loco==null||tender==null||near==null||loco.rearCoupler.coupledTo!=near||near.coupledTo!=loco.rearCoupler||
+                far==null||far.IsCoupled()||far.rigidCJ!=null||far.IsJointAdaptationActive||far.hoseAndCock?.IsHoseConnected==true||
+                loco.rearCoupler.IsJointAdaptationActive||near.IsJointAdaptationActive)
+                throw new InvalidOperationException("Keep the locomotive and tender attached, with the tender's rear end disconnected and clear.");
+            if(loco.rearCoupler.GetAirHoseConnectedTo()!=near||near.GetAirHoseConnectedTo()!=loco.rearCoupler)
+                throw new InvalidOperationException("Connect the air hoses directly between this locomotive and its attached tender.");
+        }
+        private Plan At(float shift)
+        {
+            var positions=new Vector3[bogies.Length];
+            for(int i=0;i<bogies.Length;i++)
+            {
+                var b=bogies[i];var points=b.Bogie.traveller.pointSet;double span=b.Span+shift*b.Direction;
+                // Include body/coupling overhang, not merely the two bogies.
+                float localZ=tender.transform.InverseTransformPoint(b.Pose.Position).z;
+                float frontOverhang=tender.Bounds.max.z-localZ+.25f,rearOverhang=localZ-tender.Bounds.min.z+.25f;
+                if(span-(b.Direction>0?rearOverhang:frontOverhang)<0d||span+(b.Direction>0?frontOverhang:rearOverhang)>points.span)
+                    throw new InvalidOperationException("Insufficient clear track beyond the tender; conversion cannot cross a track end or junction.");
+                var traveller=new PointSetTraveller(points);traveller.MoveToSpan(span);
+                positions[i]=(Vector3)traveller.worldPosition+WorldMover.currentMove;
+            }
+            var front=Array.FindIndex(bogies,b=>b.Bogie.isFrontBogie);var rear=1-front;
+            if(front<0)throw new InvalidOperationException("Native tender front bogie is unavailable.");
+            var turn=Quaternion.LookRotation(positions[front]-positions[rear])*Quaternion.Inverse(Quaternion.LookRotation(bogies[front].Rail-bogies[rear].Rail));
+            var oldMid=(bogies[0].Rail+bogies[1].Rail)*.5f;var mid=(positions[0]+positions[1])*.5f;
+            return new Plan{Shift=shift,Position=mid+turn*(root.Position-oldMid),Rotation=turn*root.Rotation,Rail=positions,Turn=turn};
+        }
+        private void Prepare(float shift)
+        {
+            if(plans.ContainsKey(shift))return;
+            var plan=At(shift);int steps=Mathf.Max(1,Mathf.CeilToInt(Mathf.Abs(shift)/.20f));
+            for(int sample=0;sample<=steps;sample++)CheckSpace(At(shift*sample/steps));
+            // Native settled tender joints are locked. Refuse a curve where an
+            // along-track move cannot retain their attachment within 5 cm.
+            foreach(var joint in joints)
+            {
+                var j=joint.Joint;
+                if(j.GetComponent<Rigidbody>()!=loco.rb&&j.connectedBody!=loco.rb)
+                    throw new InvalidOperationException("The native tender joint does not connect the expected locomotive.");
+                Vector3 local=j.GetComponent<Rigidbody>()==loco.rb?joint.Connected:joint.Anchor;
+                var old=tender.transform.TransformPoint(local);
+                var moved=plan.Position+plan.Rotation*(Quaternion.Inverse(root.Rotation)*(old-root.Position));
+                if((moved-old-loco.transform.TransformVector(Vector3.forward*shift)).magnitude>.05f)
+                    throw new InvalidOperationException("This curve is too tight for an attached body-length conversion; use a straighter clear section.");
+            }
+            plans.Add(shift,plan);
+        }
+        private void CheckSpace(Plan plan)
+        {
+            var bounds=tender.Bounds;
+            // Keep the rail bed/wheels below the body out of the solid-volume
+            // query; check the complete upper body, buffers and swept sides.
+            float minY=Mathf.Max(.5f,bounds.min.y);float maxY=bounds.max.y;
+            var center=new Vector3(bounds.center.x,(minY+maxY)*.5f,bounds.center.z);
+            var half=new Vector3(bounds.extents.x+.10f,(maxY-minY)*.5f,bounds.extents.z+.15f);
+            foreach(var collider in Physics.OverlapBox(plan.Position+plan.Rotation*center,half,plan.Rotation,~0,QueryTriggerInteraction.Ignore))
+            {
+                if((tender.interior!=null&&collider.transform.IsChildOf(tender.interior))||
+                    (loco.interior!=null&&collider.transform.IsChildOf(loco.interior)))continue;
+                var owner=TrainCar.Resolve(collider.gameObject);
+                if(owner==loco||owner==tender||collider is TerrainCollider)continue;
+                throw new InvalidOperationException("Clear the space around and behind the tender before converting body length.");
+            }
+        }
+        internal void Commit()
+        {
+            RequireConnections();float shift=loco.RearCouplerAnchor.localPosition.z-originalRear.z;
+            if(Mathf.Abs(shift)<.00001f)return;
+            if(!plans.TryGetValue(shift,out var plan))
+            {var match=plans.Where(p=>Mathf.Abs(p.Key-shift)<.001f).ToArray();if(match.Length!=1)throw new InvalidOperationException("Unexpected rear-coupling change during conversion.");plan=match[0].Value;}
+            CheckSpace(plan);placed=true;
+            foreach(var entry in joints)entry.Joint.autoConfigureConnectedAnchor=false;
+            foreach(var b in bogies)b.Bogie.PreventSlopePositionHolding();
+            tender.SetTrack(bogies[0].Bogie.track,plan.Position+plan.Rotation*tender.Bounds.center,plan.Rotation*Vector3.forward);
+            // SetTrack uses nearest discrete pointset samples. Retain its native
+            // track setup, then publish exact interpolated spans and poses.
+            tender.transform.SetPositionAndRotation(plan.Position,plan.Rotation);tender.rb.position=plan.Position;tender.rb.rotation=plan.Rotation;
+            for(int i=0;i<bogies.Length;i++)
+            {
+                var b=bogies[i];b.Bogie.SetTrack(b.Bogie.track,b.Span+shift*b.Direction,b.Direction);
+                b.Bogie.rb.position=plan.Rail[i]+plan.Turn*(b.Pose.Position-b.Rail);b.Bogie.rb.rotation=plan.Turn*b.Pose.Rotation;
+                b.Bogie.rb.velocity=Vector3.zero;b.Bogie.rb.angularVelocity=Vector3.zero;
+            }
+            foreach(var entry in joints)
+            {
+                var j=entry.Joint;
+                if(j.GetComponent<Rigidbody>()==loco.rb)j.anchor=entry.Anchor+Vector3.forward*shift;
+                else j.connectedAnchor=entry.Connected+Vector3.forward*shift;
+                j.autoConfigureConnectedAnchor=entry.Auto;
+            }
+            tender.StopMovement();tender.rb.angularVelocity=Vector3.zero;tender.ForceOptimizationState(false);
+            Physics.SyncTransforms();RequireConnections();
+            if(loco.rearCoupler.hoseAndCock?.IsHoseConnected!=hose||near.hoseAndCock?.IsHoseConnected!=hose)
+                throw new InvalidOperationException("Native tender hose connection changed during conversion.");
+            if(loco.rearCoupler.state!=locoState||near.state!=nearState||loco.rearCoupler.IsCockOpen!=locoCock||near.IsCockOpen!=nearCock)
+                throw new InvalidOperationException("Native tender chain/cock state changed during conversion.");
+        }
+        internal void Rollback()
+        {
+            if(!placed)return;
+            foreach(var entry in joints)if(entry.Joint!=null)entry.Joint.autoConfigureConnectedAnchor=false;
+            tender.transform.SetPositionAndRotation(root.Position,root.Rotation);root.Restore();
+            foreach(var b in bogies){b.Bogie.PreventSlopePositionHolding();b.Bogie.SetTrack(b.Bogie.track,b.Span,b.Direction);b.Pose.Restore();}
+            foreach(var entry in joints)if(entry.Joint!=null)
+            {entry.Joint.anchor=entry.Anchor;entry.Joint.connectedAnchor=entry.Connected;entry.Joint.autoConfigureConnectedAnchor=entry.Auto;}
+            Physics.SyncTransforms();placed=false;
+        }
+        public void Dispose(){if(active==this)active=null;}
+    }
+}
+#endif
