@@ -1,4 +1,4 @@
-## CURRENT — 13 November 2026: 3.0.3-indev checkpoint; validation blocked
+## CURRENT — 13 November 2026: 3.0.3-indev validated offline and staged only
 
 James authorised all 51 body profiles and then explicitly authorised deriving
 boiler/machinery weights from geometry and material density, superseding the
@@ -7,27 +7,39 @@ engineering estimate; assumptions and limitations are documented in
 [BODY_PHYSICS_3_0_3.md](BODY_PHYSICS_3_0_3.md). The complete approved plan is saved
 in [BODY_PHYSICS_FLEET_PLAN.md](BODY_PHYSICS_FLEET_PLAN.md).
 
-Next build is STAGED ONLY, NOT INSTALLED and NOT CLEARED FOR INSTALLATION.
-Combined native fixture validation is blocked: after the focused checks passed,
-the combined run grew to roughly 20 GB without producing a result and its
-private `NativeSlipWorld.exe` was stopped. Cause remains unresolved. James asked
-to pause for blockers. Do not call `confirmed-validation` a pass merely because
-of its directory name. Continue with bounded phase isolation, preserve existing
-passing evidence, and do not launch DV or broaden this into a fleet audit.
+The combined-fixture blocker is resolved. Its synchronous conversion loops
+prevented Unity's end-of-frame `Object.Destroy` from releasing temporary meshes.
+Advancing real frames between resize phases/cases fixes that fixture lifecycle
+error without changing or rebuilding production. Native allocation now returns
+to about 82 MB between cases. Managed GC was enabled; it was not a mass-ledger
+leak or an exception-formatting diagnosis.
 
-Checkpoint package/receipt: `release/3.0.3-indev/checkpoint-validation-blocked`.
+Final staged package/receipt: `release/3.0.3-indev/validated-staged`.
 Desktop copy: `C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.3-indev`.
-The 42-file ZIP is marked VALIDATION_BLOCKED inside and beside the Desktop
-copy. ZIP SHA256: `4B911D6E6557FCA106E0C979AF2279458AEAC97DB512BCFA293889E5D6DE8D82`.
-All 106 installed mod files still match the pre-build hashes.
+41-file ZIP SHA256:
+`3418D2A6E6DB84B9973D358CCA329E072D00AFB777B071DE7E7E187456C8EFAE`.
+The obsolete Desktop blocked marker is removed; current test instructions and
+`VALIDATION_STATUS.txt` describe the passed offline validation and gameplay limits.
+Stage only: NOT INSTALLED. No DV launch/testing, push or publication. James owns
+gameplay acceptance after any separately authorised installation. All 106
+installed mod files still match the pre-build hashes; installed version is 3.0.2.
 Current core SHA256:
 `8CC0045AE3D796897DAF014B5333A1601166998F1F57DAAAF02F42E005BBAEE8`;
 bridge `6631C7ED0FC002C6AA57F52B3CDB8DE34C47015B47E861568598B81A1383BCFA`.
-Build succeeded with no warnings/errors. Actual-DLL focused mass fixture passed
-24 checks; native restoration passed 1,930 / 61 hook visits. The initial
-3.0.3 candidate passed 540,932 combined checks including all 51 body/capacity
-profiles; its incomplete mass coverage is superseded. See the implementation
-report for exact candidate provenance and fixture boundaries.
+Build remains zero warnings/errors. Actual-DLL combined fixture passed 540,935
+checks in 163.24 seconds, including all 51 body/boiler profiles and the six
+detailed body/tender/Cruz cases. Sampled peak working set: 2.73 GiB, under the
+unchanged 4 GiB guard. Native restoration remains 1,930 checks / 61 hook visits
+against this same core. See `build/body-physics-3.0.3/memory-fix-validation` and
+`restoration-fixture-corrected`. Most combined checks are individual vertices.
+No complete animated fleet conversion or rail/gameplay acceptance is claimed.
+
+Guarded failing reproductions are in `memory-isolation-01` and `-02`; the earlier
+~20 GB failures remain under `confirmed-validation`, `corrected-validation` and
+`physics-diagnostic`. The old blocked package and commit `5f0d33e` are preserved,
+superseded by the validated staging above. Keep compact phase/memory traces and
+native-run limits. Do not restore synchronous multi-case loops or rebuild an
+unchanged DLL just because fixtures or documentation changed.
 
 One existing review agent independently checked coding. Fixed findings include
 zero-delta shared-mesh ownership, coherent boiler cleanup, separate tender mass

@@ -1,9 +1,11 @@
-REARRANGED S282 3.0.3-indev — STAGED CHECKPOINT; VALIDATION BLOCKED
+REARRANGED S282 3.0.3-indev — STAGED; OFFLINE VALIDATION COMPLETE
 
-NOT CLEARED FOR INSTALLATION. The isolated mass and native restoration checks
-pass, but the combined native fixture grows to roughly 20 GB and does not
-complete. Its cause is unresolved. Keep installed 3.0.2-indev while this is
-investigated; the checks below describe intended later acceptance only.
+Combined native fixture: 540,935 checks passed; restoration: 1,930 checks / 61
+hook visits. The fixture now advances frames so Unity can destroy temporary
+meshes between conversions. Sampled peak working set: 2.73 GiB; run: 163 seconds.
+No production DLL changes were needed for this fixture correction. This package
+is staged only; installed 3.0.2-indev remains unchanged. Gameplay acceptance is
+still James's task after any separately authorised installation.
 
 All 51 selections use the approved body map in BODY_PHYSICS_FLEET_PLAN.md.
 The stock Mikado remains the exact locomotive baseline. Existing wheel sizes,

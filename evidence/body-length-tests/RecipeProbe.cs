@@ -15,6 +15,11 @@ public static partial class BodyRecipeProbe
     static Assembly core,lms;
     static int checks;
     static JObject data;
+    static string progressPath;
+    static void Mark(string phase)
+    {
+        if(progressPath!=null)File.AppendAllText(progressPath,DateTime.UtcNow.ToString("O")+" "+phase+" managed="+GC.GetTotalMemory(false)+" unity="+UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()+" gc="+UnityEngine.Scripting.GarbageCollector.GCMode+Environment.NewLine);
+    }
     static readonly Dictionary<string,Mesh> nativeMeshes=new Dictionary<string,Mesh>();
     static Type T(string name)=>core.GetType("RearrangedS282."+name,true);
     static object Get(object o,string name)=>o.GetType().GetField(name,F)?.GetValue(o)??o.GetType().GetProperty(name,F)?.GetValue(o);
@@ -23,7 +28,7 @@ public static partial class BodyRecipeProbe
     static object Call(Type type,string name,object instance,params object[] args)
     {try{return type.GetMethods(F).Single(m=>m.Name==name&&m.IsStatic==(instance==null)&&m.GetParameters().Length==args.Length).Invoke(instance,args);}catch(TargetInvocationException ex){throw ex.InnerException;}}
     static object Call(string type,string name,params object[] args)=>Call(T(type),name,null,args);
-    static void Check(bool value,string label){if(!value)throw new Exception(label);checks++;}
+    static void Check(bool value,string label){if(!value){Mark("FAILED "+label);throw new Exception(label);}checks++;}
     static void Near(float a,float b,string label)=>Check(Math.Abs(a-b)<.001f,label+": "+a+" / "+b);
     static Vector3 V(JToken t)=>new Vector3((float)t[0],(float)t[1],(float)t[2]);
     static Bounds UsedBounds(Mesh mesh,Transform part,Transform car,float minHeight=float.NegativeInfinity)
@@ -186,6 +191,7 @@ public static partial class BodyRecipeProbe
     }
     public static IEnumerator Run(string output)
     {
+        progressPath=Path.Combine(Path.GetDirectoryName(output),"progress.txt");Mark("start");
         string bin=Path.GetDirectoryName(typeof(BodyRecipeProbe).Assembly.Location);
         var config=JObject.Parse(File.ReadAllText(Path.Combine(bin,"recipe-config.json")));
         var inspect=InspectBodyNative.Run(Path.Combine(Path.GetDirectoryName(output),"inspect.json"));while(inspect.MoveNext())yield return inspect.Current;
@@ -199,12 +205,11 @@ public static partial class BodyRecipeProbe
         T("MeshFinder").GetField("exportPaths",F).SetValue(null,paths);
         var harmony=new Harmony("s282.body.measured.recipes.fixture");
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
-        var template=Template();Call("BodyLengthRecipe","RegisterNative",template);
+        var template=Template();Call("BodyLengthRecipe","RegisterNative",template);Mark("template ready");
         if((bool?)config["physicsOnly"]==true||(bool?)config["massOnly"]==true)
         {
-            JArray fleet;
-            try{fleet=RunFleetPhysicsCases(template,harmony,(bool?)config["massOnly"]==true);}
-            catch(Exception ex){File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"physics-failure-message.txt"),ex.GetType().Name+": "+ex.Message);throw;}
+            var fleet=new JArray();var physicsRun=RunFleetPhysicsCases(template,harmony,fleet,(bool?)config["massOnly"]==true);
+            while(physicsRun.MoveNext())yield return physicsRun.Current;
             File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["fleetPhysics"]=fleet,
                 ["scope"]=(bool?)config["massOnly"]==true?"Actual candidate mass model and native mass controller; measured moving geometry, constructed bogie boundaries. Mass section only; no full-conversion/gameplay acceptance.":"Actual candidate, native boiler vessel and mass controller; measured geometry with constructed simulation/bogie boundaries. All 51 body/capacity profiles; no full conversion, animation or gameplay acceptance."}.ToString());
             yield break;
@@ -228,7 +233,9 @@ public static partial class BodyRecipeProbe
         var observations=new JArray();
         foreach(int id in new[]{36,0,34,10,39,46})
         {
+            Mark("body "+id);
             var car=Rig(template);float delta=id==36?-2:id==0||id==34?-1:id==10?0:2;
+            Mark("body rig ready "+id);
             var anchors=car.FrontCouplerAnchor.localPosition;var rear=car.RearCouplerAnchor.localPosition;
             var sourceMeshes=car.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh);
             var recipe=Call("BodyLengthRecipe","Native",id);
@@ -250,6 +257,7 @@ public static partial class BodyRecipeProbe
                 var fireAudio=Child(engineAudio,"Fire");var layeredFire=Child(Child(fireAudio,"Fire_Layered"),"fireWeakSource");
                 var bellAudio=Child(engineAudio,"Bell_Layered");var fixedAudio=Child(engineAudio,"Wheels");
                 var owner=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
+                Mark("body physical ready "+id);
                 Near(cab.localPosition.z,-delta,"Loaded cab follows rear body");Near(window.localPosition.z,.809f-delta,"Rear external control follows cab");
                 Near(hinge.connectedAnchor.z,hingeAnchor.z-delta,"Existing native window hinge follows cab");
                 Near(windowBody.position.z,.809f-delta,"Window rigidbody follows coherent root exactly once");
@@ -260,8 +268,12 @@ public static partial class BodyRecipeProbe
                 Near(car.InterCouplerDistance,13.56f+delta,"Measured physical coupling distance");Near(car.logicCar.length,car.InterCouplerDistance,"Native logic length follows anchors");
                 Check(car.FrontCouplerAnchor.localPosition==anchors,"Front anchor fixed");Near(car.RearCouplerAnchor.localPosition.z,rear.z-delta,"Rear anchor follows body");
                 var front=car.FrontCouplerAnchor.localPosition;
+                // Resize uses Unity's deferred Destroy for scratch meshes.
+                // Let the player finish that frame before the next resize.
+                yield return null;Mark("body physical cleanup "+id);
 
                 var layout=Get(recipe,"Layout");var presentation=Call("BodyLengthPresentation","Begin",car,layout);
+                Mark("body presentation ready "+id);
                 foreach(var filter in car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&f.sharedMesh.name.StartsWith("Rearranged body")))
                 {
                     var mesh=filter.sharedMesh;Check(mesh.vertexCount>0,"Native resized mesh nonempty");
@@ -315,6 +327,8 @@ public static partial class BodyRecipeProbe
                     {var oldUV=new List<Vector4>();var newUV=new List<Vector4>();original.GetUVs(channel,oldUV);mesh.GetUVs(channel,newUV);if(oldUV.Count!=0)Check(newUV.Count==mesh.vertexCount,"Native body UV channel retained");}
                 }
                 var runner=Gear(car,owner,id);
+                Mark("body meshes verified "+id);
+                yield return null;Mark("body presentation cleanup "+id);
                 foreach(var pose in preserved)Check(pose.Key.localPosition==pose.Value.Item1&&pose.Key.localScale==pose.Value.Item2,"Body change retains native bogie/drive placement and scale");
 
                 var split=car.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)");
@@ -327,7 +341,9 @@ public static partial class BodyRecipeProbe
                 Call(T("WheelRearranger"),"FinishBodyFittings",runner,presentation,layout);
                 foreach(var pose in fittingPoses)Check((pose.Key.localPosition-pose.Value).sqrMagnitude<1e-8f,"Body length retains front reservoir/compressor poses");
                 foreach(var pose in cabPoses)Check((pose.Key.position-(pose.Value-car.transform.TransformVector(Vector3.forward*delta))).sqrMagnitude<1e-8f,"Cab overhang follows body delta with unchanged bogies");
+                Mark("body export start "+id);
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"arranged-"+id+".json"),Geometry(car,id).ToString(Newtonsoft.Json.Formatting.None));
+                Mark("body export complete "+id);
                 Call("BodyLengthRestoration","CompletePresentation",car,id);Call("BodyLengthRestoration","CompletePresentation",car,id);
                 Check(car.FrontCouplerAnchor.localPosition==front,"Presentation does not reapply length");
                 Call(T("BodyLengthRestoration"),"AssertCommitted",owner);
@@ -364,12 +380,12 @@ public static partial class BodyRecipeProbe
             }
             observations.Add(new JObject{["id"]=id,["deltaM"]=delta,["couplingDistanceM"]=13.56f+delta});
             UnityEngine.Object.Destroy(car.interior.gameObject);UnityEngine.Object.Destroy(car.gameObject);
+            yield return null;Mark("body complete "+id);
         }
-        RunTenderCases(template);
-        RunCruzCases(template,Directory.GetParent((string)config["managed"]).Parent.FullName);
-        JArray physics;
-        try{physics=RunFleetPhysicsCases(template,harmony);}
-        catch(Exception ex){File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"physics-failure-message.txt"),ex.GetType().Name+": "+ex.Message);throw;}
+        Mark("tender start");var tenderRun=RunTenderCases(template);while(tenderRun.MoveNext())yield return tenderRun.Current;Mark("tender complete");
+        Mark("Cruz start");RunCruzCases(template,Directory.GetParent((string)config["managed"]).Parent.FullName);yield return null;Mark("Cruz complete");
+        var physics=new JArray();Mark("fleet start");var fleetRun=RunFleetPhysicsCases(template,harmony,physics);
+        while(fleetRun.MoveNext())yield return fleetRun.Current;Mark("fleet complete");
         File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["recipes"]=observations,["fleetPhysics"]=physics,
             ["scope"]="Actual production DLL; original locally measured B99 hierarchy/mesh geometry and LMS runtime splits in private Unity/Mono. Modern groups explicitly reparented as native Awake does. Native shape, dimension, lifecycle, save and extended engine-solver checks. No sim/animator/full-conversion or DV gameplay acceptance."}.ToString());
     }

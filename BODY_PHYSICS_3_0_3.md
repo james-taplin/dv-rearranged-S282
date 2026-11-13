@@ -1,8 +1,8 @@
 # Fleet body and geometry-derived physics — 3.0.3-indev
 
-Implementation checkpoint on `0.3.0-dev`, with combined validation BLOCKED.
-Stage only; installed 3.0.2-indev remains James's current test build. Do not
-install this checkpoint. See BODY_PHYSICS_FLEET_PLAN.md for the complete map.
+Implemented on `0.3.0-dev`, with bounded offline validation complete.
+3.0.3-indev is staged only; installed 3.0.2-indev remains unchanged. Gameplay
+acceptance awaits James. See BODY_PHYSICS_FLEET_PLAN.md for the complete map.
 
 James first requested waiting for component reference measurements, then clarified
 that geometry and material density should supply an accurate-enough engineering
@@ -144,31 +144,57 @@ mass, no accumulation, fixed stock moment, native rigidbody mass distribution,
 restoration and force/moment-balanced axle shares. Evidence:
 `build/body-physics-3.0.3/mass-confirmed/validation.json`.
 
+Final combined candidate: **540,935 checks passed**, including the six detailed
+body cases, attached-tender transaction, installed Cruz/Car Changer lifecycle,
+all 51 native boiler/body profiles, conservation/refusal cases and the mass
+section. Most checks are individual vertices, not distinct gameplay scenarios.
+Evidence: `build/body-physics-3.0.3/memory-fix-validation/validation.json`.
+The native run completed in 163.24 seconds with a sampled peak working set of
+2,926,665,728 bytes (2.73 GiB), under the 4 GiB / 180-second fixture limits.
+The core hash matches the build and earlier restoration evidence above. Logs
+contain only the two inherited LMS vertex-array warnings seen in the baseline;
+no new exceptions were found. The raw result's old phrase "No sim" means no
+complete car/rail simulation: native boiler/vessel and mass-controller methods
+are explicitly exercised by the added physics section.
+
 Fixture corrections are distinct from production corrections. The old body rig
 omitted moving meshes and was unsuitable as a complete mass baseline. Its
 inactive bogie rigidbodies also had no live world-centre cache; standalone active
 native rigidbodies now model that explicit boundary. Private-method Harmony
 failure injection caused a native fast-fail; injection now targets the
-transaction entry point. Excessive memory use also occurred on a run whose
-captured failure message identified the inactive-rigidbody fixture error.
-That isolated fixture now exits successfully. The memory-growth cause has not
-been established; do not claim that correcting the assertion resolved it.
+transaction entry point. Those fixes did not explain the combined memory growth.
+
+The combined-memory cause is now confirmed: `BodyLengthMesh.Resize` and section
+disposal schedule temporary Unity meshes with `Object.Destroy`. The fixture
+ran repeated conversions in one coroutine step, preventing end-of-frame native
+destruction. Managed GC was enabled and could not release those pending native
+objects. This was fixture lifecycle starvation, not a new mass-ledger leak.
+
+The guarded reproductions (`memory-isolation-01` and `memory-isolation-02`)
+exceeded 4 GiB during the first detailed case. The phase trace measured Unity
+allocation rising from about 81 MB to 1.43 GB at physical resize. The fixture
+now advances a real player frame between physical/presentation resizes and
+after case cleanup, including tender and 51-profile loops. The same allocation
+falls to about 86 MB after that frame and returns to about 82 MB between cases.
+It uses no forced collection, production DestroyImmediate substitution,
+assertion suppression or increased memory allowance. Compact progress and
+memory/time guards remain to make recurrence bounded and diagnosable.
 
 The previous 3.0.2 checks remain the original comparison baseline. The initial
 3.0.3 candidate passed 540,932 combined checks (mostly individual vertices),
 including all 51 capacity/body profiles. Its core was
 `B9E6C9CAB68271FE5112467314E0B4448F6DDD8350B70A27FDBC79C194B4EB36`;
 its incomplete mass baseline is superseded by the focused fixture above.
-The final combined candidate run under
+The earlier combined candidate run under
 `build/body-physics-3.0.3/confirmed-validation` did NOT pass: no result JSON was
 produced, memory reached about 20 GB, and its private player was stopped. Earlier
 failed runs are preserved under `corrected-validation` and `physics-diagnostic`.
-There is no full combined acceptance result for the corrected candidate. This
-is the current blocker, not a reason to install it or launch DV for diagnosis.
-Next work should isolate the failing fixture phase with bounded memory and
-simple progress/failure messages before changing production again. Retain the
-passing mass/restoration evidence; do not restart a fleet audit or rebuild
-unchanged production to change probe instrumentation.
+Those failures and the blocked checkpoint remain historical evidence. They are
+superseded by `memory-fix-validation`; do not confuse the old directory named
+`confirmed-validation` with the successful result. The final staged package is
+under `release/3.0.3-indev/validated-staged`. No production rebuild was required
+for this fixture-only correction; the existing binaries were revalidated and
+repackaged with current documentation.
 
 These fixtures use actual native boiler/vessel and mass implementations, measured
 meshes and constructed car/bogie/service boundaries. They do not execute every

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -65,15 +66,16 @@ public static partial class BodyRecipeProbe
     static void Refuse(Action action,string label)
     {bool refused=false;try{action();}catch(Exception){refused=true;}Check(refused,label);}
     static readonly float[] FleetDelta={-1,-1,-.5f,-1,-.5f,0,-.5f,0,.5f,-.5f,0,.5f,0,.5f,1,0,.5f,1,.5f,1,1.5f,1,1,1.5f,1,1.5f,1.5f,2,2,2,2,0,1,0,-1,-1,-2,1,0,2,0,2,1.5f,2,-.5f,.5f,2,1,1,-.5f,2};
-    static JArray RunFleetPhysicsCases(GameObject template,Harmony harmony,bool massOnly=false)
+    static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
         harmony.Patch(AccessTools.PropertyGetter(typeof(TrainCar),"LoadedCargo"),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("EmptyCargo",F)));
         harmony.Patch(AccessTools.Method(typeof(Bogie),"SetupJointSettings"),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("NoJointSetup",F)));
-        if(massOnly)return RunMassCases(template);
-        var rows=new JArray();float stockVolume=Mathf.PI*.85f*.85f*8.8f*.85f*1000;
+        if(massOnly){rows.Merge(RunMassCases(template));yield break;}
+        float stockVolume=Mathf.PI*.85f*.85f*8.8f*.85f*1000;
         foreach(int id in Enumerable.Range(0,51))
         {
+            Mark("physics "+id);
             float delta=FleetDelta[id],pilot=new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0;
             Near((float)Call("BodyPhysicsProfile","Delta",id),delta,"Approved fleet delta "+id);
             Near((float)Call("BodyPhysicsProfile","PilotOffset",id),pilot,"Existing pilot offset "+id);
@@ -103,6 +105,7 @@ public static partial class BodyRecipeProbe
                 Check(recipe!=null,"Fleet physical recipe exists "+id);
                 var originals=car.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh);
                 var physical=Call("BodyLengthRestoration","RestoreEarly",car,recipe);var layout=Get(recipe,"Layout");
+                yield return null;
                 var presentation=Call("BodyLengthPresentation","Begin",car,layout);
                 Call(T("BodyLengthPresentation"),"Finish",presentation,car,layout);
                 Call("BodyLengthRestoration","CompletePresentation",car,id);
@@ -114,7 +117,9 @@ public static partial class BodyRecipeProbe
             }
             rows.Add(new JObject{["id"]=id,["deltaM"]=delta,["pilotM"]=pilot,["boilerLitres"]=expected});
             UnityEngine.Object.DestroyImmediate(car.interior.gameObject);UnityEngine.Object.DestroyImmediate(car.gameObject);
+            yield return null;Mark("physics complete "+id);
         }
+        Mark("unsafe fill cases");
         var unsafeCar=Rig(template);var unsafeBoiler=AddSimulation(unsafeCar);var originalVessel=Get(unsafeBoiler,"vessel");
         Refuse(()=>Call("BodyBoilerPhysics","Prepare",unsafeCar,36),"Full native spawn boiler refuses -2 m overfill");
         Check(ReferenceEquals(Get(unsafeBoiler,"vessel"),originalVessel),"Refusal does not consume/refill the boiler");
@@ -122,7 +127,7 @@ public static partial class BodyRecipeProbe
         Refuse(()=>Call("BodyBoilerPhysics","Prepare",unsafeCar,39),"Extension refuses exposed crown sheet");
         UnityEngine.Object.DestroyImmediate(unsafeCar.interior.gameObject);UnityEngine.Object.DestroyImmediate(unsafeCar.gameObject);
 
-        rows.Merge(RunMassCases(template));return rows;
+        Mark("mass start");rows.Merge(RunMassCases(template));Mark("mass complete");
     }
     static JArray RunMassCases(GameObject template)
     {

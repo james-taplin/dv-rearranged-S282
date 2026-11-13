@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -44,7 +45,7 @@ public static partial class BodyRecipeProbe
         }
         Brakes(car);return car;
     }
-    static void RunTenderCases(GameObject template)
+    static IEnumerator RunTenderCases(GameObject template)
     {
         var harmony=new Harmony("s282.body.tender.fixture");
         harmony.Patch(typeof(TrainCar).GetMethod("ForceOptimizationState",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
@@ -70,12 +71,14 @@ public static partial class BodyRecipeProbe
             Check(joint.autoConfigureConnectedAnchor&&joint.xMotion==ConfigurableJointMotion.Locked,"Native settled tender joint flags retained");
             Near(joint.anchor.z,originalJointAnchor.z-delta,"Existing joint locomotive endpoint follows rear anchor");
             Check(a.state==ChainCouplerInteraction.State.Attached_Tight,"Native tight chain state retained");
+            yield return null;
             if(id==39)
             {
                 ((IDisposable)scope).Dispose();scope=Call("BodyLengthTender","Begin",loco,-2f);
                 Call(T("BodyLengthRestoration"),"RestoreStock",loco.GetComponent(T("BodyLengthRestoration")));
                 Call("BodyLengthRestoration","RestoreEarly",loco,Call("BodyLengthRecipe","Native",36));Call(T("BodyLengthTender"),"Commit",scope);
                 Near(tender.rb.position.z,root.z+2f,"Extended-to-very-short transition moves tender 4 m");
+                yield return null;
                 ((IDisposable)scope).Dispose();scope=Call("BodyLengthTender","Begin",loco,0f);
                 Call(T("BodyLengthRestoration"),"RestoreStock",loco.GetComponent(T("BodyLengthRestoration")));Call(T("BodyLengthTender"),"Commit",scope);
                 Near(tender.rb.position.z,root.z,"Attached stock conversion restores original tender placement");
@@ -94,6 +97,7 @@ public static partial class BodyRecipeProbe
             Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Occupied tender movement space refuses before mutation");UnityEngine.Object.DestroyImmediate(obstruction);
             a.coupledTo=b.coupledTo=null;a.hoseAndCock.connectedTo=b.hoseAndCock.connectedTo=null;
             UnityEngine.Object.DestroyImmediate(joint);UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);UnityEngine.Object.Destroy(tender.gameObject);
+            yield return null;
         }
         UnityEngine.Object.Destroy(track.gameObject);
     }
