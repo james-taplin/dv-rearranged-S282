@@ -1,4 +1,67 @@
-## CURRENT — 13 November 2026: 3.0.2-indev polish staged, not installed
+## CURRENT — 13 November 2026: 3.0.3-indev checkpoint; validation blocked
+
+James authorised all 51 body profiles and then explicitly authorised deriving
+boiler/machinery weights from geometry and material density, superseding the
+earlier hold for component reference weights. Implemented as a stock-anchored
+engineering estimate; assumptions and limitations are documented in
+[BODY_PHYSICS_3_0_3.md](BODY_PHYSICS_3_0_3.md). The complete approved plan is saved
+in [BODY_PHYSICS_FLEET_PLAN.md](BODY_PHYSICS_FLEET_PLAN.md).
+
+Next build is STAGED ONLY, NOT INSTALLED and NOT CLEARED FOR INSTALLATION.
+Combined native fixture validation is blocked: after the focused checks passed,
+the combined run grew to roughly 20 GB without producing a result and its
+private `NativeSlipWorld.exe` was stopped. Cause remains unresolved. James asked
+to pause for blockers. Do not call `confirmed-validation` a pass merely because
+of its directory name. Continue with bounded phase isolation, preserve existing
+passing evidence, and do not launch DV or broaden this into a fleet audit.
+
+Checkpoint package/receipt: `release/3.0.3-indev/checkpoint-validation-blocked`.
+Desktop copy: `C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.3-indev`.
+The 42-file ZIP is marked VALIDATION_BLOCKED inside and beside the Desktop
+copy. ZIP SHA256: `4B911D6E6557FCA106E0C979AF2279458AEAC97DB512BCFA293889E5D6DE8D82`.
+All 106 installed mod files still match the pre-build hashes.
+Current core SHA256:
+`8CC0045AE3D796897DAF014B5333A1601166998F1F57DAAAF02F42E005BBAEE8`;
+bridge `6631C7ED0FC002C6AA57F52B3CDB8DE34C47015B47E861568598B81A1383BCFA`.
+Build succeeded with no warnings/errors. Actual-DLL focused mass fixture passed
+24 checks; native restoration passed 1,930 / 61 hook visits. The initial
+3.0.3 candidate passed 540,932 combined checks including all 51 body/capacity
+profiles; its incomplete mass coverage is superseded. See the implementation
+report for exact candidate provenance and fixture boundaries.
+
+One existing review agent independently checked coding. Fixed findings include
+zero-delta shared-mesh ownership, coherent boiler cleanup, separate tender mass
+and its stock-ID shortcut, mass-save identity binding, and a frozen stock mass
+moment. Native mass adds current resources once. Geometry filtering now counts
+LMS frame sections despite their retained original mesh names, and includes the
+tender's detail meshes named LOD0. The isolated geometry fixture estimates
+42.45 t of identified components, with a 68.55 t stock residual and about
+1.351 t/m barrel steel increment. These are estimates, not historic weights.
+
+Implementation keeps arrangement running gear and bogies at existing geometry,
+retains the seven legacy pilot offsets, conserves native water/steam mass and
+enthalpy on boiler conversion, and refuses unsafe fills. New selections persist
+explicitly; old 3.0.2 body-only saves retain legacy physics until deliberately
+converted. Manual conversion still requires the fully attached loco/tender,
+closed regulator and clear/free tender rear. No installation, DV testing,
+push or publication occurred during this checkpoint.
+
+## Installed baseline — 3.0.2-indev
+
+James authorised the full 51-arrangement body/physics plan and requested the
+next build be staged ONLY. Read [BODY_PHYSICS_FLEET_PLAN.md](BODY_PHYSICS_FLEET_PLAN.md).
+Do not install the next candidate or launch DV. James is testing 3.0.2.
+
+3.0.2-indev installation completed at 2026-11-13T02:37:30.0543558Z. Verified all
+39 package files after overlay, preserved settings/non-package files, and
+verified a full 105-file 3.0.1 backup at
+`C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 3.0.1 before 3.0.2-indev\RearrangedS282`.
+Receipt: `release/3.0.2-indev/final-reviewed/install-receipt.json`.
+The earlier full 2.1.1 backup remains preserved. Installed core SHA256:
+`EA6B684ED55EBFA90E19096A0420DAA780C612D4AF8E3EFF3ABAE0BB0C522AE4`.
+Installation was not a DV test. No push or publication.
+
+## 13 November 2026: 3.0.2-indev polish implementation and offline evidence
 
 James tested 3.0.1: improved silhouettes; displaced windows, extended dome gaps,
 short rear frame overhang, Cruz body conflict and attached-tender refusals.
@@ -36,8 +99,8 @@ Final package/receipts: `release/3.0.2-indev/final-reviewed`; current evidence i
 passes the same full targeted checks. Earlier build/fixture directories are
 historical provenance. Desktop folder:
 `C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.2-indev`.
-No installation, DV launch/testing, push or publication during this pass. 3.0.1
-remains installed; full 2.1.1 backup remains verified. James performs DV testing.
+The original polish pass staged only. The later authorised installation above
+supersedes that deployment status. James performs DV testing.
 
 Car Changer dependency was investigated against installed 1.5.4 and Cruz's working
 bundle. It is promising for authored body/cab/window/wheel models, particularly

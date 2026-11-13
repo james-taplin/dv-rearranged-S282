@@ -1,0 +1,187 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using LocoSim.Definitions;
+using LocoSim.Implementations;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace RearrangedS282
+{
+    // Per-car native boiler parameters. Keep the live implementation and every
+    // connected port; use the native factory for its private derived caches.
+    // Geometry-derived dry mass and load estimates are owned by BodyMassPhysics.
+    internal sealed class BodyBoilerPhysics : MonoBehaviour
+    {
+        internal const string SaveMember="bodyBoiler";
+        private static readonly FieldInfo[] CacheFields=new[]{"totalVolume","aspectRatio","exteriorThermalConductance","spawnWaterMass"}
+            .Select(n=>AccessTools.Field(typeof(Boiler),n)).ToArray();
+        private static readonly FieldInfo Vessel=AccessTools.Field(typeof(Boiler),"vessel");
+        private static readonly MethodInfo WaterLevel=AccessTools.Method(typeof(Boiler),"SimulateWaterLevel");
+        private TrainCar car;
+        private BoilerDefinition definition;
+        private Boiler boiler;
+        private string guid;
+        private float originalLength,originalSpawnWater;
+        private object[] originalCaches;
+        private int? applied;
+        internal static float StockLength(TrainCar car,float fallback)=>car.GetComponent<BodyBoilerPhysics>() is BodyBoilerPhysics owner&&owner.boiler!=null?owner.originalLength:fallback;
+        internal static float StockSpawnWater(TrainCar car,float fallback)=>car.GetComponent<BodyBoilerPhysics>() is BodyBoilerPhysics owner&&owner.boiler!=null?owner.originalSpawnWater:fallback;
+
+        private static BodyBoilerPhysics Get(TrainCar car)
+        {
+            var owner=car.GetComponent<BodyBoilerPhysics>()??car.gameObject.AddComponent<BodyBoilerPhysics>();
+            var live=car.SimController?.simFlow?.OrderedSimComps.OfType<Boiler>().SingleOrDefault();
+            if(live==null)throw new InvalidOperationException("The native S282 boiler must be initialized before conversion/restoration.");
+            if(owner.boiler!=null)
+            {
+                if(owner.guid!=car.CarGUID||!ReferenceEquals(owner.boiler,live))
+                    throw new InvalidOperationException("Previous boiler ownership was not reset before reusing this car.");
+                return owner;
+            }
+            if(CacheFields.Any(f=>f==null||f.FieldType!=typeof(float))||Vessel?.FieldType!=typeof(WaterPressureVessel)||WaterLevel==null)
+                throw new InvalidOperationException("Installed native boiler fields differ from the measured implementation.");
+            owner.definition=car.SimController.connectionsDefinition.executionOrder.OfType<BoilerDefinition>().Single();
+            // Definitions in the car's graph must be instance-owned. Never edit
+            // a prefab or a shared external definition through its reference.
+            if(!owner.definition.transform.IsChildOf(car.transform))
+                throw new InvalidOperationException("Boiler definition is not owned by this locomotive instance.");
+            owner.car=car;owner.guid=car.CarGUID;owner.boiler=live;
+            owner.originalLength=owner.definition.length;owner.originalSpawnWater=owner.definition.spawnWaterLevel;
+            owner.originalCaches=CacheFields.Select(f=>f.GetValue(live)).ToArray();
+            return owner;
+        }
+        private object[] CachesFor(float delta)
+        {
+            if(delta==0f)return (object[])originalCaches.Clone();
+            float length=originalLength+delta;
+            if(length<=0f)throw new InvalidOperationException("The requested boiler length is invalid.");
+            float oldLength=definition.length,oldWater=definition.spawnWaterLevel;
+            try
+            {
+                definition.length=length;
+                definition.spawnWaterLevel=originalSpawnWater*length/originalLength;
+                var measured=new Boiler(definition);
+                return CacheFields.Select(f=>f.GetValue(measured)).ToArray();
+            }
+            finally{definition.length=oldLength;definition.spawnWaterLevel=oldWater;}
+        }
+        internal sealed class Change
+        {
+            private readonly BodyBoilerPhysics owner;
+            private readonly object[] previous,target;
+            private readonly WaterPressureVessel before,after;
+            private readonly float length,water;
+            private readonly int? prior;
+            private readonly int id;
+            private bool changed;
+            internal Change(BodyBoilerPhysics owner,int id,bool conserve)
+            {
+                this.owner=owner;this.id=id;prior=owner.applied;
+                previous=CacheFields.Select(f=>f.GetValue(owner.boiler)).ToArray();
+                before=(WaterPressureVessel)Vessel.GetValue(owner.boiler);
+                length=owner.definition.length;water=owner.definition.spawnWaterLevel;
+                float delta=BodyPhysicsProfile.Delta(id);target=owner.CachesFor(delta);
+                after=conserve?ResizeConserving(before,(float)target[0],owner.definition,owner.boiler.angleExtIn.Value):before;
+            }
+            internal void Apply()
+            {
+                changed=true;
+                try{owner.Write(target,after,owner.originalLength+BodyPhysicsProfile.Delta(id),
+                    owner.originalSpawnWater*(owner.originalLength+BodyPhysicsProfile.Delta(id))/owner.originalLength,
+                    BodyPhysicsProfile.Delta(id)==0f?(int?)null:id);}
+                catch{Rollback();throw;}
+            }
+            internal void Rollback()
+            {if(changed){owner.Write(previous,before,length,water,prior);changed=false;}}
+        }
+        internal static Change Prepare(TrainCar car,int id)
+        {
+            if(BodyPhysicsProfile.Delta(id)==0f&&car.GetComponent<BodyBoilerPhysics>()?.applied==null)return null;
+            if(!S282Target.IsNormal(car)||MultiplayerSync.InSession)
+                throw new InvalidOperationException("Body boiler conversion requires a normal S282 in single player.");
+            return new Change(Get(car),id,true);
+        }
+        private void Write(object[] caches,WaterPressureVessel vessel,float length,float water,int? id)
+        {
+            for(int i=0;i<CacheFields.Length;i++)CacheFields[i].SetValue(boiler,caches[i]);
+            definition.length=length;definition.spawnWaterLevel=water;
+            Vessel.SetValue(boiler,vessel);applied=id;
+            boiler.pressureReadOut.Value=vessel.pressure;boiler.temperatureReadOut.Value=vessel.waterTemp;
+            WaterLevel.Invoke(boiler,new object[]{0f});
+        }
+        internal static WaterPressureVessel ResizeConserving(WaterPressureVessel source,float volume,BoilerDefinition definition,float angle)
+        {
+            if(source==null||!Finite(volume)||volume<=0||!Finite(source.mass)||source.mass<0||!Finite(source.enthalpy))
+                throw new InvalidOperationException("Native boiler contents are invalid.");
+            var next=new WaterPressureVessel(volume,source.pressure,source.mass){enthalpy=source.enthalpy};
+            next.Update();
+            float fraction=next.waterVolume/volume;
+            // Only accept the range modeled by the native saturated vessel.
+            // Its solver does not itself reject an overfilled shortened boiler.
+            if(!Finite(next.pressure)||!Finite(fraction)||next.pressure<1f||fraction<0f||fraction>=definition.steamOutletNormalizedWaterLevel)
+                throw new InvalidOperationException("Too much water for the selected boiler. Reduce the water level before shortening it.");
+            if(next.pressure>definition.safetyValveOpeningPressure+.01f)
+                throw new InvalidOperationException("The selected boiler would exceed its native safety pressure. Let the boiler cool before conversion.");
+            float targetLength=volume/BodyPhysicsProfile.VolumeLitres(definition.diameter,1f,definition.capacityMultiplier);
+            float level=fraction+(targetLength/definition.diameter)*.5f*Mathf.Tan(-angle*Mathf.Deg2Rad);
+            if(source.mass>0f&&level<definition.crownSheetNormalizedWaterLevel)
+                throw new InvalidOperationException("The selected boiler would expose its crown sheet. Add water before lengthening it.");
+            if(next.mass!=source.mass||next.enthalpy!=source.enthalpy)
+                throw new InvalidOperationException("Native boiler conversion did not conserve its contents.");
+            return next;
+        }
+        private static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v);
+        internal static void ValidatePayload(JObject arrangement)
+        {
+            var raw=arrangement?[SaveMember];if(raw==null)return;
+            var data=raw as JObject;
+            if(data==null||data.Properties().Count()!=2||data["revision"]?.Type!=JTokenType.Integer||
+                (int)data["revision"]!=BodyPhysicsProfile.Revision||data["arrangement"]?.Type!=JTokenType.Integer||
+                arrangement["arrangement"]?.Type!=JTokenType.Integer||(int)data["arrangement"]!=(int)arrangement["arrangement"]||
+                !WheelArrangement.IsSupportedId((int)data["arrangement"])||BodyPhysicsProfile.Delta((int)data["arrangement"])==0f||
+                !BodyLengthRecipe.HasPayload(BodyLengthRecipe.Payload(arrangement)))
+                throw new InvalidOperationException("Saved boiler profile is unavailable or inconsistent with the physical body.");
+        }
+        internal static JToken Save(TrainCar car,JToken source)
+        {
+            var data=(JObject)source;
+            var owner=car.GetComponent<BodyBoilerPhysics>();
+            if(owner?.applied!=null)
+            {
+                if(owner.guid!=car.CarGUID||(int)data["arrangement"]!=owner.applied)
+                    throw new InvalidOperationException("Boiler and saved arrangement identities disagree.");
+                data[SaveMember]=new JObject{["revision"]=BodyPhysicsProfile.Revision,["arrangement"]=owner.applied.Value};
+            }
+            return data;
+        }
+        internal static void RestoreBeforeNative(TrainCar car,JObject arrangement)
+        {
+            ValidatePayload(arrangement);
+            if(arrangement?[SaveMember]==null)return; // 3.0.2 keeps legacy physics.
+            BodyLengthLoad.RequirePhysicsBatch(car,arrangement);
+            new Change(Get(car),(int)arrangement["arrangement"],false).Apply();
+        }
+        internal static bool ResetForPool(TrainCar car)
+        {
+            var owner=car.GetComponent<BodyBoilerPhysics>();if(owner?.boiler==null)return true;
+            try
+            {
+                // This is deletion cleanup, not live conversion: the game
+                // currently excludes locomotives from its reusable pool. Keep
+                // a coherent stock vessel if another caller uses this boundary.
+                Boiler stock;
+                float oldLength=owner.definition.length,oldWater=owner.definition.spawnWaterLevel;
+                try{owner.definition.length=owner.originalLength;owner.definition.spawnWaterLevel=owner.originalSpawnWater;stock=new Boiler(owner.definition);}
+                finally{owner.definition.length=oldLength;owner.definition.spawnWaterLevel=oldWater;}
+                owner.Write(owner.originalCaches,(WaterPressureVessel)Vessel.GetValue(stock),owner.originalLength,owner.originalSpawnWater,null);
+                owner.boiler=null;owner.definition=null;owner.car=null;owner.guid=null;owner.originalCaches=null;
+                return true;
+            }
+            catch(Exception ex){Main.Logger.LogException("Boiler restoration before pooling failed",ex);return false;}
+        }
+    }
+}
+#endif

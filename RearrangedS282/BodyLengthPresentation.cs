@@ -48,7 +48,7 @@ namespace RearrangedS282
         {
             var original=filter.sharedMesh;
             var mesh=BodyLengthMesh.Resize(original,car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix,layout,part);
-            owned.Add(mesh);restore.Add(()=>{if(filter!=null)filter.sharedMesh=original;});filter.sharedMesh=mesh;
+            if(mesh!=original){owned.Add(mesh);restore.Add(()=>{if(filter!=null)filter.sharedMesh=original;});filter.sharedMesh=mesh;}
         }
         private void Move(TrainCar car,Transform part,float delta)
         {

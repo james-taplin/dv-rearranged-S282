@@ -1,19 +1,19 @@
 param(
     [string]$GamePath='B:\SteamLibrary\steamapps\common\Derail Valley',
     [string]$MultiplayerApiPath='B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
-    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-polish-3.0.2/final-build'),
-    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.2-indev/final-reviewed'),
-    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.2-indev'
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/final-build'),
+    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.3-indev/final-reviewed'),
+    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.3-indev'
 )
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
-$version='3.0.2-indev'
+$version='3.0.3-indev'
 $seed=Join-Path $root 'release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip'
 if((Get-FileHash -LiteralPath $seed).Hash -ne 'D0CAB5F3B762E23BE32EA2A37BB6EE82D5B63B44780B50A48B912B7309C100F4'){
     throw 'Verified final 2.1.1 seed changed'
 }
 $info=Get-Content -LiteralPath (Join-Path $root 'Info.json') -Raw | ConvertFrom-Json
-if($info.Version -ne $version){throw 'Source manifest is not 3.0.2-indev'}
+if($info.Version -ne $version){throw 'Source manifest is not 3.0.3-indev'}
 $out=[IO.Path]::GetFullPath($OutputDirectory)
 $candidate=Join-Path $out 'candidate'
 if(Test-Path -LiteralPath $candidate){throw 'Candidate exists; inspect it before starting another production build'}
@@ -31,11 +31,11 @@ $log=Join-Path $out 'build.log'
 & 'C:\Program Files\dotnet\dotnet.exe' build (Join-Path $root 'RearrangedS282.Multiplayer/RearrangedS282.Multiplayer.csproj') `
     -c Release '-p:Stage=3' "-p:Version=$version" "-p:InformationalVersion=$version" `
     "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath" -o $candidate 2>&1 | Tee-Object -FilePath $log
-if($LASTEXITCODE -ne 0){throw '3.0.2-indev integrated core/bridge build failed'}
+if($LASTEXITCODE -ne 0){throw '3.0.3-indev integrated core/bridge build failed'}
 foreach($name in @('RearrangedS282.dll','RearrangedS282.Multiplayer.dll')){
     $dll=Join-Path $candidate $name
     if(-not(Test-Path -LiteralPath $dll)){throw "Missing build artifact: $name"}
-    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '3.0.2.0'){
+    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '3.0.3.0'){
         throw "Incorrect assembly version: $name"
     }
     if([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -ne $version){
@@ -47,19 +47,21 @@ if(Test-Path -LiteralPath $stage){throw 'Package staging exists; inspect before 
 Expand-Archive -LiteralPath $seed -DestinationPath $stage
 $mod=Join-Path $stage 'RearrangedS282'
 Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $candidate 'RearrangedS282.Multiplayer.dll'),
-    (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_2.txt') -Destination $mod
+    (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt'),
+    (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md') -Destination $mod
 foreach($name in @('README.txt','CHANGELOG.txt')){
     $path=Join-Path $mod $name
     $baseline=Get-Content -LiteralPath $path -Raw
     $header=@"
 REARRANGED S282 B99 FORK $version — 13 November 2026
-Rearward six-arrangement physical body-length prototype. Manual single-player
-radio selections enable the five resized layouts; 2-8-2 is exact stock.
+Rearward fleet body-length and geometry-derived physics prototype. Manual
+single-player selections use the approved 51-arrangement map; 2-8-2 is stock.
 Front end, existing running gear and bogies stay fixed; cab/firebox and rear
 coupling follow body length. Convert with the tender attached and its rear clear.
-Saved dimensions restore before native connections. Legacy saves keep stock
-length until deliberately converted. No DV testing has been performed.
-Read BODY_LENGTH_TEST_3_0_2.txt for scope and validation limits.
+Saved dimensions restore before native connections and boiler capacity before
+native water/pressure restoration. Legacy saves retain prior physics until
+deliberately converted. No DV testing has been performed.
+Read BODY_LENGTH_TEST_3_0_3.txt for scope and validation limits.
 
 The following is the retained 2.1.1 baseline reference/history:
 
@@ -88,18 +90,18 @@ if(Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object Name -in @('Set
 }
 $release=[IO.Path]::GetFullPath($PackageDirectory)
 New-Item -ItemType Directory -Force -Path $release,$DesktopDirectory | Out-Null
-$zip=Join-Path $release 'REARRANGED S282 B99 FORK 3.0.2-indev.zip'
+$zip=Join-Path $release 'REARRANGED S282 B99 FORK 3.0.3-indev.zip'
 if(Test-Path -LiteralPath $zip){throw 'Development ZIP already exists; inspect before replacing'}
 Compress-Archive -LiteralPath $mod -DestinationPath $zip
 $desktopZip=Join-Path $DesktopDirectory (Split-Path -Leaf $zip)
 Copy-Item -LiteralPath $zip -Destination $desktopZip
-Copy-Item -LiteralPath (Join-Path $root 'BODY_LENGTH_TEST_3_0_2.txt') -Destination $DesktopDirectory
+Copy-Item -LiteralPath (Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt') -Destination $DesktopDirectory
 $hash=(Get-FileHash -LiteralPath $zip).Hash
 if((Get-FileHash -LiteralPath $desktopZip).Hash -ne $hash){throw 'Desktop ZIP differs'}
 $snapshot=Join-Path $out 'source-snapshot'
 New-Item -ItemType Directory -Force -Path $snapshot | Out-Null
 $sources=@(Get-ChildItem -LiteralPath (Join-Path $root 'RearrangedS282'),(Join-Path $root 'RearrangedS282.Multiplayer') -Recurse -File |
-    Where-Object {$_.Extension -in @('.cs','.csproj') -and $_.FullName -notmatch '\\(obj|bin)\\'})
+    Where-Object {$_.Extension -in @('.cs','.csproj','.json') -and $_.FullName -notmatch '\\(obj|bin)\\'})
 $sourceHashes=@(foreach($sourceFile in $sources){
     $relative=$sourceFile.FullName.Substring($root.Length+1)
     $target=Join-Path $snapshot $relative
@@ -107,7 +109,7 @@ $sourceHashes=@(foreach($sourceFile in $sources){
     Copy-Item -LiteralPath $sourceFile.FullName -Destination $target
     [ordered]@{path=$relative;sha256=(Get-FileHash -LiteralPath $target).Hash}
 })
-foreach($name in @('Info.json','Build.BodyLength.ps1','Validate.BodyLength.ps1','BODY_LENGTH_0_3_0.md','BODY_LENGTH_PHYSICAL_0_3_0.md','BODY_LENGTH_RESTORE_0_3_0.md','BODY_LENGTH_RECIPES_0_3_0.md','BODY_LENGTH_RELOCATION_0_3_0.md','BODY_LENGTH_REAR_3_0_1.md','BODY_POLISH_3_0_2.md','BODY_LENGTH_TEST_3_0_2.txt','Validate.BodyRestore.ps1','Validate.BodyRecipes.ps1')){
+foreach($name in @('Info.json','Build.BodyLength.ps1','Validate.BodyLength.ps1','BODY_LENGTH_0_3_0.md','BODY_LENGTH_PHYSICAL_0_3_0.md','BODY_LENGTH_RESTORE_0_3_0.md','BODY_LENGTH_RECIPES_0_3_0.md','BODY_LENGTH_RELOCATION_0_3_0.md','BODY_LENGTH_REAR_3_0_1.md','BODY_POLISH_3_0_2.md','BODY_PHYSICS_FLEET_PLAN.md','BODY_PHYSICS_3_0_3.md','BODY_LENGTH_TEST_3_0_3.txt','Validate.BodyRestore.ps1','Validate.BodyRecipes.ps1')){
     Copy-Item -LiteralPath (Join-Path $root $name) -Destination $snapshot
 }
 $fixtureSnapshot=Join-Path $snapshot 'evidence/body-length-tests'
@@ -130,7 +132,7 @@ $receipt=[ordered]@{
     zip=$zip;desktop=$desktopZip;zipSHA256=$hash
     packageFiles=@(Get-ChildItem -LiteralPath $mod -Recurse -File).Count;unchangedSeedMembers=$unchanged
     installed=$false;installedFilesVerifiedUnchanged=$installedAfter.Count;gameLaunched=$false;published=$false
-    validation='Earlier synthetic/helper evidence retained with historical provenance only. Rearward six-case geometry and restoration checks against this candidate recorded separately; no gameplay acceptance.'
+    validation='Earlier fixtures retain historical provenance. All 51 body/boiler profiles, mass arithmetic, six-case detailed geometry and native restoration checks against this candidate recorded separately; no full-conversion or gameplay acceptance.'
 }
 $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'build-receipt.json') -Encoding utf8
 $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $release 'build-receipt.json') -Encoding utf8

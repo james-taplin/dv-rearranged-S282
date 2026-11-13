@@ -56,7 +56,7 @@ namespace RearrangedS282
             owner.physicalTransforms.Add(car.FrontCouplerAnchor);owner.physicalTransforms.Add(car.RearCouplerAnchor);
             foreach(var plan in recipe.Boxes)owner.physicalTransforms.Add(BodyLengthLayout.Resolve(car.transform,plan.Path));
             if(owner.nativePhysical!=null)foreach(var part in owner.nativePhysical.Owned)owner.physicalTransforms.Add(part);
-            try{owner.dimensions.ApplyRear(recipe.DeltaM,()=>owner.ApplyGeometry(recipe),owner.originalGeometry);}
+            try{owner.dimensions.ApplyArrangement(recipe.DeltaM,recipe.Layout?.PilotOffset??0f,()=>owner.ApplyGeometry(recipe),owner.originalGeometry);}
             catch{owner.nativePhysical?.Dispose();owner.nativePhysical=null;throw;}
             owner.committedBounds=car.Bounds;
             owner.applied=recipe;owner.PresentationComplete=false;owner.stockRestored=false;
@@ -77,6 +77,7 @@ namespace RearrangedS282
         }
         private void ApplyGeometry(BodyLengthRecipe recipe)
         {
+            car.FrontCouplerAnchor.localPosition=recipe.OriginalFront+Vector3.forward*(recipe.Layout?.PilotOffset??0f);
             car.RearCouplerAnchor.localPosition=recipe.OriginalRear-Vector3.forward*recipe.DeltaM;
             foreach(var plan in recipe.Boxes)
             {var box=BodyLengthLayout.Resolve(car.transform,plan.Path).GetComponent<BoxCollider>();box.center=plan.Center;box.size=plan.Size;}
@@ -86,9 +87,9 @@ namespace RearrangedS282
         {
             if(car==null||!ReferenceEquals(car.logicCar,logic)||car.CarGUID!=guid||applied==null)
                 throw new InvalidOperationException("Saved physical body identity is not committed.");
-            if(!BodyLengthRecipe.Near(car.FrontCouplerAnchor.localPosition,applied.OriginalFront)||
+            if(!BodyLengthRecipe.Near(car.FrontCouplerAnchor.localPosition,applied.OriginalFront+Vector3.forward*(applied.Layout?.PilotOffset??0f))||
                 !BodyLengthRecipe.Near(car.RearCouplerAnchor.localPosition,applied.OriginalRear-Vector3.forward*applied.DeltaM)||
-                Mathf.Abs(car.InterCouplerDistance-(dimensions.OriginalAnchorDistanceM+applied.DeltaM))>.001f||
+                Mathf.Abs(car.InterCouplerDistance-(dimensions.OriginalAnchorDistanceM+applied.DeltaM+(applied.Layout?.PilotOffset??0f)))>.001f||
                 Mathf.Abs(car.logicCar.length-car.InterCouplerDistance)>.001f||
                 !BodyLengthRecipe.Near(car.Bounds.center,committedBounds.center)||!BodyLengthRecipe.Near(car.Bounds.size,committedBounds.size))
                 throw new InvalidOperationException("Committed saved body dimensions were changed by a later stage.");

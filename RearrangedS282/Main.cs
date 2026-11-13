@@ -82,7 +82,7 @@ namespace RearrangedS282
 				stage2Harmony.CreateClassProcessor(typeof(CommsRadio_Awake_Patch)).Patch();
 				modEntry.OnGUI = entry => {
                     GUILayout.Label("REARRANGED S282 B99 FORK 3.0.2-indev\nVersion " + RunningVersion);
-                    GUILayout.Label("Body-length prototype: six single-player layouts. Keep the normal tender attached, regulator closed and tender rear free and clear.");
+                    GUILayout.Label("Fleet body/physics prototype: normal S282, tender attached, regulator closed and tender rear free and clear. Boiler conversions require a safe water level. Keep the front free when changing pilot position.");
 #if B99_ALL_STANDARD
 					MultiplayerSync.Draw();
 					GUILayout.Label(WheelArrangement.SupportedCount + " ARRANGEMENTS — ARTICULATED TRIPLEX AND OPTIONAL POWERED TENDER\n" +

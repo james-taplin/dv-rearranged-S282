@@ -17,6 +17,7 @@ namespace RearrangedS282
         {
             internal readonly Dictionary<string,BodyLengthRecipe> Expected=new Dictionary<string,BodyLengthRecipe>(StringComparer.Ordinal);
             internal readonly Dictionary<string,BodyLengthRestoration> Ready=new Dictionary<string,BodyLengthRestoration>(StringComparer.Ordinal);
+            internal readonly Dictionary<string,JObject> MassExpected=new Dictionary<string,JObject>(StringComparer.Ordinal);
             internal string Failure;
             internal bool WorldDeleted, ConnectionsStarted, Cleaning;
         }
@@ -34,7 +35,7 @@ namespace RearrangedS282
         {
             var cars=saved?["carsData"] as JArray;
             if(cars==null)return null; // Retain native handling of malformed legacy data.
-            if(!cars.OfType<JObject>().Any(c=>BodyLengthRecipe.HasPayload(BodyLengthRecipe.Payload(Arrangement(c)))))return null;
+            if(!cars.OfType<JObject>().Any(c=>BodyLengthRecipe.HasPayload(BodyLengthRecipe.Payload(Arrangement(c)))||Arrangement(c)?[BodyBoilerPhysics.SaveMember]!=null||Arrangement(c)?[BodyMassPhysics.SaveMember]!=null))return null;
             if(MultiplayerSync.InSession)throw new Aborted("Saved body-length connection restoration is not validated for multiplayer.");
             var batch=new Batch();var seen=new HashSet<string>(StringComparer.Ordinal);
             foreach(var token in cars)
@@ -42,13 +43,28 @@ namespace RearrangedS282
                 var data=token as JObject;
                 string guid=data?["carGuid"]?.Type==JTokenType.String?(string)data["carGuid"]:null;
                 if(data==null||string.IsNullOrEmpty(guid)||!seen.Add(guid))throw new Aborted("Physical-body save has missing or duplicate car identities.");
+                BodyBoilerPhysics.ValidatePayload(Arrangement(data));
+                BodyMassPhysics.ValidatePayload(Arrangement(data));
                 var recipe=BodyLengthRecipe.Read(Arrangement(data));
-                if(recipe==null)continue;
+                bool hasMass=Arrangement(data)?[BodyMassPhysics.SaveMember]!=null;
+                if(recipe==null&&!hasMass)continue;
                 if(data["type"]?.Type!=JTokenType.Integer||(TrainCarType)(int)data["type"]!=TrainCarType.LocoSteamHeavy)
                     throw new Aborted("A physical S282 body recipe belongs to another native vehicle type.");
-                batch.Expected.Add(guid,recipe);
+                if(recipe!=null)batch.Expected.Add(guid,recipe);
+                if(hasMass)batch.MassExpected.Add(guid,(JObject)Arrangement(data).DeepClone());
             }
             return batch;
+        }
+        internal static void RequirePhysicsBatch(TrainCar car,JObject arrangement)
+        {
+            if(current==null||car==null||!current.Expected.TryGetValue(car.CarGUID,out var recipe)||
+                !ReferenceEquals(recipe,BodyLengthRecipe.Read(arrangement)))
+                throw new Aborted("Boiler profile restoration requires the preflighted native world-load batch.");
+        }
+        internal static void RequireProfileBatch(TrainCar car,JObject arrangement)
+        {
+            if(current==null||car==null||!S282Target.IsNormal(car)||!current.MassExpected.TryGetValue(car.CarGUID,out var expected)||
+                !JToken.DeepEquals(expected,arrangement))throw new Aborted("Mass profile restoration requires its preflighted S282 identity and payload.");
         }
         internal static bool RestoreEarly(TrainCar car,JObject arrangement)
         {

@@ -1,0 +1,39 @@
+REARRANGED S282 3.0.3-indev — STAGED CHECKPOINT; VALIDATION BLOCKED
+
+NOT CLEARED FOR INSTALLATION. The isolated mass and native restoration checks
+pass, but the combined native fixture grows to roughly 20 GB and does not
+complete. Its cause is unresolved. Keep installed 3.0.2-indev while this is
+investigated; the checks below describe intended later acceptance only.
+
+All 51 selections use the approved body map in BODY_PHYSICS_FLEET_PLAN.md.
+The stock Mikado remains the exact locomotive baseline. Existing wheel sizes,
+wheel/rod spacing and bogie positions are retained. Seven no-leading layouts
+retain their existing 0.47 m pilot movement in the physical dimensions.
+
+Native boiler length/volume, thermal loss area and repair fill change together.
+Live conversion conserves water/steam mass and enthalpy. Firebox heat/coal limits,
+safety pressure and the shared finite steam supply remain native. Reduce water
+before shortening if refused; add water before extending if the crown sheet
+would become uncovered. Close the regulator, stop, repair and let forces settle.
+
+Component dry mass and centre of mass are engineering estimates from geometry,
+steel density and documented hollow-section assumptions, anchored to the stock
+native dry mass. They are not historical locomotive weights. Native resource
+mass is counted once and changes as water/coal are used. The powered tender owns
+its own added machinery mass. Read BODY_PHYSICS_3_0_3.md for assumptions/limits.
+
+Convert only with the normal S282 and tender fully connected, air hoses attached,
+tender far end free and movement space clear. When changing to/from a layout
+with a moved pilot, the locomotive front must also be disconnected. The tender
+must remain within one clear track segment; no junction crossings or wagons
+repositioned. Multiplayer/unique physical recipes remain unsupported.
+
+Old body-only saves retain old boiler and mass behavior until deliberate radio
+conversion. New physics selections save explicitly; native boiler capacity is
+restored before the native saved water/pressure reconstruction. Mass is rebuilt
+from the selected geometry, then native rigidbody/joint masses are refreshed.
+
+James performs DV testing. This package is staged, NOT installed and has no
+gameplay acceptance claim. Compare the six original cases first; then inspect
+the intermediate lengths and seven moved-pilot layouts, repeat/stock restoration,
+save/reload, resources and powered tender. The 2-2-2 mechanism remains unfinished.

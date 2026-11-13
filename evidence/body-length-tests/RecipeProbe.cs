@@ -200,6 +200,15 @@ public static partial class BodyRecipeProbe
         var harmony=new Harmony("s282.body.measured.recipes.fixture");
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
         var template=Template();Call("BodyLengthRecipe","RegisterNative",template);
+        if((bool?)config["physicsOnly"]==true||(bool?)config["massOnly"]==true)
+        {
+            JArray fleet;
+            try{fleet=RunFleetPhysicsCases(template,harmony,(bool?)config["massOnly"]==true);}
+            catch(Exception ex){File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"physics-failure-message.txt"),ex.GetType().Name+": "+ex.Message);throw;}
+            File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["fleetPhysics"]=fleet,
+                ["scope"]=(bool?)config["massOnly"]==true?"Actual candidate mass model and native mass controller; measured moving geometry, constructed bogie boundaries. Mass section only; no full-conversion/gameplay acceptance.":"Actual candidate, native boiler vessel and mass controller; measured geometry with constructed simulation/bogie boundaries. All 51 body/capacity profiles; no full conversion, animation or gameplay acceptance."}.ToString());
+            yield break;
+        }
         if((bool?)config["compatibilityOnly"]==true)
         {
             RunCruzCases(template,Directory.GetParent((string)config["managed"]).Parent.FullName);
@@ -358,7 +367,10 @@ public static partial class BodyRecipeProbe
         }
         RunTenderCases(template);
         RunCruzCases(template,Directory.GetParent((string)config["managed"]).Parent.FullName);
-        File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["recipes"]=observations,
+        JArray physics;
+        try{physics=RunFleetPhysicsCases(template,harmony);}
+        catch(Exception ex){File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"physics-failure-message.txt"),ex.GetType().Name+": "+ex.Message);throw;}
+        File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["recipes"]=observations,["fleetPhysics"]=physics,
             ["scope"]="Actual production DLL; original locally measured B99 hierarchy/mesh geometry and LMS runtime splits in private Unity/Mono. Modern groups explicitly reparented as native Awake does. Native shape, dimension, lifecycle, save and extended engine-solver checks. No sim/animator/full-conversion or DV gameplay acceptance."}.ToString());
     }
 }

@@ -48,14 +48,15 @@ namespace RearrangedS282
             TractiveEffortModel.ReferenceCutoff, TractiveEffortModel.ReferenceTemperatureC)
             ?? throw new InvalidOperationException("Native reference force is unavailable.");
 
-        internal void Apply(ReciprocatingSteamEngine[] activeLocomotiveEngines, float radius, float massKg, float driverShare, int poweredAxles)
+        internal void Apply(ReciprocatingSteamEngine[] activeLocomotiveEngines, float radius, float massKg, float driverShare, int poweredAxles,float ratedMassKg=ConventionalPhysics.ReferenceOperatingMassKg)
         {
             Restore();
             if (activeLocomotiveEngines == null || activeLocomotiveEngines.Length == 0) return;
             if (!(massKg > 0f) || !(radius > 0f) || !(driverShare > 0f && driverShare <= 1f)) throw new ArgumentException("Invalid load/radius for cylinder calibration.");
             var selected = activeLocomotiveEngines.Select(e => stock.Single(s => ReferenceEquals(s.Engine, e))).ToArray();
             if (selected.Distinct().Count() != selected.Length) throw new ArgumentException("Duplicate native engine in calibration.");
-            double designMass = ConventionalPhysics.ReferenceOperatingMassKg;
+            double designMass = ratedMassKg;
+            if(!TractiveEffortModel.Finite(designMass)||designMass<=0)throw new ArgumentException("Invalid rated design mass.");
             // Convert historical-style nominal TE to the SAME native reference
             // conditions used by Force(). Comparing the two without this conversion
             // would confuse gauge/absolute pressure and nominal/mean pressure.
@@ -105,14 +106,14 @@ namespace RearrangedS282
             GeometrySizing=true;
         }
 
-        internal void ApplyTender(ReciprocatingSteamEngine engine, float radius)
+        internal void ApplyTender(ReciprocatingSteamEngine engine, float radius,float ratedMassKg=TenderDesignMassKg)
         {
             if (engine == null || !(radius > 0f) || !TractiveEffortModel.Finite(radius))
                 throw new ArgumentException("Invalid tender calibration engine/radius.");
             var s = stock.Single(x => ReferenceEquals(x.Engine, engine));
             TenderMinimumFactorOfAdhesion = TractiveEffortModel.MinimumDesignFactorOfAdhesion(4, s.Cylinders,
-                2d * radius, TenderDesignMassKg * TenderDesignDriverShare);
-            double nominalTarget = TenderDesignMassKg * TenderDesignDriverShare * TractiveEffortModel.Gravity /
+                2d * radius, ratedMassKg * TenderDesignDriverShare);
+            double nominalTarget = ratedMassKg * TenderDesignDriverShare * TractiveEffortModel.Gravity /
                 TenderMinimumFactorOfAdhesion;
             TenderAreaScale = (float)Math.Min(1d, nominalTarget * TractiveEffortModel.ReferenceToNominalForceRatio / Force(s, radius));
             try

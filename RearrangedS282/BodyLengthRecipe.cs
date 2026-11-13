@@ -56,9 +56,9 @@ namespace RearrangedS282
                 !Near(rear.localPosition,new Vector3(0,1.05f,-1.335f)))
                 throw new InvalidOperationException("The measured B99 S282 coupling baseline has changed.");
             var measured=new System.Collections.Generic.List<BodyLengthRecipe>();
-            foreach(int id in new[]{36,0,34,39,46})
+            foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount).Where(BodyPhysicsProfile.NeedsBody))
             {
-                float delta=id==36?-2f:id==0||id==34?-1f:2f;
+                float delta=BodyPhysicsProfile.Delta(id);
                 var layout=new BodyLengthLayout(id,delta);
                 var boxes=new System.Collections.Generic.List<BodyLengthBox>();
                 foreach(string name in new[]{"front","body","cabin"})
@@ -87,7 +87,7 @@ namespace RearrangedS282
         internal BodyLengthRecipe(string key,int arrangement,int revision,GameObject template,float delta,
             Vector3 front,Vector3 rear,BodyLengthBox[] boxes,Action<TrainCar> presentation)
         {
-            if(string.IsNullOrEmpty(key)||key.Length>128||!BodyLengthPresets.TryGetInitialTest(arrangement,out _)||revision<1||
+            if(string.IsNullOrEmpty(key)||key.Length>128||!WheelArrangement.IsSupportedId(arrangement)||revision<1||
                 template==null||!BodySectionMap.Finite(delta)||boxes==null||boxes.Length==0||boxes.Any(b=>b==null)||
                 boxes.Select(b=>b.Path).Distinct(StringComparer.Ordinal).Count()!=boxes.Length||presentation==null)
                 throw new ArgumentException("Incomplete or unsupported body-length recipe.");

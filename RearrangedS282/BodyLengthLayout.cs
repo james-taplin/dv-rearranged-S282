@@ -11,6 +11,7 @@ namespace RearrangedS282
         internal const float RearCut=5.65f, FrontCut=8.55f, SandCentre=7.1785125f;
         internal readonly int Arrangement;
         internal readonly float Delta;
+        internal float PilotOffset => BodyPhysicsProfile.PilotOffset(Arrangement);
         internal BodySectionMap Map => new BodySectionMap(RearCut,FrontCut,Delta);
         internal BodySectionMap[] StretchMaps
         {
@@ -45,7 +46,7 @@ namespace RearrangedS282
 
         internal static BodyLengthRecipe ForManual(int id)
         {
-            if(!BodyLengthPresets.TryGetInitialTest(id,out var preset)||preset==BodyLengthPreset.Stock)return null;
+            if(!BodyPhysicsProfile.NeedsBody(id))return null;
             BodyLengthRecipe.EnsureNative();
             return BodyLengthRecipe.Native(id);
         }

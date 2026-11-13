@@ -172,6 +172,7 @@ public static partial class BodyRestoreProbe
         var spawner=Singleton(typeof(CarSpawner));Set(spawner,"allCars",cars);
         Singleton(typeof(TrainCarRegistry));Singleton(typeof(CoroutineManager));
         Patch(harmony,T("S282Target").GetMethod("IsCanonical",Flags),"Canonical");
+        Patch(harmony,T("S282Target").GetMethod("IsNormal",Flags),"Canonical");
         Patch(harmony,typeof(CarsSaveManager).GetMethod("DeleteAllExistingCars",Flags),"DeleteWorld");
         Patch(harmony,typeof(CarsSaveManager).GetMethod("InstantiateCarFromSavegame",Flags),"Instantiate");
         Patch(harmony,typeof(CarsSaveManager).GetMethod("RestoreCarConnections",Flags),"BeforeConnection");
@@ -179,7 +180,7 @@ public static partial class BodyRestoreProbe
         Patch(harmony,typeof(TrainCarRegistry).GetMethod("GetTrainCarByCarGuid",Flags),"Lookup");
         Patch(harmony,typeof(Coupler).GetMethod("InitFromSave",Flags),"InitConnection");
         Patch(harmony,typeof(CoroutineManager).GetMethod("Run",Flags),"SkipCoroutine");
-        Patch(harmony,T("BodyLengthDimensions").GetMethod("PublishRear",Flags),"FailPublish");
+        Patch(harmony,T("BodyLengthDimensions").GetMethod("ApplyArrangement",Flags),"FailPublish");
         Patch(harmony,T("BodyLengthLoad").GetMethod("RestoreEarly",Flags),"SkipRestore");
         Call("ConventionalSpawn","RegisterPatches",harmony);
         var catalog=(IDictionary)T("BodyLengthRecipe").GetField("recipes",Flags).GetValue(null);
@@ -232,6 +233,14 @@ public static partial class BodyRestoreProbe
         var invalid=Save(bad);var original=invalid.DeepClone();
         Check(!Load(invalid)&&deletes==d&&cars.Contains(retained),"Unknown recipe rejected before native deletion");
         Check(JToken.DeepEquals(invalid,original),"Unknown physical save payload retained verbatim");
+        foreach(string failure in new[]{"revision","id","type"})
+        {
+            var profile=Data(Guid.NewGuid().ToString(),10,false);
+            var selection=(JObject)profile["simCarState"]["RearrangedS282"];
+            selection["bodyMass"]=new JObject{["revision"]=failure=="revision"?99:1,["arrangement"]=failure=="id"?5:10};
+            if(failure=="type")profile["type"]=(int)TrainCarType.Tender;
+            Check(!Load(Save(profile))&&deletes==d&&cars.Contains(retained),"Invalid mass-only profile rejected before world deletion: "+failure);
+        }
         var incompatible=Data(Guid.NewGuid().ToString(),36);var template=(GameObject)Get(descriptors[36],"StockTemplate");
         var templateBox=template.transform.Find("[colliders]/[collision]").GetComponent<BoxCollider>();var oldCenter=templateBox.center;
         templateBox.center+=Vector3.up;
@@ -250,6 +259,15 @@ public static partial class BodyRestoreProbe
             Check(T("BodyLengthLoad").GetProperty("LastError",Flags).GetValue(null)!=null,"Failure reported explicitly");
         }
         failingCommit=missingRestore=brokenBaseline=null;
+
+        var massOnly=Data(Guid.NewGuid().ToString(),10,false);
+        var massSelection=(JObject)massOnly["simCarState"]["RearrangedS282"];
+        massSelection["bodyMass"]=new JObject{["revision"]=1,["arrangement"]=10};
+        Check(Load(Save(massOnly)),"Native mass-only save path loads without a deforming body recipe");
+        var massCar=world[(string)massOnly["carGuid"]];
+        Check((bool)Get(massCar.GetComponent(T("BodyMassPhysics")),"Enabled"),"Actual early restore hook enables selected mass model");
+        Check(Owner(massCar)==null,"Mass-only profile does not invent a physical body recipe");
+        ExpectFailure(()=>Call("BodyLengthLoad","RequireProfileBatch",massCar,massSelection),"Standalone mass restoration refuses outside preflighted world batch");
 
         // Legacy dimensions and ordinary arrangement persistence remain native.
         foreach(int id in ids)

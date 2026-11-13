@@ -24,7 +24,8 @@ namespace RearrangedS282
                     .Select(t=>new Bogie.AxleInfo(t)).ToArray();
             var powered=stage2Physics.OriginalPowered;
             var wheels=EffectiveLocomotiveWheels(10);
-            var fraction=ConventionalPhysics.TargetDriverWeightFraction(wheels,ConventionalPhysics.ReferenceOperatingMassKg,false);
+            loco.GetComponent<BodyMassPhysics>()?.Apply(10);
+            var fraction=ConventionalPhysics.TargetDriverWeightFraction(wheels,BodyMassPhysics.Rated(loco),false);
             preliminaryDriverShare=fraction;
             stage2Physics.Apply(stage2Physics.DriverRadius,powered,wheels.Sum()/2,fraction);
         }

@@ -43,6 +43,9 @@ namespace RearrangedS282
             var rearVisual=car.rearCoupler?.visualCoupler;
             if(rearVisual?.chain!=null)Move(rearVisual.chain,layout.RearShift);
             if(rearVisual?.hoses!=null)Move(rearVisual.hoses,layout.RearShift);
+            var frontVisual=car.frontCoupler?.visualCoupler;
+            if(frontVisual?.chain!=null)Move(frontVisual.chain,layout.PilotOffset);
+            if(frontVisual?.hoses!=null)Move(frontVisual.hoses,layout.PilotOffset);
 
             int meshCount=0;
             foreach(string group in new[]{"[walkable]","[items]","[camera dampening]"})
@@ -65,7 +68,7 @@ namespace RearrangedS282
                         if(source.name=="s282_cab_LOD2"||source.name=="s282_glass")
                         {Move(mesh.transform,layout.RearShift);continue;}
                         if(source.name!="s282_body_player_collider"&&source.name!="s282_body_item_collider"&&source.name!="s282_locomotive_body_LOD2")continue;
-                        var target=BodyLengthMesh.Resize(source,toCar,layout,source.name);meshes.Add(target);meshCount++;
+                        var target=BodyLengthMesh.Resize(source,toCar,layout,source.name);if(target!=source)meshes.Add(target);meshCount++;
                         Plan(mesh.transform,()=>mesh.sharedMesh,v=>mesh.sharedMesh=v,target,(a,b)=>a==b);
                     }
                     else if(collider is BoxCollider box)

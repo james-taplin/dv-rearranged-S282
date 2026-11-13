@@ -32,7 +32,7 @@ namespace RearrangedS282
             ["referenceGripN"] = cylinderCalibration?.ReferenceGripN ?? 0d,
             ["stockReferenceRatioCeiling"] = cylinderCalibration?.TargetRatio ?? 0d,
             ["designReferencePullGripCeiling"] = cylinderCalibration?.TargetRatio ?? 0d,
-            ["designMassKg"] = ConventionalPhysics.ReferenceOperatingMassKg,
+            ["designMassKg"] = BodyMassPhysics.Rated(loco),
             ["nominalPressureFraction"] = TractiveEffortModel.NominalPressureFraction,
             ["minimumDesignFactorOfAdhesion"] = cylinderCalibration?.MinimumFactorOfAdhesion ?? 0d,
             ["tenderMinimumDesignFactorOfAdhesion"] = cylinderCalibration?.TenderMinimumFactorOfAdhesion ?? 0d,

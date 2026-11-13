@@ -170,7 +170,7 @@ namespace RearrangedS282
                     owner.waitingReported = false;
                 }
                 var rearranger = __instance.GetComponent<WheelRearranger>();
-                if (!BodyLengthRestoration.ResetForPool(__instance) || rearranger != null && !rearranger.ResetConventionalForPool())
+                if (!BodyMassPhysics.ResetForPool(__instance) || !BodyBoilerPhysics.ResetForPool(__instance) || !BodyLengthRestoration.ResetForPool(__instance) || rearranger != null && !rearranger.ResetConventionalForPool())
                 {
                     // CarSpawner has already removed this car from AllCars and
                     // called InteriorOnDestroy. Follow its unpooled teardown
@@ -202,13 +202,16 @@ namespace RearrangedS282
                 var owner = candidate?.GetComponent<ConventionalSpawn>();
                 if (owner == null || !string.Equals(owner.state.Guid, candidate.CarGUID, StringComparison.Ordinal))
                     owner = For(candidate);
-                if (owner != null) __result[ConventionalArrangementState.SaveKey] = BodyLengthRestoration.SaveApplied(candidate,owner.state.SavePayload());
+                if (owner != null) __result[ConventionalArrangementState.SaveKey] = BodyMassPhysics.Save(candidate,BodyBoilerPhysics.Save(candidate,BodyLengthRestoration.SaveApplied(candidate,owner.state.SavePayload())));
             }
         }
 
         [HarmonyPatch(typeof(CarsSaveManager), nameof(CarsSaveManager.RestoreCarState))]
         private static class LoadingCarState
         {
+            [HarmonyPriority(Priority.First)]
+            private static void Prefix(TrainCar spawnedCar,JObject simCarState)
+            {var data=simCarState?[ConventionalArrangementState.SaveKey] as JObject;BodyBoilerPhysics.RestoreBeforeNative(spawnedCar,data);BodyMassPhysics.RestoreSelection(spawnedCar,data);}
             private static void Postfix(TrainCar spawnedCar, JObject simCarState)
             {
                 // Synchronous physical stage: no coroutine, sim, bogie or LMS

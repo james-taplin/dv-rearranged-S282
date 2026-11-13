@@ -154,6 +154,9 @@ namespace RearrangedS282
             if (tenderSourceL == null || tenderSourceR == null || tenderStaticMaps.Count == 0)
                 throw new InvalidOperationException("The powered tender source has not been built.");
             tenderEngineCar = tender;
+            BodyMassPhysics tenderMass=null;
+            if(loco.GetComponent<BodyMassPhysics>()?.Enabled==true)
+            {tenderMass=BodyMassPhysics.For(tender);tenderMass.Capture(tender);tenderMass.Enable();}
             float s = tenderLayout.Scale;
             float cylinderFront = tenderNativeCylinderFront;
             // The tender is rail-level at its front coupler, like the body frame.
@@ -225,6 +228,11 @@ namespace RearrangedS282
             }
             ArticulatedEffects.TenderChanged(GetComponent<TrainCar>());
             RefreshSteamConnectionsForTender();
+            if(tenderMass!=null)
+            {
+                tenderMass.Apply((int)currentWA);
+                cylinderCalibration.ApplyTender(articulatedSimulation.MiddleEngine,.712f*tenderLayout.Scale,tenderMass.RatedMass);
+            }
             Main.Logger.Log($"Erie triplex: tender engine attached to {tender.ID}; {2f * tenderLayout.Radius:0.00} m drivers, " +
                 $"cylinders at {TenderCylinderFrontZ:0.00}, drivers {offset + s * firstLeftDriveWheel.localPosition.z:0.00}..{offset + s * fourthLeftDriveWheel.localPosition.z:0.00} (tender z).");
         }
@@ -247,6 +255,7 @@ namespace RearrangedS282
 
         private void DetachTenderEngine()
         {
+            if(tenderEngineCar!=null)tenderEngineCar.GetComponent<BodyMassPhysics>()?.SetEnabled(false);
             tenderPolish?.Release(); tenderPolish = null;
             articulatedSimulation?.SetTenderEngine(false);
             foreach (var go in tenderHidden) if (go != null) go.SetActive(true);

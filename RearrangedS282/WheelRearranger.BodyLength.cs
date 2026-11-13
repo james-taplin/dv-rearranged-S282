@@ -13,19 +13,28 @@ namespace RearrangedS282
         {
             requestBodyLength=true;
             BodyLengthTender tender=null;
+            BodyBoilerPhysics.Change physics=null;
             int previous=(int)currentWA;
             bool hadBody=GetComponent<BodyLengthRestoration>()?.Committed==true;
+            bool hadMass=GetComponent<BodyMassPhysics>()?.Enabled==true;
             try
             {
                 var car=GetComponent<TrainCar>();
-                if(BodyLengthPresets.TryGetInitialTest(id,out _)||car.GetComponent<BodyLengthRestoration>()?.Committed==true)
-                {var recipe=BodyLengthLayout.ForManual(id);tender=BodyLengthTender.Begin(car,recipe?.DeltaM??0f);}
+                if(!S282Target.IsNormal(car)||MultiplayerSync.InSession)throw new InvalidOperationException("Fleet body/physics conversion requires a normal S282 in single player.");
+                if(BodyPhysicsProfile.PilotOffset(id)!=BodyPhysicsProfile.PilotOffset(previous)&&
+                    (car.frontCoupler.IsCoupled()||car.frontCoupler.rigidCJ!=null||car.frontCoupler.hoseAndCock?.IsHoseConnected==true))
+                    throw new InvalidOperationException("Keep the locomotive's front coupling free when changing to or from a layout with its pilot moved.");
+                physics=BodyBoilerPhysics.Prepare(car,id);
+                var recipe=BodyLengthLayout.ForManual(id);tender=BodyLengthTender.Begin(car,recipe?.DeltaM??0f);
+                BodyMassPhysics.For(car).Enable();
                 bool applied=TrySwitchStage2(id);
+                if(!applied)throw new InvalidOperationException(LastConventionalError??"The arrangement could not be applied.");
+                physics?.Apply();
                 tender?.Commit();return applied;
             }
             catch(Exception ex)
             {
-                tender?.Rollback();
+                physics?.Rollback();tender?.Rollback();GetComponent<BodyMassPhysics>()?.SetEnabled(hadMass);
                 if(tender!=null&&((int)currentWA!=previous||(GetComponent<BodyLengthRestoration>()?.Committed==true)!=hadBody))
                 {
                     requestBodyLength=hadBody;

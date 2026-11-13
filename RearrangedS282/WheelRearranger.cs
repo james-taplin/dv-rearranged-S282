@@ -43,6 +43,28 @@ namespace RearrangedS282
 		private TrainCar loco;
 		private S282AMeshLoader splitS282A = null;
 
+        private void MoveArrangementPilot(Vector2 offset)
+        {
+#if B99_ALL_STANDARD
+            // The physical recipe already committed the anchor/mounts before
+            // saved connections. LMS still owns the legacy pilot/frame visuals
+            // and its future mount-spawn offsets; don't translate contacts twice.
+            var layout=BodyLayout;
+            var front=loco?.FrontCouplerAnchor;
+            var mounts=new[]{loco?.frontCoupler?.visualCoupler?.chain,loco?.frontCoupler?.visualCoupler?.hoses};
+            var position=front!=null?front.localPosition:Vector3.zero;
+            var poses=mounts.Select(t=>t!=null?t.localPosition:Vector3.zero).ToArray();
+            splitS282A.MovePilot(offset);
+            if(layout!=null)
+            {
+                front.localPosition=position;
+                for(int i=0;i<mounts.Length;i++)if(mounts[i]!=null)mounts[i].localPosition=poses[i];
+            }
+#else
+            splitS282A.MovePilot(offset);
+#endif
+        }
+
 		private Transform
 			splitLoco,
 			frontBogie,
@@ -995,7 +1017,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s0102:
 				case WheelArrangementType.s0104:
 				case WheelArrangementType.s0120:
-					splitS282A.MovePilot(new Vector2(0, 0.47f));
+					MoveArrangementPilot(new Vector2(0, 0.47f));
 					frontHandrail.gameObject.SetActive(true);
 					break;
 			}
@@ -1010,7 +1032,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s0102:
 				case WheelArrangementType.s0104:
 				case WheelArrangementType.s0120:
-					splitS282A.MovePilot(new Vector2(0, -0.47f));
+					MoveArrangementPilot(new Vector2(0, -0.47f));
 					frontHandrail.gameObject.SetActive(false);
 					break;
 				case WheelArrangementType.s280:
@@ -1293,7 +1315,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s0102:
 				case WheelArrangementType.s0104:
 				case WheelArrangementType.s0120:
-					splitS282A.MovePilot(new Vector2(0, 0.47f));
+					MoveArrangementPilot(new Vector2(0, 0.47f));
 					frontHandrail.gameObject.SetActive(true);
 					break;
 			}
@@ -1308,7 +1330,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s0102:
 				case WheelArrangementType.s0104:
 				case WheelArrangementType.s0120:
-					splitS282A.MovePilot(new Vector2(0, -0.47f));
+					MoveArrangementPilot(new Vector2(0, -0.47f));
 					frontHandrail.gameObject.SetActive(false);
 					break;
 				case WheelArrangementType.s260:

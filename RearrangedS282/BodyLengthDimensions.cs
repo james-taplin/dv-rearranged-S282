@@ -65,6 +65,8 @@ namespace RearrangedS282
             => RunTransaction(editGeometry, rollbackGeometry, () => Publish(expectedDeltaM));
         internal void ApplyRear(float expectedDeltaM,Action editGeometry,Action rollbackGeometry)
             => RunTransaction(editGeometry,rollbackGeometry,()=>PublishRear(expectedDeltaM));
+        internal void ApplyArrangement(float bodyDelta,float pilotOffset,Action editGeometry,Action rollbackGeometry)
+            => RunTransaction(editGeometry,rollbackGeometry,()=>PublishAnchored(bodyDelta+pilotOffset,true,pilotOffset));
 
         internal void RestoreGeometry(Action restoreGeometry, Action rollbackGeometry)
             => RunTransaction(restoreGeometry, rollbackGeometry, Restore);
@@ -98,14 +100,14 @@ namespace RearrangedS282
             => PublishAnchored(expectedDeltaM,false);
         internal void PublishRear(float expectedDeltaM)
             => PublishAnchored(expectedDeltaM,true);
-        private void PublishAnchored(float expectedDeltaM,bool rearward)
+        private void PublishAnchored(float expectedDeltaM,bool rearward,float pilotOffset=0f)
         {
             RequireUncoupled();
             if (!Finite(expectedDeltaM)) throw new ArgumentException("Length change must be finite.");
             float distance = AnchorDistance();
             var front = car.FrontCouplerAnchor.localPosition;
             var rear=car.RearCouplerAnchor.localPosition;
-            if(rearward ? (front-originalFrontAnchor).sqrMagnitude>1e-6f||Mathf.Abs(rear.x-originalRearAnchor.x)>.001f||Mathf.Abs(rear.y-originalRearAnchor.y)>.001f :
+            if(rearward ? (front-originalFrontAnchor-Vector3.forward*pilotOffset).sqrMagnitude>1e-6f||Mathf.Abs(rear.x-originalRearAnchor.x)>.001f||Mathf.Abs(rear.y-originalRearAnchor.y)>.001f :
                 (rear-originalRearAnchor).sqrMagnitude>1e-6f||Mathf.Abs(front.x-originalFrontAnchor.x)>.001f||Mathf.Abs(front.y-originalFrontAnchor.y)>.001f)
                 throw new InvalidOperationException("Body resizing must retain its fixed anchor and both coupling heights/alignment.");
             if (Mathf.Abs(distance - (OriginalAnchorDistanceM + expectedDeltaM)) > .001f)

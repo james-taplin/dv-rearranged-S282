@@ -66,7 +66,7 @@ namespace RearrangedS282
                 return false;
             }
             if(requestBodyLength&&MultiplayerSync.InSession&&
-                (BodyLengthPresets.TryGetInitialTest(id,out _)||loco.GetComponent<BodyLengthRestoration>()?.Committed==true))
+                (BodyPhysicsProfile.NeedsBody(id)||loco.GetComponent<BodyLengthRestoration>()?.Committed==true))
             {LastConventionalError="Physical body-length recipes are a single-player prototype.";return false;}
             BodyLengthRecipe requestedBody=null;
             if(requestBodyLength)
@@ -101,6 +101,7 @@ namespace RearrangedS282
                         throw new InvalidOperationException("Loco Mesh Splitter has not prepared this S282 yet.");
                     // Extract rods before modifying the locomotive, using the original mod's helper.
                     var meshes = MeshFinder.Instance;
+                    BodyMassPhysics.For(loco).Capture(loco);
                     stage2Physics = new B99PhysicsState(loco);
                     stockGeometry = new GeometryState(loco);
                     explosionMaterials = new B99ExplosionMaterials(loco,
@@ -229,13 +230,18 @@ namespace RearrangedS282
                     int expectedPowered = WheelArrangement.IsArticulatedId(id) ? wheels.Skip(1).Take(wheels.Length - 2).Sum() / 2 : wheels[1] / 2;
                     if (powered.Length != expectedPowered || total != wheels.Sum() / 2)
                         throw new InvalidOperationException("Active physical axles do not match the selected arrangement.");
-                    // Effective adhesive load using existing native friction conversion; actual mass and CoM stay native.
+                    // Finish geometry before deriving mass and native adhesive load.
+                    ApplySteamConnections(id);
+                    if(bodyLayout!=null)FinishBodyFittings(bodyPresentation,bodyLayout);
+                    loco.GetComponent<BodyMassPhysics>()?.Apply(id);
                     var groups = WheelArrangement.IsArticulatedId(id)
                         ? wheels.Skip(1).Take(wheels.Length - 2).Select(w => w / 2).ToArray() : new[] { wheels[1] / 2 };
                     float mass = loco.massController.TotalMass;
                     float fraction = id == (int)WheelArrangementType.s222
                         ? ConventionalPhysics.DriverWeightFraction(groups, total, mass)
-                        : ConventionalPhysics.TargetDriverWeightFraction(wheels, ConventionalPhysics.ReferenceOperatingMassKg, WheelArrangement.IsArticulatedId(id));
+                        : ConventionalPhysics.TargetDriverWeightFraction(wheels, BodyMassPhysics.Rated(loco), WheelArrangement.IsArticulatedId(id));
+                    float cap=groups.Where(g=>g>0).Sum(g=>g*Mathf.Min(32000f,ConventionalPhysics.MaxDrivenAxleLoadKg(g)))/BodyMassPhysics.Rated(loco);
+                    fraction=BodyMassPhysics.DriverShare(loco,powered,fraction,Mathf.Min(1f,cap));
                     preliminaryDriverShare = fraction;
                     stage2Physics.Apply(sim.drivingForce.wheelRadius, powered, total, fraction);
                     Main.Logger.Log($"Driver weight: {fraction * mass / 1000f:F1} t on {powered.Length} driven axles " +
@@ -247,12 +253,10 @@ namespace RearrangedS282
                         var active = sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>()
                             .Where(e => !(e is ArticulatedRearEngine aux) || (aux.Active && !aux.TenderMode)).ToArray();
                         if(ArrangementSettings.scaleCylinderCapacity)cylinderCalibration.ApplyGeometry(active,WorkingBoreScale);
-                        else cylinderCalibration.Apply(active, sim.drivingForce.wheelRadius, mass, fraction, powered.Length);
+                        else cylinderCalibration.Apply(active, sim.drivingForce.wheelRadius, mass, fraction, powered.Length,BodyMassPhysics.Rated(loco));
                         Main.Logger.Log($"Design cylinder calibration: area x{cylinderCalibration.AreaScale:F4}; " +
-                            $"reference pull {cylinderCalibration.BeforeForceN / 1000:F1} -> {cylinderCalibration.AfterForceN / 1000:F1} kN; design ratio ceiling {cylinderCalibration.TargetRatio:F3} at 124 t rated mass.");
+                            $"reference pull {cylinderCalibration.BeforeForceN / 1000:F1} -> {cylinderCalibration.AfterForceN / 1000:F1} kN; design ratio ceiling {cylinderCalibration.TargetRatio:F3} at {BodyMassPhysics.Rated(loco)/1000f:F1} t rated mass.");
                     }
-                    ApplySteamConnections(id);
-                    if(bodyLayout!=null)FinishBodyFittings(bodyPresentation,bodyLayout);
                     RefreshConventionalRollingAudio();
                 }
                 if (id != 10) ApplyDriverQuartering(quarteringCycle, true);
@@ -302,6 +306,7 @@ namespace RearrangedS282
 
         private void RestoreConventionalStock(float? quarteringCycle = null)
         {
+            loco.GetComponent<BodyMassPhysics>()?.RestoreStock();
             BodyLengthPresentation.Suspend(loco);
             float cycle = quarteringCycle ?? CaptureQuarteringCycle();
             ReleaseIndependentDrive();
@@ -422,7 +427,7 @@ namespace RearrangedS282
                     restore.Add(() => { if (wheel != null) { wheel.wheelTransform = wheelTransform; wheel.localRotationAxis = axis; } });
                 }
                 // Native component-owned arrays replaced by the original setup.
-                var fieldNames = new HashSet<string> { "transformsToRotate", "brakeRenderers", "wheelSparks", "sparkAnchors", "sparks" };
+                var fieldNames = new HashSet<string> { "transformsToRotate", "brakeRenderers", "wheelSparks", "sparkAnchors", "sparks", "chainCouplerPosition", "hosesPosition" };
                 foreach (var component in car.GetComponentsInChildren<MonoBehaviour>(true).Where(c => c != null))
                 foreach (var field in component.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
                 {
