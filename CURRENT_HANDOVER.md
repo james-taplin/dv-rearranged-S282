@@ -1,3 +1,15 @@
+## Latest evidence — 13 November evening: rotation during structural matrix
+
+James reports accumulating rotation while the matrix converts L-015. Latest
+report has 93/96 passes: powered-tender 0-8-0 refused on an unspecified native
+readiness predicate; both 4-14-4 cases failed oilcup bearing seating. All six
+return-to-Erie cases pass. finalStockRestored does not compare physical poses;
+root/bogie attitude drift is unmeasured. Body resizing/normalization was not
+exercised by this matrix. Rotation cause remains unconfirmed. See
+[ROTATION_3_0_3_INVESTIGATION.md](ROTATION_3_0_3_INVESTIGATION.md) for preserved
+evidence, narrow next diagnostics, and limits. Investigation only: the installed
+normalization build below is unchanged. No DV test, rebuild or installation.
+
 ## CURRENT — 13 November 2026: settled tender and normalized boiler fix installed
 
 James confirmed that manually rejected locomotives were stationary and settled.
