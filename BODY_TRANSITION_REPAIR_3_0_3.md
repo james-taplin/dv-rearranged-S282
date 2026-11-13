@@ -1,5 +1,12 @@
 # 3.0.3-indev — Cruz initialization, body transitions and rotation inspection
 
+Installed at 23:20 GMT from source commit 4671a68. All 115 previous installed
+files backed up and hash-verified; all 44 package files verified after install.
+Settings/unrelated files preserved. Backup:
+`C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 3.0.3 before body transition rotation 20261113-232027\RearrangedS282`.
+Receipt: `release/3.0.3-indev/body-transition-rotation/install-receipt.json`.
+No DV launch/testing or publication. Runtime acceptance awaits James.
+
 13 November 2026. James authorized backing up and installing after offline
 validation and committing. DV testing remains James's task.
 

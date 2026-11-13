@@ -1,3 +1,16 @@
+## CURRENT — 13 November 2026, 23:20 GMT: body transition / rotation build installed
+
+Installed source commit 4671a68 as 3.0.3-indev after all final offline checks.
+Backed up and SHA-verified all 115 installed files, then verified all 44 package
+files after overlay. Settings and unrelated files preserved; no DV launch.
+Backup: C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 3.0.3 before body transition rotation 20261113-232027\RearrangedS282
+Installed core SHA256: D35E7F58A6435DDAF90CF837A9465CFE3F77FD76C1125B9931F8A3B25F357CCB
+Receipt: release/3.0.3-indev/body-transition-rotation/install-receipt.json.
+Await James's test of manual Berkshire -> next and the structural button.
+Confirmed Cruz initialization/reapply fixes are installed; exact historical
+Berkshire failure and rotation cause remain unconfirmed. The new report includes
+23 manual body transitions and signed incremental/cumulative roll diagnostics.
+
 ## CURRENT — 13 November 2026: body transition / rotation candidate validated
 
 James authorized backup and installation after committing, explicitly resolving
