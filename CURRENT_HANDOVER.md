@@ -1,3 +1,25 @@
+## CURRENT — 13 November 2026: 3.0.3-indev installed for James's testing
+
+James explicitly authorised backing up installed3.0.2 and installing the validated
+3.0.3-indev Super Single package. Completed at 2026-11-13T12:35:38.7523103Z.
+The complete106-file installed3.0.2 backup was hash-verified before overlay:
+`C:/Users/james/Desktop/Derail Valley Mods/Backups/RearrangedS282 3.0.2 before 3.0.3-indev 20261113-123531/RearrangedS282`.
+Its parent folder contains `backup-receipt.json` with the full original inventory.
+
+Installed all44 package files and verified their hashes, including core, bridge
+and original-only Single bundle. Settings.xml and all non-package files were
+preserved. Installed core SHA256:
+`9651E0A88287F3AA8D795ABF370FB56FE103FC42CC8E8CCF3E206C90D5271A98`.
+ZIP SHA256: `624875338C20B9290B83D84A69614DBD950266C8AB0A179413216452B57CDFCE`;
+source commit `e269c03`. Car Changer1.5.4 and LMS were already present.
+
+Installation receipt: `release/3.0.3-indev/super-single-validated/install-receipt.json`,
+also copied beside the Desktop ZIP. The build/staging receipts retain their
+historical pre-install state. **No DV launch or testing was performed.** Gameplay
+acceptance awaits James; no push or publication. Prior2.1.1 backups remain intact.
+
+## Previous staging record
+
 ## CURRENT — 13 November 2026: Super Single3.0.3 staged; oilcup hold resolved
 
 Integrated52cf1a3 +835e10d as2-2-2 Super Single at unchanged ID36. James selected
