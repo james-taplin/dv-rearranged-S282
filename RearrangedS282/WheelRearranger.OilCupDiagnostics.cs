@@ -18,7 +18,9 @@ namespace RearrangedS282
             var live = readers.Where(r => r.gameObject.activeInHierarchy).ToArray();
             var duplicatePorts = live.GroupBy(r => r.refillPortId).Where(g => g.Count() > 1).Select(g => g.Key).ToArray();
             var plan = PlanBigEnds(loco, out int uncovered);
-            int expected = (NativeOilCupsVisible ? 6 : 0) + plan.allocation.Count(a => a >= 0);
+            var wheels=EffectiveLocomotiveWheels((int)currentWA);
+            var groups=wheels.Skip(1).Take(wheels.Length-2).Where(n=>n>0).ToArray();
+            int expected=NativeOilCupsVisible?groups.Sum()+2*groups.Length+(tenderEngineRoot!=null?10:0):0;
             float maxGap = 0f;
             bool lidsBound = true;
             var oiling = BigEndOiling.Points(loco.SimController.simFlow);
@@ -53,11 +55,11 @@ namespace RearrangedS282
             int overlaps = 0;
             for (int i = 0; i < positions.Count; i++)
                 for (int j = i + 1; j < positions.Count; j++) if ((positions[i] - positions[j]).magnitude < .01f) overlaps++;
-            bool countMatches = live.Length == expected && duplicatePorts.Length == 0 && overlaps == 0;
+            bool countMatches = live.Length == expected && BigEndOiling.ActiveCount(loco.SimController.simFlow)==expected && duplicatePorts.Length == 0 && overlaps == 0;
             float seatGap = 0f;
             foreach (var marker in bigEndMarkers.Where(m => m != null))
             {
-                if (marker.parent.name == "Oiling2" && marker.parent.parent?.name == "s282_mech_push_rod_to_connect")
+                if (marker.parent.name == "Oiling1" || marker.parent.name == "Oiling2" && marker.parent.parent?.name == "s282_mech_push_rod_to_connect")
                 {
                     seatGap = Mathf.Max(seatGap, (marker.position - marker.parent.position).magnitude);
                     continue;
@@ -74,7 +76,8 @@ namespace RearrangedS282
             return new JObject { ["ready"] = BigEndCupsReady, ["activeCups"] = live.Length, ["expectedActiveCups"] = expected,
                 ["totalBigEndSites"] = plan.sites.Count, ["nativeCoveredBigEnds"] = plan.sites.Count(s => s.NativeCup),
                 ["allocatedBigEnds"] = plan.allocation.Count(a => a >= 0), ["uncoveredBigEnds"] = uncovered,
-                ["coverageComplete"] = uncovered == 0,
+                ["coverageComplete"] = uncovered == 0 && plan.sites.Count==expected,
+                ["crossheads"] = plan.sites.Count(s=>s.Crosshead),["drivenBearings"] = plan.sites.Count(s=>!s.Crosshead),
                 ["countsMatch"] = countMatches, ["duplicateRefillPorts"] = new JArray(duplicatePorts),
                 ["overlappingMountPairs"] = overlaps, ["maximumGuideGapM"] = MaximumOilGuideGap(),
                 ["maximumProviderGapM"] = maxGap, ["maximumCouplingSeatGapM"] = seatGap,

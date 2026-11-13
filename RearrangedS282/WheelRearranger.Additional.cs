@@ -9,9 +9,14 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
-        // Clearance prototype only: retain the native animation/oil-provider
-        // hierarchy, but do not present the stock rods as fitted to huge cranks.
+        // The normal build retains the original clearance prototype. The
+        // isolated Stirling build supplies authored wheels and fitted motion
+        // only when the existing shortened 2-2-2 body recipe is active.
         private readonly Transform[] giantSingleWheels = new Transform[2];
+#if B99_STIRLING_SINGLE
+        private readonly StirlingMotion[] stirlingMotion = new StirlingMotion[2];
+        internal bool StirlingSingleActive { get; private set; }
+#endif
         internal float GiantSingleDriverDiameter { get; private set; }
         internal int GiantSingleDriverColliderCount
         {
@@ -29,7 +34,12 @@ namespace RearrangedS282
 
         private void ApplyGiantSingleDriverPrototype()
         {
+#if B99_STIRLING_SINGLE
+            bool stirling = BodyLayout != null && Mathf.Abs(BodyLayout.Delta + 2f) < .001f;
+            float radius = stirling ? StirlingLayout.DriverRadius : 2.8f * .5f;
+#else
             float radius = 2.8f * .5f;
+#endif
             float stockRadius = stage2Physics.DriverRadius;
             // Scale only new renderer objects. Whole-drive scaling would also
             // stretch native oilcup anchors and animate the crank in the wrong place.
@@ -40,8 +50,8 @@ namespace RearrangedS282
             foreach (var drive in new[] {driveL, driveR})
                 foreach (var renderer in drive.GetComponentsInChildren<MeshRenderer>(true)) renderer.enabled = false;
 
-            // Leave Oiling0/1/2 and the native crank/connecting-rod transforms
-            // alive. Their meshes are hidden for this explicitly unfinished rig.
+            // Leave the native phase, animation and oil-provider hierarchy
+            // alive. Its old coupling rods are not part of a single driver.
             foreach (var axle in new[] {driveAxle1, driveAxle2, driveAxle4, driveAxle5, driveAxle6})
                 axle.gameObject.SetActive(false);
             driveAxle3.gameObject.SetActive(true);
@@ -70,6 +80,18 @@ namespace RearrangedS282
                     sources[i].localPosition.y + radius - stockRadius, middleZ);
                 wheel.localScale = new Vector3(1f, radius / stockRadius, radius / stockRadius);
                 wheel.localRotation = sources[i].localRotation;
+                // A retained visual may have belonged to the isolated Stirling
+                // trial on its previous use. Restore the stock mesh explicitly.
+                wheel.GetComponent<MeshFilter>().sharedMesh = flangedDriver;
+                wheel.GetComponent<MeshRenderer>().sharedMaterials = sources[i].GetComponent<MeshRenderer>().sharedMaterials;
+#if B99_STIRLING_SINGLE
+                if (stirling)
+                {
+                    wheel.GetComponent<MeshFilter>().sharedMesh = StirlingBodywork.DriverMesh;
+                    wheel.localPosition = new Vector3(0f, StirlingLayout.DriverY, StirlingLayout.DriverZ);
+                    wheel.localScale = Vector3.one;
+                }
+#endif
                 wheel.GetComponent<MeshRenderer>().enabled = true;
                 wheel.gameObject.SetActive(true);
             }
@@ -85,6 +107,27 @@ namespace RearrangedS282
             spark1L.gameObject.SetActive(true); spark1R.gameObject.SetActive(true);
             foreach (var spark in new[] {spark2L, spark2R, spark3L, spark3R, spark4L, spark4R,
                 spark5L, spark5R, spark6L, spark6R}) spark.gameObject.SetActive(false);
+#if B99_STIRLING_SINGLE
+            if (stirling)
+            {
+                // Fixed cylinders and guides belong to the Stirling motion root.
+                // Do not leave the stock lower cylinders/gear floating beside it.
+                foreach (var part in new[] { lfCylinder, rfCylinder, cylinderCocks, lDryPipe, rDryPipe,
+                    lfCrossheadBracket, rfCrossheadBracket, reachRodSupport, lLiftingArmSupport, rLiftingArmSupport })
+                    if (part != null) part.gameObject.SetActive(false);
+                for (int i = 0; i < stirlingMotion.Length; i++)
+                {
+                    var main = drives[i].Find("s282_mech_wheels_connect/s282_mech_push_rod_to_connect");
+                    var metal = main != null ? main.GetComponent<MeshRenderer>() : null;
+                    stirlingMotion[i] = StirlingMotion.Bind(drives[i], sources[i], giantSingleWheels[i], metal,
+                        i == 1, renderers => explosionMaterials?.Forget(renderers));
+                }
+                StirlingSingleActive = true;
+                Main.Logger.Log("2-2-2 Super Single: " + GiantSingleDriverDiameter.ToString("F3") +
+                    " m drivers, fixed cylinders and wheel-phased rigid connecting rods; James's game acceptance pending.");
+                return;
+            }
+#endif
             Main.Logger.Log("2-2-2 clearance prototype: " + GiantSingleDriverDiameter.ToString("F2") +
                 " m tread diameter; renderer-only drivers, hidden unfinished rods, unchanged native body colliders.");
         }
@@ -127,6 +170,15 @@ namespace RearrangedS282
 
         private void SuspendAdditionalGeometry()
         {
+#if B99_STIRLING_SINGLE
+            SuspendStirlingPresentation();
+            for (int i = 0; i < stirlingMotion.Length; i++)
+            {
+                stirlingMotion[i]?.Dispose();
+                stirlingMotion[i] = null;
+            }
+            StirlingSingleActive = false;
+#endif
             foreach (var wheel in giantSingleWheels) if (wheel != null) wheel.gameObject.SetActive(false);
             GiantSingleDriverDiameter = 0f;
         }

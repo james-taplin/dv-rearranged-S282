@@ -233,6 +233,7 @@ namespace RearrangedS282
                 tenderMass.Apply((int)currentWA);
                 cylinderCalibration.ApplyTender(articulatedSimulation.MiddleEngine,.712f*tenderLayout.Scale,tenderMass.RatedMass);
             }
+            if(!skipWheelArrangementChange)RefreshBigEndOiling(loco.loadedExternalInteractables);
             Main.Logger.Log($"Erie triplex: tender engine attached to {tender.ID}; {2f * tenderLayout.Radius:0.00} m drivers, " +
                 $"cylinders at {TenderCylinderFrontZ:0.00}, drivers {offset + s * firstLeftDriveWheel.localPosition.z:0.00}..{offset + s * fourthLeftDriveWheel.localPosition.z:0.00} (tender z).");
         }
@@ -255,6 +256,8 @@ namespace RearrangedS282
 
         private void DetachTenderEngine()
         {
+            bool hadOilMounts=tenderEngineRoot!=null;
+            if(hadOilMounts)ClearBigEndCups();
             if(tenderEngineCar!=null)tenderEngineCar.GetComponent<BodyMassPhysics>()?.SetEnabled(false);
             tenderPolish?.Release(); tenderPolish = null;
             articulatedSimulation?.SetTenderEngine(false);
@@ -276,6 +279,7 @@ namespace RearrangedS282
             tenderEngineCar = null;
             tenderForceN = tenderLimitN = tenderDemandN = 0f; tenderSlipping = false;
             RefreshSteamConnectionsForTender();
+            if(hadOilMounts&&!skipWheelArrangementChange)RefreshBigEndOiling(loco.loadedExternalInteractables);
         }
 
         // Pull at the tender's rails, limited by the tender's own adhesion.

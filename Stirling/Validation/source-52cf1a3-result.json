@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-13",
+  "passed": true,
+  "version": "3.0.2-stirling.2",
+  "coreSha256": "58EC99A4D97C67830CECDDE39B9ADBCACE4E79BDBD8ABBB3BA9193ED0C2FA9F6",
+  "bridgeSha256": "9669DF3EE8CFD6A0520A5E831C814E310E29FF3810FDD83AFF7E2851F6E48074",
+  "bundleSha256": "3559D7792B03E43D75FDBA5E23316201368C47BFF1A0232DD2A9199C71D17F7D",
+  "build": {
+    "warnings": 0,
+    "errors": 0
+  },
+  "kinematics": {
+    "poses": 2880,
+    "passed": true,
+    "checks": 14417
+  },
+  "nativeFixture": {
+    "passed": true,
+    "checks": 980,
+    "materialChecks": 617,
+    "probeSha256": "DBC7E023F7B29550F73C57395650B800E1F1C35D8DE0BF866CB615B9694AECCC",
+    "contactRayChecks": 30,
+    "fixture": "build/stirling-fit/confirmed-fit/run-e759a36da66f48ed98453e82d3473da7",
+    "sourceSHA256": "3E1EF2E596A76C7AB9F7D1B9EE3AAFA52BC1565D506095E99AC910DA3A35B5CF"
+  },
+  "installedCoreSha256": "EA6B684ED55EBFA90E19096A0420DAA780C612D4AF8E3EFF3ABAE0BB0C522AE4",
+  "installed": false,
+  "gameLaunched": false,
+  "pushed": false,
+  "limits": [
+    "Inactive reconstructed native hierarchy, actual production methods and installed Car Changer; full radio/startup/simulator not executed.",
+    "Particle centre tests use inert components at exact native emitter transforms; no emission or port timing acceptance.",
+    "Material reference stand-ins in Unity fixture; native albedo/material maps used separately for offline Blender previews.",
+    "Conservative wheel contact envelopes fill spoke openings; moving rods have no contact surfaces.",
+    "James owns gameplay, save/reload, curves, repaint events and close/distant visual acceptance."
+  ]
+}

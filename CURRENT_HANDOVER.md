@@ -1,3 +1,28 @@
+## CURRENT —13 November 2026: Super Single integrated; oilcup clearance decision pending
+
+Integrated `52cf1a3` + prerequisite `835e10d` into 3.0.3-indev on 0.3.0-dev.
+ID36 is renamed2-2-2 Super Single. Read [SUPER_SINGLE_3_0_3.md](SUPER_SINGLE_3_0_3.md)
+for exact code, model, build/test provenance and the oilcup clearance hold.
+
+James authorised the oiling rework and clarified four total cups for the Single:
+one at each left/right crank pin and crosshead. Toggle removal, individual extra
+engine/tender circuits and save migration are implemented, but the current
+Single bearing-top cup placement lacks fender clearance. Native closed lid needs
+47.2mm above the mount against13mm recorded vertical clearance. This is an
+ENVELOPE mismatch, not a completed full-cycle collision test; lateral overlap is
+small and a modest outboard seat may suffice. Placement is PAUSED for James's
+choice. Do not describe the candidate as oilcup-finished or all bugs squashed.
+
+Current review-fix candidate core 1C3D1B4FCDB8BDA1E67715D0BB9C35909CC50962A618770A433934BF784C1231.
+Build: zero warnings/errors; combined native fixture541,019 checks,158.44s/3.27GiB.
+Single native fit982checks plus30contact rays; structural/planner4,131;
+oiling/save1,071 plus4actual-Harmony checks; settings/bridge411; motion14,417.
+Installed 3.0.2 is unchanged. Stage only; no DV launch/testing, push or publication.
+The previous validated3.0.3 Desktop ZIP did not include this Super Single work;
+keep that distinction explicit until the blocked candidate is completed.
+
+## Previous 3.0.3 body/physics checkpoint (before Super Single)
+
 ## CURRENT — 13 November 2026: 3.0.3-indev validated offline and staged only
 
 James authorised all 51 body profiles and then explicitly authorised deriving

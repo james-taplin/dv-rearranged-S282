@@ -122,6 +122,11 @@ namespace RearrangedS282
         internal static ManualOilingPoints Points(SimulationFlow flow) =>
             flow?.OrderedSimComps?.OfType<ManualOilingPoints>().FirstOrDefault(p => TryGetOwnedState(p, out _));
 
+        internal static int ActiveCount(SimulationFlow flow)
+        {
+            var points=Points(flow);
+            return TryGetOwnedState(points,out var state)&&state.Active!=null?state.Active.Count(a=>a):-1;
+        }
         // Which points the current arrangement uses; unsupported visual cups are inactive.
         internal static void SetActive(SimulationFlow flow, bool[] active)
         {
@@ -175,7 +180,7 @@ namespace RearrangedS282
                 // Preserve every shipped index while appending the four extra
                 // points. Unknown lengths are left to the native exact-length
                 // loader rather than truncating or guessing another mod's data.
-                if (saved.Count != BigEndOilingPlan.NativePoints && saved.Count != BigEndOilingPlan.LegacyTotalPoints) return;
+                if (saved.Count != BigEndOilingPlan.NativePoints && saved.Count != BigEndOilingPlan.LegacyTotalPoints && saved.Count != BigEndOilingPlan.PreviousTotalPoints) return;
                 var fitted = (JObject)__0.DeepClone();
                 var points = BigEndOilingPlan.FitSavedPoints(saved, __instance.oilingPoints.Length);
                 if (saved.Count == BigEndOilingPlan.NativePoints && ValidExtension(state.SavedExtension))
@@ -184,7 +189,7 @@ namespace RearrangedS282
                     for (int i = 0; i < extras.Count; i++) points[i + BigEndOilingPlan.NativePoints] = extras[i].DeepClone();
                 }
                 fitted["oilingPoints"] = points;
-                if (saved.Count == BigEndOilingPlan.LegacyTotalPoints || ValidExtension(state.SavedExtension))
+                if ((saved.Count == BigEndOilingPlan.LegacyTotalPoints || saved.Count == BigEndOilingPlan.PreviousTotalPoints) || ValidExtension(state.SavedExtension))
                     RememberExtraPoints(state, points);
                 __0 = fitted;
             }
@@ -195,7 +200,7 @@ namespace RearrangedS282
         {
             if (!(token is JObject data) || data["version"]?.Type != JTokenType.Integer ||
                 !string.Equals(data["version"].ToString(), "1", StringComparison.Ordinal) ||
-                !(data["points"] is JArray points) || points.Count != BigEndOilingPlan.TotalPoints - BigEndOilingPlan.NativePoints) return false;
+                !(data["points"] is JArray points) || (points.Count != BigEndOilingPlan.TotalPoints - BigEndOilingPlan.NativePoints && points.Count != BigEndOilingPlan.PreviousTotalPoints-BigEndOilingPlan.NativePoints && points.Count != BigEndOilingPlan.LegacyTotalPoints-BigEndOilingPlan.NativePoints)) return false;
             return ValidPoints(points);
         }
 
@@ -231,8 +236,9 @@ namespace RearrangedS282
             {
                 var extension = state.SavedExtension is JObject prior ? (JObject)prior.DeepClone() : new JObject();
                 extension["version"] = 1;
-                extension["points"] = state.PendingExtraPoints?.DeepClone() ??
-                    new JArray(points.Skip(BigEndOilingPlan.NativePoints).Select(p => p.DeepClone()));
+                extension["points"] = state.PendingExtraPoints != null
+                    ? BigEndOilingPlan.FitSavedPoints(state.PendingExtraPoints,BigEndOilingPlan.TotalPoints-BigEndOilingPlan.NativePoints)
+                    : new JArray(points.Skip(BigEndOilingPlan.NativePoints).Select(p => p.DeepClone()));
                 saved[SaveKey] = extension;
             }
             __result = saved;

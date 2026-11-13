@@ -12,6 +12,12 @@ $seed=Join-Path $root 'release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip'
 if((Get-FileHash -LiteralPath $seed).Hash -ne 'D0CAB5F3B762E23BE32EA2A37BB6EE82D5B63B44780B50A48B912B7309C100F4'){
     throw 'Verified final 2.1.1 seed changed'
 }
+$assets=Join-Path $root 'build/stirling-fit/assets-metal-corrected'
+$assetReport=Get-Content -LiteralPath (Join-Path $assets 'authoring-validation.json') -Raw | ConvertFrom-Json
+$bundle=Join-Path $assets 'stirling_bodywork'
+if(-not $assetReport.passed -or -not $assetReport.originalMeshKitOnly -or (Get-FileHash -LiteralPath $bundle).Hash -ne $assetReport.bundleSha256 -or
+    (Get-FileHash -LiteralPath (Join-Path $root 'Stirling/models/stirling_bodywork.json')).Hash -ne $assetReport.sourceSha256 -or
+    (Get-FileHash -LiteralPath (Join-Path $root 'Stirling/models/stirling_motion.json')).Hash -ne $assetReport.motionSourceSha256){throw 'Super Single bundle/source provenance mismatch'}
 $info=Get-Content -LiteralPath (Join-Path $root 'Info.json') -Raw | ConvertFrom-Json
 if($info.Version -ne $version){throw 'Source manifest is not 3.0.3-indev'}
 $out=[IO.Path]::GetFullPath($OutputDirectory)
@@ -46,6 +52,10 @@ $stage=Join-Path $out 'staging'
 if(Test-Path -LiteralPath $stage){throw 'Package staging exists; inspect before replacing'}
 Expand-Archive -LiteralPath $seed -DestinationPath $stage
 $mod=Join-Path $stage 'RearrangedS282'
+$kit=Join-Path $mod 'assets/Stirling'
+New-Item -ItemType Directory -Force -Path $kit | Out-Null
+Copy-Item -LiteralPath $bundle -Destination $kit
+Copy-Item -LiteralPath (Join-Path $root 'Stirling/HANDOVER.md') -Destination (Join-Path $mod 'SUPER_SINGLE_SOURCE.md')
 Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $candidate 'RearrangedS282.Multiplayer.dll'),
     (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt'),
     (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md') -Destination $mod
@@ -56,12 +66,15 @@ foreach($name in @('README.txt','CHANGELOG.txt')){
 REARRANGED S282 B99 FORK $version — 13 November 2026
 Rearward fleet body-length and geometry-derived physics prototype. Manual
 single-player selections use the approved 51-arrangement map; 2-8-2 is stock.
-Front end, existing running gear and bogies stay fixed; cab/firebox and rear
+Body recipes preserve arrangement running gear; Super Single integrates its
+authored wheels/motion and moved carrying axles. Cab/firebox and rear
 coupling follow body length. Convert with the tender attached and its rear clear.
 Saved dimensions restore before native connections and boiler capacity before
 native water/pressure restoration. Legacy saves retain prior physics until
 deliberately converted. No DV testing has been performed.
-Read BODY_LENGTH_TEST_3_0_3.txt for scope and validation limits.
+Requires DV Car Changer 1.5.4 alongside Loco Mesh Splitter. Oilcups are always
+enabled: one per driven bearing and crosshead on each side, including the powered
+tender. Read BODY_LENGTH_TEST_3_0_3.txt for scope and validation limits.
 
 The following is the retained 2.1.1 baseline reference/history:
 
@@ -85,7 +98,7 @@ try{
         $unchanged++
     }
 }finally{$archive.Dispose()}
-if(Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object Name -in @('Settings.xml','MultiplayerAPI.dll')){
+if(Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object Name -in @('Settings.xml','MultiplayerAPI.dll','CarChanger.Common.dll','CarChanger.Game.dll')){
     throw 'Private settings or build-only multiplayer API in package'
 }
 $release=[IO.Path]::GetFullPath($PackageDirectory)
@@ -125,6 +138,7 @@ $receipt=[ordered]@{
     version=$version;branch=(& git -C $root branch --show-current);head=(& git -C $root rev-parse HEAD)
     inheritedDirtyBaseline=(Join-Path $root 'build/body-length-0.3.0/baseline/working-tree.txt');sourceSnapshot=$snapshot;sourceHashes=$sourceHashes
     buildLog=$log;liveBodyResizingActive=$true;status='Measured single-player recipes enabled; final native candidate validation recorded separately'
+    superSingleBundleSHA256=$assetReport.bundleSha256
     coreSHA256=(Get-FileHash -LiteralPath (Join-Path $candidate 'RearrangedS282.dll')).Hash
     bridgeSHA256=(Get-FileHash -LiteralPath (Join-Path $candidate 'RearrangedS282.Multiplayer.dll')).Hash
     nativeAssemblies=@(Get-FileHash -LiteralPath (Join-Path $GamePath 'DerailValley_Data/Managed/Assembly-CSharp.dll'),

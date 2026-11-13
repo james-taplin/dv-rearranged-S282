@@ -195,6 +195,11 @@ public static partial class BodyRecipeProbe
         string bin=Path.GetDirectoryName(typeof(BodyRecipeProbe).Assembly.Location);
         var config=JObject.Parse(File.ReadAllText(Path.Combine(bin,"recipe-config.json")));
         var inspect=InspectBodyNative.Run(Path.Combine(Path.GetDirectoryName(output),"inspect.json"));while(inspect.MoveNext())yield return inspect.Current;
+        if(config["cc"]!=null)
+        {
+            foreach(string dependency in new[]{"DVLangHelper.Data.dll","DVLangHelper.Runtime.dll"})Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName((string)config["cc"]),"DVLangHelper",dependency));
+            foreach(string dependency in new[]{"CarChanger.Common.dll","CarChanger.Game.dll"})Assembly.LoadFrom(Path.Combine((string)config["cc"],dependency));
+        }
         core=Assembly.LoadFrom((string)config["core"]);lms=Assembly.LoadFrom(Path.Combine((string)config["lms"],"LocoMeshSplitter.dll"));
         data=JObject.Parse(File.ReadAllText((string)config["native"]));
         T("Main").GetProperty("ModPath",F).GetSetMethod(true).Invoke(null,new object[]{(string)config["mod"]+Path.DirectorySeparatorChar});

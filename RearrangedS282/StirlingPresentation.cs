@@ -1,0 +1,169 @@
+#if B99_ALL_STANDARD && B99_STIRLING_SINGLE
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RearrangedS282
+{
+    // Native donor fitting. Operates after the existing -2 m body recipe:
+    // longitudinal coordinates, cab, couplers and body-length save stay native.
+    // The trial is deliberately opt-in until James has accepted the fitting.
+    internal sealed class StirlingPresentation : MonoBehaviour, IDisposable
+    {
+        private readonly List<Action> restore = new List<Action>();
+        private readonly List<Mesh> meshes = new List<Mesh>();
+        private StirlingBodywork bodywork;
+        private bool disposed;
+        internal void BindRunningGear(IEnumerable<Renderer> renderers) => bodywork.BindRunningGear(renderers);
+
+        internal static StirlingPresentation Attach(TrainCar car)
+        {
+            var owner = car.gameObject.AddComponent<StirlingPresentation>();
+            try
+            {
+                // Load/validate the authored bundle before altering donor renderers.
+                owner.bodywork = StirlingBodywork.Attach(car);
+                var body = car.transform.Find("LocoS282A_Body");
+                if (body == null) throw new InvalidOperationException("Stirling donor body is unavailable.");
+                foreach (int lod in new[] { 0, 1 })
+                {
+                    var level = body.Find("Static_LOD" + lod);
+                    if (level == null) throw new InvalidOperationException("Stirling donor LOD is unavailable.");
+                    foreach (var filter in level.GetComponentsInChildren<MeshFilter>(true))
+                    {
+                        string name = filter.name;
+                        if (Replaced(name)) { owner.Hide(filter.GetComponent<Renderer>()); continue; }
+                        if (name == "s282a_air_tank_l" || name == "s282a_air_tank_r")
+                        { owner.Shape(car, filter, FitReservoirPoint); continue; }
+                        if (name == "s282a_air_pump_output_pipe" || name == "s282a_air_pump_to_air_tank_l_pipe")
+                        { owner.Shape(car, filter, FitReservoirPipePoint); continue; }
+                        if (name == "s282a_body" || name == "s282a_sand_dome" || name == "s282a_stack" || name == "s282a_bell" ||
+                            name == "s282a_bell_air_line" || name == "s282a_whistle" || name == "s282a_dynamo" || name == "s282a_dynamo_bracket" ||
+                            name.StartsWith("s282_locomotive_smokebox_door", StringComparison.Ordinal) || name.StartsWith("s282_bell_hammer", StringComparison.Ordinal) ||
+                            name.StartsWith("s282a_handrail_", StringComparison.Ordinal))
+                            owner.Narrow(car, filter, name != "s282a_body");
+                    }
+                }
+                var headlight = car.transform.Find("LocoS282A_Headlights/FrontSide");
+                if (headlight != null)
+                {
+                    var glass = headlight.Find("ext headlights_glass_F")?.GetComponent<MeshFilter>();
+                    if (glass != null) owner.Narrow(car, glass, true);
+                    foreach (string name in new[] { "HeadlightHigh/Glare", "HeadlightHigh/VolumetricBeam", "HeadlightsLow/Glare", "HeadlightsLow/VolumetricBeam", "LightLow", "LightHigh" })
+                    {
+                        var part = headlight.Find(name); if (part == null) continue;
+                        var local = part.localPosition;
+                        owner.restore.Add(() => { if (part != null) part.localPosition = local; });
+                        part.position = car.transform.TransformPoint(NarrowPoint(car.transform.InverseTransformPoint(part.position)));
+                    }
+                }
+                // Coarse native meshes combine the old boards/frame/cylinders.
+                // Reuse the now-shaped native LOD1 renderers at those distances
+                // until dedicated Stirling coarse meshes are authored.
+                var replacement = body.Find("Static_LOD1").GetComponentsInChildren<Renderer>(true)
+                    .Where(r => r.enabled && r.gameObject.activeSelf).ToArray();
+                foreach (var group in car.GetComponentsInChildren<LODGroup>(true))
+                {
+                    var original = group.GetLODs();
+                    var edited = group.GetLODs();
+                    bool changed = false;
+                    for (int i = 0; i < edited.Length; i++)
+                    {
+                        if (!edited[i].renderers.Any(r => r != null && (r.name == "s282_locomotive_body_LOD2" || r.name == "s282_locomotive_body_LOD3"))) continue;
+                        edited[i].renderers = edited[i].renderers.Where(r => r != null && r.name != "s282_locomotive_body_LOD2" && r.name != "s282_locomotive_body_LOD3" && r.name != "s282_locomotive_smokebox_door_LOD2")
+                            .Concat(replacement).Distinct().ToArray();
+                        changed = true;
+                    }
+                    if (!changed) continue;
+                    owner.restore.Add(() => { if (group != null) { group.SetLODs(original); group.RecalculateBounds(); } });
+                    group.SetLODs(edited); group.RecalculateBounds();
+                }
+                foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
+                    if (filter.name == "s282_locomotive_body_LOD2" || filter.name == "s282_locomotive_body_LOD3" || filter.name == "s282_locomotive_smokebox_door_LOD2") owner.Hide(filter.GetComponent<Renderer>());
+                return owner;
+            }
+            catch { owner.Dispose(); throw; }
+        }
+
+        private static bool Replaced(string name) => name == "s282a_running_boards" || name == "s282a_frame_left" || name == "s282a_frame_right" ||
+            name == "s282a_subframe_left" || name == "s282a_subframe_right" || name == "s282a_cylinder_l" || name == "s282a_cylinder_r" || name == "s282a_cylinder_cocks" ||
+            name == "s282a_dry_pipe_l" || name == "s282a_dry_pipe_r" || name == "s282a_crosshead_guide_l" || name == "s282a_crosshead_guide_r" ||
+            name == "s282a_lifting_arm_support_l" || name == "s282a_lifting_arm_support_r" || name == "s282a_reach_rod_support" ||
+            name.StartsWith("s282a_suspension_", StringComparison.Ordinal) || name.StartsWith("s282a_trailing_suspension_", StringComparison.Ordinal) ||
+            name.StartsWith("s282a_caliper_", StringComparison.Ordinal);
+
+        private void Hide(Renderer renderer)
+        {
+            if (renderer == null) return;
+            bool enabled = renderer.enabled;
+            restore.Add(() => { if (renderer != null) renderer.enabled = enabled; });
+            renderer.enabled = false;
+        }
+
+        // No Z displacement, including the two boiler ends. A short transition
+        // forward of the unchanged firebox avoids scaling the cab/backhead.
+        internal static Vector3 NarrowPoint(Vector3 point)
+        {
+            const float centreY = 2.6096185f, nativeRadius = .8362085f, targetRadius = .65f;
+            // Finish the firebox shoulder before the driver's rear envelope
+            // (z3.8963); otherwise its original width enters the large tyre.
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3.00f, 3.80f, point.z));
+            float scale = Mathf.Lerp(1f, targetRadius / nativeRadius, blend);
+            return new Vector3(point.x * scale, centreY + (point.y - centreY) * scale, point.z);
+        }
+
+        // Measured original reservoir bounds Z6.935..8.948 crossed the driver's
+        // forward rim. Fit the complete donor tank between wheel and cylinder;
+        // lower it beneath the new board without changing its native diameter.
+        internal static Vector3 FitReservoirPoint(Vector3 point) => new Vector3(point.x, point.y - .32f,
+            Mathf.LerpUnclamped(7.45f, 8.65f, (point.z - 6.934819f) / (8.948493f - 6.934819f)));
+        internal static Vector3 FitReservoirPipePoint(Vector3 point)
+        {
+            float blend = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8.95f, 10.0f, point.z));
+            return point + new Vector3(0f, -.32f * blend, -.298493f * blend);
+        }
+
+        private void Narrow(TrainCar car, MeshFilter filter, bool fitting)
+        {
+            Shape(car, filter, point => fitting || point.y > 1.55f && Mathf.Abs(point.x) < 1.06f && point.z > 3.0f ? NarrowPoint(point) : point);
+        }
+
+        private void Shape(TrainCar car, MeshFilter filter, Func<Vector3, Vector3> map)
+        {
+            var original = filter.sharedMesh;
+            if (original == null) throw new InvalidOperationException("Stirling donor mesh is missing: " + filter.name);
+            var readable = original.isReadable ? original : MeshFinder.Instance.ReadableBodyMesh(original);
+            var copy = Object.Instantiate(readable);
+            meshes.Add(copy);
+            var toCar = car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            var fromCar = toCar.inverse;
+            var vertices = copy.vertices;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                var point = toCar.MultiplyPoint3x4(vertices[i]);
+                vertices[i] = fromCar.MultiplyPoint3x4(map(point));
+            }
+            copy.vertices = vertices; copy.RecalculateNormals(); copy.RecalculateTangents(); copy.RecalculateBounds();
+            if (filter.name == "s282a_body") StirlingContactGeometry.StripObsoleteBody(copy, toCar);
+            copy.name = "Stirling narrow " + filter.name;
+            restore.Add(() => { if (filter != null) filter.sharedMesh = original; });
+            filter.sharedMesh = copy;
+        }
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            for (int i = restore.Count - 1; i >= 0; i--) restore[i]();
+            restore.Clear();
+            bodywork?.Dispose(); bodywork = null;
+            foreach (var mesh in meshes) if (mesh != null) Object.Destroy(mesh);
+            meshes.Clear();
+            if (this != null) Object.Destroy(this);
+        }
+        private void OnDestroy() => Dispose();
+    }
+}
+#endif

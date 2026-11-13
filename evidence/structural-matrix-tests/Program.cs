@@ -4,18 +4,22 @@ internal static class Program {
  static bool Accept(int id,bool tender,JObject row){try{Stage2RuntimeChecks.ValidatePresentation(id,tender,row);return true;}catch(InvalidOperationException){return false;}}
  static bool AcceptOil(JObject row){try{Stage2RuntimeChecks.ValidateOilCupPresentation(row);return true;}catch(InvalidOperationException){return false;}}
  static JObject GoodOil()=>new JObject{["ready"]=true,["countsMatch"]=true,["uncoveredBigEnds"]=0,["coverageComplete"]=true,["lidControlsBound"]=true,["maximumProviderGapM"]=0f,["maximumGuideGapM"]=0f,["maximumCouplingSeatGapM"]=0f,["nativeLubricatorAnimationBound"]=true};
+ static JObject GoodLinkage(int id,int i)=>new JObject{
+  ["drive"]="drive"+i,["mainRod"]=new JObject{["enabled"]=true,["mesh"]=true,["detailLod"]=true},
+  ["unusedEccentric"]=new JObject{["boneActive"]=true,["mesh"]=true,["detailHidden"]=true,["coarseHidden"]=true,["connectingRodHidden"]=true},
+  ["driverPins"]=new JArray((id==38||id==40?new[]{2}:new[]{1,2}).Select(w=>new JObject{["wheel"]=w,["enabled"]=true,["mesh"]=true,["detailLod"]=true}))};
  static JObject Good(int id,bool tender){bool a=WheelArrangement.IsArticulatedId(id),t=WheelArrangement.LocomotiveWheels(id).Length==5;return new JObject{
   ["arrangementId"]=id,["frontFramePieces"]=a?2:0,["middleFramePieces"]=t?2:0,["rearFramePieces"]=a&&id!=47?2:0,
   ["activeLocomotiveEngines"]=t?3:a?2:1,["tenderSelected"]=tender,["hasSupportedTender"]=true,
   ["effectiveSettings"]=new JObject{["show4CoupledValveGear"]=false},
   ["animationOwnership"]=new JObject{["locomotive"]=new JArray(Enumerable.Range(0,id==33?0:2*(t?3:a?2:1)).Select(i=>new JObject{["passed"]=true,["phaseOwned"]=a})),["tender"]=new JArray(Enumerable.Range(0,tender?2:0).Select(i=>new JObject{["passed"]=true}))},
   ["independentDrive"]=a?new JObject{["active"]=true,["ready"]=true}:null,
-  ["franklinLinkages"]=new JArray(Enumerable.Range(0,id==31||id==32?4:id==38||id==40||id==47?6:0).Select(i=>new JObject{["drive"]="drive"+i,["mainRod"]=new JObject{["enabled"]=true,["mesh"]=true,["detailLod"]=true},["crank"]=new JObject{["enabled"]=true,["mesh"]=true,["detailLod"]=true}})),
+  ["franklinLinkages"]=new JArray(Enumerable.Range(0,id==31||id==32?4:id==38||id==40||id==47?6:0).Select(i=>GoodLinkage(id,i))),
   ["franklinClearanceMeshes"]=id==32?2:0,
   ["malletDriverPitch"]=new JArray(Enumerable.Range(0,a?2*WheelArrangement.LocomotiveWheels(id).Skip(1).Take(WheelArrangement.LocomotiveWheels(id).Length-2).Count(n=>n==6):0).Select(i=>new JObject{["passed"]=true})),
-  ["compactTriplexCrankPins"]=id==47?new JArray(Enumerable.Range(0,6).Select(i=>new JObject{["drive"]="drive"+i,["enabled"]=true,["mesh"]=true,["detailLod"]=true})):null,
   ["tender"]=tender?new JObject{["attached"]=true,["sourceReady"]=true,["sourceStaticCount"]=16,["undercarriagePresentationReady"]=true,["underframeSteamConnection"]=new JObject{["trailingSupportRegistered"]=true},["unexpectedFranklinAssemblies"]=0,["exhaustOutlet"]=true,["visualEffects"]=true,["audioEffects"]=true}:null};}
  static void Main(string[] args){
+  Fleet303.Run(Check);
   foreach(int id in Enumerable.Range(0,51))foreach(string label in new[]{"front","middle","rear"}){
    int geometryId=id==50?37:id;
    Check(Stage2RuntimeChecks.FramePiecePrefix(id,label)=="[Rearranged "+label+" frame "+geometryId+"] ","Frame tags match the actual shared geometry cache");
@@ -41,8 +45,25 @@ internal static class Program {
    var franklinBad=Good(c.Id,c.Tender);((JObject)franklinBad).Remove("franklinLinkages");Check(!Accept(c.Id,c.Tender,franklinBad),"Missing Franklin report cannot pass");
    franklinBad=Good(c.Id,c.Tender);((JArray)franklinBad["franklinLinkages"]).Add(new JObject());Check(!Accept(c.Id,c.Tender,franklinBad),"Unexpected or duplicate Franklin engine fails");
    franklinBad=Good(c.Id,c.Tender);franklinBad["franklinClearanceMeshes"]=(int)franklinBad["franklinClearanceMeshes"]+1;Check(!Accept(c.Id,c.Tender,franklinBad),"Missing or unexpected cylinder clearance correction fails");
-   if(((JArray)Good(c.Id,c.Tender)["franklinLinkages"]).Count>0)foreach(string part in new[]{"mainRod","crank"})foreach(string field in new[]{"enabled","mesh","detailLod"}){
-    franklinBad=Good(c.Id,c.Tender);franklinBad["franklinLinkages"][0][part][field]=false;Check(!Accept(c.Id,c.Tender,franklinBad),"Hidden/missing Franklin part fails: "+part+" "+field);
+   if(((JArray)Good(c.Id,c.Tender)["franklinLinkages"]).Count>0){
+    foreach(string field in new[]{"enabled","mesh","detailLod"}){
+     franklinBad=Good(c.Id,c.Tender);franklinBad["franklinLinkages"][0]["mainRod"][field]=false;Check(!Accept(c.Id,c.Tender,franklinBad),"Hidden/missing main rod fails: "+field);
+    }
+    foreach(string field in new[]{"boneActive","mesh","detailHidden","coarseHidden","connectingRodHidden"}){
+     franklinBad=Good(c.Id,c.Tender);franklinBad["franklinLinkages"][0]["unusedEccentric"][field]=false;Check(!Accept(c.Id,c.Tender,franklinBad),"Missing bone or visible unused Walschaerts part fails: "+field);
+     franklinBad=Good(c.Id,c.Tender);((JObject)franklinBad["franklinLinkages"][0]["unusedEccentric"]).Remove(field);Check(!Accept(c.Id,c.Tender,franklinBad),"Missing unused-eccentric status fails: "+field);
+    }
+    foreach(var link in Enumerable.Range(0,((JArray)Good(c.Id,c.Tender)["franklinLinkages"]).Count)){
+     int pins=((JArray)Good(c.Id,c.Tender)["franklinLinkages"][link]["driverPins"]).Count;
+     for(int pin=0;pin<pins;pin++)foreach(string field in new[]{"enabled","mesh","detailLod"}){
+      franklinBad=Good(c.Id,c.Tender);franklinBad["franklinLinkages"][link]["driverPins"][pin][field]=false;Check(!Accept(c.Id,c.Tender,franklinBad),"Every actual driver pin retains visibility/mesh/LOD: "+link+" "+pin+" "+field);
+     }
+    }
+    franklinBad=Good(c.Id,c.Tender);((JObject)franklinBad["franklinLinkages"][0]).Remove("driverPins");Check(!Accept(c.Id,c.Tender,franklinBad),"Missing actual driver-pin inventory fails");
+    franklinBad=Good(c.Id,c.Tender);((JArray)franklinBad["franklinLinkages"][0]["driverPins"]).RemoveAt(0);Check(!Accept(c.Id,c.Tender,franklinBad),"Missing actual driver pin fails");
+    franklinBad=Good(c.Id,c.Tender);((JArray)franklinBad["franklinLinkages"][0]["driverPins"]).Add(new JObject{["wheel"]=2,["enabled"]=true,["mesh"]=true,["detailLod"]=true});Check(!Accept(c.Id,c.Tender,franklinBad),"Extra actual driver pin fails");
+    franklinBad=Good(c.Id,c.Tender);franklinBad["franklinLinkages"][0]["driverPins"][0]["wheel"]=0;Check(!Accept(c.Id,c.Tender,franklinBad),"Unidentified actual driver pin fails");
+    if(c.Id==31||c.Id==32||c.Id==47){franklinBad=Good(c.Id,c.Tender);franklinBad["franklinLinkages"][0]["driverPins"][0]["wheel"]=2;Check(!Accept(c.Id,c.Tender,franklinBad),"Duplicate wheel2 pin cannot conceal missing wheel1 pin");}
    }
    var pitchBad=Good(c.Id,c.Tender);var pitchRows=(JArray)pitchBad["malletDriverPitch"];
    if(pitchRows.Count>0)pitchRows[0]["passed"]=false;else pitchRows.Add(new JObject{["passed"]=true});
@@ -57,13 +78,6 @@ internal static class Program {
    }
   }
   Check(Accept(47,false,Good(47,false)),"Compact triplex correctly permits no rear bar slice");
-  foreach(int pin in Enumerable.Range(0,6)) foreach(string field in new[]{"enabled","mesh","detailLod"}){
-   var row=Good(47,false);row["compactTriplexCrankPins"][pin][field]=false;
-   Check(!Accept(47,false,row),"Reject invisible/missing/non-LOD crank pin "+pin+" "+field);
-  }
-  var missing=Good(47,false);((JObject)missing).Remove("compactTriplexCrankPins");Check(!Accept(47,false,missing),"Missing pin report cannot pass");
-  missing=Good(47,false);((JArray)missing["compactTriplexCrankPins"]).RemoveAt(0);Check(!Accept(47,false,missing),"Missing front pin fails");
-  missing=Good(47,false);((JArray)missing["compactTriplexCrankPins"]).Add(new JObject{["enabled"]=true,["mesh"]=true,["detailLod"]=true});Check(!Accept(47,false,missing),"Extra pin fails");
   foreach(string field in new[]{"ready","countsMatch","lidControlsBound","nativeLubricatorAnimationBound","coverageComplete"}){
    var cups=GoodOil();cups[field]=false;Check(!AcceptOil(cups),"Failed oilcup binding or coverage is rejected: "+field);
    cups=GoodOil();cups.Remove(field);Check(!AcceptOil(cups),"Missing oilcup binding or coverage cannot pass: "+field);

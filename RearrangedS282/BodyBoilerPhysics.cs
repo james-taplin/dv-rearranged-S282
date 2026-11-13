@@ -24,10 +24,11 @@ namespace RearrangedS282
         private BoilerDefinition definition;
         private Boiler boiler;
         private string guid;
-        private float originalLength,originalSpawnWater;
+        private float originalLength,originalDiameter,originalSpawnWater;
         private object[] originalCaches;
         private int? applied;
         internal static float StockLength(TrainCar car,float fallback)=>car.GetComponent<BodyBoilerPhysics>() is BodyBoilerPhysics owner&&owner.boiler!=null?owner.originalLength:fallback;
+        internal static float StockDiameter(TrainCar car,float fallback)=>car.GetComponent<BodyBoilerPhysics>() is BodyBoilerPhysics owner&&owner.boiler!=null?owner.originalDiameter:fallback;
         internal static float StockSpawnWater(TrainCar car,float fallback)=>car.GetComponent<BodyBoilerPhysics>() is BodyBoilerPhysics owner&&owner.boiler!=null?owner.originalSpawnWater:fallback;
 
         private static BodyBoilerPhysics Get(TrainCar car)
@@ -49,31 +50,33 @@ namespace RearrangedS282
             if(!owner.definition.transform.IsChildOf(car.transform))
                 throw new InvalidOperationException("Boiler definition is not owned by this locomotive instance.");
             owner.car=car;owner.guid=car.CarGUID;owner.boiler=live;
-            owner.originalLength=owner.definition.length;owner.originalSpawnWater=owner.definition.spawnWaterLevel;
+            owner.originalDiameter=owner.definition.diameter;owner.originalLength=owner.definition.length;owner.originalSpawnWater=owner.definition.spawnWaterLevel;
             owner.originalCaches=CacheFields.Select(f=>f.GetValue(live)).ToArray();
             return owner;
         }
-        private object[] CachesFor(float delta)
+        private object[] CachesFor(int id)
         {
+            float delta=BodyPhysicsProfile.Delta(id);
             if(delta==0f)return (object[])originalCaches.Clone();
             float length=originalLength+delta;
             if(length<=0f)throw new InvalidOperationException("The requested boiler length is invalid.");
-            float oldLength=definition.length,oldWater=definition.spawnWaterLevel;
+            float oldLength=definition.length,oldDiameter=definition.diameter,oldWater=definition.spawnWaterLevel;
             try
             {
+                definition.diameter=BodyPhysicsProfile.Diameter(id,originalDiameter);
                 definition.length=length;
-                definition.spawnWaterLevel=originalSpawnWater*length/originalLength;
+                definition.spawnWaterLevel=originalSpawnWater*BodyPhysicsProfile.VolumeRatio(id,originalDiameter,originalLength);
                 var measured=new Boiler(definition);
                 return CacheFields.Select(f=>f.GetValue(measured)).ToArray();
             }
-            finally{definition.length=oldLength;definition.spawnWaterLevel=oldWater;}
+            finally{definition.length=oldLength;definition.diameter=oldDiameter;definition.spawnWaterLevel=oldWater;}
         }
         internal sealed class Change
         {
             private readonly BodyBoilerPhysics owner;
             private readonly object[] previous,target;
             private readonly WaterPressureVessel before,after;
-            private readonly float length,water;
+            private readonly float length,diameter,water;
             private readonly int? prior;
             private readonly int id;
             private bool changed;
@@ -82,20 +85,26 @@ namespace RearrangedS282
                 this.owner=owner;this.id=id;prior=owner.applied;
                 previous=CacheFields.Select(f=>f.GetValue(owner.boiler)).ToArray();
                 before=(WaterPressureVessel)Vessel.GetValue(owner.boiler);
-                length=owner.definition.length;water=owner.definition.spawnWaterLevel;
-                float delta=BodyPhysicsProfile.Delta(id);target=owner.CachesFor(delta);
-                after=conserve?ResizeConserving(before,(float)target[0],owner.definition,owner.boiler.angleExtIn.Value):before;
+                length=owner.definition.length;diameter=owner.definition.diameter;water=owner.definition.spawnWaterLevel;
+                target=owner.CachesFor(id);
+                try
+                {
+                    owner.definition.diameter=BodyPhysicsProfile.Diameter(id,owner.originalDiameter);
+                    after=conserve?ResizeConserving(before,(float)target[0],owner.definition,owner.boiler.angleExtIn.Value):before;
+                }
+                finally{owner.definition.diameter=diameter;}
             }
             internal void Apply()
             {
                 changed=true;
                 try{owner.Write(target,after,owner.originalLength+BodyPhysicsProfile.Delta(id),
-                    owner.originalSpawnWater*(owner.originalLength+BodyPhysicsProfile.Delta(id))/owner.originalLength,
+                    BodyPhysicsProfile.Diameter(id,owner.originalDiameter),
+                    owner.originalSpawnWater*BodyPhysicsProfile.VolumeRatio(id,owner.originalDiameter,owner.originalLength),
                     BodyPhysicsProfile.Delta(id)==0f?(int?)null:id);}
                 catch{Rollback();throw;}
             }
             internal void Rollback()
-            {if(changed){owner.Write(previous,before,length,water,prior);changed=false;}}
+            {if(changed){owner.Write(previous,before,length,diameter,water,prior);changed=false;}}
         }
         internal static Change Prepare(TrainCar car,int id)
         {
@@ -104,10 +113,10 @@ namespace RearrangedS282
                 throw new InvalidOperationException("Body boiler conversion requires a normal S282 in single player.");
             return new Change(Get(car),id,true);
         }
-        private void Write(object[] caches,WaterPressureVessel vessel,float length,float water,int? id)
+        private void Write(object[] caches,WaterPressureVessel vessel,float length,float diameter,float water,int? id)
         {
             for(int i=0;i<CacheFields.Length;i++)CacheFields[i].SetValue(boiler,caches[i]);
-            definition.length=length;definition.spawnWaterLevel=water;
+            definition.length=length;definition.diameter=diameter;definition.spawnWaterLevel=water;
             Vessel.SetValue(boiler,vessel);applied=id;
             boiler.pressureReadOut.Value=vessel.pressure;boiler.temperatureReadOut.Value=vessel.waterTemp;
             WaterLevel.Invoke(boiler,new object[]{0f});
@@ -132,6 +141,13 @@ namespace RearrangedS282
             if(next.mass!=source.mass||next.enthalpy!=source.enthalpy)
                 throw new InvalidOperationException("Native boiler conversion did not conserve its contents.");
             return next;
+        }
+        internal static JObject Report(TrainCar car)
+        {
+            var owner=Get(car);
+            return new JObject{["diameterM"]=owner.definition.diameter,["lengthM"]=owner.definition.length,
+                ["stockDiameterM"]=owner.originalDiameter,["stockLengthM"]=owner.originalLength,
+                ["capacityMultiplier"]=owner.definition.capacityMultiplier,["volumeLitres"]=(float)CacheFields[0].GetValue(owner.boiler)};
         }
         private static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v);
         internal static void ValidatePayload(JObject arrangement)
@@ -173,10 +189,10 @@ namespace RearrangedS282
                 // currently excludes locomotives from its reusable pool. Keep
                 // a coherent stock vessel if another caller uses this boundary.
                 Boiler stock;
-                float oldLength=owner.definition.length,oldWater=owner.definition.spawnWaterLevel;
-                try{owner.definition.length=owner.originalLength;owner.definition.spawnWaterLevel=owner.originalSpawnWater;stock=new Boiler(owner.definition);}
-                finally{owner.definition.length=oldLength;owner.definition.spawnWaterLevel=oldWater;}
-                owner.Write(owner.originalCaches,(WaterPressureVessel)Vessel.GetValue(stock),owner.originalLength,owner.originalSpawnWater,null);
+                float oldLength=owner.definition.length,oldDiameter=owner.definition.diameter,oldWater=owner.definition.spawnWaterLevel;
+                try{owner.definition.diameter=owner.originalDiameter;owner.definition.length=owner.originalLength;owner.definition.spawnWaterLevel=owner.originalSpawnWater;stock=new Boiler(owner.definition);}
+                finally{owner.definition.diameter=oldDiameter;owner.definition.length=oldLength;owner.definition.spawnWaterLevel=oldWater;}
+                owner.Write(owner.originalCaches,(WaterPressureVessel)Vessel.GetValue(stock),owner.originalLength,owner.originalDiameter,owner.originalSpawnWater,null);
                 owner.boiler=null;owner.definition=null;owner.car=null;owner.guid=null;owner.originalCaches=null;
                 return true;
             }

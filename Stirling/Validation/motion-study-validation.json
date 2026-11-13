@@ -1,0 +1,15 @@
+{
+  "scope": "24 posed original-model frames, 2 quartered sides; not native runtime/game acceptance",
+  "poses": 48,
+  "maximumRodEndpointErrorM": 1.0460572704544214e-06,
+  "maximumRodLengthVariationM": 8.964310040937562e-07,
+  "maximumPinToWheelErrorM": 3.432316791746132e-06,
+  "rod3DLengthM": 2.651330633772064,
+  "rodProjectedLengthM": 2.65,
+  "crankRadiusM": 0.34,
+  "crankRadialVariationM": 7.771561172376096e-16,
+  "leftRightPhaseDegrees": 90,
+  "nativeDriverDatumY": 0.000129354,
+  "treadCrownY": 3.2596185,
+  "boilerCrownY": 3.2596184999999998
+}

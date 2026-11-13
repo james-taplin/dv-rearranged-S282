@@ -15,7 +15,26 @@ namespace RearrangedS282
             internal float GuideMeshSide;
         }
         private readonly List<OilMount> nativeOilMounts = new List<OilMount>();
-        internal bool NativeOilCupsVisible => currentWA != WheelArrangementType.s404 && currentWA != WheelArrangementType.s222;
+        internal bool NativeOilCupsVisible => currentWA != WheelArrangementType.s404 && (currentWA != WheelArrangementType.s222
+#if B99_STIRLING_SINGLE
+            || StirlingSingleActive
+#endif
+            );
+        private bool NativePointVisible(int index)
+        {
+            if(!NativeOilCupsVisible)return false;
+            var definition=BigEndOiling.Definition(loco);
+            var mounts=new[]{driveL,driveR}.Where(d=>d!=null).Select(d=>d.Find("Oiling0")?.GetComponent<PositionSyncProvider>()?.syncTag).ToArray();
+            // Native points are matched by their provider/refill identity, never
+            // an assumed left/right array order.
+            var external=loco.loadedExternalInteractables ?? loco.carLivery?.externalInteractablesPrefab;
+            if(external==null)throw new System.InvalidOperationException("Native oilcup template is unavailable.");
+            string port=definition.ID+"."+definition.oilingPoints[index].refillExtIn.ID;
+            var reader=external.GetComponentsInChildren<DV.Simulation.Ports.OilingPointPortFeederReader>(true)
+                .FirstOrDefault(r=>!IsBigEndCup(r.transform)&&r.refillPortId==port);
+            var consumer=reader!=null?B99Oilcups.ConsumerFor(reader):null;
+            return consumer!=null&&!mounts.Contains(consumer.syncTag);
+        }
 
         private void CacheOilCupMounts()
         {
@@ -67,22 +86,9 @@ namespace RearrangedS282
 
         private static float GuideMeshSide(Transform guide) => guide.GetComponent<MeshFilter>()?.sharedMesh?.bounds.center.x ?? 0f;
 
-        internal float MaximumOilGuideGap()
-        {
-            float gap = 0f;
-            if (!NativeOilCupsVisible) return gap;
-            foreach (var mount in nativeOilMounts.Where(m => m.Guide != null && m.Provider != null))
-            {
-                var guide = NearestOilGuide(mount.Provider.position);
-                var mesh = guide != null ? guide.GetComponent<MeshFilter>()?.sharedMesh : null;
-                if (mesh == null) continue;
-                var p = guide.InverseTransformPoint(mount.Provider.position); var b = mesh.bounds;
-                var closest = new Vector3(Mathf.Max(b.min.x, Mathf.Min(b.max.x, p.x)),
-                    Mathf.Max(b.min.y, Mathf.Min(b.max.y, p.y)), Mathf.Max(b.min.z, Mathf.Min(b.max.z, p.z)));
-                gap = Mathf.Max(gap, (guide.TransformPoint(closest) - mount.Provider.position).magnitude);
-            }
-            return gap;
-        }
+        // Fixed guide cups are intentionally inactive; each crosshead and
+        // driven bearing is checked through its own live provider instead.
+        internal float MaximumOilGuideGap() => 0f;
 
         internal void BindOilCupPresentation(PositionSyncProvider provider, PositionSyncConsumer consumer)
         {
@@ -92,7 +98,11 @@ namespace RearrangedS282
             FranklinUnitPresentation.BindOil(provider.transform, consumer);
             // Keep the six native circuits bound even on the two renderer-only
             // novelty layouts; hide their unsupported cups and hold their oil full.
-            consumer.gameObject.SetActive(NativeOilCupsVisible);
+#if B99_STIRLING_SINGLE
+            if(StirlingSingleActive)
+                foreach(var motion in stirlingMotion)if(motion!=null)motion.BindOil(provider,consumer);
+#endif
+            consumer.gameObject.SetActive(NativeOilCupsVisible && provider.name!="Oiling0");
         }
 
     }

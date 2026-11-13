@@ -80,7 +80,8 @@ public static partial class BodyRecipeProbe
             Near((float)Call("BodyPhysicsProfile","Delta",id),delta,"Approved fleet delta "+id);
             Near((float)Call("BodyPhysicsProfile","PilotOffset",id),pilot,"Existing pilot offset "+id);
             var car=Rig(template);var boiler=AddSimulation(car);var definition=car.GetComponent<BoilerDefinition>();
-            float expected=stockVolume*(8.8f+delta)/8.8f;
+            float diameter=id==36?1.3f:1.7f;
+            float expected=Mathf.PI*diameter*diameter*.25f*(8.8f+delta)*.85f*1000f;
             boiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f*expected/stockVolume});
             var before=(WaterPressureVessel)Get(boiler,"vessel");float mass=before.mass,energy=before.enthalpy;
             var port=boiler.pressureReadOut;var change=Call("BodyBoilerPhysics","Prepare",car,id);
@@ -92,12 +93,14 @@ public static partial class BodyRecipeProbe
                 Check(ReferenceEquals(port,boiler.pressureReadOut),"All native engine connections retain the same boiler port");
                 Check(Math.Abs((float)Get(boiler,"totalVolume")-expected)<.01,"Derived native volume "+id);
                 Near(definition.length,8.8f+delta,"Per-instance definition matches live cache");
-                Near(definition.spawnWaterLevel,13000f*(8.8f+delta)/8.8f,"Repair fill retains baseline fraction");
+                Near(definition.diameter,diameter,"Per-instance radial profile matches live cache");
+                Near(definition.spawnWaterLevel,13000f*expected/stockVolume,"Repair fill retains baseline fraction");
                 var save=boiler.GetSaveStateData();var loaded=new Boiler(definition);loaded.SetSaveStateData(save);
                 Check(Math.Abs(((WaterPressureVessel)Get(loaded,"vessel")).mass-mass)<.1f,"Native saved water reconstructs with target capacity");
                 Call(change.GetType(),"Rollback",change);
                 Check(ReferenceEquals(Get(boiler,"vessel"),before),"Rollback restores original native vessel object");
                 Near(definition.length,8.8f,"Rollback restores stock definition");
+                Near(definition.diameter,1.7f,"Rollback restores stock diameter");
             }
             var recipe=Call("BodyLengthRecipe","Native",id);
             if(delta!=0||pilot!=0)

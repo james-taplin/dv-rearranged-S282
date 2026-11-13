@@ -1,5 +1,5 @@
 param(
-    [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/corrected-build/candidate/RearrangedS282.dll'),
+    [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-review-fixes/candidate/RearrangedS282.dll'),
     [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/restoration-validation'),
     [switch]$BaselineAvailability
 )

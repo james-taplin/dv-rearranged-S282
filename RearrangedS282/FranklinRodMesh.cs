@@ -9,8 +9,15 @@ namespace RearrangedS282
 {
 internal static class FranklinRodMesh
 {
-    internal static Mesh Create(Vector3 far)
+    internal static Mesh Create(Vector3 far) => CreateWithSection(far, .125f, .046f, .025f, .0305f, .010f);
+
+    // Same closed bearing/web construction, with explicit section dimensions
+    // for a different locomotive. Original Franklin callers retain their sizes.
+    internal static Mesh CreateWithSection(Vector3 far, float bigOuter, float smallOuter,
+        float webHalfHeight, float bigHalfDepth, float smallHalfDepth)
     {
+        if (bigOuter <= .0615f || smallOuter <= .027f || webHalfHeight <= 0f || bigHalfDepth <= 0f || smallHalfDepth <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(bigOuter), "Rod section must contain its unchanged bearing bores.");
         const int segments = 48;
         var vertices = new List<Vector3>();
         var triangles = new List<int>();
@@ -50,21 +57,22 @@ internal static class FranklinRodMesh
                 }
             }
         }
-        Ring(Vector3.zero,.125f,.0615f,-.0305f,.0305f,12);
-        Ring(far,.046f,.027f,.074f,.094f,36);
-        var dir=far.normalized;var side=new Vector3(0,-dir.z,dir.y);const float h=.025f;
+        Ring(Vector3.zero,bigOuter,.0615f,-bigHalfDepth,bigHalfDepth,12);
+        Ring(far,smallOuter,.027f,.084f-smallHalfDepth,.084f+smallHalfDepth,36);
+        var dir=far.normalized;var side=new Vector3(0,-dir.z,dir.y);float h=webHalfHeight;
         float length=far.magnitude;
         if(length<.35f||Vector3.Distance(dir,Quaternion.Euler(15,0,0)*Vector3.forward)>.0001f)
             throw new ArgumentException("Franklin rod needs the measured 15-degree local bearing axis",nameof(far));
-        var lo=new[]{-.0305f,-.0305f,.074f,.074f};var hi=new[]{.0305f,.0305f,.094f,.094f};
+        var lo=new[]{-bigHalfDepth,-bigHalfDepth,.084f-smallHalfDepth,.084f-smallHalfDepth};
+        var hi=new[]{bigHalfDepth,bigHalfDepth,.084f+smallHalfDepth,.084f+smallHalfDepth};
         // Five points join exactly to the four-segment opening in each ring.
         // Intermediate cross-sections are straight and preserve the original
         // clearances; a closed skin replaces the old intersecting box pieces.
         Vector3 Point(int section,int across)
         {
             float fraction=across/4f;
-            if(section==0){float a=(fraction-.5f)*30f*Mathf.Deg2Rad;return dir*(.125f*Mathf.Cos(a))+side*(.125f*Mathf.Sin(a));}
-            if(section==3){float a=(fraction-.5f)*30f*Mathf.Deg2Rad;return far-dir*(.046f*Mathf.Cos(a))+side*(.046f*Mathf.Sin(a));}
+            if(section==0){float a=(fraction-.5f)*30f*Mathf.Deg2Rad;return dir*(bigOuter*Mathf.Cos(a))+side*(bigOuter*Mathf.Sin(a));}
+            if(section==3){float a=(fraction-.5f)*30f*Mathf.Deg2Rad;return far-dir*(smallOuter*Mathf.Cos(a))+side*(smallOuter*Mathf.Sin(a));}
             return dir*(length*(section==1?.34375f:.75f))+side*((fraction*2-1)*h);
         }
         // The two broad faces are continuous along the web, with intentionally

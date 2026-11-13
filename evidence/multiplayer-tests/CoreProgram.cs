@@ -52,12 +52,12 @@ static class Program
     static void HostPolicyAndProfiles()
     {
         cases++;Reset();var car=Car();var other=Car();MultiplayerSync.BeginHost();var published=new List<string>();MultiplayerSync.BroadcastState=published.Add;
-        Core.settings.bigEndOiling=false;Core.settings.poweredTenderArrangements=new[]{10,43};
+        Core.settings.curveDrag=false;Core.settings.poweredTenderArrangements=new[]{10,43};
         Check(MultiplayerSync.TryHostRequest(car.CarGUID,19,0,out _),"Host accepts current valid request");
         Check(MultiplayerSync.RevisionFor(car.CarGUID)==1&&published.Count==1&&ConventionalSpawn.Records.Count==1,"Accepted host change increments and broadcasts one revision");
-        Check(!ReferenceEquals(MultiplayerSync.SettingsFor(car),Core.settings)&&!MultiplayerSync.SettingsFor(car).bigEndOiling,"Host captures per-car settings clone");
-        Core.settings.bigEndOiling=true;Core.settings.poweredTenderArrangements[0]=19;
-        Check(!MultiplayerSync.SettingsFor(car).bigEndOiling&&MultiplayerSync.SettingsFor(car).poweredTenderArrangements[0]==10,"Later global/array mutations cannot alter accepted car profile");
+        Check(!ReferenceEquals(MultiplayerSync.SettingsFor(car),Core.settings)&&!MultiplayerSync.SettingsFor(car).curveDrag,"Host captures per-car settings clone");
+        Core.settings.curveDrag=true;Core.settings.poweredTenderArrangements[0]=19;
+        Check(!MultiplayerSync.SettingsFor(car).curveDrag&&MultiplayerSync.SettingsFor(car).poweredTenderArrangements[0]==10,"Later global/array mutations cannot alter accepted car profile");
         Check(ReferenceEquals(MultiplayerSync.SettingsFor(other),Core.settings),"Unchanged second car retains its own fallback settings");
         int attempts=Wheels(car).Attempts;
         Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,0,out var reason)&&reason.Contains("changed")&&Wheels(car).Attempts==attempts,"Stale concurrent request refused before conversion");
@@ -65,26 +65,26 @@ static class Program
         Check(!MultiplayerSync.TryHostRequest(Guid.NewGuid().ToString(),20,0,out _),"Unknown locomotive refused");
         Stage2RuntimeChecks.Running=true;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _)&&Wheels(car).Attempts==attempts,"Structural run blocks concurrent host requests");Stage2RuntimeChecks.Running=false;
         Wheels(car).AllowApply=false;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _)&&MultiplayerSync.RevisionFor(car.CarGUID)==1&&published.Count==1,"Failed host conversion does not publish or increment revision");
-        Check(!MultiplayerSync.SettingsFor(car).bigEndOiling,"Failed conversion discards preparing profile and retains accepted one");
-        Wheels(car).AllowApply=true;Check(MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _)&&MultiplayerSync.RevisionFor(car.CarGUID)==2&&MultiplayerSync.SettingsFor(car).bigEndOiling,"Successful reapply captures updated host settings");
+        Check(!MultiplayerSync.SettingsFor(car).curveDrag,"Failed conversion discards preparing profile and retains accepted one");
+        Wheels(car).AllowApply=true;Check(MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _)&&MultiplayerSync.RevisionFor(car.CarGUID)==2&&MultiplayerSync.SettingsFor(car).curveDrag,"Successful reapply captures updated host settings");
         CarSpawner.Instance.AllCars.Remove(car);MultiplayerSync.Forget(car);Check(MultiplayerSync.RevisionFor(car.CarGUID)==3&&published.Count==3,"Host deletion publishes increasing tombstone revision");
         var tombstone=CarStates().Single();Check(tombstone.Removed&&tombstone.SettingsJson==null,"Snapshot retains tombstone against unordered stale state");
         MultiplayerSync.Forget(car);Check(published.Count==3,"Repeated deletion cannot create duplicate tombstones");
     }
     static void ExistingOfflineProfile()
     {
-        cases++;Reset();var car=Car();Core.settings.bigEndOiling=false;Check(MultiplayerSync.RequestChange(car,19,out _),"Offline geometry profile installs before session starts");
-        Core.settings.bigEndOiling=true;MultiplayerSync.BeginHost();Tick();
-        Check(!MultiplayerSync.SettingsFor(car).bigEndOiling&&MultiplayerSync.RevisionFor(car.CarGUID)==1,"Beginning host publishes actual offline applied profile, not edited unapplied preferences");
-        var snapshot=CarStates().Single();Check(!JsonConvert.DeserializeObject<Settings>(snapshot.SettingsJson).bigEndOiling,"Late-join snapshot retains the settings matching existing geometry");
-        car.CarGUID=Guid.NewGuid().ToString();Tick();Check(MultiplayerSync.SettingsFor(car).bigEndOiling,"Reused native car object with a new GUID cannot inherit previous identity's applied profile");
+        cases++;Reset();var car=Car();Core.settings.curveDrag=false;Check(MultiplayerSync.RequestChange(car,19,out _),"Offline geometry profile installs before session starts");
+        Core.settings.curveDrag=true;MultiplayerSync.BeginHost();Tick();
+        Check(!MultiplayerSync.SettingsFor(car).curveDrag&&MultiplayerSync.RevisionFor(car.CarGUID)==1,"Beginning host publishes actual offline applied profile, not edited unapplied preferences");
+        var snapshot=CarStates().Single();Check(!JsonConvert.DeserializeObject<Settings>(snapshot.SettingsJson).curveDrag,"Late-join snapshot retains the settings matching existing geometry");
+        car.CarGUID=Guid.NewGuid().ToString();Tick();Check(MultiplayerSync.SettingsFor(car).curveDrag,"Reused native car object with a new GUID cannot inherit previous identity's applied profile");
     }
     static void HostStockRollback()
     {
         cases++;Reset();var car=Car();Core.settings.poweredTenderArrangements=new[]{10,43};MultiplayerSync.BeginHost();Check(MultiplayerSync.TryHostRequest(car.CarGUID,19,0,out _),"Host installs nonstock before rollback scenario");
         Wheels(car).AllowApply=false;Wheels(car).LastSwitchRestoredStock=true;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _),"Native failed conversion still reports refusal");
         var state=CarStates().Single();Check(state.Arrangement==10&&state.Revision==2&&!JsonConvert.DeserializeObject<Settings>(state.SettingsJson).PoweredTenderEnabled(10),"Native stock rollback publishes stock revision without powered tender instead of stale requested geometry");
-        Reset();car=Car();Core.settings.poweredTenderArrangements=new[]{10};Wheels(car).AllowApply=false;Wheels(car).LastSwitchRestoredStock=true;MultiplayerSync.RequestChange(car,19,out _);Core.settings.bigEndOiling=false;MultiplayerSync.BeginHost();Tick();state=CarStates().Single();
+        Reset();car=Car();Core.settings.poweredTenderArrangements=new[]{10};Wheels(car).AllowApply=false;Wheels(car).LastSwitchRestoredStock=true;MultiplayerSync.RequestChange(car,19,out _);Core.settings.curveDrag=false;MultiplayerSync.BeginHost();Tick();state=CarStates().Single();
         Check(state.Arrangement==10&&!JsonConvert.DeserializeObject<Settings>(state.SettingsJson).PoweredTenderEnabled(10),"Offline failed native conversion records ordinary stock profile for later host snapshot");
     }
     static void NativeStockDiscovery()
@@ -133,14 +133,14 @@ static class Program
     }
     static void ClientRevisionsAndSettings()
     {
-        cases++;Reset();var car=Car();var other=Car();Core.settings.bigEndOiling=true;Core.settings.poweredTenderArrangements=Array.Empty<int>();
-        var hostSettings=new Settings{bigEndOiling=false,show6CoupledValveGear=true,poweredTenderArrangements=new[]{43}};
+        cases++;Reset();var car=Car();var other=Car();Core.settings.curveDrag=true;Core.settings.poweredTenderArrangements=Array.Empty<int>();
+        var hostSettings=new Settings{curveDrag=false,show6CoupledValveGear=true,poweredTenderArrangements=new[]{43}};
         MultiplayerSync.BeginClient();MultiplayerSync.ReceiveState(Json(car.CarGUID,19,1,hostSettings));Check(MultiplayerSync.RevisionFor(car.CarGUID)==0,"Core ignores state before acceptance");
         MultiplayerSync.AcceptClient(true,"ready");MultiplayerSync.ReceiveState(Json(car.CarGUID,19,2,hostSettings));MultiplayerSync.ReceiveState(Json(car.CarGUID,20,1));Tick();
         Check(Wheels(car).currentWA==(WheelArrangementType)19&&MultiplayerSync.RevisionFor(car.CarGUID)==2&&Wheels(car).Attempts==1,"Out-of-order earlier state cannot replace newest accepted revision");
         Check(Wheels(car).SawRemote&&Wheels(car).SawBeforeSwitch&&!MultiplayerSync.ApplyingRemote,"Remote apply scopes the direct-switch authorization then clears it");
-        Check(!Wheels(car).UsedSettings.bigEndOiling&&Wheels(car).UsedSettings.show6CoupledValveGear&&Wheels(car).UsedSettings.poweredTenderArrangements.SequenceEqual(new[]{43}),"Remote conversion reads host profile");
-        Check(Core.settings.bigEndOiling&&!Core.settings.show6CoupledValveGear&&Core.settings.poweredTenderArrangements.Length==0,"Host profile never mutates guest global settings");
+        Check(!Wheels(car).UsedSettings.curveDrag&&Wheels(car).UsedSettings.show6CoupledValveGear&&Wheels(car).UsedSettings.poweredTenderArrangements.SequenceEqual(new[]{43}),"Remote conversion reads host profile");
+        Check(Core.settings.curveDrag&&!Core.settings.show6CoupledValveGear&&Core.settings.poweredTenderArrangements.Length==0,"Host profile never mutates guest global settings");
         Check(ReferenceEquals(MultiplayerSync.SettingsFor(other),Core.settings),"Host profile does not leak to second car");
         MultiplayerSync.ReceiveState(Json(car.CarGUID,20,2));Tick();Check(Wheels(car).Attempts==1,"Duplicate revision cannot convert again");
         string requestedGuid=null;int requestedId=0;long expected=-1;MultiplayerSync.SendRequest=(guid,id,revision)=>{requestedGuid=guid;requestedId=id;expected=revision;};
@@ -317,11 +317,66 @@ static class Program
         Check(CarStates().Length==1&&!CarStates().Single().Removed&&MultiplayerSync.RevisionFor(replacement.CarGUID)==1,"A replaced native singleton is unsubscribed before old-world deletion can affect the current GUID");
         CarSpawner.Instance.Delete(replacement);Check(CarStates().Single().Removed,"The replacement singleton is observed for subsequent native deletions");
     }
+    static void OwnedRestorationAuthority()
+    {
+        cases++;Reset();var owned=Car();owned.uniqueCar=true;MultiplayerSync.BeginHost();
+        Check(!MultiplayerSync.TryHostRequest(owned.CarGUID,31,0,out _)&&Wheels(owned).Attempts==0,"Host refuses new conversion of incomplete unique restoration");
+        owned.Restored=true;
+        Check(MultiplayerSync.TryHostRequest(owned.CarGUID,31,0,out _),"Host accepts completed canonical unique restoration");
+        var packet=MultiplayerSync.SnapshotFor(owned.CarGUID).Single();string guid=owned.CarGUID;
+        MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(true,"owned fixture");CarSpawner.Instance.AllCars.Clear();var guest=Car(guid);guest.uniqueCar=true;
+        MultiplayerSync.ReceiveState(packet);Tick();Time.unscaledTime+=200;Tick();
+        Check(Wheels(guest).Attempts==0&&MultiplayerSync.IsClient,"Unique guest keeps host arrangement pending while native restoration is incomplete without readiness timeout");
+        guest.Restored=true;Tick();
+        Check(Wheels(guest).currentWA==(WheelArrangementType)31&&ConventionalSpawn.Records.Any(r=>r.car==guest&&r.id==31),"Guest applies and records host arrangement after its native restoration resolves");
+    }
     static int Main(string[] args)
     {
+        Check(typeof(Settings).GetField("bigEndOiling")==null,"Removed oilcup toggle cannot be persisted or shown by UMM");
+        var legacyOilSettings=JsonConvert.DeserializeObject<Settings>("{\"bigEndOiling\":false}");
+        Check(!JsonConvert.SerializeObject(legacyOilSettings).Contains("bigEndOiling"),"Legacy false oilcup preference is discarded");
         if(args.Length>1){if(args[1]=="stock")NativeStockDiscovery();else if(args[1]=="wreck-timeout")ExplodedLateJoin();else if(args[1]=="wreck-ready")ReadyExplodedLateJoin();else throw new ArgumentException("Unknown isolated case");return 0;}
         AbsentAndDisabledFallback();OfflineAndHandshake();HostPolicyAndProfiles();ExistingOfflineProfile();HostStockRollback();NativeStockDiscovery();ExplodedLateJoin();ReadyExplodedLateJoin();ClientRevisionsAndSettings();LateSpawnAndFailures();InvalidStates();NewCatalogueAndFuturePreferences();AppendedArrangementReplication();OptionalFailureRecoveryAndTargets();EpochCompactionAndReordering();ReadinessTimeout();RuntimeAssetIdentity();NativeDeletionLifecycle();
+        OwnedRestorationAuthority();FleetCylinderAndTruckSettings();
         var report=new{passed=true,checks,cases,compiledProduction=new[]{"MultiplayerSync.cs","Settings.cs","WheelArrangement.cs","PoweredTenderPolicy.cs"},limitations="Actual core, settings and catalogue compiled against managed Unity/game/UMM boundaries. Native conversion and guard hooks are adapter doubles; this proves policy/revision/settings/queue behaviour, not live transport, game authority, driving physics or visual acceptance."};
         File.WriteAllText(args[0],System.Text.Json.JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine($"Core multiplayer validation passed {checks} checks across {cases} cases.");return 0;
+    }
+    static void FleetCylinderAndTruckSettings()
+    {
+        cases++;Reset();Check(!Core.settings.scaleCylinderCapacity&&Core.settings.removedTrailingTruckArrangements.Length==0,"New fleet and truck options default off");
+        var managed=Car();var untouched=Car();MultiplayerSync.RequestChange(managed,37,out _);Wheels(managed).HasManagedGeometry=true;
+        Core.settings.scaleCylinderCapacity=true;managed.Moving=true;int before=Wheels(managed).Attempts;Tick();
+        Check(Wheels(managed).Attempts==before,"Fleet cylinder change waits for a stopped managed car");
+        managed.Moving=false;managed.SimController.simFlow.Throttle.Value=.5f;
+        int warningCount=Core.Logger.Rows.Count;
+        for(int i=0;i<6;i++)Tick();
+        Check(Wheels(managed).Attempts==before&&Core.Logger.Rows.Count==warningCount,"Stationary open-regulator fleet update waits silently without switch attempts");
+        managed.SimController.simFlow.Throttle.Value=0;managed.SimController.drivingForce.generatedForce=501;Tick();
+        Check(Wheels(managed).Attempts==before,"Fleet update waits for residual driving force");
+        managed.SimController.drivingForce.generatedForce=0;managed.SimController.wheelslipController.IsWheelslipping=true;Tick();
+        Check(Wheels(managed).Attempts==before,"Fleet update waits for wheel slip");
+        managed.SimController.wheelslipController.IsWheelslipping=false;managed.adhesionController.IsWheelSliding=true;Tick();
+        Check(Wheels(managed).Attempts==before,"Fleet update waits for wheel slide");
+        managed.adhesionController.IsWheelSliding=false;Wheels(managed).independentDrive=new WheelRearranger.DriveState{Settled=false};Tick();
+        Check(Wheels(managed).Attempts==before,"Fleet update waits for independent engine groups");
+        Wheels(managed).independentDrive.Settled=true;
+        Core.settings.removedTrailingTruckArrangements=new[]{37};Core.settings.poweredTenderArrangements=new[]{37};
+        managed.Moving=false;Tick();Check(Wheels(managed).Attempts==before+1&&Wheels(managed).UsedSettings.scaleCylinderCapacity,"Fleet sizing reuses authority request/reapply path");
+        Check(!Wheels(managed).UsedSettings.RemoveTrailingTruck(37)&&!Wheels(managed).UsedSettings.PoweredTenderEnabled(37),"Automatic fleet sizing retains installed truck and tender preferences");
+        Tick();Check(Wheels(managed).Attempts==before+1&&Wheels(untouched).Attempts==0,"Applied fleet mode is not repeatedly reapplied or imposed on untouched cars");
+        MultiplayerSync.RequestChange(managed,37,out _);
+        Check(Wheels(managed).UsedSettings.RemoveTrailingTruck(37)&&Wheels(managed).UsedSettings.PoweredTenderEnabled(37),"Explicit manual reapply still applies all current preferences");
+        Reset();var host=Car();Core.settings.removedTrailingTruckArrangements=new[]{4};Core.settings.scaleCylinderCapacity=true;
+        var xml=new System.Xml.Serialization.XmlSerializer(typeof(Settings));using(var memory=new MemoryStream()){xml.Serialize(memory,Core.settings);memory.Position=0;var restored=(Settings)xml.Deserialize(memory);Check(restored.scaleCylinderCapacity&&restored.RemoveTrailingTruck(4),"Fleet and arrangement preferences persist in existing UMM XML settings");}
+        MultiplayerSync.BeginHost();MultiplayerSync.TryHostRequest(host.CarGUID,4,0,out _);
+        Wheels(host).HasManagedGeometry=true;
+        Core.settings.scaleCylinderCapacity=false;Core.settings.removedTrailingTruckArrangements=Array.Empty<int>();Core.settings.poweredTenderArrangements=new[]{4};
+        Tick();
+        Check(!Wheels(host).UsedSettings.scaleCylinderCapacity&&Wheels(host).UsedSettings.RemoveTrailingTruck(4)&&!Wheels(host).UsedSettings.PoweredTenderEnabled(4),"Host automatic sizing-off retains the installed truck and tender profile");
+        Check(!Core.settings.RemoveTrailingTruck(4)&&Core.settings.PoweredTenderEnabled(4),"Host automatic reapply does not mutate personal preferences");
+        string packet=MultiplayerSync.SnapshotFor(host.CarGUID).Single();string guid=host.CarGUID;
+        MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(true,"fleet settings");CarSpawner.Instance.AllCars.Clear();var guest=Car(guid);MultiplayerSync.ReceiveState(packet);Tick();
+        Check(!Wheels(guest).UsedSettings.scaleCylinderCapacity&&Wheels(guest).UsedSettings.RemoveTrailingTruck(4)&&!Wheels(guest).UsedSettings.PoweredTenderEnabled(4),"Host automatic cylinder mode and preserved arrangement choices reach guest together");
+        Check(!Core.settings.RemoveTrailingTruck(43),"Locomotive preference cannot remove Erie tender axles");
     }
 }

@@ -69,11 +69,28 @@ namespace RearrangedS282
                         {Move(mesh.transform,layout.RearShift);continue;}
                         if(source.name!="s282_body_player_collider"&&source.name!="s282_body_item_collider"&&source.name!="s282_locomotive_body_LOD2")continue;
                         var target=BodyLengthMesh.Resize(source,toCar,layout,source.name);if(target!=source)meshes.Add(target);meshCount++;
+#if B99_STIRLING_SINGLE
+                        if(StirlingContactGeometry.Applies(layout))
+                        {target=StirlingContactGeometry.Refine(target,toCar);meshes.Add(target);}
+#endif
                         Plan(mesh.transform,()=>mesh.sharedMesh,v=>mesh.sharedMesh=v,target,(a,b)=>a==b);
                     }
                     else if(collider is BoxCollider box)
                     {
-                        if(box.name=="Res")continue;
+                        if(box.name=="Res")
+                        {
+#if B99_STIRLING_SINGLE
+                            if(StirlingContactGeometry.Applies(layout))
+                            {
+                                var centre=toCar.MultiplyPoint3x4(box.center);
+                                var targetCentre=fromCar.MultiplyPoint3x4(StirlingPresentation.FitReservoirPoint(centre));
+                                var targetSize=box.size;targetSize.z*=1.2f/(8.948493f-6.934819f);
+                                Plan(box.transform,()=>box.center,v=>box.center=v,targetCentre,BodyLengthRecipe.Near);
+                                Plan(box.transform,()=>box.size,v=>box.size=v,targetSize,BodyLengthRecipe.Near);
+                            }
+#endif
+                            continue;
+                        }
                         var bounds=new Bounds(toCar.MultiplyPoint3x4(box.center),Vector3.zero);
                         foreach(int x in new[]{-1,1})foreach(int y in new[]{-1,1})foreach(int z in new[]{-1,1})
                             bounds.Encapsulate(toCar.MultiplyPoint3x4(box.center+Vector3.Scale(box.size,new Vector3(x,y,z))*.5f));
@@ -96,15 +113,34 @@ namespace RearrangedS282
                         if(capsule.name!="Boiler"||capsule.direction!=2)throw new InvalidOperationException("Unmeasured modern body capsule.");
                         var shift=fromCar.MultiplyVector(Vector3.forward*layout.Delta);
                         if(Mathf.Abs(shift.x)+Mathf.Abs(shift.y)>.0001f)throw new InvalidOperationException("Boiler capsule axis changed.");
-                        Plan(capsule.transform,()=>capsule.center,v=>capsule.center=v,capsule.center-shift*.5f,BodyLengthRecipe.Near);
+                        var centre=capsule.center-shift*.5f;
+#if B99_STIRLING_SINGLE
+                        if(StirlingContactGeometry.Applies(layout))
+                        {
+                            var carCentre=toCar.MultiplyPoint3x4(centre);carCentre.x=0f;carCentre.y=StirlingLayout.BoilerAxisY;
+                            centre=fromCar.MultiplyPoint3x4(carCentre);
+                            Plan(capsule.transform,()=>capsule.radius,v=>capsule.radius=v,StirlingLayout.BoilerRadius,(a,b)=>Mathf.Abs(a-b)<.0001f);
+                        }
+#endif
+                        Plan(capsule.transform,()=>capsule.center,v=>capsule.center=v,centre,BodyLengthRecipe.Near);
                         Plan(capsule.transform,()=>capsule.height,v=>capsule.height=v,capsule.height+shift.z,(a,b)=>Mathf.Abs(a-b)<.0001f);
                     }
                     else if(collider is SphereCollider sphere)
                     {
                         float z=toCar.MultiplyPoint3x4(sphere.center).z;
                         float shift=layout.MapZ(z)-z;
+                        var centre=sphere.center+fromCar.MultiplyVector(Vector3.forward*shift);
+#if B99_STIRLING_SINGLE
+                        if(StirlingContactGeometry.Applies(layout)&&(sphere.name=="Headlight Glass"||sphere.name=="Steam Dome"||sphere.name=="Dynamo"))
+                        {
+                            centre=fromCar.MultiplyPoint3x4(StirlingPresentation.NarrowPoint(toCar.MultiplyPoint3x4(centre)));
+                            Plan(sphere.transform,()=>sphere.radius,v=>sphere.radius=v,sphere.radius*StirlingLayout.BoilerRadius/.8362085f,(a,b)=>Mathf.Abs(a-b)<.0001f);
+                            Plan(sphere.transform,()=>sphere.center,v=>sphere.center=v,centre,BodyLengthRecipe.Near);
+                            continue;
+                        }
+#endif
                         if(shift==0)continue;
-                        Plan(sphere.transform,()=>sphere.center,v=>sphere.center=v,sphere.center+fromCar.MultiplyVector(Vector3.forward*shift),BodyLengthRecipe.Near);
+                        Plan(sphere.transform,()=>sphere.center,v=>sphere.center=v,centre,BodyLengthRecipe.Near);
                     }
                 }
             }

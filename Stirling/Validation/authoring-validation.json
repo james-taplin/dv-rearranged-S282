@@ -1,0 +1,500 @@
+{
+    "passed": true,
+    "originalMeshKitOnly": true,
+    "authoredPalette": true,
+    "nativeTexturesExcluded": true,
+    "colliderFree": true,
+    "liveryMapping": false,
+    "installed": false,
+    "gameLaunched": false,
+    "sourceSha256": "DD70B782684DC26FC11CEBEC56E4EFC6EFCF2838C3E1D906BD2FE45432991D45",
+    "motionSourceSha256": "165689BAA56ECC1854D75D266CF3D938BF45C896FD0EF99B92C1AE0D7609220B",
+    "bundleSha256": "2D578A34B5CDBA086597910E67583522F580EE10DEB778D49868985834BEA231",
+    "prefabAddress": "assets/stirling/stirling_bodywork.prefab",
+    "carChangerCommonSha256": "299EA4F8D828D7B9878BDA06A53A05E97104444766A04C276FF10A3576DB8084",
+    "meshes": [
+        {
+            "name": "pierced_guard_left",
+            "material": "green",
+            "role": "fixed",
+            "vertices": 2910,
+            "triangles": 970
+        },
+        {
+            "name": "guard_cap_left",
+            "material": "green",
+            "role": "fixed",
+            "vertices": 3084,
+            "triangles": 1028
+        },
+        {
+            "name": "guard_brass_edge_left",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 3084,
+            "triangles": 1028
+        },
+        {
+            "name": "guard_rivet_left0",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left1",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left2",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left3",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left4",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left5",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left6",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left7",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left8",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left9",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left10",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left11",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left12",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left13",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left14",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left15",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_left16",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_lower_bead_left",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "guard_mount_left-1",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "guard_mount_left1",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "runningboard_left_rear",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 324,
+            "triangles": 108
+        },
+        {
+            "name": "runningboard_edge_left_rear",
+            "material": "green",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "runningboard_left_front",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 324,
+            "triangles": 108
+        },
+        {
+            "name": "runningboard_edge_left_front",
+            "material": "green",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "sideframe_left",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 1599,
+            "triangles": 533
+        },
+        {
+            "name": "sideframe_left_steel",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 1155,
+            "triangles": 385
+        },
+        {
+            "name": "frame_rivet_left3.12",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "frame_rivet_left4.25",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "frame_rivet_left6.8",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "frame_rivet_left8.8",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "frame_rivet_left10.9",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "pierced_guard_right",
+            "material": "green",
+            "role": "fixed",
+            "vertices": 2910,
+            "triangles": 970
+        },
+        {
+            "name": "guard_cap_right",
+            "material": "green",
+            "role": "fixed",
+            "vertices": 3084,
+            "triangles": 1028
+        },
+        {
+            "name": "guard_brass_edge_right",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 3084,
+            "triangles": 1028
+        },
+        {
+            "name": "guard_rivet_right0",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right1",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right2",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right3",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right4",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right5",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right6",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right7",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right8",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right9",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right10",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right11",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right12",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right13",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right14",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right15",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_rivet_right16",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "guard_lower_bead_right",
+            "material": "brass",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "guard_mount_right-1",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "guard_mount_right1",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "runningboard_right_rear",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 324,
+            "triangles": 108
+        },
+        {
+            "name": "runningboard_edge_right_rear",
+            "material": "green",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "runningboard_right_front",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 324,
+            "triangles": 108
+        },
+        {
+            "name": "runningboard_edge_right_front",
+            "material": "green",
+            "role": "fixed",
+            "vertices": 36,
+            "triangles": 12
+        },
+        {
+            "name": "sideframe_right",
+            "material": "black",
+            "role": "fixed",
+            "vertices": 1599,
+            "triangles": 533
+        },
+        {
+            "name": "sideframe_right_steel",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 1155,
+            "triangles": 385
+        },
+        {
+            "name": "frame_rivet_right3.12",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "frame_rivet_right4.25",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "frame_rivet_right6.8",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "frame_rivet_right8.8",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "frame_rivet_right10.9",
+            "material": "steel",
+            "role": "fixed",
+            "vertices": 108,
+            "triangles": 36
+        },
+        {
+            "name": "stirling_driver_right",
+            "material": "steel",
+            "role": "motion",
+            "vertices": 12372,
+            "triangles": 4124
+        }
+    ]
+}

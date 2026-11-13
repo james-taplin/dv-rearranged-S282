@@ -30,13 +30,18 @@ namespace RearrangedS282
             var cars = UnityEngine.Object.FindObjectsOfType<TrainCar>()
                 .Where(c => S282Target.CanModify(c) && !c.derailed && !c.isExploded &&
                     c.entity != null && c.entity.IsConverted && Mathf.Abs(c.GetForwardSpeed()) <= .01f &&
-                    (c.GetComponent<WheelRearranger>() == null || c.GetComponent<WheelRearranger>().currentWA == WheelArrangementType.s282))
+                    true)
                 .OrderBy(c => c.ID, StringComparer.Ordinal).ToArray();
             var readyCars = cars.Where(c => c.loadedExternalInteractables != null).ToArray();
-            var subject = readyCars.FirstOrDefault(c => HasTestTender(c));
+            var subject = readyCars
+#if B99_ALL_STANDARD
+                .OrderByDescending(c=>c.GetComponent<BodyMassPhysics>()?.Enabled==true)
+#endif
+                .FirstOrDefault(c => HasTestTender(c));
             var control = readyCars.FirstOrDefault(c => c != subject
 #if B99_ALL_STANDARD
                 && c.GetComponent<WheelRearranger>()?.PoweredTenderSelected != true
+                && (c.GetComponent<WheelRearranger>()==null||c.GetComponent<WheelRearranger>().currentWA==WheelArrangementType.s282)
 #endif
             );
             if (subject == null || control == null)
@@ -51,7 +56,8 @@ namespace RearrangedS282
             Running = true;
             Status = "Test running on " + subject.ID + " (control " + control.ID + "). Stay near both; close the mod manager so the native simulation can tick.";
 #if B99_ALL_STANDARD
-            runner.StartCoroutine(RunAll(runner, subject, control));
+            if(subject.GetComponent<BodyMassPhysics>()?.Enabled==true)runner.StartCoroutine(RunCurrentBody(runner,subject,control));
+            else runner.StartCoroutine(RunAll(runner, subject, control));
 #else
             runner.StartCoroutine(Run(runner, subject, control));
 #endif
@@ -190,6 +196,7 @@ namespace RearrangedS282
 
         internal static void ValidateOilCupPresentation(JObject row)
         {
+            bool ValidGap(JObject data,string key,float limit)=>data[key]!=null&&data[key].Type!=JTokenType.Null&&float.TryParse(data[key].ToString(),out var value)&&!float.IsNaN(value)&&!float.IsInfinity(value)&&value>=0f&&value<=limit;
             if ((bool?)row["ready"] != true)
                 throw new InvalidOperationException("Oilcup presentation did not finish initializing.");
             if ((int?)row["uncoveredBigEnds"] != 0 || (bool?)row["coverageComplete"] != true)
@@ -198,14 +205,69 @@ namespace RearrangedS282
                 throw new InvalidOperationException("Oilcup count or unique refill-port ownership disagrees with the active bearings.");
             if ((bool?)row["lidControlsBound"] != true)
                 throw new InvalidOperationException("Visible oilcup lid has no native control bound to its own door port.");
-            if ((float?)row["maximumProviderGapM"] > .002f)
+            if (!ValidGap(row,"maximumProviderGapM",.002f))
                 throw new InvalidOperationException("Visible oilcup has drifted away from its provider.");
-            if ((float?)row["maximumGuideGapM"] > .035f)
+            if (!ValidGap(row,"maximumGuideGapM",.035f))
                 throw new InvalidOperationException("Fixed guide oilcup has no nearby guide mounting surface.");
-            if ((float?)row["maximumCouplingSeatGapM"] > .002f)
+            if (!ValidGap(row,"maximumCouplingSeatGapM",.002f))
                 throw new InvalidOperationException("Oilcup is floating away from its coupling-rod bearing.");
             if ((bool?)row["nativeLubricatorAnimationBound"] != true)
                 throw new InvalidOperationException("Native lubricator ratchet has no active animation reference.");
+        }
+
+        // A live boiler cannot conserve one water charge across both the slim
+        // Single and the longest barrel while keeping its crown sheet covered.
+        // Validate the deliberately selected fleet conversion in place. The
+        // legacy matrix remains available on an unconverted stock test subject.
+        private static IEnumerator RunCurrentBody(WheelRearranger runner,TrainCar subject,TrainCar control)
+        {
+            var report=new JObject{["version"]=Main.RunningVersion,["mode"]="selected 3.0.3 body/physics",["passed"]=false};
+            JObject controlBefore=null;
+            try{controlBefore=Capture(control);}catch(Exception ex){report["error"]=ex.ToString();}
+            for(int frame=0;frame<120&&!runner.BigEndCupsReady;frame++)yield return null;
+            yield return new WaitForEndOfFrame();
+            try
+            {
+                if(controlBefore==null)throw new InvalidOperationException("Control baseline unavailable.");
+                if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                var row=runner.CaptureBodyPhysics();report["bodyPhysics"]=row;
+                ValidateBodyPhysics((int)runner.currentWA,row);
+                ValidateOilCupPresentation((JObject)row["oilcups"]);
+                report["presentation"]=CapturePresentation(subject,runner,(int)runner.currentWA);
+                ValidatePresentation((int)runner.currentWA,runner.PoweredTenderSelected,(JObject)report["presentation"]);
+                if(!JToken.DeepEquals(controlBefore,Capture(control)))throw new InvalidOperationException("Control locomotive changed.");
+                report["passed"]=true;
+            }
+            catch(Exception ex){report["error"]=ex.ToString();}
+            report["limitations"]="Selected arrangement only; no water manipulation or automatic body conversions. Run after each deliberate fleet selection. Offline fixtures separately cover all51 profile calculations and restoration. Motion/gameplay acceptance remains separate.";
+            System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
+            Running=false;Status=(bool)report["passed"]?"Selected 3.0.3 body, boiler, mass, oiling and structure passed; see report.":"Selected 3.0.3 structural check failed; see report.";
+        }
+        internal static void ValidateBodyPhysics(int id,JObject row)
+        {
+            bool Needs(float? actual,float expected,float tolerance=.002f)=>!actual.HasValue||float.IsNaN(expected)||float.IsInfinity(expected)||float.IsNaN(actual.Value)||float.IsInfinity(actual.Value)||Math.Abs(actual.Value-expected)>tolerance;
+            if((int?)row["arrangementId"]!=id||(bool?)row["massEnabled"]!=true||(int?)row["massArrangement"]!=id)
+                throw new InvalidOperationException("Body mass ownership/selection is missing.");
+            float delta=BodyPhysicsProfile.Delta(id),pilot=BodyPhysicsProfile.PilotOffset(id);
+            bool physical=BodyPhysicsProfile.NeedsBody(id);
+            if((bool?)row["physicalRecipe"]!=physical||physical&&(bool?)row["presentationComplete"]!=true||Needs((float?)row["deltaM"],delta)||Needs((float?)row["pilotM"],pilot))
+                throw new InvalidOperationException("Physical body recipe or presentation does not match the fleet profile.");
+            var boiler=row["boiler"];
+            if(boiler==null||Needs((float?)boiler["stockDiameterM"],1.7f)||Needs((float?)boiler["stockLengthM"],8.8f)||Needs((float?)boiler["capacityMultiplier"],.85f))
+                throw new InvalidOperationException("Native boiler baseline is missing or changed.");
+            float diameter=BodyPhysicsProfile.Diameter(id,1.7f),length=8.8f+delta;
+            if(Needs((float?)boiler["diameterM"],diameter)||Needs((float?)boiler["lengthM"],length)||Needs((float?)boiler["volumeLitres"],BodyPhysicsProfile.VolumeLitres(diameter,length,.85f),.05f))
+                throw new InvalidOperationException("Native boiler cache disagrees with the selected dimensions.");
+            foreach(string key in new[]{"dryMassKg","ratedMassKg"})
+                if(!(row[key]?.Value<float>() is float mass)||float.IsNaN(mass)||float.IsInfinity(mass)||mass<=0f)
+                    throw new InvalidOperationException("Derived mass is invalid.");
+            if(Needs((float?)row["dryMassKg"],111000f+((float?)row["geometryDeltaKg"]??float.NaN),.25f))
+                throw new InvalidOperationException("Native dry mass disagrees with the component ledger.");
+#if B99_STIRLING_SINGLE
+            if((bool?)row["superSingle"]!=(id==36)||(int?)row["singleMotions"]!=(id==36?2:0)||
+                id==36&&(((int?)row["singleRenderers"]??0)<2||Needs((float?)row["driverDiameterM"],2f*StirlingLayout.DriverRadius)))
+                throw new InvalidOperationException("Super Single motion/driver ownership is incomplete.");
+#endif
         }
 
         private static IEnumerator RunAll(WheelRearranger runner, TrainCar subject, TrainCar control)

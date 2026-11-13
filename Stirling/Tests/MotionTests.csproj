@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <DefineConstants>B99_ALL_STANDARD;B99_STIRLING_SINGLE</DefineConstants>
+    <NuGetAudit>false</NuGetAudit>
+    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../RearrangedS282/StirlingLayout.cs" Link="StirlingLayout.cs" />
+  </ItemGroup>
+</Project>

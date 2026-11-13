@@ -18,6 +18,7 @@ namespace UnityEngine
     }
     public sealed class Transform{public bool MeshReady;public Transform Find(string path)=>MeshReady?this:null;}
     public static class Time {public static float unscaledTime;}
+    public static class Mathf {public static float Abs(float value)=>Math.Abs(value);}
     public static class GUILayout {public static readonly List<string> Labels=new();public static void Label(string value)=>Labels.Add(value);}
 }
 namespace UnityModManagerNet
@@ -40,15 +41,20 @@ public sealed class TrainCar:UnityEngine.Component
 {
     public string ID,CarGUID;
     public DV.ThingTypes.TrainCarType carType=DV.ThingTypes.TrainCarType.LocoSteamHeavy;
-    public object logicCar=new(),adhesionController=new();
+    public object logicCar=new();public Adhesion adhesionController=new();
+    public sealed class Adhesion{public bool IsWheelSliding;}
     public Entity entity=new();
     public Controller SimController=new();
-    public bool BogiesReady=true,Moving,isExploded;
-    public bool NormalLivery=true,uniqueCar;
+    public bool BogiesReady=true,Moving,isExploded,derailed;
+    public float GetForwardSpeed()=>Moving?1f:0f;
+    public bool NormalLivery=true,uniqueCar,Restored;
     public bool AreBogiesFullyInitialized()=>BogiesReady;
     public sealed class Entity{public bool IsConverted=true;}
-    public sealed class Controller{public Flow simFlow=new();public PoweredWheels poweredWheels=new();public object drivingForce=new(),wheelslipController=new(),tractionPortsFeeder=new();}
-    public sealed class Flow{public bool PortReady=true;public bool TryGetPort(string name,out object port){port=PortReady?new object():null;return PortReady;}}
+    public sealed class Controller{public Flow simFlow=new();public PoweredWheels poweredWheels=new();public Drive drivingForce=new();public Slip wheelslipController=new();public object tractionPortsFeeder=new();}
+    public sealed class Drive{public float generatedForce;}
+    public sealed class Slip{public bool IsWheelslipping;}
+    public sealed class InputPort{public float Value;}
+    public sealed class Flow{public bool PortReady=true;public InputPort Throttle=new();public bool TryGetPort(string name,out InputPort port){port=PortReady?Throttle:null;return PortReady;}}
     public sealed class PoweredWheels{public object poweredWheels=new();}
 }
 public sealed class ExplosionModelHandler:UnityEngine.Component { public bool usingExplodedModel; }
@@ -65,7 +71,7 @@ public sealed class CarSpawner
 }
 namespace RearrangedS282
 {
-    internal static class S282Target {internal static bool IsNormal(TrainCar car)=>car!=null&&car.NormalLivery&&!car.uniqueCar;}
+    internal static class S282Target {internal static bool IsCanonical(TrainCar car)=>car!=null&&car.NormalLivery; internal static bool CanModify(TrainCar car)=>IsCanonical(car)&&(!car.uniqueCar||car.Restored);}
     internal static class Main
     {
         internal static Settings settings=new();
@@ -73,14 +79,19 @@ namespace RearrangedS282
         internal static readonly ModLogger Logger=new();
         internal sealed class ModLogger{internal readonly List<string> Rows=new();internal void LogException(string value,Exception error)=>Rows.Add(value+error);internal void Warning(string value)=>Rows.Add(value);internal void Error(string value)=>Rows.Add(value);}
     }
-    internal sealed class WheelRearranger:UnityEngine.MonoBehaviour
+    internal sealed partial class WheelRearranger:UnityEngine.MonoBehaviour
     {
+        internal bool skipWheelArrangementChange,conventionalFault;
+        internal DriveState independentDrive;
+        internal sealed class DriveState{internal bool Settled=true;}
         internal WheelArrangementType currentWA=WheelArrangementType.s282;
         internal int Attempts;
         internal bool AllowApply=true,SawRemote,SawBeforeSwitch,LastSwitchRestoredStock;
         internal bool PoweredTenderSelected;
+        internal bool HasManagedGeometry,LocomotiveTrailingTruckRemoved;
         internal Settings UsedSettings;
         internal string LastConventionalError;
+        internal bool TrySwitchBodyLength(int id)=>TrySwitchStage2(id); // Native body transaction is the fixture boundary.
         internal bool TrySwitchStage2(int id)
         {
             Attempts++;

@@ -1,0 +1,419 @@
+{
+  "scope": "Authored render mesh topology and static numerical envelopes; excludes native donor fit, physics and gameplay",
+  "passed": true,
+  "fixedRenderMeshes": 68,
+  "motionRenderMeshes": 1,
+  "treadCrownY": 3.2596185,
+  "boilerCrownY": 3.2596184999999998,
+  "guardToFlangeRadialGapM": 0.036999647513730416,
+  "boardVertexToFlangeRadialGapM": 0.054801850052421,
+  "guardAperturesPerSide": 7,
+  "inputSHA256": {
+    "stirling_bodywork.json": "dd70b782684dc26fc11cebec56e4efc6efcf2838c3e1d906bd2fe45432991d45",
+    "stirling_motion.json": "165689baa56ecc1854d75d266cf3d938bf45c896fd0ef99b92c1ae0d7609220b"
+  },
+  "meshes": [
+    {
+      "name": "pierced_guard_left",
+      "vertices": 473,
+      "triangles": 970,
+      "euler": -12
+    },
+    {
+      "name": "guard_cap_left",
+      "vertices": 516,
+      "triangles": 1028,
+      "euler": 2
+    },
+    {
+      "name": "guard_brass_edge_left",
+      "vertices": 516,
+      "triangles": 1028,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left0",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left1",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left2",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left3",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left4",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left5",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left6",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left7",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left8",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left9",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left10",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left11",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left12",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left13",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left14",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left15",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_left16",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_lower_bead_left",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "guard_mount_left-1",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "guard_mount_left1",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "runningboard_left_rear",
+      "vertices": 56,
+      "triangles": 108,
+      "euler": 2
+    },
+    {
+      "name": "runningboard_edge_left_rear",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "runningboard_left_front",
+      "vertices": 56,
+      "triangles": 108,
+      "euler": 2
+    },
+    {
+      "name": "runningboard_edge_left_front",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "sideframe_left",
+      "vertices": 457,
+      "triangles": 918,
+      "euler": -2
+    },
+    {
+      "name": "frame_rivet_left3.12",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "frame_rivet_left4.25",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "frame_rivet_left6.8",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "frame_rivet_left8.8",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "frame_rivet_left10.9",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "pierced_guard_right",
+      "vertices": 473,
+      "triangles": 970,
+      "euler": -12
+    },
+    {
+      "name": "guard_cap_right",
+      "vertices": 516,
+      "triangles": 1028,
+      "euler": 2
+    },
+    {
+      "name": "guard_brass_edge_right",
+      "vertices": 516,
+      "triangles": 1028,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right0",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right1",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right2",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right3",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right4",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right5",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right6",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right7",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right8",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right9",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right10",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right11",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right12",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right13",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right14",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right15",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_rivet_right16",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "guard_lower_bead_right",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "guard_mount_right-1",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "guard_mount_right1",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "runningboard_right_rear",
+      "vertices": 56,
+      "triangles": 108,
+      "euler": 2
+    },
+    {
+      "name": "runningboard_edge_right_rear",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "runningboard_right_front",
+      "vertices": 56,
+      "triangles": 108,
+      "euler": 2
+    },
+    {
+      "name": "runningboard_edge_right_front",
+      "vertices": 8,
+      "triangles": 12,
+      "euler": 2
+    },
+    {
+      "name": "sideframe_right",
+      "vertices": 457,
+      "triangles": 918,
+      "euler": -2
+    },
+    {
+      "name": "frame_rivet_right3.12",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "frame_rivet_right4.25",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "frame_rivet_right6.8",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "frame_rivet_right8.8",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "frame_rivet_right10.9",
+      "vertices": 20,
+      "triangles": 36,
+      "euler": 2
+    },
+    {
+      "name": "stirling_driver_right",
+      "vertices": 2116,
+      "triangles": 4124,
+      "euler": 54
+    }
+  ]
+}

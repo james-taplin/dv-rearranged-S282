@@ -2,8 +2,7 @@ using System;
 
 namespace RearrangedS282
 {
-    // Approved 13 November fleet map. Dry-mass calibration awaits reference
-    // measurements; these dimensions do not invent machinery or steel masses.
+    // Approved fleet dimensions; geometry/density mass estimates are owned separately.
     internal static class BodyPhysicsProfile
     {
         internal const int Revision = 1;
@@ -18,6 +17,15 @@ namespace RearrangedS282
                 throw new ArgumentOutOfRangeException(nameof(id));
             return deltas[id];
         }
+        internal static float Diameter(int id,float stockDiameter)
+        {
+#if B99_STIRLING_SINGLE
+            if(id==36)return 2f*StirlingLayout.BoilerRadius;
+#endif
+            return stockDiameter;
+        }
+        internal static float VolumeRatio(int id,float stockDiameter,float stockLength)
+        {float d=Diameter(id,stockDiameter)/stockDiameter;return d*d*(stockLength+Delta(id))/stockLength;}
         internal static float PilotOffset(int id)
             => id==6||id==7||id==8||id==18||id==19||id==20||id==27 ? -.47f : 0f;
         internal static bool NeedsBody(int id) => Delta(id)!=0f || PilotOffset(id)!=0f;

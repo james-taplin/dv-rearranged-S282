@@ -7,7 +7,8 @@
   "EntryMethod": "RearrangedS282.Main.Load",
   "ManagerVersion": "0.27.3",
   "Requirements": [
-    "LocoMeshSplitter"
+    "LocoMeshSplitter",
+    "DVCarChanger"
   ],
   "LoadAfter": [
     "Gauge",

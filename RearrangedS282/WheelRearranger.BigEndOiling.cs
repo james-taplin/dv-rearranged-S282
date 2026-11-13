@@ -35,7 +35,8 @@ namespace RearrangedS282
 
         private sealed class BigEndSite
         {
-            internal bool Left, NativeCup;
+            internal bool Left, NativeCup, Crosshead;
+            internal Transform DirectMount;
             internal Transform Wheel, Rod, Drive;
             internal Vector3 PinWorld;
         }
@@ -61,7 +62,7 @@ namespace RearrangedS282
             var plan = PlanBigEnds(car, out int dropped);
             if (dropped > 0) Main.Logger.Warning($"Big-end oiling: {dropped} big ends have no spare oiling point on {currentWA}.");
             var active = BigEndOilingPlan.ActivePoints(plan.allocation);
-            if (!NativeOilCupsVisible) for (int i = 0; i < BigEndOilingPlan.NativePoints; i++) active[i] = false;
+            for (int i = 0; i < BigEndOilingPlan.NativePoints; i++) active[i] = NativePointVisible(i);
             BigEndOiling.SetActive(flow, active);
             if (external != null && plan.allocation.Any(a => a >= 0))
             {
@@ -72,10 +73,9 @@ namespace RearrangedS282
 
         private (List<BigEndSite> sites, int[] allocation) PlanBigEnds(TrainCar car, out int dropped)
         {
-            bool enabled = ArrangementSettings == null || ArrangementSettings.bigEndOiling;
-            var sites = enabled ? BigEndSites() : new List<BigEndSite>();
+            var sites = BigEndSites();
             var allocation = BigEndOilingPlan.Allocate(sites.Select(s => new BigEndOilingPlan.BigEnd(s.Left,
-                car.transform.InverseTransformPoint(s.PinWorld).z, s.NativeCup)).ToList(), out dropped);
+                car.transform.InverseTransformPoint(s.PinWorld).z, s.NativeCup, s.Crosshead)).ToList(), out dropped);
             return (sites, allocation);
         }
 
@@ -166,12 +166,24 @@ namespace RearrangedS282
         private List<BigEndSite> BigEndSites()
         {
             var result = new List<BigEndSite>();
-            if (currentWA == WheelArrangementType.s282 || currentWA == WheelArrangementType.s404 || currentWA == WheelArrangementType.s222)
+            if (currentWA == WheelArrangementType.s404) return result;
+#if B99_STIRLING_SINGLE
+            if(StirlingSingleActive)
+            {
+                foreach(bool left in new[]{true,false})
+                {
+                    var motion=stirlingMotion[left?0:1];
+                    result.Add(new BigEndSite{Left=left,NativeCup=true,PinWorld=motion.CrankCentre});
+                    result.Add(new BigEndSite{Left=left,NativeCup=true,Crosshead=true,PinWorld=motion.CrossheadCentre});
+                }
                 return result;
+            }
+#endif
+            if(currentWA==WheelArrangementType.s222)return result; // legacy stock-length clearance model
             var body = transform.Find("LocoS282A_Body/MovingParts_LOD0");
             if (body == null) return result;
             var drives = body.GetComponentsInChildren<Animator>(false).Select(a => a.transform)
-                .Where(d => d.Find("s282_mech_wheels_connect/s282_mech_push_rod_to_connect") != null && d.gameObject.activeInHierarchy).ToArray();
+                .Where(d => d.Find("s282_mech_wheels_connect/s282_mech_push_rod_to_connect") != null && d.gameObject.activeInHierarchy).Concat(new[]{tenderDriveL,tenderDriveR}.Where(d=>d!=null&&d.gameObject.activeInHierarchy)).Distinct().ToArray();
             foreach (var drive in drives)
             {
                 bool left = drive.name.EndsWith("L", StringComparison.Ordinal) || drive.name.EndsWith("L]", StringComparison.Ordinal);
@@ -185,6 +197,9 @@ namespace RearrangedS282
                 var mainWheel = wheels.OrderBy(w => Mathf.Abs(Along(w) - Along(main))).First();
                 var crank = main.position - mainWheel.position;
                 bool front = drive == driveL || drive == driveR;
+                var crossMount=drive.Find("s282_mech_push_rod/Oiling1");
+                if(crossMount==null)throw new InvalidOperationException("Active engine has no native crosshead oil mount.");
+                result.Add(new BigEndSite{Left=left,NativeCup=front,Crosshead=true,DirectMount=crossMount,PinWorld=crossMount.position});
                 foreach (var wheel in wheels)
                     result.Add(new BigEndSite { Left = left, Wheel = wheel, Rod = rod, Drive = drive,
                         NativeCup = front && wheel == mainWheel, PinWorld = wheel.position + crank });
@@ -223,8 +238,9 @@ namespace RearrangedS282
 
             // Follow the native coupling-rod clock, including its tiny authored rock.
             var marker = new GameObject("[Rearranged big end marker " + pointIndex + "]").transform;
-            marker.SetParent(site.Rod, false);
-            if (!SeatBigEndMarker(marker, site.Rod, site.PinWorld, MeshFinder.Instance.NativeSideRodMesh))
+            marker.SetParent(site.DirectMount ?? site.Rod, false);
+            if(site.DirectMount!=null){marker.SetParent(site.DirectMount,false);marker.localPosition=Vector3.zero;}
+            else if (!SeatBigEndMarker(marker, site.Rod, site.PinWorld, MeshFinder.Instance.NativeSideRodMesh))
             {
                 Object.Destroy(marker.gameObject);
                 throw new InvalidOperationException("Oilcup has no visible coupling-rod bearing beneath it on " + currentWA);
@@ -243,6 +259,7 @@ namespace RearrangedS282
                 consumer.syncTag = tag;
                 consumer.SetProviderTransform(provider);
                 consumer.Sync();
+                cup.AddComponent<OilCupFollower>().Consumer=consumer;
                 Append(external.GetComponentInChildren<PositionSyncConsumerController>(true), consumer);
             }
             foreach (var reader in cup.GetComponentsInChildren<OilingPointPortFeederReader>(true))

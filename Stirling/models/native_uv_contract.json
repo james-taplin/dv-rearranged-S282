@@ -1,0 +1,10 @@
+{
+  "nativeMaterial": "LocoS282A_Body",
+  "coordinates": "Unity UV; no wrapping or full-atlas repetition",
+  "roles": {
+    "green": {"rect": [0.225, 0.270, 0.300, 0.310], "source": "Native boiler-side skin, mesh 4717 triangles 1120,1136,1137,1142,1143,1148,1149,1154; avoids seam at u=0.3191"},
+    "black": {"rect": [0.098, 0.978, 0.102, 0.988], "source": "Native frame face, mesh 4717 triangles 22786-22787"},
+    "steel": {"rect": [0.155, 0.917, 0.195, 0.919], "source": "Actual native wheel 4875 s282_wheels_driving_3 tyre UV strip, triangles around 268-280; 49/49 points contained and neutral metal verified in base and DVRTNew textures"},
+    "brass": {"rect": [0.155, 0.917, 0.195, 0.919], "source": "Decorative trim uses the same verified native wheel-tyre metal strip; no forced gold material"}
+  }
+}

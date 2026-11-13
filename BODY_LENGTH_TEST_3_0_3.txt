@@ -1,3 +1,29 @@
+3.0.3-indev SUPER SINGLE - BLOCKED STAGING CHECKPOINT
+13 November 2026. STAGE ONLY: no installation or DV testing.
+
+Integrated52cf1a3 and835e10d, renamed2-2-2 Super Single at unchanged ID36.
+Requires Car Changer1.5.4 alongside LMS; the original-only kit is included.
+Native boiler capacity and estimated mass now include the slim1.3m barrel.
+All other approved body profiles and attached-tender operating rules remain.
+
+Oilcup toggle removed; one cup per driven crank pin and crosshead on each side,
+including extra engines/powered tender. Super Single4 total, stock Mikado10.
+Old6/20/24-point oil saves preserve their existing indices and levels.
+However, the proposed Single bearing-top cup does not satisfy the recorded
+fender clearance envelope. Placement is PAUSED for James's decision. Read
+SUPER_SINGLE_3_0_3.md. This is not an oilcup-finished or accepted test build.
+Legacy stock-length222 retains its old unfinished mechanism until conversion.
+
+Structural button: a deliberately converted3.0.3 subject is inspected in place
+for body dimensions, boiler cache, mass, Single motion and oilcup coverage,
+beside an unchanged stock control. Repeat after each manual body selection.
+No water is manipulated to force different capacities through one batch.
+The96-case legacy running-gear matrix remains for an unconverted stock subject.
+Offline fixtures separately cover all51 body/boiler profiles.
+
+Historical pre-Super-Single body/physics guide follows. Its old package hashes
+and unfinished222 comments do not describe the new integrated mechanism.
+
 REARRANGED S282 3.0.3-indev — STAGED; OFFLINE VALIDATION COMPLETE
 
 Combined native fixture: 540,935 checks passed; restoration: 1,930 checks / 61

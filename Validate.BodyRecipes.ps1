@@ -1,6 +1,7 @@
 param(
-    [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/corrected-build/candidate/RearrangedS282.dll'),
+    [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-review-fixes/candidate/RearrangedS282.dll'),
     [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/recipes-validation'),
+    [string]$ProductionMod=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-review-fixes/staging/RearrangedS282'),
     [switch]$CompatibilityOnly,
     [switch]$PhysicsOnly,
     [switch]$MassOnly
@@ -20,15 +21,15 @@ New-Item -ItemType Directory -Force -Path $bin | Out-Null
 & 'C:\Program Files\dotnet\dotnet.exe' build (Join-Path $probe 'Recipe.csproj') -c Release -o $bin
 if($LASTEXITCODE -ne 0){throw 'Measured recipe fixture did not compile'}
 Copy-Item -LiteralPath (Join-Path $managed 'UnityModManager/0Harmony.dll') -Destination $bin
-$mod=Join-Path $out 'runtime-mod'
+$mod=if($ProductionMod){[IO.Path]::GetFullPath($ProductionMod)}else{Join-Path $out 'runtime-mod'}
 if(-not(Test-Path -LiteralPath $mod)){
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/staging/RearrangedS282') -Destination $mod -Recurse
 }
 @{managed=$managed;lms=$lms} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bin 'inspect-config.json') -Encoding utf8
-@{core=[IO.Path]::GetFullPath($ProductionCore);managed=$managed;lms=$lms;mod=$mod;native=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/measurement/native.json');compatibilityOnly=[bool]$CompatibilityOnly;physicsOnly=[bool]$PhysicsOnly;massOnly=[bool]$MassOnly} |
+@{core=[IO.Path]::GetFullPath($ProductionCore);managed=$managed;lms=$lms;mod=$mod;native=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/measurement/native.json');compatibilityOnly=[bool]$CompatibilityOnly;physicsOnly=[bool]$PhysicsOnly;massOnly=[bool]$MassOnly;cc='B:/SteamLibrary/steamapps/common/Derail Valley/Mods/DVCarChanger'} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bin 'recipe-config.json') -Encoding utf8
 $run=Join-Path $out ('native-player-'+[Guid]::NewGuid().ToString('N'))
-& (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName BodyRecipeProbe.dll -TypeName BodyRecipeProbe -OutputDirectory $run -MaxWorkingSetMB 4096 -TimeoutSeconds 180
+& (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName BodyRecipeProbe.dll -TypeName BodyRecipeProbe -OutputDirectory $run -MaxWorkingSetMB 4096 -TimeoutSeconds 240
 $result=Get-Content -LiteralPath (Join-Path $run 'result.json') -Raw | ConvertFrom-Json
 if(-not $result.passed){throw 'Measured recipe fixture failed'}
 $result | Add-Member -NotePropertyName productionCoreSHA256 -NotePropertyValue (Get-FileHash -LiteralPath $ProductionCore).Hash

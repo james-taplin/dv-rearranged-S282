@@ -1,0 +1,33 @@
+{
+  "design": "Stirling-inspired 2-2-2 modelling checkpoint",
+  "coordinates": "Unity metres X right Y up Z forward",
+  "barrelAxisY": 2.6096185,
+  "barrelRadius": 0.65,
+  "barrelCrownY": 3.2596184999999998,
+  "retained222BarrelRearZ": 4.68204,
+  "retained222BarrelFrontZ": 8.88292,
+  "driverRadius": 1.629744573,
+  "driverCenterY": 1.629873927,
+  "driverCenterZ": 5.526031732559204,
+  "railY": 0.000129354,
+  "carryingWheelContext": [
+    {
+      "centerZ": 3.1,
+      "centerY": 0.36,
+      "treadRadius": 0.355
+    },
+    {
+      "centerZ": 10.2,
+      "centerY": 0.36,
+      "treadRadius": 0.355
+    }
+  ],
+  "guardBottomY": 2.173122118,
+  "guardWheelRadialClearance": 0.065,
+  "guardDecorativeApertures": 0,
+  "fixedObjects": 66,
+  "motionObjects": 1,
+  "nativeGeometryIncluded": false,
+  "previewContext": "Original approximate body/cab/fittings/carrying wheels only; runtime uses measured existing 222 donor. Context excluded from mesh kit.",
+  "measurements": "LMS actual transformed LOD0 shell ring z6.41022 Y1.77341..3.445827; native driver2/3 centres averaged; existing rear-anchored Delta=-2 body map."
+}

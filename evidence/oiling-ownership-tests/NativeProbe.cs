@@ -78,11 +78,32 @@ internal static class NativeProbe {
     private static ManualOilingPoints Owned(string id="owned",bool seed=true) { var d=Definition(6,id); Call("ExtendDefinition",d); return Create(d,true,seed); }
 
     private static void WriteReport(string path) {
-        var report=new JObject{["passed"]=true,["checks"]=Checks.Count,["nativeOilingAndSaveCode"]=true,["nativeSimulationAssembly"]=typeof(ManualOilingPoints).Assembly.Location,["limitations"]="Train identity and Harmony registration are stand-ins; no Unity/game runtime test",["labels"]=new JArray(Checks)};
+        var report=new JObject{["passed"]=true,["checks"]=Checks.Count,["nativeOilingAndSaveCode"]=true,["nativeSimulationAssembly"]=typeof(ManualOilingPoints).Assembly.Location,
+#if ACTUAL_HARMONY
+            ["actualHarmonyDispatch"]=true,["limitations"]="Actual installed Harmony and native SimulationFlow/ManualOilingPoints dispatch on .NET Framework 4.8; train identity is a stand-in and native definition allocation bypasses Unity construction. No Unity/game lifecycle or gameplay acceptance.",
+#else
+            ["actualHarmonyDispatch"]=false,["limitations"]="Train identity and Harmony registration are stand-ins; no Unity/game runtime test",
+#endif
+            ["labels"]=new JArray(Checks)};
         File.WriteAllText(path,report.ToString()); Console.WriteLine(report.ToString());
     }
 
     public static void Main(string[] args) {
+#if ACTUAL_HARMONY
+        var harmony=new Harmony("RearrangedS282.OwnedSaveOffline");BigEndOiling.Register(harmony);
+        var oil=Owned("oil",false);oil.SetSaveStateData((JObject)Save(oil.id,TotalPoints)[oil.id]);
+        var flow=Flow(oil);var patchedSave=flow.GetSaveStateData();
+        Check(((JArray)patchedSave[oil.id]["oilingPoints"]).Count==6&&((JArray)patchedSave[oil.id][BigEndOiling.SaveKey]["points"]).Count==TotalPoints-6,"Actual Harmony dispatch projects native six plus current extended points through native SimulationFlow");
+        var restored=Owned(oil.id,false);Flow(restored).SetSaveStateData(patchedSave);
+        Check(JToken.DeepEquals(patchedSave,Flow(restored).GetSaveStateData()),"Actual patched native flow save/load/save preserves every oil record");
+        harmony.UnpatchAll("RearrangedS282.OwnedSaveOffline");
+        var native=Create(Definition(6,oil.id),false,false);Flow(native).SetSaveStateData(patchedSave);
+        var nativeSave=Flow(native).GetSaveStateData();
+        Check(Enumerable.Range(0,6).All(i=>JToken.DeepEquals(nativeSave[oil.id]["oilingPoints"][i],patchedSave[oil.id]["oilingPoints"][i])),"After unpatching every mod hook, actual native flow preserves six oil/lid records");
+        var second=Create(Definition(6,oil.id),false,false);Flow(second).SetSaveStateData(nativeSave);
+        Check(JToken.DeepEquals(nativeSave,Flow(second).GetSaveStateData()),"Second completely unpatched native save/load is stable");
+        WriteReport(args[0]);return;
+#else
         if(args.Length>1&&args[1]=="save-regression") {
             var regressionForeign=Create(Definition(8,"foreignSave"));
             var regressionSaved=Save(regressionForeign.id,25); var regressionOriginal=regressionSaved.DeepClone();
@@ -110,7 +131,7 @@ internal static class NativeProbe {
             Check(JToken.DeepEquals(Snapshot(nativeControl),Snapshot(nativeForeign)),"Native foreign Tick matches unpatched control at step "+tick);
         }
         var harmony=new Harmony(); BigEndOiling.Register(harmony);
-        Check(harmony.Targets.Count==4 && harmony.Targets.Any(t=>t.Contains("ManualOilingPointsDefinition::InstantiateImplementation:RegisterOwnedPoints")),"Native creation hook registered alongside scoped tick/save hooks");
+        Check(harmony.Targets.Count==5 && harmony.Targets.Any(t=>t.Contains("ManualOilingPointsDefinition::InstantiateImplementation:RegisterOwnedPoints")),"Native creation hook registered alongside scoped tick/save hooks");
         Check(harmony.Targets.Any(t=>t.Contains("ManualOilingPoints::SetSaveStateData:FitSavedOil"))&&!harmony.Targets.Any(t=>t.Contains("SimulationFlow::SetSaveStateData")),"Save migration uses native per-component loader, no whole-flow hook");
         var own=Owned(); var flow=Flow(own);
         var nativeBefore=Snapshot(own).Take(6).Select(x=>x.DeepClone()).ToArray();
@@ -141,7 +162,7 @@ internal static class NativeProbe {
         Check(migratedNative.oilingPoints.Skip(LegacyTotalPoints).All(p=>p.pointDoorExtIn.Value==0&&p.oilLevelReadOut.Value==migratedNative.capacity),"Native loader initializes only four appended points full and closed");
         var nativeRoundTrip=migratedNative.GetSaveStateData();var roundTrip=Owned(own.id,false);roundTrip.SetSaveStateData(nativeRoundTrip);
         Check(JToken.DeepEquals(Snapshot(migratedNative),Snapshot(roundTrip)),"Native 24-point save/load roundtrip retains every cup");
-        foreach(int count in new[]{0,3,8,19,21,23,24,25}) {
+        foreach(int count in new[]{0,3,8,19,21,23,25}) {
             var saved=Save(own.id,count); var clone=saved.DeepClone(); var after=Fit(flow,saved);
             Check(ReferenceEquals(after,saved)&&JToken.DeepEquals(saved,clone),"Owned saved count "+count+" is not truncated or guessed");
         }
@@ -214,7 +235,86 @@ internal static class NativeProbe {
         foreach(int i in new[]{0,6,13}) {assisted.oilingPoints[i].pointDoorExtIn.Value=1;assisted.oilingPoints[i].oilLevelReadOut.Value=.45f;}
         Call("HoldUnusedFull",assisted);
         Check(new[]{0,6,13}.All(i=>assisted.oilingPoints[i].pointDoorExtIn.Value==1&&assisted.oilingPoints[i].oilLevelReadOut.Value==.45f),"Switching assistance off immediately restores native and extra manual cups");
+        RemovalSaveChecks();
         Check(RearrangedS282.Main.Logger.Warnings.Count==0,"No unexpected warnings or swallowed save errors");
         WriteReport(args[0]);
+#endif
+    }
+
+    static JObject SaveWithMod(ManualOilingPoints points) {
+        var args=new object[]{points,points.GetSaveStateData()};Call("SaveNativeOil",args);return (JObject)args[1];
+    }
+    static void RemovalSaveChecks() {
+        foreach(int count in new[]{14,18,TotalPoints-6}) {
+            var owner=Owned("extension-prefix-"+count,false);var input=Save(owner.id,6);
+            var extras=(JArray)Save("extra",count)["extra"]["oilingPoints"];
+            input[owner.id][BigEndOiling.SaveKey]=new JObject{["version"]=1,["points"]=extras};
+            var fitted=Fit(Flow(owner),input);owner.SetSaveStateData((JObject)fitted[owner.id]);
+            var saved=SaveWithMod(owner);
+            Check(((JArray)saved[BigEndOiling.SaveKey]["points"]).Count==TotalPoints-6,"Legacy extension expands to current capacity");
+            Check(Enumerable.Range(0,count).All(i=>JToken.DeepEquals(saved[BigEndOiling.SaveKey]["points"][i],extras[i])),"Existing extension prefix is byte-equivalent in save projection");
+            Check(saved[BigEndOiling.SaveKey]["points"].Skip(count).All(p=>(bool)p["open"]==false&&(float)p["oilLevel"]==1f),"Only appended extension points start full and closed");
+        }
+        var culture=System.Globalization.CultureInfo.CurrentCulture;
+        try {
+            var extras=Save("culture",24)["culture"]["oilingPoints"].Skip(6).Select(p=>p.DeepClone());
+            var extension=new JObject{["version"]=1,["points"]=new JArray(extras)};
+            System.Globalization.CultureInfo.CurrentCulture=System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+            Check((bool)Call("ValidExtension",extension),"Serialized oil levels are validated independently of decimal-comma system locale");
+        } finally {System.Globalization.CultureInfo.CurrentCulture=culture;}
+        var pending=Owned("pending-oil",false);var pendingFlow=Flow(pending);var pendingInput=Save(pending.id,24);
+        var pendingFit=Fit(pendingFlow,pendingInput);pending.SetSaveStateData((JObject)pendingFit[pending.id]);
+        for(int tick=0;tick<3;tick++)Call("HoldUnusedFull",pending);
+        var pendingSaved=SaveWithMod(pending);
+        Check(Enumerable.Range(6,18).All(i=>JToken.DeepEquals(pendingSaved[BigEndOiling.SaveKey]["points"][i-6],pendingInput[pending.id]["oilingPoints"][i])),"Saving during safe-restore wait retains loaded extra oil despite unused-cup startup ticks");
+        pending.oilingPoints[0].oilLevelReadOut.Value=.42f;pending.oilingPoints[0].oilLevelNormalizedReadOut.Value=.21f;
+        BigEndOiling.SetActive(pendingFlow,Enumerable.Repeat(true,TotalPoints).ToArray());
+        Check(Enumerable.Range(6,18).All(i=>Math.Abs(pending.oilingPoints[i].oilLevelNormalizedReadOut.Value-(i%7)*.1f)<.00001f&&pending.oilingPoints[i].pointDoorExtIn.Value==(i%2==1?1f:0f)),"Committing saved arrangement restores loaded extra oil/lids once");
+        Check(pending.oilingPoints[0].oilLevelReadOut.Value==.42f,"Committing arrangement never rewinds native six oil values");
+        foreach(int legacyCount in new[]{6,20,24,TotalPoints}) {
+            var points=Owned("remove-"+legacyCount,false);
+            var input=Save(points.id,legacyCount);var original=input.DeepClone();
+            var fitted=Fit(Flow(points),input);points.SetSaveStateData((JObject)fitted[points.id]);
+            var runtimeBefore=Snapshot(points);
+            var nativeResult=points.GetSaveStateData();var nativeCopy=nativeResult.DeepClone();
+            var hookArgs=new object[]{points,nativeResult};Call("SaveNativeOil",hookArgs);var saved=(JObject)hookArgs[1];
+            Check(JToken.DeepEquals(original,input)&&JToken.DeepEquals(nativeCopy,nativeResult)&&JToken.DeepEquals(runtimeBefore,Snapshot(points)),"Save projection never mutates legacy source, native result or runtime: "+legacyCount);
+            Check(((JArray)saved["oilingPoints"]).Count==6&&((JArray)saved[BigEndOiling.SaveKey]["points"]).Count==TotalPoints-6,"Native six plus versioned extra records: "+legacyCount);
+            Check(Enumerable.Range(0,6).All(i=>JToken.DeepEquals(saved["oilingPoints"][i],nativeResult["oilingPoints"][i])),"Native six remain exact saved records: "+legacyCount);
+            // Invoke the actual native loader with NO mod fitting hook. This is
+            // the important uninstall path, not another modded round trip.
+            var stock=Create(Definition(6,points.id),false,false);stock.SetSaveStateData(saved);
+            Check(Enumerable.Range(0,6).All(i=>JToken.DeepEquals(Snapshot(stock)[i],runtimeBefore[i])),"Unpatched native six-point loader preserves oil and lids: "+legacyCount);
+            var nativeFlow=Flow(stock);var nativeSave=nativeFlow.GetSaveStateData();
+            var secondStock=Create(Definition(6,points.id),false,false);Flow(secondStock).SetSaveStateData(nativeSave);
+            Check(JToken.DeepEquals(Snapshot(stock),Snapshot(secondStock))&&nativeSave[points.id][BigEndOiling.SaveKey]==null,"Unpatched native flow saves and reloads a second time, dropping only mod sibling: "+legacyCount);
+            for(int cycle=0;cycle<2;cycle++) {
+                var reloaded=Owned(points.id,false);var combined=Fit(Flow(reloaded),new JObject{[points.id]=saved});reloaded.SetSaveStateData((JObject)combined[points.id]);
+                Check(JToken.DeepEquals(Snapshot(reloaded),runtimeBefore),"Modded twenty-four-point round trip "+cycle+", legacy "+legacyCount);
+                saved=SaveWithMod(reloaded);
+            }
+        }
+        foreach(JToken payload in new JToken[]{new JObject{["version"]=2,["points"]=new JArray()},new JObject{["version"]=1,["points"]=new JArray("bad")},new JValue("future"),new JObject{["version"]=new JValue(System.Numerics.BigInteger.Pow(10,100)),["points"]=new JArray()}}) {
+            var points=Owned("unknown-oil",false);var input=Save(points.id,6);input[points.id][BigEndOiling.SaveKey]=payload.DeepClone();var original=input.DeepClone();
+            var fitted=Fit(Flow(points),input);points.SetSaveStateData((JObject)fitted[points.id]);var saved=SaveWithMod(points);
+            Check(JToken.DeepEquals(saved[BigEndOiling.SaveKey],payload)&&JToken.DeepEquals(input,original),"Unknown/malformed extension is retained verbatim without changing native input");
+            var stock=Create(Definition(6,points.id),false,false);stock.SetSaveStateData(saved);
+            Check(Enumerable.Range(0,6).All(i=>JToken.DeepEquals(Snapshot(points)[i],Snapshot(stock)[i])),"Unknown extension cannot prevent unpatched native oil restoration");
+        }
+        foreach(int count in new[]{6,8,20,24}) {
+            var foreign=Create(Definition(count,"foreign-output"));var raw=foreign.GetSaveStateData();var copy=raw.DeepClone();var args=new object[]{foreign,raw};Call("SaveNativeOil",args);
+            Check(ReferenceEquals(args[1],raw)&&JToken.DeepEquals(raw,copy),"Unowned native save output never rewritten, count "+count);
+        }
+        foreach(bool scope in new[]{false,true}) {
+            S282Target.UniqueSpawnInProgress=scope;
+            var definition=Definition(6,"unique-preinit");var car=new TrainCar{carLivery=DV.Globals.G.Types.Normal,uniqueCar=!scope,Definition=definition};car.transform.HasBody=true;
+            Check((bool)Call("IsS282",car),"Production preparation identity guard accepts unique S282 before initialization, scope "+scope);
+            // An uninitialized native Unity definition cannot use Unity's null
+            // operator outside Unity. Exercise its data builder and factory here;
+            // the full pre-initialization lifecycle runs in the graph stand-in.
+            Call("ExtendDefinition",definition);var prepared=Create(definition);
+            Check(prepared.oilingPoints.Length==TotalPoints&&BigEndOiling.Points(Flow(prepared))==prepared,"Native definition/factory owns extended oiling points, scope "+scope);
+        }
+        S282Target.UniqueSpawnInProgress=false;
     }
 }

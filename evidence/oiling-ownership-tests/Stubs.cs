@@ -24,6 +24,7 @@ public sealed class TrainCar {
     public T[] GetComponentsInChildren<T>(bool inactive) => Definition is T value ? new[] { value } : Array.Empty<T>();
 }
 namespace DV.Simulation.Cars { public sealed class SimController { public void Initialize(TrainCar trainCar) {} } }
+#if !ACTUAL_HARMONY
 namespace HarmonyLib {
     public sealed class HarmonyMethod { public readonly string Name; public HarmonyMethod(Type type,string name) { Name=name; } }
     public static class AccessTools { public static MethodInfo Method(Type type,string name) => type.GetMethod(name, BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static); }
@@ -35,6 +36,7 @@ namespace HarmonyLib {
         }
     }
 }
+#endif
 namespace RearrangedS282 {
     internal static class MultiplayerSync { internal static bool IsSimulationAuthority = true; }
     internal static class Main { internal static readonly Log Logger = new Log(); internal static readonly TestSettings settings = new TestSettings(); }

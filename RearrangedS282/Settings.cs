@@ -70,8 +70,6 @@ namespace RearrangedS282
 		[Header("Curving (wheelbase): long rigid driver groups drag and squeal more on tight curves")]
 		[Draw("Extra curve drag for long rigid wheelbases:", Height = HEIGHT)] public bool curveDrag = true;
 		[Draw("Extra flange squeal for long rigid wheelbases:", Height = HEIGHT)] public bool curveSqueal = true;
-		[Header("Oiling: an oil cup on every driven big end (reapply the arrangement to update)")]
-		[Draw("Oil cups on every driven big end:", Height = HEIGHT)] public bool bigEndOiling = true;
 		[Header("Optional oiling assistance: free cup oil; takes effect immediately")]
 		[Draw("Automatically fill oilcups and close their lids:", Height = HEIGHT)] public bool automaticCupOiling = false;
 
@@ -116,7 +114,7 @@ namespace RearrangedS282
 		[Draw("Randomly spawn unpowered 4-0-4 Drivers not found:", Height = HEIGHT)] public bool spawn404 = false;
 		[Draw("Randomly spawn 2-6-0 Mogul:", Height = HEIGHT)] public bool spawn260 = true;
 		[Draw("Randomly spawn 2-4-0:", Height = HEIGHT)] public bool spawn240 = true;
-		[Draw("Randomly spawn experimental 2-2-2 clearance prototype:", Height = HEIGHT)] public bool spawn222 = false;
+		[Draw("Randomly spawn 2-2-2 Super Single:", Height = HEIGHT)] public bool spawn222 = false;
 		[Draw("Randomly spawn articulated 2-6-6-2 Mallet:", Height = HEIGHT)] public bool spawn2662 = false;
 		[Draw("Randomly spawn articulated 2-2-2-2-2 Triplex:", Height = HEIGHT)] public bool spawn22222 = false;
 		[Draw("Randomly spawn articulated 0-2-2-2-0 Triplex:", Height = HEIGHT)] public bool spawn02220 = false;

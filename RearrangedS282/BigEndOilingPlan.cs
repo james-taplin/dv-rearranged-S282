@@ -14,19 +14,25 @@ namespace RearrangedS282
     public static class BigEndOilingPlan
     {
         public const int NativePoints = 6, LegacyExtraPerSide = 7, LegacyTotalPoints = 20;
-        public const int ExtraPerSide = 9, TotalPoints = NativePoints + 2 * ExtraPerSide;
+        public const int PreviousTotalPoints = 24, PreviousExtraPerSide = 9;
+        // Largest supported unit: twelve locomotive drivers + four tender drivers,
+        // and three locomotive crossheads + one tender crosshead on each side.
+        public const int ExtraPerSide = 15, ExtraCrossheadsPerSide = 3;
+        public const int CrossheadStart = NativePoints + 2 * ExtraPerSide;
+        public const int TotalPoints = CrossheadStart + 2 * ExtraCrossheadsPerSide;
 
         public struct BigEnd
         {
-            public bool Left; public float Z; public bool NativeCup;
-            public BigEnd(bool left, float z, bool nativeCup) { Left = left; Z = z; NativeCup = nativeCup; }
+            public bool Left; public float Z; public bool NativeCup, Crosshead;
+            public BigEnd(bool left, float z, bool nativeCup, bool crosshead=false) { Left = left; Z = z; NativeCup = nativeCup; Crosshead=crosshead; }
         }
 
         public static int PointIndex(bool left, int slot)
         {
             if (slot < 0 || slot >= ExtraPerSide) throw new ArgumentOutOfRangeException(nameof(slot));
             if (slot < LegacyExtraPerSide) return NativePoints + (left ? 0 : LegacyExtraPerSide) + slot;
-            return LegacyTotalPoints + (left ? 0 : ExtraPerSide - LegacyExtraPerSide) + slot - LegacyExtraPerSide;
+            if(slot < PreviousExtraPerSide)return LegacyTotalPoints + (left ? 0 : 2) + slot - LegacyExtraPerSide;
+            return PreviousTotalPoints + (left ? 0 : ExtraPerSide - PreviousExtraPerSide) + slot - PreviousExtraPerSide;
         }
 
         // Point index per big end (same order as given), -1 for big ends that
@@ -37,12 +43,14 @@ namespace RearrangedS282
             dropped = 0;
             for (int i = 0; i < result.Length; i++) result[i] = -1;
             foreach (bool left in new[] { true, false })
+            foreach (bool crosshead in new[] { false, true })
             {
                 int slot = 0;
-                foreach (int i in Enumerable.Range(0, bigEnds.Count).Where(i => bigEnds[i].Left == left && !bigEnds[i].NativeCup)
+                foreach (int i in Enumerable.Range(0, bigEnds.Count).Where(i => bigEnds[i].Left == left && bigEnds[i].Crosshead == crosshead && !bigEnds[i].NativeCup)
                     .OrderByDescending(i => bigEnds[i].Z).ThenBy(i => i))
                 {
-                    if (slot < ExtraPerSide) result[i] = PointIndex(left, slot++);
+                    if (slot < (crosshead?ExtraCrossheadsPerSide:ExtraPerSide))
+                        result[i] = crosshead?CrossheadStart+(left?0:ExtraCrossheadsPerSide)+slot++:PointIndex(left, slot++);
                     else dropped++;
                 }
             }

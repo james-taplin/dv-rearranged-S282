@@ -1,0 +1,226 @@
+#if B99_STIRLING_SINGLE
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using CarChanger.Common.Components;
+using CarChanger.Game;
+using DV.Customization.Paint;
+using UnityEngine;
+
+namespace RearrangedS282
+{
+    // One visual lease owned by the existing 2-2-2 arrangement. Original meshes
+    // sample measured native body atlas regions and follow the actual car's paint.
+    internal sealed class StirlingBodywork : MonoBehaviour, IDisposable
+    {
+        internal const string PrefabAddress = "assets/stirling/stirling_bodywork.prefab";
+        internal const string BundleRelativePath = "assets/Stirling/stirling_bodywork";
+        private static AssetBundle bundle;
+        private static GameObject prefab;
+        // Read-only authored geometry source for the existing physical owner.
+        // Callers must never mutate this shared prefab asset.
+        internal static GameObject ContactPrefab { get { return LoadPrefab(); } }
+        private static Mesh driverMesh;
+        internal static Mesh DriverMesh
+        {
+            get
+            {
+                LoadPrefab();
+                if (driverMesh == null) driverMesh = bundle.LoadAsset<Mesh>("assets/stirling/stirling_driver_right.asset");
+                if (driverMesh == null) throw new InvalidOperationException("Stirling authored driver mesh is missing.");
+                if (driverMesh.subMeshCount != 1) throw new InvalidOperationException("Stirling driver must use one native body material for complete paint/damage ownership.");
+                return driverMesh;
+            }
+        }
+        private static readonly Type Processor = typeof(ChangeObject).Assembly.GetType("CarChanger.Game.ComponentProcessor", true);
+        private static readonly MethodInfo Process = Processor.GetMethod("ProcessComponents", BindingFlags.Public | BindingFlags.Static);
+        private static readonly Type ExplosionManager = typeof(ChangeObject).Assembly.GetType("CarChanger.Game.Components.CarChangerExplosionManager", true);
+        private static readonly MethodInfo PrepareExplosion = ExplosionManager.GetMethod("PrepareExplosionHandler", BindingFlags.Public | BindingFlags.Static);
+        private static readonly FieldInfo UsingExploded = typeof(ExplosionModelHandler).GetField("usingExplodedModel", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        private TrainCar car;
+        private Renderer source;
+        private Material lastMaterial;
+        private MaterialHolder materials;
+        private ChangeObject change;
+        private ExplosionModelHandler explosion;
+        private TrainCarPaint exteriorPaint, interiorPaint;
+        private Renderer[] runningGear = Array.Empty<Renderer>();
+        private bool lastExploded, pending, disposed;
+        internal Transform Root => change?.Instanced != null ? change.Instanced.transform : null;
+
+        internal static StirlingBodywork Attach(TrainCar car)
+        {
+            if (car == null) throw new ArgumentNullException(nameof(car));
+            var body = car.transform.Find("LocoS282A_Body/Static_LOD0/s282_locomotive_body");
+            return Attach(car, body != null ? body.GetComponent<Renderer>() : null);
+        }
+
+        internal static StirlingBodywork Attach(TrainCar car, Renderer bodySource)
+        {
+            if (car == null) throw new ArgumentNullException(nameof(car));
+            if (bodySource == null || bodySource.sharedMaterial == null)
+                throw new InvalidOperationException("Stirling bodywork requires the actual native body renderer/material.");
+            if (Process == null || PrepareExplosion == null || UsingExploded == null)
+                throw new InvalidOperationException("Installed Car Changer does not expose the verified Stirling bodywork lifecycle.");
+            var container = new GameObject("[Stirling Car Changer lease]");
+            container.layer = car.gameObject.layer;
+            var owner = container.AddComponent<StirlingBodywork>();
+            owner.car = car; owner.source = bodySource;
+            owner.exteriorPaint = car.PaintExterior; owner.interiorPaint = car.PaintInterior;
+            try
+            {
+                owner.materials = new MaterialHolder(car) { Body = bodySource.sharedMaterial, BodyExploded = owner.ExplodedMaterial() };
+                // Keep partially constructed geometry inside our own active parent
+                // if the native constructor fails while processing its markers.
+                owner.change = new ChangeObject(container.transform, LoadPrefab(), Array.Empty<GameObject>(), false, owner.materials);
+                if (owner.Root == null) throw new InvalidOperationException("Car Changer did not instantiate Stirling bodywork.");
+                owner.Root.name = "[Stirling single bodywork]";
+                container.transform.SetParent(car.transform, false);
+                owner.Refresh();
+                if (owner.exteriorPaint != null) owner.exteriorPaint.OnThemeChanged += owner.PaintChanged;
+                if (owner.interiorPaint != null) owner.interiorPaint.OnThemeChanged += owner.PaintChanged;
+                return owner;
+            }
+            catch { owner.Dispose(); throw; }
+        }
+
+        private static GameObject LoadPrefab()
+        {
+            if (prefab != null) return prefab;
+            string path = Path.Combine(Main.ModPath, BundleRelativePath);
+            bundle = AssetBundle.LoadFromFile(path);
+            if (bundle == null) throw new InvalidOperationException("Stirling bodywork bundle is missing: " + path);
+            try
+            {
+                var candidate = bundle.LoadAsset<GameObject>(PrefabAddress);
+                if (candidate == null || !candidate.activeSelf || candidate.GetComponentsInChildren<MeshFilter>(true).Length == 0 ||
+                    candidate.GetComponentsInChildren<Collider>(true).Length != 0 || candidate.GetComponentsInChildren<Rigidbody>(true).Length != 0 ||
+                    candidate.GetComponentsInChildren<Animator>(true).Length != 0)
+                    throw new InvalidOperationException("Stirling bodywork must be an active visual-only prefab with authored meshes.");
+                foreach (var component in candidate.GetComponentsInChildren<MonoBehaviour>(true))
+                    if (!(component is SwapMaterialOnExplosion) && !(component is UseDefaultMaterial))
+                        throw new InvalidOperationException("Stirling native bodywork contains a missing or unsupported marker.");
+                foreach (var renderer in candidate.GetComponentsInChildren<Renderer>(true))
+                    if (renderer.sharedMaterials.Any(m => m == null))
+                        throw new InvalidOperationException("Stirling bodywork has a missing authored material.");
+                prefab = candidate;
+            }
+            catch { bundle.Unload(true); bundle = null; throw; }
+            return prefab;
+        }
+
+        private void PaintChanged(TrainCarPaint _) => pending = true;
+
+        // These renderers keep their existing native running-gear explosion
+        // registration. This lease only follows the source's current paint and
+        // keeps that registration's recovery material current after repainting.
+        internal void BindRunningGear(IEnumerable<Renderer> renderers)
+        {
+            if (disposed) throw new ObjectDisposedException(nameof(StirlingBodywork));
+            var bindings = renderers.Where(r => r != null).Distinct().ToArray();
+            foreach (var renderer in bindings)
+                if (!renderer.transform.IsChildOf(car.transform) || renderer.sharedMaterials.Length != 1 ||
+                    renderer.GetComponentInParent<StirlingBodywork>() != null)
+                    throw new ArgumentException("Stirling running-gear paint requires this car's separately owned single-material renderers.");
+            runningGear = bindings;
+            RefreshRunningGear();
+        }
+
+        private void RefreshRunningGear()
+        {
+            var handler = car.GetComponent<ExplosionModelHandler>();
+            if (car.isExploded || (handler != null && handler.usingExplodedModel)) return;
+            var material = source.sharedMaterial;
+            var owned = new HashSet<Renderer>(runningGear.Where(r => r != null));
+            foreach (var renderer in owned) renderer.sharedMaterial = material;
+            foreach (var swap in handler?.materialSwaps ?? Array.Empty<ExplosionModelHandler.MaterialSwapData>())
+            {
+                var entries = swap?.affectedRenderers;
+                if (entries == null) continue;
+                for (int i = 0; i < entries.Count; i++)
+                    if (owned.Contains(entries[i].renderer)) entries[i] = (entries[i].renderer, material);
+            }
+        }
+        private Material ExplodedMaterial()
+        {
+            var handler = car.GetComponent<ExplosionModelHandler>();
+            var swap = handler?.materialSwaps?.FirstOrDefault(s => s != null && s.swapMaterial != null &&
+                ((s.affectedGameObjects ?? Array.Empty<GameObject>()).Any(root => root != null &&
+                    (source.transform == root.transform || source.transform.IsChildOf(root.transform))) ||
+                 (s.affectedRenderers != null && s.affectedRenderers.Any(pair => pair.renderer == source))));
+            if (swap == null) throw new InvalidOperationException("Native S282 body explosion material was not found for Stirling bodywork.");
+            return swap.swapMaterial;
+        }
+        private void LateUpdate()
+        {
+            if (disposed || car == null || source == null || (!pending && lastExploded == car.isExploded && ReferenceEquals(lastMaterial, source.sharedMaterial))) return;
+            try { Refresh(); }
+            catch (Exception error)
+            {
+                Main.Logger.LogException("Stirling Car Changer bodywork refresh failed", error);
+                enabled = false;
+            }
+        }
+
+        internal void Refresh()
+        {
+            if (disposed) return;
+            if (car == null || source == null || Root == null) throw new InvalidOperationException("Stirling bodywork lost its native car/body source.");
+            RemoveExplosion();
+            materials.Body = source.sharedMaterial;
+            materials.BodyExploded = ExplodedMaterial();
+            Process.Invoke(null, new object[] { Root.gameObject, materials });
+            explosion = (ExplosionModelHandler)PrepareExplosion.Invoke(null, new object[] { Root.gameObject, materials });
+            RefreshRunningGear();
+            lastMaterial = source.sharedMaterial; lastExploded = car.isExploded; pending = false;
+        }
+
+        private void RemoveExplosion()
+        {
+            if (explosion == null) return;
+            var handler = explosion; var root = handler.gameObject; explosion = null;
+            try
+            {
+                // Native recovery may have already reverted this handler.
+                if ((bool)UsingExploded.GetValue(handler)) handler.RevertToUnexplodedModel();
+            }
+            finally { root.SetActive(false); DestroyOwned(root); }
+        }
+
+        private static void DestroyOwned(UnityEngine.Object item)
+        {
+            if (item == null) return;
+            if (Application.isPlaying) Destroy(item); else DestroyImmediate(item);
+        }
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            // Keep managed event owners: native teardown can destroy the car first.
+            if (!ReferenceEquals(exteriorPaint, null)) exteriorPaint.OnThemeChanged -= PaintChanged;
+            if (!ReferenceEquals(interiorPaint, null)) interiorPaint.OnThemeChanged -= PaintChanged;
+            exteriorPaint = interiorPaint = null;
+            runningGear = Array.Empty<Renderer>();
+            try { RemoveExplosion(); }
+            finally
+            {
+                if (Root != null)
+                {
+                    Root.gameObject.SetActive(false);
+                    if (!Application.isPlaying) DestroyImmediate(Root.gameObject);
+                }
+                try { change?.Clear(); }
+                finally
+                {
+                    change = null;
+                    if (gameObject != null) { gameObject.SetActive(false); DestroyOwned(gameObject); }
+                }
+            }
+        }
+        private void OnDestroy() => Dispose();
+    }
+}
+#endif

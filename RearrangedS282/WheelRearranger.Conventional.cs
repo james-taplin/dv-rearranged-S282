@@ -90,6 +90,11 @@ namespace RearrangedS282
             skipWheelArrangementChange = true;
             try
             {
+#if B99_STIRLING_SINGLE
+                // Release the overlay before the body owner restores/destroys
+                // its shortened meshes or prepared geometry rewrites bindings.
+                SuspendStirlingPresentation();
+#endif
                 ReleaseIndependentDrive();
                 DeltaTrailingTruckCompatibility.Suspend(loco);
                 CruzBodyCompatibility.Set(loco,requestedBody!=null||loco.GetComponent<BodyLengthRestoration>()?.Committed==true);
@@ -187,6 +192,9 @@ namespace RearrangedS282
                         else
                         {
                             ApplyLegacyGeometry(id);
+#if B99_STIRLING_SINGLE
+                            ApplyStirlingCarryingGeometry();
+#endif
                             if (id == (int)WheelArrangementType.s462Scotch) ApplyScotchGliderGeometry();
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             if (id == (int)WheelArrangementType.s262) ApplyPrairieForwardSpacing(false);
@@ -233,6 +241,9 @@ namespace RearrangedS282
                     // Finish geometry before deriving mass and native adhesive load.
                     ApplySteamConnections(id);
                     if(bodyLayout!=null)FinishBodyFittings(bodyPresentation,bodyLayout);
+#if B99_STIRLING_SINGLE
+                    FinishStirlingPresentation();
+#endif
                     loco.GetComponent<BodyMassPhysics>()?.Apply(id);
                     var groups = WheelArrangement.IsArticulatedId(id)
                         ? wheels.Skip(1).Take(wheels.Length - 2).Select(w => w / 2).ToArray() : new[] { wheels[1] / 2 };
@@ -278,6 +289,12 @@ namespace RearrangedS282
                     retarget.Retire = renderers => explosionMaterials?.Forget(renderers);
                 explosionMaterials?.Refresh(GetComponentsInChildren<MeshRenderer>(true)
                     .Where(r => !DeltaTrailingTruckCompatibility.IsPresentation(r.transform) &&
+#if B99_STIRLING_SINGLE
+                        // Car Changer owns the authored body kit's material swaps.
+                        // Include inactive owners: retired kits survive until
+                        // frame end and must never enter the native swap cache.
+                        r.GetComponentsInParent<StirlingBodywork>(true).Length == 0 &&
+#endif
                         !ArticulatedEffects.IsOwnedPresentation(r.transform)));
                 GetComponent<LMSCustomizationPlacementMeshes>()?.ReloadAllGadgetMeshTransforms();
 #if B99_DIAGNOSTICS
@@ -306,6 +323,9 @@ namespace RearrangedS282
 
         private void RestoreConventionalStock(float? quarteringCycle = null)
         {
+#if B99_STIRLING_SINGLE
+            SuspendStirlingPresentation();
+#endif
             loco.GetComponent<BodyMassPhysics>()?.RestoreStock();
             BodyLengthPresentation.Suspend(loco);
             float cycle = quarteringCycle ?? CaptureQuarteringCycle();

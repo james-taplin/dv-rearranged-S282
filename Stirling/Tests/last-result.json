@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-13",
+  "command": "& 'C:/Program Files/dotnet/dotnet.exe' run --project 'Stirling/Tests/MotionTests.csproj' --configuration Release",
+  "workingDirectory": "C:/Users/james/.codex/worktrees/stirling-single/rearranged-s282-multiplayer",
+  "exitCode": 0,
+  "passed": true,
+  "checks": 14417,
+  "poses": 2880,
+  "wheelDiameterM": 3.2594888,
+  "crownY": 3.2596183,
+  "railY": 0.000129354,
+  "connectingRodLengthM": 2.65,
+  "strokeM": 0.6800003051757812,
+  "worstLengthErrorM": 5.901519770645791E-07,
+  "minimumCrossheadGuideEndMarginM": 0.06603206634521452,
+  "scope": "Production layout and slider formula over 2880 quartered poses, carrying/outlet datums, heavier rod big/small end clearance bounds. No Unity hierarchy or gameplay acceptance.",
+  "provenance": "Copied from the completed follow-up dotnet run stdout and observed exit code, as reported to parent; no rerun performed when recording this result."
+}

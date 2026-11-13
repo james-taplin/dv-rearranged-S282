@@ -6,6 +6,14 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $fixture = Join-Path $PSScriptRoot 'evidence\multiplayer-tests'
+# Exercise the real running-gear predicate behind automatic reapply, not a
+# duplicated boolean in the transport fixture.
+$guardSource=Get-Content (Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.Conventional.cs') -Raw
+$guardStart=$guardSource.IndexOf('        internal bool CanAutomaticallyReapply')
+$guardEnd=$guardSource.IndexOf('        private bool TrySwitchConventional(int id)')
+if($guardStart -lt 0 -or $guardEnd -le $guardStart){throw 'Missing production reapply readiness guard'}
+$guardFile=Join-Path $OutputDirectory 'ActualReadiness.cs'
+('using UnityEngine; namespace RearrangedS282 { internal sealed partial class WheelRearranger {'+$guardSource.Substring($guardStart,$guardEnd-$guardStart)+'}}') | Set-Content $guardFile
 $project = @"
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources></PropertyGroup>
@@ -27,6 +35,8 @@ $coreProject = @"
 </Project>
 "@
 $coreProjectPath = Join-Path $OutputDirectory 'Core.Validation.csproj'
+$coreProject=$coreProject.Replace('<Compile Include="'+$fixture+'\CoreStubs.cs"/>','<Compile Include="'+$guardFile+'"/><Compile Include="'+$fixture+'\CoreStubs.cs"/>')
+$coreProject=$coreProject.Replace('<Compile Include="'+$fixture+'\CoreStubs.cs"/>','<Compile Include="'+$PSScriptRoot+'\RearrangedS282\TruckOptions.cs"/><Compile Include="'+$fixture+'\CoreStubs.cs"/>')
 $coreReport = Join-Path $OutputDirectory 'core-validation.json'
 Set-Content -LiteralPath $coreProjectPath -Value $coreProject -Encoding utf8
 & 'C:\Program Files\dotnet\dotnet.exe' run --project $coreProjectPath -c Release -- $coreReport

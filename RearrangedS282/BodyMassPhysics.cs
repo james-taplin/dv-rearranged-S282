@@ -21,7 +21,7 @@ namespace RearrangedS282
         private static readonly Dictionary<string,JObject> NativeMetrics=ReadMetrics();
         private TrainCar car;
         private string guid;
-        private float stockMass,stockGeometryMass,stockLength,stockSpawnWater;
+        private float stockMass,stockGeometryMass,stockLength,stockDiameter,stockSpawnWater;
         private Vector3 stockBodyCentre,stockWholeCentre,stockGeometryMoment;
         private bool captured;
         private bool tender;
@@ -52,6 +52,7 @@ namespace RearrangedS282
             tender=car.carType==DV.ThingTypes.TrainCarType.Tender;
             if(def==null&&!tender)throw new InvalidOperationException("Native boiler definition is missing from mass baseline.");
             stockLength=def==null?1f:BodyBoilerPhysics.StockLength(car,def.length);
+            stockDiameter=def==null?0f:BodyBoilerPhysics.StockDiameter(car,def.diameter);
             stockSpawnWater=def==null?0f:BodyBoilerPhysics.StockSpawnWater(car,def.spawnWaterLevel);
             var baseline=Measure(car);stockGeometryMass=baseline.Mass;stockGeometryMoment=baseline.Moment;
             if(stockGeometryMass<=0f||stockGeometryMass>=stockMass)
@@ -68,8 +69,9 @@ namespace RearrangedS282
             {RestoreValues();Arrangement=10;return;}
             var now=Measure(car);float delta=tender?0f:BodyPhysicsProfile.Delta(id);
             var def=car.SimController?.connectionsDefinition?.executionOrder.OfType<BoilerDefinition>().SingleOrDefault();
-            float barrelPerM=tender?0f:BarrelMassPerMetre(def.diameter,def.capacityMultiplier);
-            float barrelDelta=barrelPerM*delta;
+            float barrelPerM=tender?0f:BarrelMassPerMetre(stockDiameter,def.capacityMultiplier);
+            float targetPerM=tender?0f:BarrelMassPerMetre(BodyPhysicsProfile.Diameter(id,stockDiameter),def.capacityMultiplier);
+            float barrelDelta=targetPerM*(stockLength+delta)-barrelPerM*stockLength;
             GeometryDeltaKg=now.Mass-stockGeometryMass+barrelDelta;
             float dry=stockMass+GeometryDeltaKg;
             if(!Finite(dry)||dry<stockMass*.35f||dry>stockMass*3f)
@@ -81,14 +83,14 @@ namespace RearrangedS282
             float barrelCentre=7.1f; // centre of the two measured resizing cuts
             var stockBarrelCentre=new Vector3(0,2.8f,barrelCentre);
             var newBarrelCentre=stockBarrelCentre-Vector3.forward*delta*.5f;
-            var barrelMoment=barrelPerM*((stockLength+delta)*newBarrelCentre-stockLength*stockBarrelCentre);
+            var barrelMoment=targetPerM*(stockLength+delta)*newBarrelCentre-barrelPerM*stockLength*stockBarrelCentre;
             var centre=(stockMass*stockWholeCentre+now.Moment-stockGeometryMoment+barrelMoment)/dry;
             var bodyCentre=centre*2f-bogieCentre;
             if(!Finite(bodyCentre.x)||!Finite(bodyCentre.y)||!Finite(bodyCentre.z))throw new InvalidOperationException("Derived centre of mass is invalid.");
             SetDry.Invoke(car.massController,new object[]{dry});car.rb.centerOfMass=bodyCentre;
             car.massController.UpdateTrainCarMass();
             // Rated fill is fixed: current consumption cannot resize cylinders.
-            RatedMass=(tender?CylinderCalibration.TenderDesignMassKg:ConventionalPhysics.ReferenceOperatingMassKg)+GeometryDeltaKg+stockSpawnWater*delta/stockLength;
+            RatedMass=(tender?CylinderCalibration.TenderDesignMassKg:ConventionalPhysics.ReferenceOperatingMassKg)+GeometryDeltaKg+(tender?0f:stockSpawnWater*(BodyPhysicsProfile.VolumeRatio(id,stockDiameter,stockLength)-1f));
             Arrangement=id;
         }
         internal static float Rated(TrainCar car)=>car?.GetComponent<BodyMassPhysics>() is BodyMassPhysics owner&&owner.Enabled?owner.RatedMass:ConventionalPhysics.ReferenceOperatingMassKg;
@@ -151,7 +153,11 @@ namespace RearrangedS282
                 var renderer=filter.GetComponent<MeshRenderer>();var mesh=filter.sharedMesh;
                 if(mesh==null||renderer==null||!renderer.enabled||!Active(filter.transform,root)||!Detail(filter.transform,root))continue;
                 string name=mesh.name.ToLowerInvariant(),part=filter.name.ToLowerInvariant();
-                if(!name.Contains("s282")&&!part.Contains("rearranged")&&!part.Contains("franklin")&&!NativeMetrics.ContainsKey(mesh.name))continue;
+                bool authored=false;
+#if B99_STIRLING_SINGLE
+                authored=filter.GetComponentsInParent<StirlingBodywork>(true).Length!=0;
+#endif
+                if(!authored&&!name.Contains("s282")&&!part.Contains("rearranged")&&!part.Contains("franklin")&&!part.Contains("stirling")&&!NativeMetrics.ContainsKey(mesh.name))continue;
                 // LMS sections retain the original body mesh name. Identify
                 // the unsplit body by its object name, otherwise frames,
                 // cylinders, springs and boxes disappear from the ledger.
@@ -177,6 +183,7 @@ namespace RearrangedS282
         private static float Thickness(string part,string mesh)
         {
             string n=part+" "+mesh;
+            if(n.Contains("stirling cylinder"))return n.Contains("cover")?0f:.04f;
             if(n.Contains("cylinder_l")||n.Contains("cylinder_r")||n.Contains("cylinder casing"))return .04f;
             if(n.Contains("cab")||n.Contains("toolbox"))return .003f;
             if(n.Contains("air_tank")||n.Contains("stack"))return .006f;
