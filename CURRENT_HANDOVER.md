@@ -1,4 +1,42 @@
-## CURRENT — 14 November 2026, 22:28 GMT: 3.0.5-indev installed
+## CURRENT — 14 November 2026, 23:44 GMT: 3.0.6-indev installed
+
+Installed source commit `2710659`. James's normal test procedure remains:
+spawn two new S282 locomotives, each with a tender, close together, then run
+the full tests. Do not prescribe manual pre-conversion or skipped phases.
+
+The 3.0.5 report at 23:25 passed all 96 running-gear and six return cases,
+Berkshire, its repeat and high-speed Berkshire. The 4-4-0 body change recorded
+the expected -1 m length and completed its geometry/presentation checks; the
+following test-only tender preflight refused with "Stop and repair...".
+All final mechanical, attitude and arrangement restoration checks passed.
+Preserved evidence: `build/structural-followup-3.0.5`, including `summary.json`.
+
+Confirmed sequencing gap: the runner's bounded readiness wait omitted the
+tender movement guard, including immediately after a body conversion. The old
+report did not capture tender velocity/health, so the exact live condition and
+whether it would settle remain unknown. Do not claim a measured tender impulse
+or full-game fix. The controlled transient-motion regression fails the old
+runner and passes the corrected runner; persistent movement still fails.
+
+3.0.6 reuses the existing three-second wait with the unchanged tender readiness
+limits, reports measured refusal values, and retains immediate and settled
+rotation checks, all 38 transitions, preflight, isolation and restoration.
+No geometry/physics configuration change or forced settling. One integrated
+build: zero warnings/errors. Passed 616 native tender checks, 45 body-sequence
+checks and 309 readiness checks (970 total). The stale readiness fixture's
+source guard was corrected to recognize the existing rotation-abort branch.
+Earlier full geometry/contact/restoration evidence retains its 3.0.5 provenance;
+it was not rerun or relabeled as a 3.0.6 result.
+
+Backup: `C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 before 3.0.6-indev 20261114-234445\RearrangedS282`.
+All 118 backup files and 48 installed package files verified. Settings and
+unrelated files preserved. Core SHA256:
+`266FA764C23145533A1F3CEA56439DE1ADBFCE4DB22BECE06F925AAC3DD8E4AD`.
+Package/receipts: `release/3.0.6-indev/tender-readiness`, also Desktop/Derail
+Valley Mods/`REARRANGED S282 3.0.6-indev`. Read `TENDER_READINESS_3_0_6.txt`.
+No DV launch/control, push or publication. Awaiting James's full gameplay test.
+
+## HISTORICAL — 14 November 2026, 22:28 GMT: 3.0.5-indev installed
 
 Installed source commit `c5d3688` after final native validation. Full 3.0.4 backup:
 `C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 before 3.0.5-indev 20261114-222817\RearrangedS282`.
