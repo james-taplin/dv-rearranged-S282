@@ -42,6 +42,8 @@ public static partial class BodyRecipeProbe
         var graph=car.gameObject.AddComponent<SimConnectionDefinition>();graph.executionOrder=new[]{definition};
         graph.connections=Array.Empty<Connection>();graph.portReferenceConnections=Array.Empty<PortReferenceConnection>();
         sim.connectionsDefinition=graph;sim.simFlow=new SimulationFlow(graph,new SimGameParams(false,false,false,1,1));
+        var force=car.gameObject.AddComponent(typeof(SimController).GetField("drivingForce",F).FieldType);
+        Set(sim,"drivingForce",force);Set(force,"wheelRadius",.712f);
         return (Boiler)sim.simFlow.OrderedSimComps.Single();
     }
     static void AddMassController(TrainCar car)
@@ -72,6 +74,7 @@ public static partial class BodyRecipeProbe
         harmony.Patch(AccessTools.PropertyGetter(typeof(TrainCar),"LoadedCargo"),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("EmptyCargo",F)));
         harmony.Patch(AccessTools.Method(typeof(Bogie),"SetupJointSettings"),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("NoJointSetup",F)));
         if(massOnly){rows.Merge(RunMassCases(template));yield break;}
+        Mark("mass start");rows.Merge(RunMassCases(template));Mark("mass complete");
         float stockVolume=Mathf.PI*.85f*.85f*8.8f*.85f*1000;
         foreach(int id in Enumerable.Range(0,51))
         {
@@ -145,61 +148,78 @@ public static partial class BodyRecipeProbe
         Refuse(()=>Call("BodyBoilerPhysics","Prepare",unsafeCar,39),"Extension refuses exposed crown sheet");
         UnityEngine.Object.DestroyImmediate(unsafeCar.interior.gameObject);UnityEngine.Object.DestroyImmediate(unsafeCar.gameObject);
 
-        Mark("mass start");rows.Merge(RunMassCases(template));Mark("mass complete");
     }
     static JArray RunMassCases(GameObject template)
     {
         var rows=new JArray();
-        Debug.Log("Mass fixture: constructing measured moving geometry");
-        var massCar=Rig(template);AddNativeMovingGeometry(massCar);AddSimulation(massCar);AddMassController(massCar);
-        Debug.Log("Mass fixture: capturing stock ledger");
-        var beforeDetails=Call("BodyMassPhysics","Measure",massCar);
-        var bolts=GameObject.CreatePrimitive(PrimitiveType.Cube);bolts.name="s282_locomotive_smokebox_door_nuts";
-        bolts.transform.SetParent(massCar.transform,false);
-        var boltMesh=UnityEngine.Object.Instantiate(bolts.GetComponent<MeshFilter>().sharedMesh);
-        boltMesh.name="s282_locomotive_smokebox_door_nuts";
-        bolts.GetComponent<MeshFilter>().sharedMesh=boltMesh;boltMesh.UploadMeshData(true);
-        var afterDetails=Call("BodyMassPhysics","Measure",massCar);
-        Check((float)Get(beforeDetails,"Mass")== (float)Get(afterDetails,"Mass"),"Unreadable door fasteners remain in stock residual without blocking conversion");
-        Check((int)Get(beforeDetails,"Parts")== (int)Get(afterDetails,"Parts"),"Fasteners do not duplicate ledger entries");
-        boltMesh.name="s282_unknown_required_component";
-        Refuse(()=>Call("BodyMassPhysics","Measure",massCar),"Other unknown unreadable components remain protected");
-        bolts.SetActive(false);UnityEngine.Object.Destroy(bolts);UnityEngine.Object.Destroy(boltMesh);
+        Debug.Log("Mass fixture: stock component formula with native mass controller");
+        var massCar=Rig(template);var boiler=AddSimulation(massCar);AddMassController(massCar);
+        var stockCentre=massCar.rb.centerOfMass;
+        // Reproduce the real radio blocker before initial capture. No geometry
+        // or name is permitted to affect the component formula.
+        var cosmetic=GameObject.CreatePrimitive(PrimitiveType.Cube);cosmetic.transform.SetParent(massCar.transform,false);
+        var mesh=UnityEngine.Object.Instantiate(cosmetic.GetComponent<MeshFilter>().sharedMesh);
+        cosmetic.GetComponent<MeshFilter>().sharedMesh=mesh;mesh.name="mod_s282_bunny_ears";mesh.UploadMeshData(true);
         var owner=Call("BodyMassPhysics","For",massCar);Call(owner.GetType(),"Capture",owner,massCar);Call(owner.GetType(),"Enable",owner);
-        var stockCentre=massCar.rb.centerOfMass;float baseline=(float)Get(owner,"stockGeometryMass");
-        Debug.Log("Mass fixture: stock component estimate "+baseline);
-        Check(baseline>20000&&baseline<111000,"Native moving gear and split frames fit the native dry budget");
-        var frame=massCar.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)/s282a_frame_left");
-        frame.gameObject.SetActive(false);Call(owner.GetType(),"Apply",owner,5);
-        Check(massCar.massController.CarMass<109000,"LMS frame sections are included despite retaining the source body mesh name");
-        frame.gameObject.SetActive(true);
-        var wheel=massCar.transform.Find("LocoS282A_Body/MovingParts_LOD0/LocoS282A_Drivetrain L/s282_wheels_driving_1");
-        wheel.gameObject.SetActive(false);Call(owner.GetType(),"Apply",owner,5);
-        Check(massCar.massController.CarMass<110000,"Removed native driver subtracts its geometry mass");
-        wheel.gameObject.SetActive(true);
-        var oldBogies=massCar.Bogies.Select(b=>b.transform.localPosition).ToArray();
-        foreach(var bogie in massCar.Bogies){bogie.transform.localPosition+=Vector3.forward;bogie.rb.position+=Vector3.forward;}
-        Physics.SyncTransforms();
-        Call(owner.GetType(),"Apply",owner,5);
-        Near((massCar.rb.centerOfMass.z+massCar.Bogies.Average(b=>massCar.transform.InverseTransformPoint(b.rb.worldCenterOfMass).z))*.5f,6,"Bogie relocation does not invent a stock dry-mass moment");
-        for(int i=0;i<oldBogies.Length;i++){massCar.Bogies[i].transform.localPosition=oldBogies[i];massCar.Bogies[i].rb.position=massCar.Bogies[i].transform.position;}
-        Call(owner.GetType(),"RestoreStock",owner);
-        // A known added 0.1 m cube tests volume, density, native mass routing and
-        // restoration independently of the production mesh measurements.
-        var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);cube.name="[Rearranged mass test]";cube.transform.SetParent(massCar.transform,false);
-        cube.transform.localPosition=new Vector3(0,2,6);cube.transform.localScale=Vector3.one*.1f;
-        Call(owner.GetType(),"Apply",owner,5);
-        Check(Math.Abs(massCar.massController.CarMass-111007.85f)<.1f,"Geometry volume times density adds 7.85 kg exactly once");
-        Check(Math.Abs(massCar.rb.mass-massCar.massController.TotalMass*.5f)<.1f,"Native mass controller assigns half to body");
-        Check(massCar.Bogies.All(b=>Math.Abs(b.rb.mass-massCar.massController.TotalMass*.25f)<.1f),"Native mass controller assigns remainder to bogies");
-        float first=massCar.massController.CarMass;Call(owner.GetType(),"Apply",owner,5);
-        Check(massCar.massController.CarMass==first,"Repeated mass application does not accumulate");
-        Call(owner.GetType(),"RestoreStock",owner);
-        Check(massCar.massController.CarMass==111000&&massCar.rb.centerOfMass==stockCentre,"Exact native dry mass and centre restored");
-        cube.transform.localScale=new Vector3(-.1f,.1f,.1f);Call(owner.GetType(),"Apply",owner,5);
-        Check(Math.Abs(massCar.massController.CarMass-first)<.1f,"Mirrored steel volume stays positive");
-        cube.SetActive(false);Call(owner.GetType(),"Apply",owner,5);
-        Check(Math.Abs(massCar.massController.CarMass-111000)<.1f,"Hidden machinery is not counted");
+        foreach(string name in new[]{"mod_s282_bunny_ears","mod_s282_belpaire","s282_unknown_component","Stirling custom","[Rearranged cosmetic]"})
+        {
+            mesh.name=name;cosmetic.name=name;Call(owner.GetType(),"Apply",owner,10);
+            Near(massCar.massController.CarMass,111000,"Cosmetics cannot affect stock mass or block conversion: "+name);
+        }
+        float stockRunning=(float)Call("BodyMassFormula","RunningMass",new[]{2,8,2},.712f);
+        Near(stockRunning,21100,"Rounded stock running equipment allowance");
+        Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,8,2},.712f,0f),0,"Stock component delta exactly zero");
+        Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,10,2},.712f,0f),2500,"One stock driver and rods adds 2500 kg");
+        Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,8,4},.712f,0f),1100,"One extra axle on an existing truck adds 1100 kg");
+        Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,8,0},.712f,0f),-2300,"Truck removal subtracts axle and frame");
+        Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,4,4,2},.712f,0f),6500,"Second engine adds fixed equipment allowance");
+        Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,8,2},1.424f,0f),27600,"Double driver diameter changes wheel area, not rod or axle count");
+        Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{4,0,4},.712f,0f),-14300,"Unpowered novelty removes driving gear");
+        foreach(int id in Enumerable.Range(0,51))
+        {
+            Set(massCar.SimController.drivingForce,"wheelRadius",id==36?1.4f:.712f);
+            Call(owner.GetType(),"Apply",owner,id);float dry=massCar.massController.CarMass,rated=(float)Get(owner,"RatedMass");
+            Check(dry>111000*.35f&&dry<111000*3f,"Fleet formula remains within mass budget "+id);
+            Check(massCar.rb.centerOfMass==stockCentre,"Native centre of mass retained "+id);
+            Check(Math.Abs(massCar.rb.mass-massCar.massController.TotalMass*.5f)<.1f,"Native body mass routing "+id);
+            Check(massCar.Bogies.All(b=>Math.Abs(b.rb.mass-massCar.massController.TotalMass*.25f)<.1f),"Native bogie mass routing "+id);
+            foreach(float fill in new[]{.65f,.85f})
+            {
+                boiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=fill});
+                var vessel=(WaterPressureVessel)Get(boiler,"vessel");float water=vessel.mass,enthalpy=vessel.enthalpy;
+                Call(owner.GetType(),"Apply",owner,id);
+                Check(massCar.massController.CarMass==dry&&(float)Get(owner,"RatedMass")==rated,"Fill does not change dry estimate or design calibration "+id);
+                Check(vessel.mass==water&&vessel.enthalpy==enthalpy,"Dry mass does not alter native water/steam inventory "+id);
+            }
+            rows.Add(new JObject{["arrangement"]=id,["dryMassKg"]=dry,["ratedMassKg"]=rated,["fixtureRadiusM"]=(float)Get(massCar.SimController.drivingForce,"wheelRadius")});
+            Call(owner.GetType(),"RestoreStock",owner);Check(massCar.massController.CarMass==111000&&massCar.rb.centerOfMass==stockCentre,"Stock restoration after each profile "+id);
+        }
+        Set(massCar.SimController.drivingForce,"wheelRadius",.712f);
+        foreach(int id in new[]{10,11,14,0,36,39,6,20,4,46,11,10})
+        {Call(owner.GetType(),"Apply",owner,id);float dry=massCar.massController.CarMass;Call(owner.GetType(),"Apply",owner,id);Check(massCar.massController.CarMass==dry,"Repeated profile never accumulates "+id);}
+        Call(owner.GetType(),"Apply",owner,11);float berkshire=massCar.massController.CarMass;
+        float barrel=(float)Call("BodyMassPhysics","BarrelMassPerMetre",1.7f,.85f);
+        Check(Math.Abs(berkshire-(111000+barrel*.5f+350+1100))<.1f,"Berkshire dry delta is barrel, frame and trailing axle only");
+        cosmetic.SetActive(false);Call(owner.GetType(),"Apply",owner,11);Check(massCar.massController.CarMass==berkshire,"Hiding cosmetics leaves formula unchanged");
+        Refuse(()=>Call("BodyMassFormula","RunningMass",new[]{2,8,2},float.NaN),"Invalid radius refuses");
+        Refuse(()=>Call("BodyMassFormula","RunningMass",new[]{2,7,2},.712f),"Odd wheel count refuses");
+        Call(owner.GetType(),"SetEnabled",owner,false);Check(massCar.massController.CarMass==111000,"Disabling mass restores exact stock");
+        // Tender uses its own native baseline and actual engine radius. It must
+        // not charge the host locomotive for the Erie's third engine.
+        var tender=Rig(template);AddMassController(tender);tender.carType=DV.ThingTypes.TrainCarType.Tender;
+        Set(tender.massController,"CarMass",33000f);
+        var tenderOwner=Call("BodyMassPhysics","For",tender);Call(tenderOwner.GetType(),"Capture",tenderOwner,tender);Call(tenderOwner.GetType(),"Enable",tenderOwner);
+        foreach(float radius in new[]{.356f,.712f})
+        {
+            Call(tenderOwner.GetType(),"ApplyTender",tenderOwner,43,radius);
+            float expected=33000+(float)Call("BodyMassFormula","TenderDelta",radius);
+            Near(tender.massController.CarMass,expected,"Tender replacement uses its own dry baseline");
+            Call(tenderOwner.GetType(),"ApplyTender",tenderOwner,10,radius);Near(tender.massController.CarMass,expected,"Optional tender power on stock host uses same engine allowance");
+        }
+        Call("BodyMassPhysics","ResetForPool",tender);Near(tender.massController.CarMass,33000,"Tender pooling restores its original mass");
+        foreach(var bogie in tender.Bogies)UnityEngine.Object.DestroyImmediate(bogie.rb.gameObject);
+        UnityEngine.Object.DestroyImmediate(tender.interior.gameObject);UnityEngine.Object.DestroyImmediate(tender.gameObject);
+        UnityEngine.Object.Destroy(mesh);
         foreach(float centre in new[]{2.5f,4f,6f,7.5f})
         {
             var positions=new[]{2f,4f,6f,8f};var shares=(float[])Call("BodyMassPhysics","AxleShares",positions,centre);
@@ -207,7 +227,7 @@ public static partial class BodyRecipeProbe
             Check(shares.All(x=>x>=0),"No tensile wheel loads");
         }
         Refuse(()=>Call("BodyMassPhysics","AxleShares",new[]{2f,8f},9f),"Unsupported centre refuses rather than inventing wheel tension");
-        rows.Add(new JObject{["stockComponentEstimateKg"]=baseline,["stockResidualKg"]=111000-baseline,["barrelKgPerM"]=(float)Call("BodyMassPhysics","BarrelMassPerMetre",1.7f,.85f)});
+
         Call("BodyMassPhysics","ResetForPool",massCar);
         foreach(var bogie in massCar.Bogies)UnityEngine.Object.DestroyImmediate(bogie.rb.gameObject);
         UnityEngine.Object.DestroyImmediate(massCar.interior.gameObject);UnityEngine.Object.DestroyImmediate(massCar.gameObject);

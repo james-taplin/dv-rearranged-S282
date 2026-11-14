@@ -27,13 +27,13 @@ public static partial class BodyRecipeProbe
         foreach(string id in new[]{"FireboxBelpaire","FireboxBoth","FireboxWide","SquareCabWindows"})
         {
             var car=Rig(template);car.carLivery=ScriptableObject.CreateInstance<DV.ThingTypes.TrainCarLivery>();car.carLivery.id="LocoS282A";
-            var nativeLedger=Call("BodyMassPhysics","Measure",car);
+
             var change=car.gameObject.AddComponent(type);Set(change,"TrainCar",car);
             var config=ScriptableObject.CreateInstance(configType);Set(config,"ModificationId",id);Set(change,"Config",config);
             var body=Child(car.transform,"[native Cruz fixture body]");Set(change,"_body",body.gameObject);
             var replacementMesh=UnityEngine.Object.Instantiate(nativeMeshes.Values.First());replacementMesh.name="mod_s282_belpaire";
             replacementMesh.UploadMeshData(true);body.gameObject.AddComponent<MeshFilter>().sharedMesh=replacementMesh;body.gameObject.AddComponent<MeshRenderer>();
-            Refused(()=>Call("BodyMassPhysics","Measure",car),"Active unreadable Cruz replacement reproduces mass initialization refusal");
+            Check(core.GetType("RearrangedS282.BodyMassPhysics").GetMethod("Measure",F)==null,"Runtime mass does not expose a mesh weighing path");
             string path="LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)/s282a_body";
             var original=car.transform.Find(path);var modifier=body.gameObject.AddComponent(hideType);Set(modifier,"TransformPaths",new[]{path});
             hideType.GetMethod("Hide",F).Invoke(modifier,new object[]{car.transform});Check(!original.gameObject.activeSelf,"Native Cruz modifier hides original");
@@ -41,8 +41,7 @@ public static partial class BodyRecipeProbe
             Call("CruzBodyCompatibility","Set",car,true);
             Check(original.gameObject.activeSelf,"Cruz suppression restores native body immediately");
             Check(!body.gameObject.activeSelf,"Cruz replacement retires immediately");
-            var suspendedLedger=Call("BodyMassPhysics","Measure",car);
-            Near((float)Get(nativeLedger,"Mass"),(float)Get(suspendedLedger,"Mass"),"Suspended Cruz capture measures exact native baseline");
+
             Check(((IList)Get(modifier,"_transforms")).Count==0,"Deferred native cleanup cannot overwrite recipe");
             Call(snapshot.GetType(),"Restore",snapshot);
             Check(original.gameObject.activeSelf,"Prepared snapshot cannot re-hide suspended native body");

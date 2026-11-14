@@ -223,7 +223,7 @@ public static partial class BodyRecipeProbe
             var fleet=new JArray();var physicsRun=RunFleetPhysicsCases(template,harmony,fleet,(bool?)config["massOnly"]==true);
             while(physicsRun.MoveNext())yield return physicsRun.Current;
             File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["fleetPhysics"]=fleet,
-                ["scope"]=(bool?)config["massOnly"]==true?"Actual candidate mass model and native mass controller; measured moving geometry, constructed bogie boundaries. Mass section only; no full-conversion/gameplay acceptance.":"Actual candidate, native boiler vessel and mass controller; measured geometry with constructed simulation/bogie boundaries. All 51 body/capacity profiles; no full conversion, animation or gameplay acceptance."}.ToString());
+                ["scope"]=(bool?)config["massOnly"]==true?"Actual candidate stock component formula and native mass controller; constructed simulation/bogie boundaries. Mass section only; no full-conversion/gameplay acceptance.":"Actual candidate component formula, native boiler vessel and mass controller; constructed simulation/bogie boundaries. All 51 body/capacity profiles; no full conversion, animation or gameplay acceptance."}.ToString());
             yield break;
         }
         if((bool?)config["compatibilityOnly"]==true)

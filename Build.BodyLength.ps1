@@ -58,14 +58,14 @@ Copy-Item -LiteralPath $bundle -Destination $kit
 [IO.File]::WriteAllText((Join-Path $mod 'SUPER_SINGLE_SOURCE.md'),[IO.File]::ReadAllText((Join-Path $root 'Stirling/HANDOVER.md')).Replace('../SUPER_SINGLE_3_0_3.md','SUPER_SINGLE_3_0_3.md'))
 Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $candidate 'RearrangedS282.Multiplayer.dll'),
     (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt'),
-    (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md'),
+    (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md'),(Join-Path $root 'SIMPLE_MASS_3_0_3.md'),
     (Join-Path $root 'SUPER_SINGLE_3_0_3.md') -Destination $mod
 foreach($name in @('README.txt','CHANGELOG.txt')){
     $path=Join-Path $mod $name
     $baseline=Get-Content -LiteralPath $path -Raw
     $header=@"
 REARRANGED S282 B99 FORK $version — 13 November 2026
-Rearward fleet body-length and geometry-derived physics prototype. Manual
+Rearward fleet body-length and stock-based component mass prototype. Manual
 single-player selections use the approved 51-arrangement map; 2-8-2 is stock.
 Body recipes preserve arrangement running gear; Super Single integrates its
 authored wheels/motion and moved carrying axles. Cab/firebox and rear

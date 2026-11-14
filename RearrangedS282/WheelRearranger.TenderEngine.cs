@@ -230,7 +230,7 @@ namespace RearrangedS282
             RefreshSteamConnectionsForTender();
             if(tenderMass!=null)
             {
-                tenderMass.Apply((int)currentWA);
+                tenderMass.ApplyTender((int)currentWA,.712f*tenderLayout.Scale);
                 cylinderCalibration.ApplyTender(articulatedSimulation.MiddleEngine,.712f*tenderLayout.Scale,tenderMass.RatedMass);
             }
             if(!skipWheelArrangementChange)RefreshBigEndOiling(loco.loadedExternalInteractables);

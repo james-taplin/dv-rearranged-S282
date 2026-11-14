@@ -12,7 +12,7 @@ namespace RearrangedS282
 {
     // Per-car native boiler parameters. Keep the live implementation and every
     // connected port; use the native factory for its private derived caches.
-    // Geometry-derived dry mass and load estimates are owned by BodyMassPhysics.
+    // Stock-based dry mass and load estimates are owned by BodyMassPhysics.
     internal sealed class BodyBoilerPhysics : MonoBehaviour
     {
         internal const string SaveMember="bodyBoiler";

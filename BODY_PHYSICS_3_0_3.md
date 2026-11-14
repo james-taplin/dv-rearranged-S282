@@ -1,3 +1,8 @@
+> Current mass model: see [SIMPLE_MASS_3_0_3.md](SIMPLE_MASS_3_0_3.md).
+> The fixed stock-based formula supersedes all runtime mesh weighing and
+> geometry-derived centre-of-mass statements below. Native boiler water/steam
+> capacity and normalization remain unchanged. Earlier measurements are history.
+
 > Super Single integration update: see [SUPER_SINGLE_3_0_3.md](SUPER_SINGLE_3_0_3.md).
 > ID36 now uses the slim1.3m boiler profile and authored geometry mass; the
 > earlier length-only Single measurements below are historical. The integrated

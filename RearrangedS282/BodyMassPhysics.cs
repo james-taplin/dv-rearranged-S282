@@ -1,7 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
@@ -11,32 +10,54 @@ using UnityEngine;
 
 namespace RearrangedS282
 {
+    // All masses in kg; wheel radii and body delta in metres. Rounded native
+    // component references, evaluated from configuration only, never meshes.
+    internal static class BodyMassFormula
+    {
+        internal const float StockDriverRadius=.712f;
+        internal const float DriverWheelsetKg=2300f, RodsPerAxleKg=200f;
+        internal const float CarryingAxleKg=1100f, TruckFrameKg=1200f;
+        internal const float EngineEquipmentKg=6500f, FrameKgPerMetre=700f;
+        internal const float TenderAxleKg=1200f, TenderBogieKg=4900f;
+        internal static float RunningMass(int[] wheels,float radius)
+        {
+            if(wheels==null||wheels.Length<3||wheels.Any(n=>n<0||n%2!=0)||
+                float.IsNaN(radius)||float.IsInfinity(radius)||radius<=0)
+                throw new ArgumentException("Invalid mass formula arrangement or driver radius.");
+            var groups=wheels.Skip(1).Take(wheels.Length-2).ToArray();
+            int drivers=groups.Sum()/2, carrying=(wheels[0]+wheels[wheels.Length-1])/2;
+            int engines=groups.Count(n=>n>0), trucks=(wheels[0]>0?1:0)+(wheels[wheels.Length-1]>0?1:0);
+            float scale=radius/StockDriverRadius;
+            return drivers*(DriverWheelsetKg*scale*scale+RodsPerAxleKg)+carrying*CarryingAxleKg+
+                trucks*TruckFrameKg+engines*EngineEquipmentKg;
+        }
+        internal static float LocomotiveDelta(int[] wheels,float radius,float bodyDelta)
+        {
+            if(float.IsNaN(bodyDelta)||float.IsInfinity(bodyDelta))throw new ArgumentException("Invalid frame length delta.");
+            return RunningMass(wheels,radius)-RunningMass(new[]{2,8,2},StockDriverRadius)+FrameKgPerMetre*bodyDelta;
+        }
+        internal static float TenderDelta(float radius)
+            =>RunningMass(new[]{0,8,2},radius)-(4*TenderAxleKg+2*TenderBogieKg);
+    }
+
     // A stock-anchored engineering estimate, not a historical weighing record.
-    // Explicit hollow-section assumptions are documented in BODY_PHYSICS_3_0_3.
+    // Fixed component allowances are documented in SIMPLE_MASS_3_0_3.
     internal sealed class BodyMassPhysics : MonoBehaviour
     {
         internal const string SaveMember="bodyMass";
         internal const float SteelDensity=7850f;
         private static readonly MethodInfo SetDry=AccessTools.PropertySetter(typeof(TrainMassController),"CarMass");
-        private static readonly Dictionary<string,JObject> NativeMetrics=ReadMetrics();
         private TrainCar car;
         private string guid;
-        private float stockMass,stockGeometryMass,stockLength,stockDiameter,stockSpawnWater;
-        private Vector3 stockBodyCentre,stockWholeCentre,stockGeometryMoment;
+        private float stockMass,stockLength,stockDiameter,stockSpawnWater,stockCapacity;
+        private Vector3 stockBodyCentre;
         private bool captured;
         private bool tender;
-        private int stockAxles;
         internal bool Enabled {get;private set;}
         internal float RatedMass {get;private set;}=ConventionalPhysics.ReferenceOperatingMassKg;
         internal float GeometryDeltaKg {get;private set;}
         internal int Arrangement {get;private set;}=10;
 
-        private static Dictionary<string,JObject> ReadMetrics()
-        {
-            using(var stream=typeof(BodyMassPhysics).Assembly.GetManifestResourceStream("RearrangedS282.NativeMassMetrics.json"))
-            using(var reader=new StreamReader(stream??throw new InvalidOperationException("Native mass geometry catalogue is missing.")))
-                return JObject.Parse(reader.ReadToEnd()).Properties().ToDictionary(p=>p.Name,p=>(JObject)p.Value,StringComparer.Ordinal);
-        }
         internal static BodyMassPhysics For(TrainCar car)
             => car.GetComponent<BodyMassPhysics>()??car.gameObject.AddComponent<BodyMassPhysics>();
         internal void Capture(TrainCar target)
@@ -46,17 +67,13 @@ namespace RearrangedS282
             if(target.massController==null||target.rb==null||SetDry==null)
                 throw new InvalidOperationException("Native mass controller is not ready.");
             car=target;guid=target.CarGUID;stockMass=car.massController.CarMass;stockBodyCentre=car.rb.centerOfMass;
-            stockWholeCentre=(stockBodyCentre+car.Bogies.Select(b=>car.transform.InverseTransformPoint(b.rb.worldCenterOfMass)).Aggregate(Vector3.zero,(a,b)=>a+b)/car.Bogies.Length)*.5f;
-            stockAxles=car.Bogies.Sum(b=>b.Axles.Length);
             var def=car.SimController?.connectionsDefinition?.executionOrder.OfType<BoilerDefinition>().SingleOrDefault();
             tender=car.carType==DV.ThingTypes.TrainCarType.Tender;
             if(def==null&&!tender)throw new InvalidOperationException("Native boiler definition is missing from mass baseline.");
             stockLength=def==null?1f:BodyBoilerPhysics.StockLength(car,def.length);
             stockDiameter=def==null?0f:BodyBoilerPhysics.StockDiameter(car,def.diameter);
             stockSpawnWater=def==null?0f:BodyBoilerPhysics.StockSpawnWater(car,def.spawnWaterLevel);
-            var baseline=Measure(car);stockGeometryMass=baseline.Mass;stockGeometryMoment=baseline.Moment;
-            if(stockGeometryMass<=0f||stockGeometryMass>=stockMass)
-                throw new InvalidOperationException("Measured component mass does not fit the native stock mass budget.");
+            stockCapacity=def==null?0f:def.capacityMultiplier;
             captured=true;
         }
         internal void Enable(){Enabled=true;}
@@ -65,32 +82,35 @@ namespace RearrangedS282
         {
             if(!Enabled)return;
             Capture(car??GetComponent<TrainCar>());
-            if(id==10&&!tender&&car.Bogies.Sum(b=>b.Axles.Length)==stockAxles)
-            {RestoreValues();Arrangement=10;return;}
-            var now=Measure(car);float delta=tender?0f:BodyPhysicsProfile.Delta(id);
-            var def=car.SimController?.connectionsDefinition?.executionOrder.OfType<BoilerDefinition>().SingleOrDefault();
-            float barrelPerM=tender?0f:BarrelMassPerMetre(stockDiameter,def.capacityMultiplier);
-            float targetPerM=tender?0f:BarrelMassPerMetre(BodyPhysicsProfile.Diameter(id,stockDiameter),def.capacityMultiplier);
-            float barrelDelta=targetPerM*(stockLength+delta)-barrelPerM*stockLength;
-            GeometryDeltaKg=now.Mass-stockGeometryMass+barrelDelta;
-            float dry=stockMass+GeometryDeltaKg;
+            if(tender)throw new InvalidOperationException("Tender mass requires its configured engine radius.");
+            var wheels=car.GetComponent<WheelRearranger>()?.EffectiveLocomotiveWheels(id)??WheelArrangement.LocomotiveWheels(id);
+            if(car.SimController?.drivingForce==null)throw new InvalidOperationException("Native driver radius is not ready for mass calculation.");
+            float radius=car.SimController.drivingForce.wheelRadius;
+            float delta=BodyPhysicsProfile.Delta(id);
+            float barrelDelta=BarrelMassPerMetre(BodyPhysicsProfile.Diameter(id,stockDiameter),stockCapacity)*(stockLength+delta)
+                -BarrelMassPerMetre(stockDiameter,stockCapacity)*stockLength;
+            ApplyDelta(id,barrelDelta+BodyMassFormula.LocomotiveDelta(wheels,radius,delta));
+        }
+        internal void ApplyTender(int id,float radius)
+        {
+            if(!Enabled)return;
+            Capture(car??GetComponent<TrainCar>());
+            if(!tender)throw new InvalidOperationException("Tender mass cannot be applied to a locomotive.");
+            ApplyDelta(id,BodyMassFormula.TenderDelta(radius));
+        }
+        private void ApplyDelta(int id,float delta)
+        {
+            if(!WheelArrangement.IsSupportedId(id))throw new ArgumentOutOfRangeException(nameof(id));
+            float dry=stockMass+delta;
             if(!Finite(dry)||dry<stockMass*.35f||dry>stockMass*3f)
-                throw new InvalidOperationException("Derived component mass is outside the supported S282 estimate range.");
-            // Native half-body/half-bogie distribution remains authoritative.
-            // Put the incremental dry-mass moment into the body's half, keeping
-            // the actual bogie poses and their equal native mass allocations.
-            var bogieCentre=car.Bogies.Select(b=>car.transform.InverseTransformPoint(b.rb.worldCenterOfMass)).Aggregate(Vector3.zero,(a,b)=>a+b)/car.Bogies.Length;
-            float barrelCentre=7.1f; // centre of the two measured resizing cuts
-            var stockBarrelCentre=new Vector3(0,2.8f,barrelCentre);
-            var newBarrelCentre=stockBarrelCentre-Vector3.forward*delta*.5f;
-            var barrelMoment=targetPerM*(stockLength+delta)*newBarrelCentre-barrelPerM*stockLength*stockBarrelCentre;
-            var centre=(stockMass*stockWholeCentre+now.Moment-stockGeometryMoment+barrelMoment)/dry;
-            var bodyCentre=centre*2f-bogieCentre;
-            if(!Finite(bodyCentre.x)||!Finite(bodyCentre.y)||!Finite(bodyCentre.z))throw new InvalidOperationException("Derived centre of mass is invalid.");
-            SetDry.Invoke(car.massController,new object[]{dry});car.rb.centerOfMass=bodyCentre;
+                throw new InvalidOperationException("Component mass estimate is outside the supported S282 range.");
+            GeometryDeltaKg=delta; // Retained diagnostic field name for existing reports.
+            SetDry.Invoke(car.massController,new object[]{dry});car.rb.centerOfMass=stockBodyCentre;
             car.massController.UpdateTrainCarMass();
-            // Rated fill is fixed: current consumption cannot resize cylinders.
-            RatedMass=(tender?CylinderCalibration.TenderDesignMassKg:ConventionalPhysics.ReferenceOperatingMassKg)+GeometryDeltaKg+(tender?0f:stockSpawnWater*(BodyPhysicsProfile.VolumeRatio(id,stockDiameter,stockLength)-1f));
+            // Dry mass never includes water/steam. Native resource accounting
+            // owns actual contents; this fixed design fill only calibrates pull.
+            RatedMass=(tender?CylinderCalibration.TenderDesignMassKg:ConventionalPhysics.ReferenceOperatingMassKg)+delta+
+                (tender?0f:stockSpawnWater*(BodyPhysicsProfile.VolumeRatio(id,stockDiameter,stockLength)-1f));
             Arrangement=id;
         }
         internal static float Rated(TrainCar car)=>car?.GetComponent<BodyMassPhysics>() is BodyMassPhysics owner&&owner.Enabled?owner.RatedMass:ConventionalPhysics.ReferenceOperatingMassKg;
@@ -133,86 +153,6 @@ namespace RearrangedS282
             float metalRatio=(121f*(smallD*smallD-(smallD-2*smallWall)*(smallD-2*smallWall))+
                 43f*(flueD*flueD-(flueD-2*flueWall)*(flueD-2*flueWall)))/(smallArea+flueArea);
             return SteelDensity*(shellArea+Mathf.PI*diameter*diameter*.25f*(1f-capacity)*metalRatio);
-        }
-        internal struct Ledger {internal float Mass;internal Vector3 Moment;internal int Parts;}
-        private static bool Active(Transform part,Transform root)
-        {for(var t=part;t!=null&&t!=root;t=t.parent)if(!t.gameObject.activeSelf)return false;return true;}
-        private static bool Detail(Transform part,Transform root)
-        {
-            for(var t=part;t!=null&&t!=root;t=t.parent)
-                if(t.name.IndexOf("LOD1",StringComparison.OrdinalIgnoreCase)>=0||t.name.IndexOf("LOD2",StringComparison.OrdinalIgnoreCase)>=0||t.name.IndexOf("LOD3",StringComparison.OrdinalIgnoreCase)>=0||t.name.IndexOf("LOD4",StringComparison.OrdinalIgnoreCase)>=0)return false;
-            var group=part.GetComponentInParent<LODGroup>();
-            if(group!=null){var lods=group.GetLODs();var renderer=part.GetComponent<Renderer>();if(lods.Length>0&&lods.Any(l=>l.renderers.Contains(renderer)))return lods[0].renderers.Contains(renderer);}
-            return true;
-        }
-        internal static Ledger Measure(TrainCar car)
-        {
-            var result=new Ledger();var root=car.transform;
-            foreach(var filter in car.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var renderer=filter.GetComponent<MeshRenderer>();var mesh=filter.sharedMesh;
-                if(mesh==null||renderer==null||!renderer.enabled||!Active(filter.transform,root)||!Detail(filter.transform,root))continue;
-                string name=mesh.name.ToLowerInvariant(),part=filter.name.ToLowerInvariant();
-                // James approved leaving this negligible fastener detail in the
-                // fixed stock residual. Its unreadable presentation clone must
-                // not prevent conversion; other unknown components still refuse.
-                if(name.Replace(" instance","").Replace("(clone)","").Trim()=="s282_locomotive_smokebox_door_nuts")continue;
-                bool authored=false;
-#if B99_STIRLING_SINGLE
-                authored=filter.GetComponentsInParent<StirlingBodywork>(true).Length!=0;
-#endif
-                if(!authored&&!name.Contains("s282")&&!part.Contains("rearranged")&&!part.Contains("franklin")&&!part.Contains("stirling")&&!NativeMetrics.ContainsKey(mesh.name))continue;
-                // LMS sections retain the original body mesh name. Identify
-                // the unsplit body by its object name, otherwise frames,
-                // cylinders, springs and boxes disappear from the ledger.
-                if(name.Contains("collider")||name.Contains("glass")||part.Contains("light")||part=="s282a_body"||part.StartsWith("s282_locomotive_body")||name.Contains("tender_body")||name=="s282_tender"||name.Contains("coal"))continue;
-                var matrix=root.worldToLocalMatrix*filter.transform.localToWorldMatrix;
-                float volume,area;Vector3 centre;
-                if(mesh.isReadable)Metrics(mesh,matrix,out volume,out area,out centre);
-                else
-                {
-                    string key=mesh.name.Replace(" Instance","").Replace("(Clone)","").Trim();
-                    if(!NativeMetrics.TryGetValue(key,out var metric))throw new InvalidOperationException("Unmeasured unreadable mass mesh: "+key);
-                    volume=(float)metric["volumeM3"]*Mathf.Abs(matrix.determinant);
-                    area=(float)metric["areaM2"]*Mathf.Pow(Mathf.Abs(matrix.determinant),2f/3f);
-                    var c=metric["center"];centre=matrix.MultiplyPoint3x4(new Vector3((float)c[0],(float)c[1],(float)c[2]));
-                }
-                float thickness=Thickness(part,name);
-                float mass=thickness>0?area*thickness*SteelDensity:volume*SteelDensity;
-                if(!Finite(mass)||mass<0f)throw new InvalidOperationException("Invalid derived component mass: "+part);
-                result.Mass+=mass;result.Moment+=mass*centre;result.Parts++;
-            }
-            return result;
-        }
-        private static float Thickness(string part,string mesh)
-        {
-            string n=part+" "+mesh;
-            if(n.Contains("stirling cylinder"))return n.Contains("cover")?0f:.04f;
-            if(n.Contains("cylinder_l")||n.Contains("cylinder_r")||n.Contains("cylinder casing"))return .04f;
-            if(n.Contains("cab")||n.Contains("toolbox"))return .003f;
-            if(n.Contains("air_tank")||n.Contains("stack"))return .006f;
-            if(n.Contains("sand_dome"))return .004f;
-            if(n.Contains("smokebox_door"))return .01f;
-            if(n.Contains("pipe")||n.Contains("oil_line")||n.Contains("pilot_tubes"))return .003f;
-            if(n.Contains("running_boards"))return .006f;
-            return 0f;
-        }
-        internal static void Metrics(Mesh mesh,Matrix4x4 matrix,out float volume,out float area,out Vector3 centre)
-        {
-            var vertices=mesh.vertices;var triangles=Enumerable.Range(0,mesh.subMeshCount).SelectMany(mesh.GetTriangles).ToArray();
-            var origin=matrix.MultiplyPoint3x4(mesh.bounds.center);double sum=0,surface=0;var moment=Vector3.zero;
-            foreach(int i in Enumerable.Range(0,triangles.Length/3))
-            {
-                var a=matrix.MultiplyPoint3x4(vertices[triangles[i*3]])-origin;
-                var b=matrix.MultiplyPoint3x4(vertices[triangles[i*3+1]])-origin;
-                var c=matrix.MultiplyPoint3x4(vertices[triangles[i*3+2]])-origin;
-                double v=Vector3.Dot(a,Vector3.Cross(b,c))/6d;sum+=v;moment+=(a+b+c)*(float)(v*.25d);
-                surface+=Vector3.Cross(b-a,c-a).magnitude*.5d;
-            }
-            volume=(float)Math.Abs(sum);area=(float)surface;
-            // Open decorative meshes need an envelope-centre approximation.
-            centre=Math.Abs(sum)>1e-7?origin+moment/(float)sum:origin;
-            if((centre-origin).magnitude>matrix.MultiplyVector(mesh.bounds.size).magnitude)centre=origin;
         }
         private static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v);
         internal static float DriverShare(TrainCar car,Component[] powered,float fallback,float cappedShare)

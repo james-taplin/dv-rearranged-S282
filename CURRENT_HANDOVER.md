@@ -1,3 +1,53 @@
+## CURRENT — 14 November 2026: simpler mass formula validated and staged
+
+James explicitly authorized implementation, targeted offline checks, committing,
+and backup/installation of 3.0.3-indev, retaining the preceding fixes.
+Runtime mesh weighing is removed. Fixed stock-based component allowances now
+use effective wheel counts, actual driver radius, body length and analytic boiler
+steel. Optional trailing trucks and separate powered-tender replacement are
+covered. Native water/steam accounting, normalization and design-fill calibration
+remain separate; native centre of mass and mass distribution are retained.
+See SIMPLE_MASS_3_0_3.md for formula, coefficients and estimate limitations.
+
+Cruz initialization/reapply suppression, full diagnostic exceptions/rollback,
+23 repeated body changes and rotation inspection remain. Cosmetic meshes cannot
+block mass capture. The observed cumulative rigidbody roll remains unresolved;
+this build makes no claim to fix it. James owns all DV gameplay testing.
+
+Final offline validation: 6,837 mass/boiler checks across 51 profiles; 48 Cruz
+compatibility checks; 143 native repeated-body checks over 23 transitions;
+1,930 restoration checks over 61 hook visits; 24 structural/error/rotation
+control-flow checks. All passed against the final candidate. Physics run took
+116.8 seconds and peaked at 2.34 GiB, below its 4 GiB cap. These are bounded
+fixtures, not gameplay acceptance.
+
+Candidate core D4415D0D...39CE2F; ZIP D44F1F34...9CC55B, staged at
+release/3.0.3-indev/simple-mass and Desktop/Staged simple mass.
+Build: zero warnings/errors; 45 package files, previous 115 installed files
+verified unchanged during staging. Candidate-specific receipts record all final
+validation and installation results. Source/fixture provenance is separate:
+the first fixture compile needed reflection for native private wheelRadius;
+production compiled once and was not rebuilt for that fixture correction.
+
+## CURRENT — 13 November 2026: simplify mass model; mesh-ledger work stopped
+
+James rejected further per-mesh mass complexity. Direction: use stock S282 dry
+mass plus boiler-steel delta, wheel/rod-set delta, and carrying-axle/bogie/frame
+allowances. Fixed documented coefficients; no runtime mesh traversal or cosmetic
+mesh input. Native boiler water/steam calculation stays separate to avoid double
+counting. This simplified model is not implemented yet. Do not resume the
+provenance-registry approach merely because work was invested in it.
+
+Logs from 23:37 confirm all radio selections, including Berkshire, refused on
+mod_s282_bunny_ears in mass capture. The previous post-Berkshire failure was not
+reached. Structural report L-015: 46/96 pass, 50 fail; all six Erie returns fail;
+root rigidbody roll reaches 18.686 degrees while bogies stay level. Root CoM
+unchanged. Final restoration fails, so manual body suite does not start. Rotation
+cause remains unconfirmed. See NATIVE_MASS_3_0_3.md for evidence and superseded
+experiment history. Trial source changes are archived and removed. Experimental
+packages are marked DO NOT INSTALL. Installed core remains D35E7F58...F357CCB.
+No installation or DV gameplay testing performed in this investigation.
+
 ## CURRENT — 13 November 2026, 23:20 GMT: body transition / rotation build installed
 
 Installed source commit 4671a68 as 3.0.3-indev after all final offline checks.

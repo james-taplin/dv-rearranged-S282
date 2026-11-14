@@ -31,7 +31,6 @@
     <Reference Include="$(GamePath)\Mods\DVCarChanger\CarChanger.Game.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="NativeMassMetrics.json" LogicalName="RearrangedS282.NativeMassMetrics.json" />
     <!-- Append the new partial so existing compiler-generated method identities
          remain stable for the Hotfix 1 preservation comparison. -->
     <Compile Remove="WheelRearranger.Quartering.cs" />

@@ -18,6 +18,7 @@ namespace RearrangedS282
 #endif
             return new JObject{["arrangementId"]=(int)currentWA,["massEnabled"]=mass?.Enabled==true,
                 ["massArrangement"]=mass?.Arrangement,["dryMassKg"]=loco.massController.CarMass,
+                ["massModel"]="stock-component-formula-v1",["dryMassDeltaKg"]=mass?.GeometryDeltaKg,
                 ["geometryDeltaKg"]=mass?.GeometryDeltaKg,["ratedMassKg"]=mass?.RatedMass,
                 ["physicalRecipe"]=body?.Committed==true,["presentationComplete"]=body?.PresentationComplete==true,
                 ["deltaM"]=body?.Layout?.Delta??0f,["pilotM"]=body?.Layout?.PilotOffset??0f,
