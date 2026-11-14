@@ -1,4 +1,14 @@
-## CURRENT — 14 November 2026: 3.0.4-indev review repairs validated
+## CURRENT — 14 November 2026: 3.0.4-indev installed
+
+Installed the validated package from source commit `a9f27f1` at James's request.
+Verified all 116 files in the full pre-install backup and all 46 package files
+after installation. Settings and unrelated installed files are preserved.
+Backup: `C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 before 3.0.4-indev 20261114-172439\RearrangedS282`.
+Receipt: `release/3.0.4-indev/review-fixes/install-receipt.json` (also beside the
+desktop package). Installed core matches `DD430DE6...D001EE3` below. No DV launch,
+gameplay test, push or publication. Awaiting James's checks in the repair notes.
+
+## VALIDATION — 14 November 2026: 3.0.4-indev review repairs
 
 James authorized fixing the code-review findings, committing, rebuilding as
 3.0.4-indev and installing. The final integrated core/bridge build passed with
