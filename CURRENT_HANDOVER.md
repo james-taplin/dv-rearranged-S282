@@ -6,7 +6,7 @@ All 117 backup files and 47 installed package files hash-verified. Settings and
 unrelated files preserved. Installed core matches `D49030AD...362654B` below.
 Receipt: `release/3.0.5-indev/body-contact/install-receipt.json`, also beside the
 desktop package. No DV launch, gameplay test, push or publication. Awaiting
-James's Berkshire-first/body-suite test described below.
+James's normal two-fresh-S282 test described below.
 
 ## VALIDATION — 14 November 2026: 3.0.5-indev body contact repair
 
@@ -35,12 +35,14 @@ gameplay provenance remain separate. No DV launch or gameplay automation.
 Core SHA256: `D49030ADFB68CD5A942E457682B835AF8E6D57B041DE3198EBB2F13BB362654B`.
 Package/receipts: `release/3.0.5-indev/body-contact`, also Desktop/Derail Valley
 Mods/`REARRANGED S282 3.0.5-indev`. Evidence: `build/structural-followup-3.0.4`.
-See `BODY_CONTACT_FRAME_3_0_5.txt`. For James's next test, manually select
-Berkshire first with the documented tender/water conditions. Once converted,
-the existing structural runner selects the body phase directly, avoiding a
-repeat of the passing 96-case running-gear phase. Full-game body scaling remains
-awaiting that test. The package notes alone were clarified after compilation;
-production was not rebuilt for documentation.
+See `BODY_CONTACT_FRAME_3_0_5.txt`. James clarified the normal test procedure:
+spawn two new S282 locomotives, each with a tender, close together, then run
+the tests. Use the normal full sequence from fresh stock. Codex's manual
+Berkshire-first suggestion was incorrect advice and is withdrawn; do not
+substitute pre-conversion or skipped phases for this acceptance procedure.
+Full-game body scaling remains awaiting James's testing. The handover and
+delivered package notes were corrected after installation; production binaries
+and test behavior are unchanged, with no rebuild for this documentation fix.
 
 ## HISTORICAL — 14 November 2026: 3.0.4-indev installed
 

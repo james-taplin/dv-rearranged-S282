@@ -31,10 +31,10 @@ detailed body/tender/physics and save-restoration checks cover adjacent behavior
 Exact candidate results/hashes are recorded in release/3.0.5-indev/body-contact.
 These are offline native fixtures; full DV body conversions await James's test.
 
-James's next check: on fresh/reloaded disposable normal S282 stock, coupled
-tender, rear free, regulator closed and safe boiler water level, manually select
-2-8-4 Berkshire (ID11) first. If it converts, run structural checks on that
-already-converted locomotive: the existing runner selects the body phase
-directly, avoiding a repeat of the 96 passing running-gear cases. Later short/
-long cases should visibly change body length. Keep any new failure report.
+James's normal test procedure: spawn two new S282 locomotives, each with a
+tender, close together, then run the tests. Use the normal full test sequence
+from fresh stock. The earlier manual Berkshire-first shortcut was incorrect
+advice and is withdrawn; do not pre-convert a locomotive or skip test phases.
+Body-length cases should visibly change the locomotive length. Keep any new
+failure report. Full-game acceptance remains awaiting James's testing.
 No gameplay test was performed by Codex.
