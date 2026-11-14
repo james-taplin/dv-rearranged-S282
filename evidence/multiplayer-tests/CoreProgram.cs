@@ -344,7 +344,7 @@ static class Program
     static void FleetCylinderAndTruckSettings()
     {
         cases++;Reset();Check(!Core.settings.scaleCylinderCapacity&&Core.settings.removedTrailingTruckArrangements.Length==0,"New fleet and truck options default off");
-        var managed=Car();var untouched=Car();MultiplayerSync.RequestChange(managed,37,out _);Wheels(managed).HasManagedGeometry=true;
+        var managed=Car();var untouched=Car();Wheels(managed).TrySwitchStage2(37);Wheels(managed).HasManagedGeometry=true;
         Core.settings.scaleCylinderCapacity=true;managed.Moving=true;int before=Wheels(managed).Attempts;Tick();
         Check(Wheels(managed).Attempts==before,"Fleet cylinder change waits for a stopped managed car");
         managed.Moving=false;managed.SimController.simFlow.Throttle.Value=.5f;
@@ -362,9 +362,11 @@ static class Program
         Wheels(managed).independentDrive.Settled=true;
         Core.settings.removedTrailingTruckArrangements=new[]{37};Core.settings.poweredTenderArrangements=new[]{37};
         managed.Moving=false;Tick();Check(Wheels(managed).Attempts==before+1&&Wheels(managed).UsedSettings.scaleCylinderCapacity,"Fleet sizing reuses authority request/reapply path");
+        Check(Wheels(managed).BodyTransactions==0,"Automatic capacity change preserves a legacy body without entering the tender/body transaction");
         Check(!Wheels(managed).UsedSettings.RemoveTrailingTruck(37)&&!Wheels(managed).UsedSettings.PoweredTenderEnabled(37),"Automatic fleet sizing retains installed truck and tender preferences");
         Tick();Check(Wheels(managed).Attempts==before+1&&Wheels(untouched).Attempts==0,"Applied fleet mode is not repeatedly reapplied or imposed on untouched cars");
         MultiplayerSync.RequestChange(managed,37,out _);
+        Check(Wheels(managed).BodyTransactions==1,"Explicit manual reapply still requests the body conversion");
         Check(Wheels(managed).UsedSettings.RemoveTrailingTruck(37)&&Wheels(managed).UsedSettings.PoweredTenderEnabled(37),"Explicit manual reapply still applies all current preferences");
         Reset();var host=Car();Core.settings.removedTrailingTruckArrangements=new[]{4};Core.settings.scaleCylinderCapacity=true;
         var xml=new System.Xml.Serialization.XmlSerializer(typeof(Settings));using(var memory=new MemoryStream()){xml.Serialize(memory,Core.settings);memory.Position=0;var restored=(Settings)xml.Deserialize(memory);Check(restored.scaleCylinderCapacity&&restored.RemoveTrailingTruck(4),"Fleet and arrangement preferences persist in existing UMM XML settings");}

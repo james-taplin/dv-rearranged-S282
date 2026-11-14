@@ -75,6 +75,10 @@ namespace RearrangedS282
    Check(runner.visited.Take(cases.Length).SequenceEqual(cases),"Every ordered transition executed");
    Check(cases.Contains(36)&&cases.Contains(39)&&cases.Contains(46)&&cases.Contains(6)&&cases.Contains(20)&&cases.Contains(4),"Extremes, pilot and intermediate profiles exercised");
    Check(cases.Zip(cases.Skip(1),(a,b)=>a==11&&b==11).Any(x=>x),"Berkshire reapply is exercised");
+   Check(new[]{6,7,8,18,19,20,27}.All(id=>cases.Zip(cases.Skip(1),(a,b)=>a==id&&b==id).Any(x=>x)),"Every pilot-offset profile has an immediate reselect");
+   Check(cases.Zip(cases.Skip(1),(a,b)=>a==20&&b==10).Any(x=>x),"Stock restoration directly after 0-10-4 is exercised");
+   Check((bool?)good["bodySuite"]["ran"]==true&&good["bodySuite"]["skipReason"].Type==JTokenType.Null,"Body phase execution is explicit");
+   Check((bool?)good["bodyFinalMechanicalRestored"]==true&&(bool?)good["bodyFinalAttitudeRestored"]==true,"Mechanical and attitude restoration independently pass");
    Check(runner.currentWA==11&&runner.PoweredTenderSelected,"Starting arrangement and tender mode restored");
    var refused=Exercise(r=>r.failAt=3,out runner);
    Check((bool?)refused["manualBodyConversionVerified"]==false&&((JArray)refused["bodyChanges"]).Count==3,"Refused repeated conversion stops and cannot pass");
@@ -91,6 +95,19 @@ namespace RearrangedS282
    Check(runner.calls==0&&(bool?)unloaded["manualBodyConversionVerified"]==false,"Unloaded prerequisite refuses before mutation");
    var tilted=Exercise(r=>r.rollStep=-2,out runner);
    Check((bool?)tilted["manualBodyConversionVerified"]==false&&(bool?)tilted["bodyChanges"][0]["rotationPassed"]==false,"Rigid held two-degree tilt fails regardless of zero speed");
+   Check((bool?)tilted["bodyChanges"][0]["mechanicalPassed"]==true&&tilted["bodyChanges"][0]["mechanics"]!=null&&tilted["bodyChanges"][0]["presentation"]!=null,"Roll failure still collects and validates body, oilcups, mechanics and presentation");
+   Check(((string)tilted["bodyChanges"][0]["rotationError"]).Contains("InvalidOperationException"),"Full rotation exception retained separately");
+   Check((bool?)tilted["stoppedForRotation"]==true&&((JArray)tilted["bodyChanges"]).Count==1&&runner.calls==2,"First roll failure stops the sweep with one restoration attempt");
+   Check((bool?)tilted["bodyFinalMechanicalRestored"]==true&&(bool?)tilted["bodyFinalAttitudeRestored"]==false&&(bool?)tilted["bodyFinalArrangementRestored"]==false,"Successful mechanical restoration does not conceal failed attitude restoration");
+   var gate=new JObject{["finalStockRestored"]=true};
+   Check(Stage2RuntimeChecks.CanRunBodySuite(gate)&&(bool?)gate["bodySuite"]["ran"]==true,"Verified stock restoration allows the body suite");
+   foreach(string reason in new[]{"aborted","stoppedForRotation","restoreError","finalStockRestored"}){
+    gate=new JObject{["finalStockRestored"]=true};
+    if(reason=="restoreError")gate[reason]="fixture restoration error";else gate[reason]=reason!="finalStockRestored";
+    Check(!Stage2RuntimeChecks.CanRunBodySuite(gate)&&(bool?)gate["bodySuite"]["ran"]==false&&!string.IsNullOrWhiteSpace((string)gate["bodySuite"]["skipReason"]),"Explicit body skip reason for "+reason);
+   }
+   var damaged=Exercise(r=>{r.rollStep=-2;r.invalid=true;},out runner);
+   Check((bool?)damaged["bodyChanges"][0]["rotationPassed"]==false&&(bool?)damaged["bodyChanges"][0]["mechanicalPassed"]==false&&damaged["bodyChanges"][0]["error"]!=null&&damaged["bodyChanges"][0]["rotationError"]!=null,"Concurrent rotation and mechanical failures are both retained");
    var drift=Exercise(r=>r.rollStep=-.2,out runner);
    Check((bool?)drift["manualBodyConversionVerified"]==false&&((JArray)drift["bodyChanges"]).Count<23,"Cumulative subthreshold roll is detected against initial pose");
    Check(Math.Abs(Stage2RuntimeChecks.RelativeRoll(Stage2RuntimeChecks.Roll(25),Stage2RuntimeChecks.Roll(27))-2)<1e-6,"Cant baseline and relative roll computed correctly");

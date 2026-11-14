@@ -332,8 +332,9 @@ namespace RearrangedS282
 			splitLoco = transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)");
 			lfCrossheadBracket = splitLoco.Find("s282a_crosshead_guide_l");
 			rfCrossheadBracket = splitLoco.Find("s282a_crosshead_guide_r");
-			lCrossheadGuide = lfCrossheadBracket.GetComponent<MeshFilter>().mesh;
-			rCrossheadGuide = rfCrossheadBracket.GetComponent<MeshFilter>().mesh;
+			// Preserve the shared originals. Articulated edits own separate copies.
+			lCrossheadGuide = lfCrossheadBracket.GetComponent<MeshFilter>().sharedMesh;
+			rCrossheadGuide = rfCrossheadBracket.GetComponent<MeshFilter>().sharedMesh;
 			lLiftingArmSupport = splitLoco.Find("s282a_lifting_arm_support_l");
 			rLiftingArmSupport = splitLoco.Find("s282a_lifting_arm_support_r");
 			reachRodSupport = splitLoco.Find("s282a_reach_rod_support");

@@ -35,7 +35,7 @@ namespace RearrangedS282
         {
             foreach(var pose in poses)if(pose.Key!=null)ShiftRoot(pose.Key,pose.Key.parent.TransformPoint(pose.Value)-pose.Key.position);
             foreach(var entry in joints)if(entry.Key!=null)
-            {entry.Key.autoConfigureConnectedAnchor=false;entry.Key.connectedAnchor=entry.Value.Anchor;entry.Key.autoConfigureConnectedAnchor=entry.Value.Auto;}
+            {JointAnchorRestoration.Restore(entry.Key,entry.Key.anchor,entry.Value.Anchor,entry.Value.Auto);}
             joints.Clear();
             poses.Clear();shift=0f;bellShift=0f;
         }
@@ -56,7 +56,7 @@ namespace RearrangedS282
             joints.Add(joint,new JointPose{Anchor=alreadyMoved?original-offset:original,Auto=auto});ownedJoints.Add(joint);
             // A joint created after the root moved already has the correct native
             // anchor. Existing joints still point to the fixed interior body.
-            joint.autoConfigureConnectedAnchor=false;
+            if(joint.autoConfigureConnectedAnchor)joint.autoConfigureConnectedAnchor=false;
             if(!alreadyMoved)joint.connectedAnchor=original+offset;
         }
         private void Move(Transform part,float? offset=null)

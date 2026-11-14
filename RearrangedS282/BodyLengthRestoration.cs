@@ -87,16 +87,26 @@ namespace RearrangedS282
         {
             if(car==null||!ReferenceEquals(car.logicCar,logic)||car.CarGUID!=guid||applied==null)
                 throw new InvalidOperationException("Saved physical body identity is not committed.");
-            if(!BodyLengthRecipe.Near(car.FrontCouplerAnchor.localPosition,applied.OriginalFront+Vector3.forward*(applied.Layout?.PilotOffset??0f))||
-                !BodyLengthRecipe.Near(car.RearCouplerAnchor.localPosition,applied.OriginalRear-Vector3.forward*applied.DeltaM)||
-                Mathf.Abs(car.InterCouplerDistance-(dimensions.OriginalAnchorDistanceM+applied.DeltaM+(applied.Layout?.PilotOffset??0f)))>.001f||
-                Mathf.Abs(car.logicCar.length-car.InterCouplerDistance)>.001f||
-                !BodyLengthRecipe.Near(car.Bounds.center,committedBounds.center)||!BodyLengthRecipe.Near(car.Bounds.size,committedBounds.size))
-                throw new InvalidOperationException("Committed saved body dimensions were changed by a later stage.");
+            RequireVector("front anchor",applied.OriginalFront+Vector3.forward*(applied.Layout?.PilotOffset??0f),car.FrontCouplerAnchor.localPosition);
+            RequireVector("rear anchor",applied.OriginalRear-Vector3.forward*applied.DeltaM,car.RearCouplerAnchor.localPosition);
+            RequireScalar("coupling distance",dimensions.OriginalAnchorDistanceM+applied.DeltaM+(applied.Layout?.PilotOffset??0f),car.InterCouplerDistance);
+            RequireScalar("logic length",car.InterCouplerDistance,car.logicCar.length);
+            RequireVector("bounds centre",committedBounds.center,car.Bounds.center);
+            RequireVector("bounds size",committedBounds.size,car.Bounds.size);
             foreach(var p in applied.Boxes)
             {var b=BodyLengthLayout.Resolve(car.transform,p.Path)?.GetComponent<BoxCollider>();if(b==null||!BodyLengthRecipe.Near(b.center,p.Center)||!BodyLengthRecipe.Near(b.size,p.Size))
                 throw new InvalidOperationException("Committed collision geometry was changed by a later stage.");}
             nativePhysical?.Assert();
+        }
+        private static void RequireVector(string field,Vector3 expected,Vector3 actual)
+        {
+            if(!BodyLengthRecipe.Near(expected,actual))throw new InvalidOperationException(
+                "Committed body "+field+" changed: expected "+expected.ToString("F6")+", actual "+actual.ToString("F6")+".");
+        }
+        private static void RequireScalar(string field,float expected,float actual)
+        {
+            if(float.IsNaN(actual)||float.IsInfinity(actual)||Mathf.Abs(actual-expected)>.001f)throw new InvalidOperationException(
+                "Committed body "+field+" changed: expected "+expected.ToString("F6")+", actual "+actual.ToString("F6")+".");
         }
         internal static void CompletePresentation(TrainCar car,int arrangement)
         {

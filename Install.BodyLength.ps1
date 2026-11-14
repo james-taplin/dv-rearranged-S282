@@ -1,32 +1,41 @@
+param(
+    [string]$BuildDirectory=(Join-Path $PSScriptRoot 'build/review-fixes-3.0.4/final-build'),
+    [string]$ValidationReceipt=(Join-Path $PSScriptRoot 'release/3.0.4-indev/review-fixes/validation-receipt.json')
+)
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
-$build=Join-Path $root 'build/body-length-rear-3.0.1'
+$build=[IO.Path]::GetFullPath($BuildDirectory)
 $modRoot='B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282'
-$backupRoot='C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 2.1.1 before 3.0.1-indev'
+$backupRoot=Join-Path 'C:\Users\james\Desktop\Derail Valley Mods\Backups' ('RearrangedS282 before 3.0.4-indev '+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $backup=Join-Path $backupRoot 'RearrangedS282'
 $receipt=Get-Content -LiteralPath (Join-Path $build 'build-receipt.json') -Raw|ConvertFrom-Json
+$version='3.0.4-indev'
 function AssertGameClosed {
     if(@(Get-Process -ErrorAction SilentlyContinue|Where-Object {$_.ProcessName -match '^Derail.?Valley(?:64)?$'}).Count){throw 'Close Derail Valley before installation'}
 }
 AssertGameClosed
-if($receipt.version -ne '3.0.1-indev' -or $receipt.zipSHA256 -ne 'B99564DBB8B43F346E1DCF5FA6624609E2160DCD19DB00DF5A773B234F49D33B'){throw 'Unexpected development package'}
+if($receipt.version -ne $version){throw 'Unexpected development package'}
 foreach($zip in @($receipt.zip,$receipt.desktop)){
     if((Get-FileHash -LiteralPath $zip).Hash -ne $receipt.zipSHA256){throw 'Development archive changed'}
 }
-foreach($fixture in @('recipes-validation','restore-validation')){
-    $result=Get-Content -LiteralPath (Join-Path $build "$fixture/validation.json") -Raw|ConvertFrom-Json
-    if(-not $result.passed -or $result.productionCoreSHA256 -ne $receipt.coreSHA256){throw "Candidate not validated: $fixture"}
-}
-$saved=Get-Content -LiteralPath (Join-Path $backupRoot 'backup-receipt.json') -Raw|ConvertFrom-Json
-if(-not $saved.verified -or $saved.version -ne '2.1.1' -or $saved.source -ne $modRoot){throw 'Unexpected backup receipt'}
-if((Get-Content -LiteralPath (Join-Path $modRoot 'Info.json') -Raw|ConvertFrom-Json).Version -ne '2.1.1'){throw 'Installed version changed; reassess before overlay'}
-foreach($file in $saved.files){
-    foreach($base in @($backup,$modRoot)){
-        if((Get-FileHash -LiteralPath (Join-Path $base $file.path)).Hash -ne $file.sha256){throw "Backup/live baseline mismatch: $($file.path)"}
-    }
-}
-if(@(Get-ChildItem -LiteralPath $modRoot -Recurse -File).Count -ne $saved.files.Count -or
-   @(Get-ChildItem -LiteralPath $backup -Recurse -File).Count -ne $saved.files.Count){throw 'Backup/live inventory changed'}
+$validation=Get-Content -LiteralPath $ValidationReceipt -Raw|ConvertFrom-Json
+if(-not $validation.passed -or $validation.version -ne $version -or
+   $validation.coreSHA256 -ne $receipt.coreSHA256 -or $validation.bridgeSHA256 -ne $receipt.bridgeSHA256 -or
+   $validation.zipSHA256 -ne $receipt.zipSHA256){throw 'Candidate validation receipt mismatch'}
+$baseline=@(Get-Content -LiteralPath (Join-Path $build 'installed-before.json') -Raw|ConvertFrom-Json)
+foreach($file in $baseline){if((Get-FileHash -LiteralPath $file.Path).Hash -ne $file.Hash){throw "Installed baseline changed: $($file.Path)"}}
+if(@(Get-ChildItem -LiteralPath $modRoot -Recurse -File).Count -ne $baseline.Count){throw 'Installed inventory changed'}
+if(Test-Path -LiteralPath $backupRoot){throw 'Use a fresh backup destination'}
+New-Item -ItemType Directory -Path $backupRoot|Out-Null
+Copy-Item -LiteralPath $modRoot -Destination $backup -Recurse
+$filesBefore=@(foreach($file in $baseline){
+    $relative=$file.Path.Substring($modRoot.Length+1)
+    if((Get-FileHash -LiteralPath (Join-Path $backup $relative)).Hash -ne $file.Hash){throw "Backup mismatch: $relative"}
+    [pscustomobject]@{path=$relative;sha256=$file.Hash}
+})
+if(@(Get-ChildItem -LiteralPath $backup -Recurse -File).Count -ne $filesBefore.Count){throw 'Backup inventory mismatch'}
+$saved=[pscustomobject]@{verified=$true;source=$modRoot;version=(Get-Content -LiteralPath (Join-Path $modRoot 'Info.json') -Raw|ConvertFrom-Json).Version;files=$filesBefore}
+$saved|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $backupRoot 'backup-receipt.json') -Encoding utf8
 $stage=Join-Path $build ('install-stage-'+[Guid]::NewGuid().ToString('N'))
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=[IO.Compression.ZipFile]::OpenRead($receipt.zip)
@@ -44,7 +53,7 @@ if($files.Count -ne $receipt.packageFiles -or $files.path -contains 'Settings.xm
 foreach($entry in @(@('RearrangedS282.dll',$receipt.coreSHA256),@('RearrangedS282.Multiplayer.dll',$receipt.bridgeSHA256))){
     if((Get-FileHash -LiteralPath (Join-Path $source $entry[0])).Hash -ne $entry[1]){throw 'Archive DLL differs from candidate'}
 }
-if((Get-Content -LiteralPath (Join-Path $source 'Info.json') -Raw|ConvertFrom-Json).Version -ne '3.0.1-indev'){throw 'Staged metadata mismatch'}
+if((Get-Content -LiteralPath (Join-Path $source 'Info.json') -Raw|ConvertFrom-Json).Version -ne $version){throw 'Staged metadata mismatch'}
 $old=@{};foreach($file in $saved.files){$old[$file.path]=$file.sha256}
 $packaged=@($files.path);$new=@($files|Where-Object {-not $old.ContainsKey($_.path)})
 AssertGameClosed
@@ -70,7 +79,7 @@ try{
     throw
 }
 $installed=[ordered]@{
-    installed=$true;version='3.0.1-indev';timeUtc=[DateTime]::UtcNow.ToString('o');modRoot=$modRoot
+    installed=$true;version=$version;timeUtc=[DateTime]::UtcNow.ToString('o');modRoot=$modRoot
     backup=$backup;backupFilesVerified=$saved.files.Count;zip=$receipt.zip;zipSHA256=$receipt.zipSHA256
     coreSHA256=$receipt.coreSHA256;bridgeSHA256=$receipt.bridgeSHA256;packageFilesVerified=$files.Count
     settingsPreserved=$true;unrelatedFilesPreserved=$true;files=$files;gameLaunched=$false

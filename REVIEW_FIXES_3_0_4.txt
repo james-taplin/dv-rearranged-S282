@@ -1,0 +1,39 @@
+REARRANGED S282 B99 FORK 3.0.4-indev - 14 November 2026
+
+Bounded fixes from the 3.0.3 code review:
+- Automatic fleet cylinder-capacity changes reuse running-gear reapplication.
+  They preserve the existing physical body and do not request the manual
+  attached-tender/body/boiler transaction. Manual radio selections still convert.
+- Unknown scalar/array/null arrangement payloads survive the complete save
+  decorator chain when no body-physics profile is active. Valid active profiles
+  retain their identity checks and serialization.
+- Crosshead setup retains shared original meshes; modified articulated copies
+  remain separately owned and explicitly destroyed.
+- The settings header uses the assembly version rather than a second hardcoded
+  version string.
+- Stage 3 excludes obsolete B98 spawn/save/bogie/derail patch classes and old
+  commented save/clipping files. Historical sources remain for older builds.
+- Random lifecycle, radio/settings and renderer-lifetime fixture dependencies
+  are updated; the current Super Single catalogue name is checked.
+
+The previously installed 3.0.3 pilot/joint repair is retained. No geometry,
+calibration, asset bundle, mass formula or boiler capacity redesign is included.
+
+Validation uses the current managed regression suites and the native save/load
+fixture against the final DLL, including complete unknown-payload save chains.
+Build/package/install receipts record exact counts, hashes and limits under
+release/3.0.4-indev/review-fixes. Earlier pilot/geometry evidence remains historical
+and applies only to its unchanged source surface; it is not gameplay acceptance.
+
+James's in-game checks:
+1. On a stopped legacy-length arranged locomotive, toggle cylinder-capacity
+   matching with a train still coupled behind the tender. Capacity should update
+   without resizing/moving the body or repeatedly logging conversion refusals.
+2. Repeat on an already body-converted locomotive; retain its existing layout.
+3. A deliberate radio selection still uses the documented manual conversion
+   requirements. Save/reload normally.
+4. Continue the prior 0-10-2 -> 0-10-4 -> 0-10-4 -> 0-10-4 -> stock check and
+   structural checks on disposable stock for the prior pilot/roll repair.
+
+No DV gameplay test has been performed by Codex. Full-game roll behavior and
+actual multiplayer transport remain unverified. Preserve existing settings.

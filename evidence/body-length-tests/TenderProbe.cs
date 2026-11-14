@@ -117,11 +117,26 @@ public static partial class BodyRecipeProbe
         a.hoseAndCock.connectedTo=b.hoseAndCock;b.hoseAndCock.connectedTo=a.hoseAndCock;
         typeof(Coupler).GetMethod("CreateRigidJoint",F).Invoke(a,null);
         var snapshot=Activator.CreateInstance(core.GetType("RearrangedS282.WheelRearranger+GeometryState",true),F,null,new object[]{loco},null);
+        var runner=loco.gameObject.AddComponent(T("WheelRearranger"));Set(runner,"loco",loco);Set(runner,"preparedGeometry",snapshot);
+        var loaderType=lms.GetType("LocoMeshSplitter.MeshLoaders.S282AMeshLoader",true);
+        // Native LMS MovePilot itself runs; constructor/customization setup is
+        // replaced by measured hierarchy bindings on the inactive fixture rig.
+        harmony.Patch(AccessTools.Constructor(loaderType),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
+        var loader=loco.gameObject.AddComponent(loaderType);Set(loader,"Car",loco);
+        Set(loader,"SplitLocoBodyLOD0",loco.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)"));
+        Set(loader,"SplitLocoBodyLOD1",loco.transform.Find("LocoS282A_Body/Static_LOD1/s282a_split_body(Clone)"));
+        Child((Transform)Get(loader,"SplitLocoBodyLOD0"),"s282a_pilot");
+        var cpmType=loaderType.GetField("cpm",F).FieldType;
+        harmony.Patch(AccessTools.Constructor(cpmType),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
+        harmony.Patch(cpmType.GetMethod("ReloadAllGadgetMeshTransforms",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
+        Set(loader,"cpm",loco.gameObject.AddComponent(cpmType));Set(runner,"splitS282A",loader);
         var original=tender.rb.position;
+        var frontChain=loco.frontCoupler.visualCoupler.chain;var frontHose=loco.frontCoupler.visualCoupler.hoses;
+        var originalChain=frontChain.position;var originalHose=frontHose.position;bool checkedDiagnostic=false;
         // No presentation suspension before BeforeArrangement: use the actual
         // production ordering, including a frame boundary between conversions.
         var sequenceMethod=T("Stage2RuntimeChecks").GetMethod("BodyTransitionCases",F);
-        var sequence=sequenceMethod==null?new[]{10,11,14,0,36,39,6,10,11,11,46,10}:(int[])sequenceMethod.Invoke(null,null);
+        var sequence=new[]{19,20,20,20,6,6,27,27,10}.Concat((int[])sequenceMethod.Invoke(null,null)).ToArray();
         foreach(int id in sequence)
         {
             Mark("transition "+id);float delta=FleetDelta[id];
@@ -134,8 +149,7 @@ public static partial class BodyRecipeProbe
                 var recipe=Call("BodyLengthRecipe","Native",id);
                 if(recipe!=null)
                 {
-                    Call(snapshot.GetType(),"Restore",snapshot);
-                    Call("BodyLengthRestoration","RestoreEarly",loco,recipe);
+                    Call(runner.GetType(),"PrepareRequestedBody",runner,recipe);
                 }
                 Call("BodyLengthPresentation","Suspend",loco);
                 Call(snapshot.GetType(),"Restore",snapshot);
@@ -147,6 +161,21 @@ public static partial class BodyRecipeProbe
                 }
                 Call(T("BodyLengthTender"),"Commit",scope);
                 if(physics!=null)Call(physics.GetType(),"Apply",physics);
+                if(recipe!=null)
+                {
+                    var owner=loco.GetComponent(T("BodyLengthRestoration"));Call(owner.GetType(),"AssertCommitted",owner);
+                    Near(loco.FrontCouplerAnchor.localPosition.z,12.225f+(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0),"Committed front anchor after actual preparation "+id);
+                    if(id==20&&!checkedDiagnostic){
+                        var committed=loco.FrontCouplerAnchor.localPosition;loco.FrontCouplerAnchor.localPosition=committed+Vector3.forward*.47f;
+                        string error=null;try{Call(owner.GetType(),"AssertCommitted",owner);}catch(InvalidOperationException ex){error=ex.Message;}
+                        finally{loco.FrontCouplerAnchor.localPosition=committed;}
+                        Check(error!=null&&error.Contains("front anchor")&&error.Contains("11.755")&&error.Contains("12.225"),"Front-anchor failure names field and actual/expected values");
+                        Call(owner.GetType(),"AssertCommitted",owner);checkedDiagnostic=true;
+                    }
+                }
+                var pilot=Vector3.forward*(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0);
+                Check((frontChain.position-originalChain-pilot).sqrMagnitude<1e-8f,"Repeated chain mount follows pilot without drift "+id);
+                Check((frontHose.position-originalHose-pilot).sqrMagnitude<1e-8f,"Repeated hose mount follows pilot without drift "+id);
                 Near(loco.InterCouplerDistance,13.56f+delta+(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0),"Repeated coupling distance "+id);
                 Near(tender.rb.position.z,original.z-delta,"Repeated tender placement "+id);
                 Check(a.coupledTo==b&&b.coupledTo==a&&a.GetAirHoseConnectedTo()==b,"Repeated native connections "+id);

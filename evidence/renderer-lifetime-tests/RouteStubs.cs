@@ -10,6 +10,8 @@ namespace RearrangedS282 {
  internal sealed class Calibration { public void Restore(){} }
  internal sealed class Articulation { public void Restore(){} }
  internal static class ArticulatedEffects { internal static void Deinit(TrainCar car){} }
+ internal sealed class BodyMassPhysics:Component { internal void RestoreStock(){} }
+ internal static class BodyLengthPresentation { internal static void Suspend(TrainCar car){} }
  internal static class DeltaTrailingTruckCompatibility { internal static void Clear(TrainCar car){} }
  internal static class Main { internal static readonly TestLogger Logger=new TestLogger(); internal sealed class TestLogger { internal void LogException(string message,Exception error){throw new Exception(message,error);} } }
  internal partial class RouteFixture {
@@ -17,6 +19,7 @@ namespace RearrangedS282 {
   private readonly TrainCar car;
   private TrainCar loco;
   private bool poweredTenderSelected;
+  private bool trailingTruckRemoved;
   private float preliminaryDriverShare,derailModifier;
   private Calibration cylinderCalibration;
   private Articulation articulatedSimulation;
@@ -25,7 +28,7 @@ namespace RearrangedS282 {
   private Transform[] generatedRoots=Array.Empty<Transform>();
   private WheelArrangementType currentWA;
   private Action retireRetarget;
-  internal RouteFixture(TrainCar car,IDisposable lease,Action retireRetarget=null){this.car=car;if(lease!=null)franklinPinLeases.Add(lease);this.retireRetarget=retireRetarget;}
+  internal RouteFixture(TrainCar car,IDisposable lease,Action retireRetarget=null){this.car=car;this.loco=car;if(lease!=null)franklinPinLeases.Add(lease);this.retireRetarget=retireRetarget;}
   internal void SwitchToStock()=>RestoreConventionalStock();
   internal bool PoolReturn()=>ResetConventionalForPool();
   internal bool Stock=>currentWA==WheelArrangementType.s282;

@@ -91,7 +91,8 @@ namespace RearrangedS282
         internal bool HasManagedGeometry,LocomotiveTrailingTruckRemoved;
         internal Settings UsedSettings;
         internal string LastConventionalError;
-        internal bool TrySwitchBodyLength(int id)=>TrySwitchStage2(id); // Native body transaction is the fixture boundary.
+        internal int BodyTransactions;
+        internal bool TrySwitchBodyLength(int id){BodyTransactions++;return TrySwitchStage2(id);} // Distinct manual body-transaction boundary.
         internal bool TrySwitchStage2(int id)
         {
             Attempts++;

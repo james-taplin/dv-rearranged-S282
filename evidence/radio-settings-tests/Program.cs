@@ -54,6 +54,15 @@ static class Program
             Check(WheelArrangement.NextRuntimeId(id,1)==(id+1)%51&&WheelArrangement.NextRuntimeId(id,-1)==(id+50)%51,"Radio cycle follows fixed saved-ID sequence: "+id);
         }
         Check(!WheelArrangement.IsSupportedId(-1)&&!WheelArrangement.IsSupportedId(51),"Out-of-range saved IDs remain unsupported");
+        {
+            cases++;var r=new Rig();r.Point(r.a);
+            r.b.GetComponent<ExplosionModelHandler>().usingExplodedModel=true;
+            r.Point(r.b);
+            Check(r.radio.SettingsTarget==null&&!r.radio.trainHighlighter.activeSelf,"Ineligible raycast clears previous S282 hover and settings target");
+            r.radio.OnUse();ResetCheck(r,"ineligible hover click");
+            r.b.GetComponent<ExplosionModelHandler>().usingExplodedModel=false;r.Point(r.b);
+            Check(r.radio.SettingsTarget==r.b,"Eligible hover resumes after invalid hit");
+        }
         Check(WheelArrangement.LocomotiveWheels(49).SequenceEqual(new[]{4,6,2})&&WheelArrangement.LocomotiveWheels(50).SequenceEqual(new[]{4,6,6,4}),"New catalogue wheel groups are 4-6-2 and 4-6-6-4");
         foreach(var expected in new[]{(id:49,total:6,powered:3),(id:50,total:10,powered:6)}) {
             var wheels=WheelArrangement.LocomotiveWheels(expected.id);

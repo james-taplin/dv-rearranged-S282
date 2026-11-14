@@ -436,7 +436,16 @@ namespace RearrangedS282
                         fleetReapplySettings=CloneSettings(pair.Value.Settings);
                         fleetReapplySettings.scaleCylinderCapacity=Main.settings.scaleCylinderCapacity;
                         fleetReapplyCar=pair.Key;
-                        try { RequestChange(pair.Key,(int)rearranger.currentWA,out _); }
+                        try
+                        {
+                            // Capacity is a running-gear preference, not consent
+                            // to convert a legacy body or move its attached tender.
+                            // Reuse the same-ID path used by saved arrangements;
+                            // it retains any already committed body/physics profile.
+                            if(IsHost) RequestChange(pair.Key,(int)rearranger.currentWA,out _);
+                            else if(rearranger.TrySwitchStage2((int)rearranger.currentWA))
+                                ConventionalSpawn.RecordApplied(pair.Key,(int)rearranger.currentWA);
+                        }
                         finally { fleetReapplyCar=null;fleetReapplySettings=null; }
                     }
             if (IsHost)

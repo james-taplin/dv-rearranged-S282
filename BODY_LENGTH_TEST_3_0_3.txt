@@ -1,3 +1,33 @@
+CURRENT 3.0.3-indev pilot/roll repair - 14 November 2026
+Staged repair; installation and DV acceptance are separate.
+Same-layout reselect on all seven moved-pilot arrangements now preserves the
+committed front anchor. Failed dimension guards name the field, expected value
+and actual value. A failed rollback blocks further conversion until reload.
+
+Joint restores skip unchanged anchor and auto-configuration writes. In the
+isolated native Unity fixture, repeatedly assigning the existing false
+autoConfigureConnectedAnchor flag caused drift; connectedAnchor alone did not.
+The corrected restore avoids that demonstrated drift. This does not establish
+that the complete in-game 18-degree tilt has been resolved; James tests DV.
+
+Structural reports name the selected phase and any skipped body phase. Roll
+failure keeps mechanical diagnostics, stops further sweep conversions and
+attempts restoration. Mechanical and attitude restoration are reported
+separately; both must succeed. The body phase runs 38 ordered transitions,
+including immediate repeats of every moved-pilot layout and 0-10-4 -> stock.
+A fresh stock subject first runs the running-gear matrix; its boiler length
+changes only after that phase restores successfully. An already converted
+subject starts the body phase directly. Existing simple dry-mass estimates,
+separate native water/steam normalization, Cruz suspension and oilcups remain.
+
+James: after installation, use disposable coupled loco/tender with the tender
+rear clear, locomotive stationary and regulator closed. Repeat 0-10-2 -> 0-10-4
+-> 0-10-4 -> 0-10-4 -> stock, then check the structural report and body silhouette.
+If roll crosses 1 degree, retain the report rather than continuing conversions.
+Do not reuse an object already wedged by the earlier build without reloading.
+
+The notes below are historical and may describe superseded builds.
+
 CURRENT 3.0.3-indev body-transition repair — 13 November 2026
 Cruz body changes are temporarily suspended for native baseline measurement,
 including fresh automatic setup. Stock bodies resume the selected Cruz changes;

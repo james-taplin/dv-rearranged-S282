@@ -161,19 +161,7 @@ namespace RearrangedS282
                     }
                 }
                 float quarteringCycle = CaptureQuarteringCycle();
-                if(requestedBody!=null)
-                {
-                    preparedGeometry.Restore();
-                    CruzBodyCompatibility.RestoreNative(loco);
-                    // The legacy no-leading-wheel layouts move the native pilot
-                    // and front coupling by 0.47 m. Undo that known placement
-                    // before validating the next (leading-wheel) body recipe.
-                    var front=loco.FrontCouplerAnchor.localPosition;
-                    var offset=requestedBody.OriginalFront-front;
-                    if(Mathf.Abs(offset.x)<.0001f&&Mathf.Abs(offset.y)<.0001f&&Mathf.Abs(offset.z-.47f)<.0001f)
-                        splitS282A.MovePilot(new Vector2(0f,offset.z));
-                    BodyLengthRestoration.RestoreEarly(loco,requestedBody);
-                }
+                if(requestedBody!=null)PrepareRequestedBody(requestedBody);
                 BodyLengthPresentation.Suspend(loco);
                 if (cylinderCalibration == null)
                     cylinderCalibration = new CylinderCalibration(sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>().ToArray(),
@@ -340,13 +328,28 @@ namespace RearrangedS282
                     {conventionalFault=true;Main.Logger.Error("Body presentation failed after saved connections; retained committed physical anchors. Reload a compatible build.");}
                     else {physical?.RestoreStock();RestoreConventionalStock();LastSwitchRestoredStock=true;}
                 } }
-                catch (Exception restore) { Main.Logger.LogException("Stock restoration failed", restore); }
+                catch (Exception restore) { conventionalFault=true;Main.Logger.LogException("Stock restoration failed; further conversion blocked until reload", restore); }
                 // An incomplete setup must never be repeated over partially generated geometry.
                 conventionalFault |= stockGeometry != null && preparedGeometry == null;
                 return false;
             }
             finally { skipWheelArrangementChange = false; DeltaTrailingTruckCompatibility.Refresh(loco);
                 CruzBodyCompatibility.Set(loco,loco.GetComponent<BodyLengthRestoration>()?.Committed==true); }
+        }
+
+        private void PrepareRequestedBody(BodyLengthRecipe requestedBody)
+        {
+            preparedGeometry.Restore();
+            CruzBodyCompatibility.RestoreNative(loco);
+            // The legacy no-leading-wheel layouts move the native pilot
+            // and front coupling by 0.47 m. Undo that known placement
+            // before validating the next (leading-wheel) body recipe.
+            var front=loco.FrontCouplerAnchor.localPosition;
+            var offset=requestedBody.OriginalFront-front;
+            if(loco.GetComponent<BodyLengthRestoration>()?.Committed!=true&&
+                Mathf.Abs(offset.x)<.0001f&&Mathf.Abs(offset.y)<.0001f&&Mathf.Abs(offset.z-.47f)<.0001f)
+                splitS282A.MovePilot(new Vector2(0f,offset.z));
+            BodyLengthRestoration.RestoreEarly(loco,requestedBody);
         }
 
         private void RestoreConventionalStock(float? quarteringCycle = null)
@@ -466,7 +469,7 @@ namespace RearrangedS282
                 foreach (var j in car.GetComponentsInChildren<Joint>(true))
                 { if (DeltaTrailingTruckCompatibility.IsPresentation(j.transform)) continue;
                     var anchor = j.connectedAnchor; bool auto = j.autoConfigureConnectedAnchor;
-                    restore.Add(() => { if (j != null && !BodyLengthRestoration.OwnsJoint(car,j)) { j.autoConfigureConnectedAnchor = false; j.connectedAnchor = anchor; j.autoConfigureConnectedAnchor = auto; } }); }
+                    restore.Add(() => { if (j != null && !BodyLengthRestoration.OwnsJoint(car,j)) { JointAnchorRestoration.Restore(j,j.anchor,anchor,auto); } }); }
                 foreach (var b in car.Bogies)
                 { var axles = b.Axles; restore.Add(() => b.axles = axles); }
                 foreach (var wheel in car.GetComponentsInChildren<PoweredWheel>(true))

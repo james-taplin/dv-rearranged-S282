@@ -67,7 +67,7 @@ namespace RearrangedS282 {
    Check(WheelArrangement.WheelArrangementNames[39]=="4-14-4" && WheelArrangement.NumOfNondrivenWheels[39]==8 && WheelArrangement.IsConventionalId(39) && !WheelArrangement.IsArticulatedId(39),"4-14-4 is a parseable conventional entry with8 non-driven wheels");
    Check(WheelArrangement.WheelArrangementNames[38]=="2-2-2-2-2 Articulated Triplex" && WheelArrangement.NumOfNondrivenWheels[38]==4,"Triplex name must keep a parseable Whyte prefix and4 non-driven wheels");
    Check(WheelArrangement.WheelArrangementNames[37]=="2-6-6-2 Articulated Mallet" && WheelArrangement.NumOfNondrivenWheels[37]==4,"Mallet name must keep a parseable Whyte prefix and4 non-driven wheels");
-   Check(WheelArrangement.WheelArrangementNames[34]=="2-6-0 Mogul" && WheelArrangement.WheelArrangementNames[35]=="2-4-0" && WheelArrangement.WheelArrangementNames[36]=="2-2-2 Giant-driver clearance prototype","New names must retain parseable Whyte prefixes");
+   Check(WheelArrangement.WheelArrangementNames[34]=="2-6-0 Mogul" && WheelArrangement.WheelArrangementNames[35]=="2-4-0" && WheelArrangement.WheelArrangementNames[36]=="2-2-2 Super Single","New names must retain parseable Whyte prefixes");
    Check(WheelArrangement.NumOfNondrivenWheels[34]==2 && WheelArrangement.NumOfNondrivenWheels[35]==2 && WheelArrangement.NumOfNondrivenWheels[36]==4,"New non-driven wheel counts are2/2/4");
    for(int id=0;id<51;id++)Check(WheelArrangement.IsStandardId(id)==(id<=30),"Historical IsStandardId semantics changed");
    Check(WheelArrangement.IsConventionalId(34) && WheelArrangement.IsConventionalId(35) && WheelArrangement.IsConventionalId(36) && !WheelArrangement.IsConventionalId(31) && !WheelArrangement.IsConventionalId(32) && !WheelArrangement.IsConventionalId(33) && !WheelArrangement.IsConventionalId(37) && !WheelArrangement.IsConventionalId(38),"New conventional helper must keep articulated/novelty classification separate");
@@ -141,6 +141,7 @@ Set-Content -LiteralPath $harnessPath -Value $harness -Encoding utf8
 $files = @($harnessPath,
     (Join-Path $PSScriptRoot 'RearrangedS282\Settings.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\PoweredTenderPolicy.cs'),
+    (Join-Path $PSScriptRoot 'RearrangedS282\TruckOptions.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\WheelArrangement.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\ConventionalArrangementState.cs'))
 $managed = 'B:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed'

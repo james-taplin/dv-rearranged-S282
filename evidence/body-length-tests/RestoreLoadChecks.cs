@@ -282,6 +282,29 @@ public static partial class BodyRestoreProbe
         Invoke(state.GetType(),"LoadPayload",state,future);
         Check(JToken.DeepEquals(((JObject)Invoke(state.GetType(),"SavePayload",state))["bodyLength"],future["bodyLength"]),"Unknown physical sub-payload round-trips intact in arrangement state");
 
+        // Exercise the shipped decorators, not only the arrangement-state helper.
+        // Unknown data uses native stock fallback with absent or dormant owners.
+        var fallback=Rig(Guid.NewGuid().ToString());
+        foreach(bool dormantOwners in new[]{false,true})
+        {
+            if(dormantOwners)
+            {
+                fallback.gameObject.AddComponent(T("BodyLengthRestoration"));
+                fallback.gameObject.AddComponent(T("BodyBoilerPhysics"));
+                fallback.gameObject.AddComponent(T("BodyMassPhysics"));
+            }
+            foreach(var payload in new JToken[]{new JValue("future"),new JArray(1,2),JValue.CreateNull(),new JObject{["version"]=999,["arrangement"]=10}})
+            {
+                Check(!(bool)Invoke(state.GetType(),"LoadPayload",state,payload),"Unknown token selects preserved fallback: "+payload.Type);
+                var saved=(JToken)Invoke(state.GetType(),"SavePayload",state);
+                saved=(JToken)Call("BodyLengthRestoration","SaveApplied",fallback,saved);
+                saved=(JToken)Call("BodyBoilerPhysics","Save",fallback,saved);
+                saved=(JToken)Call("BodyMassPhysics","Save",fallback,saved);
+                Check(JToken.DeepEquals(payload,saved),"Complete save decorator chain retains "+payload.Type+"; dormant owners="+dormantOwners);
+            }
+        }
+        UnityEngine.Object.Destroy(fallback.gameObject);
+
         string first=Guid.NewGuid().ToString();Check(Load(Save(Data(first,36))),"Lifecycle initial load");
         var reused=world[first];var oldLogic=reused.logicCar;Detach(reused);
         var poolHook=T("ConventionalSpawn").GetNestedType("ReturningToPool",Flags);

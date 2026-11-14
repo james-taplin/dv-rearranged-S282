@@ -171,15 +171,15 @@ namespace RearrangedS282
         }
         internal static JToken Save(TrainCar car,JToken source)
         {
-            var data=(JObject)source;
             var owner=car.GetComponent<BodyBoilerPhysics>();
             if(owner?.applied!=null)
             {
+                var data=(JObject)source;
                 if(owner.guid!=car.CarGUID||(int)data["arrangement"]!=owner.applied)
                     throw new InvalidOperationException("Boiler and saved arrangement identities disagree.");
                 data[SaveMember]=new JObject{["revision"]=BodyPhysicsProfile.Revision,["arrangement"]=owner.applied.Value};
             }
-            return data;
+            return source;
         }
         internal static void RestoreBeforeNative(TrainCar car,JObject arrangement)
         {

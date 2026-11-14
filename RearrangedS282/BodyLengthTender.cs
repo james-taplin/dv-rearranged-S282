@@ -148,7 +148,7 @@ namespace RearrangedS282
             if(!plans.TryGetValue(shift,out var plan))
             {var match=plans.Where(p=>Mathf.Abs(p.Key-shift)<.001f).ToArray();if(match.Length!=1)throw new InvalidOperationException("Unexpected rear-coupling change during conversion.");plan=match[0].Value;}
             CheckSpace(plan);placed=true;
-            foreach(var entry in joints)entry.Joint.autoConfigureConnectedAnchor=false;
+            foreach(var entry in joints)if(entry.Joint.autoConfigureConnectedAnchor)entry.Joint.autoConfigureConnectedAnchor=false;
             foreach(var b in bogies)b.Bogie.PreventSlopePositionHolding();
             tender.SetTrack(bogies[0].Bogie.track,plan.Position+plan.Rotation*tender.Bounds.center,plan.Rotation*Vector3.forward);
             // SetTrack uses nearest discrete pointset samples. Retain its native
@@ -165,7 +165,7 @@ namespace RearrangedS282
                 var j=entry.Joint;
                 if(j.GetComponent<Rigidbody>()==loco.rb)j.anchor=entry.Anchor+Vector3.forward*shift;
                 else j.connectedAnchor=entry.Connected+Vector3.forward*shift;
-                j.autoConfigureConnectedAnchor=entry.Auto;
+                if(j.autoConfigureConnectedAnchor!=entry.Auto)j.autoConfigureConnectedAnchor=entry.Auto;
             }
             tender.StopMovement();tender.rb.angularVelocity=Vector3.zero;tender.ForceOptimizationState(false);
             Physics.SyncTransforms();RequireConnections();
@@ -177,11 +177,11 @@ namespace RearrangedS282
         internal void Rollback()
         {
             if(!placed)return;
-            foreach(var entry in joints)if(entry.Joint!=null)entry.Joint.autoConfigureConnectedAnchor=false;
+            foreach(var entry in joints)if(entry.Joint!=null&&entry.Joint.autoConfigureConnectedAnchor)entry.Joint.autoConfigureConnectedAnchor=false;
             tender.transform.SetPositionAndRotation(root.Position,root.Rotation);root.Restore();
             foreach(var b in bogies){b.Bogie.PreventSlopePositionHolding();b.Bogie.SetTrack(b.Bogie.track,b.Span,b.Direction);b.Pose.Restore();}
             foreach(var entry in joints)if(entry.Joint!=null)
-            {entry.Joint.anchor=entry.Anchor;entry.Joint.connectedAnchor=entry.Connected;entry.Joint.autoConfigureConnectedAnchor=entry.Auto;}
+            {JointAnchorRestoration.Restore(entry.Joint,entry.Anchor,entry.Connected,entry.Auto);}
             Physics.SyncTransforms();placed=false;
         }
         public void Dispose(){if(active==this)active=null;}

@@ -139,9 +139,13 @@ namespace RearrangedS282
         {ValidatePayload(arrangement);if(arrangement?[SaveMember]!=null){BodyLengthLoad.RequireProfileBatch(car,arrangement);For(car).Enable();}}
         internal static JToken Save(TrainCar car,JToken source)
         {
-            var data=(JObject)source;var owner=car.GetComponent<BodyMassPhysics>();
-            if(owner?.Enabled==true)data[SaveMember]=new JObject{["revision"]=1,["arrangement"]=(int)data["arrangement"]};
-            return data;
+            var owner=car.GetComponent<BodyMassPhysics>();
+            if(owner?.Enabled==true)
+            {
+                var data=(JObject)source;
+                data[SaveMember]=new JObject{["revision"]=1,["arrangement"]=(int)data["arrangement"]};
+            }
+            return source;
         }
         internal static float BarrelMassPerMetre(float diameter,float capacity)
         {

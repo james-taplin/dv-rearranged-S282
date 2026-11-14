@@ -1,3 +1,103 @@
+## CURRENT — 14 November 2026: 3.0.4-indev review repairs validated
+
+James authorized fixing the code-review findings, committing, rebuilding as
+3.0.4-indev and installing. The final integrated core/bridge build passed with
+zero warnings/errors. Source preserves the previously installed uncommitted
+3.0.3 pilot/joint repair; its existing evidence retains its original provenance.
+Unrelated inherited dirty work remains outside the release commit.
+
+Automatic cylinder-capacity changes now use the existing same-arrangement
+running-gear path, preserving legacy/committed body state without requesting a
+manual tender/body/boiler transaction. Explicit radio requests still convert.
+Inactive save decorators preserve unknown JTokens; active profile checks remain.
+Crosshead originals use shared meshes. The header derives its version from the
+assembly. Stage 3 excludes the inactive B98 patch/save classes while preserving
+their historical sources. Three stale validators are repaired, including their
+current dependency boundaries and Super Single name.
+
+Fresh checks: multiplayer 413, random lifecycle 1,514, radio/settings 474,
+renderer lifetime 48, actual-DLL native restoration 1,946 (including 16 new
+unknown-payload assertions). Total 4,395 checks passed. Managed boundaries and
+inactive native rigs are not gameplay or live transport acceptance. No DV launch.
+No unchanged production rebuild was performed for fixture/receipt corrections.
+
+Core SHA256: `DD430DE622E7465A79290E9AE5D1CF5C5881F6083CB7F3B36F215E9F2D001EE3`.
+Package: `release/3.0.4-indev/review-fixes`, also Desktop/Derail Valley Mods/
+`REARRANGED S282 3.0.4-indev`. Build, validation and installation receipts identify
+the exact source, package and backup. Read `REVIEW_FIXES_3_0_4.txt` for changes and
+James's checks. Full-game cumulative-roll behavior remains awaiting James.
+
+## HISTORICAL — 14 November 2026, 13:23 GMT: pilot / joint repair installed
+
+At James's explicit request, backed up the full installed simple-mass 3.0.3-indev
+mod, hash-verified all 116 backup files, installed the validated pilot/roll
+repair, and verified all 45 packaged files. Settings and unrelated files
+(including prior structural reports) preserved. No DV launch or gameplay testing.
+
+Backup: `C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 3.0.3 before pilot roll repair 20261114-132330\RearrangedS282`.
+Installed core SHA256: `8095A8344E03FDE60385F3B9DA634C3A9CE381783EA0E0C070C922ECC3FACE92`.
+Receipt: `release/3.0.3-indev/pilot-roll/install-receipt.json` (also beside desktop
+package). Sources remain the validated uncommitted working-tree snapshot.
+
+Awaiting James's DV test on fresh/reloaded disposable stock: coupled tender with
+rear clear, stationary and regulator closed; repeat 0-10-2 -> 0-10-4 -> 0-10-4
+-> 0-10-4 -> stock, then structural checks. Check the reported body phase and
+rotation snapshots. Do not treat the native fixture's roll result as gameplay
+acceptance. The staging/validation record below is historical.
+
+## CURRENT — 14 November 2026: pilot reselect / joint repair validated and staged
+
+Implemented the supplied Claude review as a bounded repair on `0.3.0-dev`.
+No installation or DV testing this turn. Installed simple-mass core remains
+D4415D0D...39CE2F; all 116 installed files hash-verified unchanged.
+
+The actual preparation method plus native LMS MovePilot reproduced the old
+19 -> 20 -> 20 front-anchor lockout. Legacy pilot undo now skips committed
+bodies; guards name field/expected/actual; failed stock rollback faults the runner.
+The final native fixture passes 47 transitions, including all seven pilot-offset
+reselections and direct ID20 -> stock. No Escape causality or live recovery of an
+already wedged object is claimed.
+
+Claude's connectedAnchor-only hypothesis did NOT reproduce drift. Controlled
+native Unity experiments instead isolated redundant autoConfigureConnectedAnchor
+assignments. Conditional joint restoration avoids the reproduced drift without
+rotation locks or changing native drives/limits. Full-game 18-degree roll is
+still awaiting James's test; do not declare gameplay fixed from this fixture.
+
+Structural reports now record suite selection/body-phase skips, retain mechanical
+diagnostics after roll failure, stop the sweep at its first detected roll failure
+and attempt restoration. Mechanical/attitude restoration are separate and both
+required. Runtime body sequence expanded to 38 cases. Fresh stock still runs the
+running-gear phase before boiler changes; converted subjects start body tests.
+
+Validation: 38 structural control-flow; 130 native joint; 424 repeated-body;
+1,930 restoration; 541,786 detailed geometry/tender/compatibility/fleet-physics
+checks, all passed. Build zero warnings/errors. All 161 production source files
+match the compiled snapshot; 45 package files verified. Sources remain uncommitted
+with inherited unrelated dirty work preserved. No broad architecture/mass rewrite.
+
+Staged: `release/3.0.3-indev/pilot-roll` and Desktop/Derail Valley Mods/
+`Staged pilot and roll repair`. Core 8095A834...FACE92; ZIP D75CA4E5...EC8DEC.
+[Repair evidence and limits](PILOT_ROLL_REPAIR_3_0_3.md).
+Receipt: `release/3.0.3-indev/pilot-roll/validation-receipt.json`.
+James's next checks after separately authorized install: repeat 0-10-2 -> 0-10-4
+-> 0-10-4 -> 0-10-4 -> stock, then structural suite with coupled tender/rear clear.
+Keep failure report if roll returns. Simple mass, separate water/steam, Cruz
+suspension and oilcup work remain intact.
+
+## CURRENT — 14 November 2026, morning test: independent review brief
+
+James requested a fresh Claude review after structural failure and manual ID20
+lockout following reported Escape/resume. Read-only investigation and brief only;
+no production edits, build, installation or DV control. Installed core still
+matches D4415D0D...39CE2F. New report: 67/96 primary pass, 29 roll failures;
+all six Erie returns fail; final restoration fails at 18.448 degrees, so the
+manual body-length phase never starts. Manual lockout logs identify the combined
+AssertCommitted dimension guard, including rollback; exact mismatched field and
+Escape causality remain unknown. Evidence preserved in build/claude-review-20261114.
+See [Claude review brief](CLAUDE_REVIEW_BRIEF_2026_11_14.md) for linked evidence,
+source entry points, constraints and the bounded independent-review request.
+
 ## CURRENT — 14 November 2026, 00:17 GMT: simple mass build installed
 
 Installed source commit c34b3e9 as 3.0.3-indev after all five targeted offline
