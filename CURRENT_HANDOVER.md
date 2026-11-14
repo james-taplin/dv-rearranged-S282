@@ -1,3 +1,18 @@
+## CURRENT — 14 November 2026, 00:17 GMT: simple mass build installed
+
+Installed source commit c34b3e9 as 3.0.3-indev after all five targeted offline
+suites passed (8,982 checks total). Backed up and hash-verified all 115 previous
+files, then verified all 45 package files after installation. Settings and
+unrelated files preserved. No DV launch or gameplay testing.
+Backup: C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 3.0.3 before simple mass 20261114-001703\RearrangedS282
+Installed core SHA256: D4415D0DA8906611135C26086E37BF5ABBA1F442483AD5BD0FDC1ACE2039CE2F
+Receipt: release/3.0.3-indev/simple-mass/install-receipt.json.
+Desktop package: Staged simple mass. The previous native-mass experiment remains
+superseded; do not install it. James should test radio stock -> Berkshire -> next,
+short/long round trips, powered tender and the structural button. Rotation
+inspection is retained, but the cumulative tilt remains unresolved and is not
+claimed fixed. Existing exception reporting and Cruz suppression are retained.
+
 ## CURRENT — 14 November 2026: simpler mass formula validated and staged
 
 James explicitly authorized implementation, targeted offline checks, committing,
