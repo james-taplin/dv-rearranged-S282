@@ -28,7 +28,7 @@ if(($run.Split(@('yield return WaitForConversionReady(runner);'),[StringSplitOpt
 if(($run.Split(@('AbortForReadiness(report, subject, control)'),[StringSplitOptions]::None).Length-1) -lt 6){throw 'Readiness must guard baseline, both loops and post-yield capture'}
 if(-not $run.Contains('if (AbortForReadiness(report, subject, control)) break;')){throw 'Sweep must stop before converting an unloaded subject'}
 if(-not $run.Contains('result["status"] = "aborted-readiness";')){throw 'Interrupted case needs an explicit status'}
-if(-not $run.Contains('(bool?)report["aborted"] == true ? Array.Empty<int>()')){throw 'Aborted sweeps must skip the return sequence'}
+if(-not $run.Contains('(bool?)report["aborted"] == true || (bool?)report["stoppedForRotation"]==true ? Array.Empty<int>()')){throw 'Aborted or tilted sweeps must skip the return sequence'}
 if(-not $run.Contains('(bool?)report["aborted"] != true && results.Count == cases.Length')){throw 'Aborted sweeps must not pass'}
 if($run.IndexOf('Final stock restoration refused.') -lt $run.IndexOf('row["error"] = (string)report["error"]; break;')){throw 'Final restoration must remain after both loops'}
 $fixture=Join-Path $PSScriptRoot 'evidence/structural-readiness-tests/Program.cs'

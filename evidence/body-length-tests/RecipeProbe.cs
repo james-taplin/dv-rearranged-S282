@@ -211,6 +211,12 @@ public static partial class BodyRecipeProbe
         var harmony=new Harmony("s282.body.measured.recipes.fixture");
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
         var template=Template();Call("BodyLengthRecipe","RegisterNative",template);Mark("template ready");
+        if((bool?)config["tenderOnly"]==true)
+        {
+            var tenders=RunTenderCases(template);while(tenders.MoveNext())yield return tenders.Current;
+            File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,
+                ["scope"]="Actual candidate tender readiness, placement, native joint and hose preservation, rollback and refusal checks on measured native rigs in Unity. No DV gameplay or live settling acceptance."}.ToString());yield break;
+        }
         if((bool?)config["contactFramesOnly"]==true)
         {
             var frames=RunContactFrameCases(template);while(frames.MoveNext())yield return frames.Current;

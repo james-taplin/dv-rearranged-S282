@@ -4,12 +4,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-namespace UnityEngine {class WaitForFixedUpdate{} class WaitForEndOfFrame{}}
+namespace UnityEngine {class WaitForFixedUpdate{} class WaitForEndOfFrame{} static class Time {internal static float realtimeSinceStartup;}}
 namespace RearrangedS282
 {
  class Coupler {internal bool IsCoupled()=>false;internal object rigidCJ=null;internal Hose hoseAndCock=null;}
  class Hose {internal bool IsHoseConnected=false;}
- class TrainCar {internal int state;internal double roll;internal string ID="fixture";internal Coupler frontCoupler=new Coupler();internal T GetComponent<T>()where T:class=>null;}
+ class TrainCar {internal int state,tenderTicks;internal double roll,rollOnSettled;internal string ID="fixture";internal Coupler frontCoupler=new Coupler();internal T GetComponent<T>()where T:class=>null;}
  class BodyLengthRestoration {internal Layout Layout=null;internal bool Committed=false;}
  class Layout {internal float Delta;}
  static class BodyPhysicsProfile {internal static float Delta(int id)=>0;internal static float PilotOffset(int id)=>0;}
@@ -27,7 +27,8 @@ namespace RearrangedS282
  static class WheelArrangement {internal static string[] WheelArrangementNames=Enumerable.Range(0,51).Select(i=>i.ToString()).ToArray();}
  class BodyLengthTender:IDisposable {
   internal static bool fail;
-  internal static BodyLengthTender Begin(TrainCar car,float delta){if(fail)throw new Exception("Rear occupied");return new BodyLengthTender();}
+  internal static string ReadinessError(TrainCar car)=>car.tenderTicks>0?"Tender still moving":null;
+  internal static BodyLengthTender Begin(TrainCar car,float delta){if(fail)throw new Exception("Rear occupied");var error=ReadinessError(car);if(error!=null)throw new InvalidOperationException(error);return new BodyLengthTender();}
   internal void Commit(){}internal void Rollback(){}
   public void Dispose(){}
  }
@@ -35,12 +36,13 @@ namespace RearrangedS282
   internal bool requestBodyLength,conventionalFault;internal TrainCar car=new TrainCar();
   internal T GetComponent<T>()where T:class=>typeof(T)==typeof(TrainCar)?car as T:null;
   internal bool stageRefusal;
+  internal bool CanAutomaticallyReapply=>true;internal bool ConventionalSetupBlocked=>conventionalFault;internal int tenderTicksOnSwitch;
   internal bool TrySwitchStage2(int id){if(stageRefusal){LastConventionalError="";return false;}currentWA=id;return true;}
   internal int currentWA=11;internal bool PoweredTenderSelected=true,BigEndCupsReady=true;
   internal string LastConventionalError="fixture refusal";internal int calls,failAt=-1;internal bool invalid,mutateControl,failRestore;
   internal double rollStep;
   internal TrainCar control;internal readonly List<int> visited=new List<int>();
-  internal bool TrySwitchStructuralBody(int id,bool tender){calls++;visited.Add(id);if(calls==failAt||failRestore&&tender)return false;currentWA=id;PoweredTenderSelected=tender;car.roll+=rollStep;if(mutateControl)control.state++;return true;}
+  internal bool TrySwitchStructuralBody(int id,bool tender){calls++;visited.Add(id);if(calls==failAt||failRestore&&tender||BodyLengthTender.ReadinessError(car)!=null)return false;currentWA=id;PoweredTenderSelected=tender;car.roll+=rollStep;car.tenderTicks=tenderTicksOnSwitch;if(mutateControl)control.state++;return true;}
   internal JObject CaptureBodyPhysics()=>new JObject{["valid"]=!invalid,["id"]=currentWA,["oilcups"]=new JObject()};
   internal JObject QuarteringReport()=>new JObject();internal JObject RearDriverFollowerReport()=>new JObject();
   internal JObject PreliminaryPhysicsReport()=>new JObject();internal JObject SteamConnectionReport()=>new JObject();
@@ -48,7 +50,6 @@ namespace RearrangedS282
  internal static partial class Stage2RuntimeChecks {
   internal static string Status;internal static bool unloaded;
   internal static IEnumerator Run(WheelRearranger r,TrainCar s,TrainCar c,JObject report)=>RunBodyChanges(r,s,c,report);
-  static IEnumerator WaitForConversionReady(WheelRearranger r){yield return new UnityEngine.WaitForFixedUpdate();}
   static bool AbortForReadiness(JObject report,TrainCar s,TrainCar c){if(unloaded){report["error"]="Unloaded";return true;}return false;}
   static string StructuralReadinessError(TrainCar s,TrainCar c)=>unloaded?"Unloaded":null;
   static JObject Capture(TrainCar car)=>new JObject{["state"]=car.state};
@@ -62,10 +63,11 @@ namespace RearrangedS282
  }
  static class Program {
   static int checks;static void Check(bool v,string s){if(!v)throw new Exception(s);checks++;}
-  static void Run(IEnumerator run){while(run.MoveNext())if(run.Current is IEnumerator child)Run(child);}
+  static TrainCar activeCar;
+  static void Run(IEnumerator run){while(run.MoveNext()){if(run.Current is IEnumerator child)Run(child);else if(run.Current is UnityEngine.WaitForFixedUpdate){UnityEngine.Time.realtimeSinceStartup+=.1f;if(activeCar.tenderTicks>0&&--activeCar.tenderTicks==0)activeCar.roll+=activeCar.rollOnSettled;}}}
   static JObject Exercise(Action<WheelRearranger> setup,out WheelRearranger runner){
    BodyLengthTender.fail=false;Stage2RuntimeChecks.unloaded=false;
-   var subject=new TrainCar();var control=new TrainCar();runner=new WheelRearranger{control=control,car=subject};setup(runner);
+   var subject=new TrainCar();var control=new TrainCar();activeCar=subject;UnityEngine.Time.realtimeSinceStartup=0;runner=new WheelRearranger{control=control,car=subject};setup(runner);
    var report=new JObject();Run(Stage2RuntimeChecks.Run(runner,subject,control,report));return report;
   }
   static void Main(string[] args){
@@ -80,6 +82,16 @@ namespace RearrangedS282
    Check((bool?)good["bodySuite"]["ran"]==true&&good["bodySuite"]["skipReason"].Type==JTokenType.Null,"Body phase execution is explicit");
    Check((bool?)good["bodyFinalMechanicalRestored"]==true&&(bool?)good["bodyFinalAttitudeRestored"]==true,"Mechanical and attitude restoration independently pass");
    Check(runner.currentWA==11&&runner.PoweredTenderSelected,"Starting arrangement and tender mode restored");
+   var settling=Exercise(r=>r.tenderTicksOnSwitch=5,out runner);
+   Check((bool?)settling["manualBodyConversionVerified"]==true,"Transient tender motion after a successful conversion settles before postflight and the next conversion");
+   Check(runner.visited.Take(cases.Length).SequenceEqual(cases),"Tender settling never skips body cases");
+   var moving=Exercise(r=>r.tenderTicksOnSwitch=1000,out runner);
+   Check((bool?)moving["manualBodyConversionVerified"]==false&&((JArray)moving["bodyChanges"]).Count==1,"Persistent tender movement still fails and stops the sweep");
+   Check(((string)moving["bodyChanges"][0]["error"]).Contains("Tender still moving"),"Persistent tender refusal remains visible");
+   Check(UnityEngine.Time.realtimeSinceStartup<8f,"Persistent tender wait and restoration wait are bounded");
+   var lateTilt=Exercise(r=>{r.tenderTicksOnSwitch=5;r.car.rollOnSettled=2;},out runner);
+   Check((bool?)lateTilt["manualBodyConversionVerified"]==false&&(bool?)lateTilt["bodyChanges"][0]["settledRotation"]["rotationPassed"]==false,"A tilt arising during settling remains a failure");
+   Check((bool?)lateTilt["stoppedForRotation"]==true&&((JArray)lateTilt["bodyChanges"]).Count==1,"Settling cannot hide a late roll failure or allow another conversion");
    var refused=Exercise(r=>r.failAt=3,out runner);
    Check((bool?)refused["manualBodyConversionVerified"]==false&&((JArray)refused["bodyChanges"]).Count==3,"Refused repeated conversion stops and cannot pass");
    Check((bool?)refused["bodyFinalArrangementRestored"]==true&&runner.currentWA==11,"Refusal still attempts restoration");

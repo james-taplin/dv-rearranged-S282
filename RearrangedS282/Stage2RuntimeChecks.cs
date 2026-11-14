@@ -282,7 +282,7 @@ namespace RearrangedS282
             report["manualBodyConversionVerified"]=false;
             int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;
             JObject controlBefore=null,rotationBaseline=null;bool prepared=false,restored=false;
-            yield return WaitForConversionReady(runner);
+            yield return WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
             try
             {
                 if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
@@ -299,7 +299,7 @@ namespace RearrangedS282
                 Status="Body conversion "+(rows.Count+1)+"/"+cases.Length+": "+WheelArrangement.WheelArrangementNames[id];
                 var row=new JObject{["from"]=(int)runner.currentWA,["id"]=id,["passed"]=false,["mechanicalPassed"]=false};rows.Add(row);
                 bool switched=false;
-                yield return WaitForConversionReady(runner);
+                yield return WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
                 try
                 {
                     if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
@@ -323,18 +323,33 @@ namespace RearrangedS282
                     row["mechanics"]=mechanics;ValidateSelectedMechanics(id,mechanics);
                     row["presentation"]=CapturePresentation(subject,runner,id);ValidatePresentation(id,false,(JObject)row["presentation"]);
                     ValidateSteamConnections(runner.SteamConnectionReport());
-                    using(BodyLengthTender.Begin(subject,BodyPhysicsProfile.Delta(id))){}
-                    if(!JToken.DeepEquals(controlBefore,Capture(control)))throw new InvalidOperationException("Body switching changed the control locomotive.");
-                    row["mechanicalPassed"]=true;row["passed"]=(bool?)row["rotationPassed"]==true;
                 }
                 catch(Exception ex){row["error"]=ex.ToString();}
+                if(row["error"]==null)
+                {
+                    // Preserve the immediate rotation/mechanical evidence above.
+                    // Tender relocation can still be settling when oilcups are ready;
+                    // await the same preflight gate before checking the next scope.
+                    row["tenderReadinessAfterConversion"]=BodyLengthTender.ReadinessError(subject);
+                    yield return WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                    try
+                    {
+                        if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                        var settled=new JObject{["rotationBefore"]=row["rotationAfter"]?.DeepClone()};row["settledRotation"]=settled;
+                        if(!InspectRotation(subject,rotationBaseline,settled))row["rotationPassed"]=false;
+                        using(BodyLengthTender.Begin(subject,BodyPhysicsProfile.Delta(id))){}
+                        if(!JToken.DeepEquals(controlBefore,Capture(control)))throw new InvalidOperationException("Body switching changed the control locomotive.");
+                        row["mechanicalPassed"]=true;row["passed"]=(bool?)row["rotationPassed"]==true;
+                    }
+                    catch(Exception ex){row["error"]=ex.ToString();}
+                }
                 bool stopForRotation=StopForRotation(report,row);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
                 if(stopForRotation||(bool?)row["passed"]!=true)break;
             }
             if(prepared)
             {
-                yield return WaitForConversionReady(runner);
+                yield return WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
                 bool restoreApplied=false;var rotationRestore=new JObject();report["bodyRestoreRotation"]=rotationRestore;
                 try{rotationRestore["rotationBefore"]=CaptureRotation(subject);}
                 catch(Exception ex){rotationRestore["rotationBeforeError"]=ex.ToString();}
@@ -442,10 +457,10 @@ namespace RearrangedS282
 
         // A previous conversion can briefly leave native force/slip state busy.
         // Wait before mutation; never relax the manual conversion safety gates.
-        private static IEnumerator WaitForConversionReady(WheelRearranger runner)
+        private static IEnumerator WaitForConversionReady(WheelRearranger runner,Func<bool> additionalReady=null)
         {
             float deadline=Time.realtimeSinceStartup+3f;
-            while(!runner.CanAutomaticallyReapply&&!runner.ConventionalSetupBlocked&&Time.realtimeSinceStartup<deadline)
+            while((!runner.CanAutomaticallyReapply||additionalReady!=null&&!additionalReady())&&!runner.ConventionalSetupBlocked&&Time.realtimeSinceStartup<deadline)
                 yield return new WaitForFixedUpdate();
         }
 

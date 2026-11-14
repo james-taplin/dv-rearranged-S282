@@ -11,7 +11,7 @@ function Extract([string]$signature){
 }
 $cases=[regex]::Match($source,'internal static int\[\] BodyTransitionCases\(\)=>.*?;',[Text.RegularExpressions.RegexOptions]::Singleline).Value
 if(-not $cases){throw 'Missing body transition cases'}
-$methods=@($cases,(Extract 'private static IEnumerator RunBodyChanges('),(Extract 'internal static bool InspectRotation('),(Extract 'internal static bool StopForRotation('),(Extract 'internal static bool CanRunBodySuite(')) -join "`n"
+$methods=@($cases,(Extract 'private static IEnumerator RunBodyChanges('),(Extract 'private static IEnumerator WaitForConversionReady('),(Extract 'internal static bool InspectRotation('),(Extract 'internal static bool StopForRotation('),(Extract 'internal static bool CanRunBodySuite(')) -join "`n"
 $source=Get-Content (Join-Path $PSScriptRoot 'RearrangedS282/Stage2RuntimeChecks.Rotation.cs') -Raw
 $methods+='internal const double RotationRollLimitDegrees=1.0;'+(Extract 'internal static double RelativeRoll(')+(Extract 'internal static void ValidateRotation(')
 $actual='using System;using System.Collections;using System.Collections.Generic;using System.Linq;using UnityEngine;using Newtonsoft.Json.Linq;namespace RearrangedS282 {internal static partial class Stage2RuntimeChecks {'+$methods+'}}'

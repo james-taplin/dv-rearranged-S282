@@ -43,6 +43,16 @@ namespace RearrangedS282
             if(active!=null)throw new InvalidOperationException("A body-length conversion is already in progress.");
             var scope=new BodyLengthTender(loco,targetDelta);active=scope;return scope;
         }
+        internal static string ReadinessError(TrainCar loco)
+        {
+            var tender=loco?.rearCoupler?.coupledTo?.train;
+            if(loco?.rb==null||tender?.rb==null)return "Locomotive or tender rigidbody is unavailable.";
+            float locoSpeed=loco.GetForwardSpeed(),tenderSpeed=tender.GetForwardSpeed(),angular=tender.rb.angularVelocity.magnitude;
+            if(!loco.derailed&&!tender.derailed&&!loco.isExploded&&!tender.isExploded&&
+                Mathf.Abs(locoSpeed)<=.01f&&Mathf.Abs(tenderSpeed)<=.01f&&angular<=.01f)return null;
+            return $"Stop and repair the locomotive and tender before conversion. Locomotive {loco.ID}: speed={locoSpeed:F5} m/s, derailed={loco.derailed}, exploded={loco.isExploded}; "+
+                $"tender {tender.ID}: speed={tenderSpeed:F5} m/s, angular speed={angular:F5} rad/s, derailed={tender.derailed}, exploded={tender.isExploded}. Speed/angular limits: 0.01 m/s and 0.01 rad/s.";
+        }
         private BodyLengthTender(TrainCar locomotive,float targetDelta)
         {
             loco=locomotive;near=loco.rearCoupler?.coupledTo;tender=near?.train;
@@ -53,9 +63,8 @@ namespace RearrangedS282
             if(!hose||near.hoseAndCock?.IsHoseConnected!=true)
                 throw new InvalidOperationException("Connect the locomotive and tender air hoses before conversion.");
             locoState=loco.rearCoupler.state;nearState=near.state;locoCock=loco.rearCoupler.IsCockOpen;nearCock=near.IsCockOpen;
-            if(loco.rb==null||tender.rb==null||loco.derailed||tender.derailed||loco.isExploded||tender.isExploded||
-                Mathf.Abs(loco.GetForwardSpeed())>.01f||Mathf.Abs(tender.GetForwardSpeed())>.01f||tender.rb.angularVelocity.magnitude>.01f)
-                throw new InvalidOperationException("Stop and repair the locomotive and tender before conversion.");
+            string readiness=ReadinessError(loco);
+            if(readiness!=null)throw new InvalidOperationException(readiness);
             originalRear=loco.RearCouplerAnchor.localPosition;root=new RigidbodyPose(tender.rb);
             bogies=tender.Bogies.Select(b=>new BogiePose{Bogie=b,Pose=new RigidbodyPose(b.rb),Span=b.traveller?.Span??double.NaN,
                 Direction=(int)b.TrackDirectionSign,Rail=b.traveller==null?Vector3.zero:(Vector3)b.traveller.worldPosition+WorldMover.currentMove}).ToArray();

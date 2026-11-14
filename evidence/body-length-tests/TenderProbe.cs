@@ -58,6 +58,7 @@ public static partial class BodyRecipeProbe
             var a=loco.rearCoupler;var b=tender.frontCoupler;a.coupledTo=b;b.coupledTo=a;
             a.state=ChainCouplerInteraction.State.Attached_Tight;
             a.hoseAndCock.connectedTo=b.hoseAndCock;b.hoseAndCock.connectedTo=a.hoseAndCock;
+            CheckTenderReadiness(loco,tender,delta);
             typeof(Coupler).GetMethod("CreateRigidJoint",F).Invoke(a,null);
             var joint=a.rigidCJ;
             if(strengthened){joint.xMotion=joint.yMotion=joint.zMotion=ConfigurableJointMotion.Locked;joint.autoConfigureConnectedAnchor=true;}
@@ -104,6 +105,36 @@ public static partial class BodyRecipeProbe
             yield return null;
         }
         UnityEngine.Object.Destroy(track.gameObject);
+    }
+    static void CheckTenderReadiness(TrainCar loco,TrainCar tender,float delta)
+    {
+        bool locoKinematic=loco.rb.isKinematic,tenderKinematic=tender.rb.isKinematic;
+        loco.rb.isKinematic=tender.rb.isKinematic=false;
+        foreach(var car in new[]{loco,tender})
+        {
+            foreach(float speed in new[]{-.011f,-.009f,.009f,.011f})
+            {
+                car.rb.velocity=car.transform.forward*speed;
+                Near(car.GetForwardSpeed(),speed,"Native readiness fixture velocity is applied");
+                string error=(string)Call("BodyLengthTender","ReadinessError",loco);
+                Check((error==null)==(Mathf.Abs(speed)<=.01f),"Native forward-speed threshold unchanged");
+                if(error!=null){Check(error.Contains("speed="),"Refusal includes measured speed");Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Manual transaction retains speed refusal");}
+            }
+            car.rb.velocity=Vector3.zero;
+            car.derailed=true;Check(Call("BodyLengthTender","ReadinessError",loco)!=null,"Derailed vehicle refuses");car.derailed=false;
+            car.isExploded=true;Check(Call("BodyLengthTender","ReadinessError",loco)!=null,"Exploded vehicle refuses");car.isExploded=false;
+        }
+        foreach(float angular in new[]{.009f,.011f})
+        {
+            tender.rb.angularVelocity=Vector3.right*angular;
+            Near(tender.rb.angularVelocity.magnitude,angular,"Native angular velocity fixture applied");
+            string error=(string)Call("BodyLengthTender","ReadinessError",loco);
+            Check((error==null)==(angular<=.01f),"Native angular-speed threshold unchanged");
+            if(error!=null){Check(error.Contains("angular speed="),"Refusal includes measured angular speed");Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Manual transaction retains angular refusal");}
+        }
+        tender.rb.angularVelocity=Vector3.zero;
+        Check(Call("BodyLengthTender","ReadinessError",loco)==null,"Settled healthy pair is ready");
+        loco.rb.isKinematic=locoKinematic;tender.rb.isKinematic=tenderKinematic;
     }
 
     static IEnumerator RunBodyTransitionCases(GameObject template,Harmony harmony)

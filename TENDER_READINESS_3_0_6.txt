@@ -1,0 +1,33 @@
+3.0.6-indev - structural body-test tender readiness
+
+James's normal procedure: spawn two new S282 locomotives, each with a tender,
+close together, then run the tests. No manual pre-conversion or skipped phases.
+
+The 3.0.5 report at 23:25 on 14 November passed all 96 running-gear cases,
+all six return cases, Berkshire and its repeat, and high-speed Berkshire.
+The next 4-4-0 conversion recorded the expected -1 m body and passed its
+geometry/presentation checks. The following tender preflight failed with
+"Stop and repair the locomotive and tender before conversion."
+Final mechanical, attitude and arrangement restoration passed.
+
+Confirmed test-sequencing defect: the runner waited for locomotive running-gear
+readiness but did not wait for the tender's existing movement guard before
+reopening the conversion scope after a successful body change. The report did
+not capture tender velocity or health, so the exact live guard condition and
+whether the tender would have settled remain unconfirmed.
+
+The body runner now uses its existing bounded three-second readiness wait with
+the same tender predicate used by manual conversion. It records any immediate
+tender readiness refusal, then retains the full postflight checks. Both the
+immediate and settled rotation checks can fail the test. Persistent movement,
+damage, obstruction, broken coupling and failed restoration still fail.
+No speed/angular threshold increase, forced stop, physics lock, automatic repair,
+skipped transition or change to the body geometry is included.
+
+Refusals now report locomotive/tender speeds, tender angular speed and each
+vehicle's derail/explosion state. This distinguishes a transient settle from
+a persistent defect if James's next full run fails again.
+
+Offline evidence and candidate hashes are recorded beside the release package.
+This is a sequencing/diagnostic repair; full-game acceptance awaits James.
+Codex has not launched or controlled Derail Valley.
