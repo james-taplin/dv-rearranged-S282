@@ -1,13 +1,13 @@
 param(
     [string]$GamePath='B:\SteamLibrary\steamapps\common\Derail Valley',
     [string]$MultiplayerApiPath='B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
-    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/review-fixes-3.0.4/final-build'),
-    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.4-indev/review-fixes'),
-    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.4-indev'
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-contact-3.0.5/final-build'),
+    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.5-indev/body-contact'),
+    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.5-indev'
 )
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
-$version='3.0.4-indev'
+$version='3.0.5-indev'
 $seed=Join-Path $root 'release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip'
 if((Get-FileHash -LiteralPath $seed).Hash -ne 'D0CAB5F3B762E23BE32EA2A37BB6EE82D5B63B44780B50A48B912B7309C100F4'){
     throw 'Verified final 2.1.1 seed changed'
@@ -19,7 +19,7 @@ if(-not $assetReport.passed -or -not $assetReport.originalMeshKitOnly -or (Get-F
     (Get-FileHash -LiteralPath (Join-Path $root 'Stirling/models/stirling_bodywork.json')).Hash -ne $assetReport.sourceSha256 -or
     (Get-FileHash -LiteralPath (Join-Path $root 'Stirling/models/stirling_motion.json')).Hash -ne $assetReport.motionSourceSha256){throw 'Super Single bundle/source provenance mismatch'}
 $info=Get-Content -LiteralPath (Join-Path $root 'Info.json') -Raw | ConvertFrom-Json
-if($info.Version -ne $version){throw 'Source manifest is not 3.0.4-indev'}
+if($info.Version -ne $version){throw 'Source manifest is not 3.0.5-indev'}
 $out=[IO.Path]::GetFullPath($OutputDirectory)
 $candidate=Join-Path $out 'candidate'
 if(Test-Path -LiteralPath $candidate){throw 'Candidate exists; inspect it before starting another production build'}
@@ -37,11 +37,11 @@ $log=Join-Path $out 'build.log'
 & 'C:\Program Files\dotnet\dotnet.exe' build (Join-Path $root 'RearrangedS282.Multiplayer/RearrangedS282.Multiplayer.csproj') `
     -c Release '-p:Stage=3' "-p:Version=$version" "-p:InformationalVersion=$version" `
     "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath" -o $candidate 2>&1 | Tee-Object -FilePath $log
-if($LASTEXITCODE -ne 0){throw '3.0.4-indev integrated core/bridge build failed'}
+if($LASTEXITCODE -ne 0){throw '3.0.5-indev integrated core/bridge build failed'}
 foreach($name in @('RearrangedS282.dll','RearrangedS282.Multiplayer.dll')){
     $dll=Join-Path $candidate $name
     if(-not(Test-Path -LiteralPath $dll)){throw "Missing build artifact: $name"}
-    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '3.0.4.0'){
+    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '3.0.5.0'){
         throw "Incorrect assembly version: $name"
     }
     if([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -ne $version){
@@ -59,13 +59,16 @@ Copy-Item -LiteralPath $bundle -Destination $kit
 Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $candidate 'RearrangedS282.Multiplayer.dll'),
     (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt'),
     (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md'),(Join-Path $root 'SIMPLE_MASS_3_0_3.md'),
-    (Join-Path $root 'SUPER_SINGLE_3_0_3.md'),(Join-Path $root 'REVIEW_FIXES_3_0_4.txt') -Destination $mod
+    (Join-Path $root 'SUPER_SINGLE_3_0_3.md'),(Join-Path $root 'REVIEW_FIXES_3_0_4.txt'),
+    (Join-Path $root 'BODY_CONTACT_FRAME_3_0_5.txt') -Destination $mod
 foreach($name in @('README.txt','CHANGELOG.txt')){
     $path=Join-Path $mod $name
     $baseline=Get-Content -LiteralPath $path -Raw
     $header=@"
 REARRANGED S282 B99 FORK $version — 14 November 2026
-3.0.4 repairs automatic cylinder reapply, unknown save-payload preservation,
+3.0.5 repairs body contact conversion when the separate native interior pose
+differs slightly from the locomotive root. Read BODY_CONTACT_FRAME_3_0_5.txt.
+It retains the 3.0.4 repairs to automatic cylinder reapply, unknown save-payload preservation,
 crosshead mesh ownership and version display, and excludes inactive B98 hooks.
 Read REVIEW_FIXES_3_0_4.txt for the repair scope and testing limits.
 Rearward fleet body-length and stock-based component mass prototype. Manual
@@ -107,7 +110,7 @@ if(Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object Name -in @('Set
 }
 $release=[IO.Path]::GetFullPath($PackageDirectory)
 New-Item -ItemType Directory -Force -Path $release,$DesktopDirectory | Out-Null
-$zip=Join-Path $release 'REARRANGED S282 B99 FORK 3.0.4-indev.zip'
+$zip=Join-Path $release 'REARRANGED S282 B99 FORK 3.0.5-indev.zip'
 if(Test-Path -LiteralPath $zip){throw 'Development ZIP already exists; inspect before replacing'}
 Compress-Archive -LiteralPath $mod -DestinationPath $zip
 $desktopZip=Join-Path $DesktopDirectory (Split-Path -Leaf $zip)

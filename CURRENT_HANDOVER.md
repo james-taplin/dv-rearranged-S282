@@ -1,4 +1,38 @@
-## CURRENT — 14 November 2026: 3.0.4-indev installed
+## CURRENT — 14 November 2026: 3.0.5-indev body contact repair validated
+
+James's 21:43 report from 3.0.4 confirms 96/96 running-gear cases, all six
+return-to-Erie cases and final mechanical/attitude restoration passed. Final
+root roll change was about 0.0015 degrees. The body phase ran: stock ID10 passed,
+then Berkshire ID11 (+0.5 m) refused at `[fall safety]`; later cases did not run.
+Both body restoration checks passed. This explains the lack of visible length
+changes and does not indicate that all structural checks failed.
+
+Native DV reparents contact groups to a separately updated interior transform.
+The report records about 0.0095 degrees of relative pitch at the failed case.
+The measured-geometry native replay passes with aligned poses and reproduces
+the exact exception on the installed 3.0.4 DLL with those recorded poses.
+BodyLengthPhysical now measures contacts/mounts in their owning interior frame
+(root frame for root-owned parts). True rotated-box rejection remains strict.
+No collider removal, tolerance widening, rotation locking or recipe redesign.
+
+James selected 3.0.5-indev. One integrated build, zero warnings/errors. Final
+candidate passes 882 frame-regression checks, 541,786 detailed body/tender/
+compatibility/profile checks and 1,946 native save-restoration checks. All 161
+source fingerprints match; all 47 ZIP members verified. Existing fixtures were
+reused; only the narrow recorded-pose regression was added. Source/fixture and
+gameplay provenance remain separate. No DV launch or gameplay automation.
+
+Core SHA256: `D49030ADFB68CD5A942E457682B835AF8E6D57B041DE3198EBB2F13BB362654B`.
+Package/receipts: `release/3.0.5-indev/body-contact`, also Desktop/Derail Valley
+Mods/`REARRANGED S282 3.0.5-indev`. Evidence: `build/structural-followup-3.0.4`.
+See `BODY_CONTACT_FRAME_3_0_5.txt`. For James's next test, manually select
+Berkshire first with the documented tender/water conditions. Once converted,
+the existing structural runner selects the body phase directly, avoiding a
+repeat of the passing 96-case running-gear phase. Full-game body scaling remains
+awaiting that test. The package notes alone were clarified after compilation;
+production was not rebuilt for documentation.
+
+## HISTORICAL — 14 November 2026: 3.0.4-indev installed
 
 Installed the validated package from source commit `a9f27f1` at James's request.
 Verified all 116 files in the full pre-install backup and all 46 package files

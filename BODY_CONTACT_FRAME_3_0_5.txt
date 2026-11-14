@@ -1,0 +1,40 @@
+REARRANGED S282 B99 FORK 3.0.5-indev - native body contact frame repair
+14 November 2026
+
+James's 3.0.4 test: L-015, report written at 21:43 GMT.
+All 96 running-gear cases passed, as did the six Erie return cases and final
+mechanical/attitude restoration. The body phase did run: stock ID10 passed, then
+the first length-changing case, ID11 (+0.5 m), aborted at the fall-safety collider.
+The remaining body conversions did not execute. Final body restoration passed.
+This explains why James saw no visible length scaling despite no further roll.
+
+Confirmed cause:
+Native DV reparents the walkable/item/camera collider groups to a separate
+interior transform. At the failed case, that interior and the root differed by
+approximately 0.0095 degrees of pitch. BodyLengthPhysical used the root's world
+pose to measure an interior-owned collider, mistaking native pose lag for a
+rotated authored box. The recorded poses reproduce the same exception on the
+installed 3.0.4 DLL in the native Unity fixture; the aligned-pose control passes.
+The thin fall-safety box amplifies the small rotation in its inverse scale.
+
+Repair:
+Map native contact geometry and rear/ladder mounts in their owning body frame:
+the separate interior for its descendants, otherwise the locomotive root.
+The strict rejection of genuinely rotated boxes remains. No tolerance increase,
+collider deletion, rotation lock, recipe change or boiler/mass redesign.
+
+Regression coverage:
+Actual candidate preparation/apply/assert/restore against measured native
+geometry for +0.5 m, -1 m and +2 m layouts, comparing aligned and captured live
+poses. A deliberately rotated child collider must still be rejected. Existing
+detailed body/tender/physics and save-restoration checks cover adjacent behavior.
+Exact candidate results/hashes are recorded in release/3.0.5-indev/body-contact.
+These are offline native fixtures; full DV body conversions await James's test.
+
+James's next check: on fresh/reloaded disposable normal S282 stock, coupled
+tender, rear free, regulator closed and safe boiler water level, manually select
+2-8-4 Berkshire (ID11) first. If it converts, run structural checks on that
+already-converted locomotive: the existing runner selects the body phase
+directly, avoiding a repeat of the 96 passing running-gear cases. Later short/
+long cases should visibly change body length. Keep any new failure report.
+No gameplay test was performed by Codex.

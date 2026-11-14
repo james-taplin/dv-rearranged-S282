@@ -32,12 +32,17 @@ namespace RearrangedS282
             var result=new BodyLengthPhysical();
             try{result.PrepareNative(car,layout);return result;}catch{result.Dispose();throw;}
         }
+        private static Transform NativeBodyFrame(TrainCar car,Transform part)
+            // Native Awake reparents these surfaces/mounts to a separate interior
+            // with the same authored car frame. Its live physics pose can lag the
+            // root; that pose difference is not a rotation of the collider itself.
+            => car.interior!=null&&part.IsChildOf(car.interior)?car.interior:car.transform;
         private void PrepareNative(TrainCar car,BodyLengthLayout layout)
         {
             void Move(Transform t,float delta)
             {
                 if(t==null)throw new InvalidOperationException("Native rear body mount is missing.");
-                var target=t.localPosition+t.parent.InverseTransformVector(car.transform.TransformVector(Vector3.forward*delta));
+                var target=t.localPosition+t.parent.InverseTransformVector(NativeBodyFrame(car,t).TransformVector(Vector3.forward*delta));
                 Plan(t,()=>t.localPosition,v=>t.localPosition=v,target,BodyLengthRecipe.Near);
             }
             var rearVisual=car.rearCoupler?.visualCoupler;
@@ -59,7 +64,7 @@ namespace RearrangedS282
                 {
                     if(Ancestors(collider.transform,root).Any(t=>t.name=="[old]"))continue;
                     if(ladders.Any(t=>collider.transform==t||collider.transform.IsChildOf(t)))continue;
-                    var toCar=car.transform.worldToLocalMatrix*collider.transform.localToWorldMatrix;
+                    var toCar=NativeBodyFrame(car,collider.transform).worldToLocalMatrix*collider.transform.localToWorldMatrix;
                     var fromCar=toCar.inverse;
                     if(collider is MeshCollider mesh)
                     {

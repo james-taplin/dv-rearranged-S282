@@ -211,6 +211,13 @@ public static partial class BodyRecipeProbe
         var harmony=new Harmony("s282.body.measured.recipes.fixture");
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
         var template=Template();Call("BodyLengthRecipe","RegisterNative",template);Mark("template ready");
+        if((bool?)config["contactFramesOnly"]==true)
+        {
+            var frames=RunContactFrameCases(template);while(frames.MoveNext())yield return frames.Current;
+            File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,
+                ["scope"]="Actual body contact preparation/apply/restore on measured native colliders in Unity. Aligned and recorded 3.0.4 root/interior poses; true rotated-box rejection retained. No gameplay acceptance."}.ToString());
+            yield break;
+        }
         if((bool?)config["transitionsOnly"]==true)
         {
             var transitions=RunBodyTransitionCases(template,harmony);while(transitions.MoveNext())yield return transitions.Current;
