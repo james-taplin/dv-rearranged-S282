@@ -1,4 +1,14 @@
-## CURRENT — 14 November 2026: 3.0.5-indev body contact repair validated
+## CURRENT — 14 November 2026, 22:28 GMT: 3.0.5-indev installed
+
+Installed source commit `c5d3688` after final native validation. Full 3.0.4 backup:
+`C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 before 3.0.5-indev 20261114-222817\RearrangedS282`.
+All 117 backup files and 47 installed package files hash-verified. Settings and
+unrelated files preserved. Installed core matches `D49030AD...362654B` below.
+Receipt: `release/3.0.5-indev/body-contact/install-receipt.json`, also beside the
+desktop package. No DV launch, gameplay test, push or publication. Awaiting
+James's Berkshire-first/body-suite test described below.
+
+## VALIDATION — 14 November 2026: 3.0.5-indev body contact repair
 
 James's 21:43 report from 3.0.4 confirms 96/96 running-gear cases, all six
 return-to-Erie cases and final mechanical/attitude restoration passed. Final
