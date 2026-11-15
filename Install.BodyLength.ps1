@@ -1,15 +1,17 @@
 param(
-    [string]$BuildDirectory=(Join-Path $PSScriptRoot 'build/review-repairs-3.0.7.2/final-build'),
-    [string]$ValidationReceipt=(Join-Path $PSScriptRoot 'release/3.0.7.2-indev/review-repairs/validation-receipt.json')
+    [string]$BuildDirectory=(Join-Path $PSScriptRoot 'build/repair-3.0.7.3/final-package'),
+    [string]$ValidationReceipt=(Join-Path $PSScriptRoot 'release/3.0.7.3-indev/native-lifecycle/validation-receipt.json'),
+    [string]$ExpectedVersion='3.0.7.3-indev',
+    [string]$BackupDirectory=(Join-Path $PSScriptRoot 'build/repair-3.0.7.3/install-backups')
 )
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
 $build=[IO.Path]::GetFullPath($BuildDirectory)
 $modRoot='B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282'
-$backupRoot=Join-Path 'C:\Users\james\Desktop\Derail Valley Mods\Backups' ('RearrangedS282 before 3.0.7.2-indev '+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
+$backupRoot=Join-Path ([IO.Path]::GetFullPath($BackupDirectory)) ('RearrangedS282 before '+$ExpectedVersion+' '+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $backup=Join-Path $backupRoot 'RearrangedS282'
 $receipt=Get-Content -LiteralPath (Join-Path $build 'build-receipt.json') -Raw|ConvertFrom-Json
-$version='3.0.7.2-indev'
+$version=$ExpectedVersion
 function AssertGameClosed {
     if(@(Get-Process -ErrorAction SilentlyContinue|Where-Object {$_.ProcessName -match '^Derail.?Valley(?:64)?$'}).Count){throw 'Close Derail Valley before installation'}
 }
@@ -22,9 +24,9 @@ $validation=Get-Content -LiteralPath $ValidationReceipt -Raw|ConvertFrom-Json
 if(-not $validation.passed -or $validation.version -ne $version -or
    $validation.coreSHA256 -ne $receipt.coreSHA256 -or $validation.bridgeSHA256 -ne $receipt.bridgeSHA256 -or
    $validation.zipSHA256 -ne $receipt.zipSHA256){throw 'Candidate validation receipt mismatch'}
-$baseline=@(Get-Content -LiteralPath (Join-Path $build 'installed-before.json') -Raw|ConvertFrom-Json)
-foreach($file in $baseline){if((Get-FileHash -LiteralPath $file.Path).Hash -ne $file.Hash){throw "Installed baseline changed: $($file.Path)"}}
-if(@(Get-ChildItem -LiteralPath $modRoot -Recurse -File).Count -ne $baseline.Count){throw 'Installed inventory changed'}
+# Preserve the current installation, including legitimate settings/diagnostics
+# changes since the offline package was built.
+$baseline=@(Get-ChildItem -LiteralPath $modRoot -Recurse -File|Get-FileHash|Sort-Object Path|Select-Object Path,Hash)
 if(Test-Path -LiteralPath $backupRoot){throw 'Use a fresh backup destination'}
 New-Item -ItemType Directory -Path $backupRoot|Out-Null
 Copy-Item -LiteralPath $modRoot -Destination $backup -Recurse
@@ -57,6 +59,8 @@ if((Get-Content -LiteralPath (Join-Path $source 'Info.json') -Raw|ConvertFrom-Js
 $old=@{};foreach($file in $saved.files){$old[$file.path]=$file.sha256}
 $packaged=@($files.path);$new=@($files|Where-Object {-not $old.ContainsKey($_.path)})
 AssertGameClosed
+foreach($file in $baseline){if((Get-FileHash -LiteralPath $file.Path).Hash -ne $file.Hash){throw "Installed baseline changed during backup: $($file.Path)"}}
+if(@(Get-ChildItem -LiteralPath $modRoot -Recurse -File).Count -ne $baseline.Count){throw 'Installed inventory changed during backup'}
 try{
     foreach($file in $files){
         $target=Join-Path $modRoot $file.path

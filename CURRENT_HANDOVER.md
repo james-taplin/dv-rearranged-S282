@@ -1,4 +1,18 @@
-## CURRENT REPAIR — 15 November 2026: 3.0.7.3-indev native lifecycle / MP candidate
+## CURRENT INSTALL — 15 November 2026, 23:08 UTC: 3.0.7.3-indev
+
+James explicitly authorized installation and will perform the tests. Installed
+the verified native-lifecycle ZIP from repair commit1f4d717 into the existing
+Derail Valley Mods/RearrangedS282 folder. All52 packaged files hash-verified;
+Info.json reports3.0.7.3-indev, core53EFBD...E6421 and bridge118153...5747F.
+Settings.xml and every non-package file remain unchanged. Previous132 files
+were copied and hash-verified before replacement. Backup:
+`build/repair-3.0.7.3/install-backups/RearrangedS282 before 3.0.7.3-indev 20261115-230812/RearrangedS282`.
+Installation receipt: `build/repair-3.0.7.3/final-package/install-receipt.json`,
+also beside the release ZIP. No DV launch/control or user-save write.
+Gameplay/real MP acceptance is awaiting James using OWNERSHIP_STORAGE_MP_3_0_7_3.txt.
+This installation supersedes the not-installed state of the repair checkpoint below.
+
+## REPAIR CHECKPOINT — 15 November 2026: 3.0.7.3-indev native lifecycle / MP candidate
 
 This supersedes the code blockers in the earlier pinned reviews below. James
 requested repairs, offline lifecycle reruns and one independent reviewer.
@@ -6,7 +20,7 @@ Gameplay acceptance remains James's. No new installation or DV control.
 
 Final core: 53EFBD751977CA5A9E21AAF278E1FDF7D7A9BF590477E311B9E40F9D741E6421.
 Final bridge: 118153243B833D0519A0C39AF75DB0FCF289E4EDCFA084EFFB8815792225747F.
-Branch remains 0.3.0-dev. Installed build remains 3.0.7.2-indev (D308D2...4AD1E).
+Branch remains 0.3.0-dev. Before installation, build was3.0.7.2-indev (D308D2...4AD1E).
 Read OWNERSHIP_STORAGE_MP_3_0_7_3.txt and build/repair-3.0.7.3/validation-receipt.json.
 
 Implemented using existing DLLs/native APIs:
