@@ -1,4 +1,38 @@
-## CURRENT — 14 November 2026, 23:44 GMT: 3.0.6-indev installed
+## CURRENT — 15 November 2026, 09:50 GMT: 3.0.7-indev installed
+
+Source commit `282de28`. James's 3.0.6 report and repeated manual selections
+both refused ID36 Super Single at `Unmeasured unreadable body mesh:
+s282_bell_hammer`. The existing reader's allowlist omitted unsplit native
+fittings used by StirlingPresentation. Added exactly four measured names:
+bell hammer, detailed LOD0/LOD1 smokebox doors and headlight glass. The existing
+native exporter handles them; unknown names still refuse. No geometry, native
+Read/Write settings or conversion safety thresholds changed.
+
+The fitting fixture previously reconstructed these meshes as readable and
+therefore missed this live failure. It now makes all four donors unreadable;
+3.0.6 reproduces the exact hammer exception and 3.0.7 passes 47,077 native
+fitting/restoration checks. Updated its missing ContactFrameProbe dependency
+and removed calls to the retired mesh-volume Measure API/68-part mass ledger.
+Current component-formula mass evidence stays with PhysicsProbe; no production
+mass change. One production build, zero warnings/errors; fixture correction
+required no rebuild. Earlier broader evidence retains its own provenance.
+
+The 3.0.6 report also confirms that 4-4-0 now passes: tender angular speed
+initially measured 0.01729 rad/s, then settled. All final restoration checks
+passed after the ID36 refusal. Evidence: `build/structural-followup-3.0.6`;
+negative control and candidate: `build/stirling-fit/unreadable-3.0.6-baseline`
+and `build/stirling-fit/unreadable-3.0.7-verified`.
+
+Installed 49 package files and verified all 119 pre-install backup files.
+Settings/unrelated files preserved. Backup: `C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 before 3.0.7-indev 20261115-095026\RearrangedS282`.
+Core SHA256: `F17218C25A77B94DDFAE658570DC98AD9FD3B15777E9B7E7A47F14D39BE3C61F`.
+Package/receipts: `release/3.0.7-indev/single-mesh`, also Desktop/Derail Valley
+Mods/`REARRANGED S282 3.0.7-indev`. Read `SINGLE_MESH_3_0_7.txt`.
+Awaiting James's normal test: two new S282 locomotives, each with a tender,
+close together, then the full tests. No manual pre-conversion or skipped phases.
+No DV launch/control, push or publication; gameplay acceptance remains unconfirmed.
+
+## HISTORICAL — 14 November 2026, 23:44 GMT: 3.0.6-indev installed
 
 Installed source commit `2710659`. James's normal test procedure remains:
 spawn two new S282 locomotives, each with a tender, close together, then run

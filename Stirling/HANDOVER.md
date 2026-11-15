@@ -1,3 +1,14 @@
+# Native unreadable fitting repair - 15 November 2026
+
+3.0.7-indev source `282de28` repairs Super Single selection failing on the native
+bell hammer. MeshFinder's existing export route now supports the four measured
+unsplit fitting meshes (hammer, two detailed smokebox doors, headlight glass).
+NativeFitProbe makes these donors unreadable: the old DLL reproduces James's
+exception and the repair passes 47,077 checks, including restoration. Readable
+reconstructed fixtures had hidden this gap. The obsolete mesh-volume mass check
+is removed; current component-formula mass is covered by PhysicsProbe. See the
+root CURRENT_HANDOVER.md for package/install evidence and remaining game tests.
+
 # Integrated 3.0.3 status - 13 November 2026
 
 Integrated into 0.3.0-dev as 2-2-2 Super Single at ID36, with radial boiler/mass
