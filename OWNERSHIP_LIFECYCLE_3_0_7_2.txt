@@ -1,0 +1,139 @@
+3.0.7.2-indev ownership and native storage lifecycle — 15 November 2026
+
+RESULT: COMPATIBILITY FAILED. The test harnesses completed; that is not a
+passing ownership/storage acceptance result. Installed production is unchanged.
+
+Pinned scope and identities
+
+James clarified that owned locomotives mean Cruzer's installed LocoOwnership
+1.7.0. He separately requested native demonstrator/work-train storage/recall
+and save/load coverage. These are distinct lifecycles. LocoOwnership's Request
+feature teleports existing vehicles; it does not store and respawn them.
+The multiplayer/gadget/owned/demo integration requirements remain pinned.
+
+Exact installed binaries tested:
+Rearranged core D308D2FEBF9ADFDA8C9BB090CE3528C5383FBBF13B3668EEB0984F6C0154AD1E
+LocoOwnership 2C859361286CF51D863BF1077FDB2A7E8B67A15305C315D916CE4AC31DC449C0
+Assembly-CSharp CF00E7C8CECB1A30BA93AD8DEC926090FFC9CB876365027020F8C3BC64F1D0B4
+Source repair commit b590f69; no production rebuild or modification in this task.
+
+Confirmed passing within the declared offline boundaries
+
+Actual installed LO manager/controller and root-save prefix, installed Rearranged
+hooks, actual Harmony, native CarsSaveManager.Load/RestoreCarState/SimCarStateSave
+and native boiler execute in isolated Unity/Mono. Four representative states:
+legacy arrangement31, stock with mass selection10, shortened36 and lengthened39.
+For each: native load, purchase loco+tender, two save/reload generations, sale,
+unowned reload and re-purchase of the same GUIDs. Tests preserve ownership prices,
+livery objects, identity, selected arrangement/body/boiler/mass payloads and
+native boiler pressure. Ownership remains exactly two trackers, with no duplicate
+records. The actual LO save prefix writes MOD_LOCOOWNERSHIP independently of
+the car's native simulation state. Purchase/sale debt-transfer calls are observed.
+
+Native GetCarSaveData(includeWorldBogieCouplerData:false), GetDeletedUniqueCarData
+and SaveGameData.SaveToFile/LoadFromFile preserve captured stored-car/profile and
+ownership metadata in four fresh synthetic save files, exclusively in probe
+output. Legacy unique-car recall returns the same ID/GUID and retains saved
+arrangement intent. Historical unique=true legacy LO saves load and LO's late
+validation clears that historical flag while preserving arrangement intent.
+
+Confirmed failure 1 — rejected load clears LO ownership in installed order
+
+Preserved Player.log lines1969/2039 show LocoOwnership loading before Rearranged.
+With that registration order, rejected unknown physical-body data returns false
+before deleting the existing native cars, but LO's earlier independent load
+prefix has already cleared its current ownership trackers: 2 -> 0. The supplied
+save JSON remains unchanged. Subsequent LO ownership serialization consequently
+has no live records. This is a reproduced integration failure, not a hypothetical
+data-loss claim. No user's save file was used or changed.
+
+A reverse-registration control retained trackers 2 -> 2. The earlier reviewer
+statement that this did not reproduce applied to that reverse order only;
+the installed-order failure is the relevant conclusion. Normal successful
+load cycles pass in both orders.
+
+Confirmed failure 2 — native physical recall consumes the stored cache
+
+Actual native CarSpawner.BaseSpawn removes the stored JObject and unreserves
+the ID BEFORE restoring the saved state. Installed 3.0.7.2 then rejects body-only,
+body+boiler+mass, stock-mass and future-body payloads outside its full world-load
+batch. Recall returns no car to its caller; its original cache entry is absent.
+Actual GetDeletedUniqueCarData subsequently omits that car. The original JObject
+is not mutated and no real disk save is touched immediately, but saving that
+consumed native cache would omit its stored record. This is not safe refusal.
+
+The native GetCarSaveData storage capture and synthetic disk serialization were
+executed. Complete garage deletion, full game startup cache bootstrap, train
+placement/rail physics and cleanup of a partially spawned native vehicle were
+source-traced or controlled boundaries; they are not certified here. A failing
+real BaseSpawn/RestoreCarState boundary is sufficient to reject storage safety.
+
+Confirmed failure 3 — historical unique LO physical save loading
+
+A separately labeled older/transient LO record with uniqueCar=true and a mass/
+body/boiler profile refuses in early mass restoration, before LO's later
+LoadingFinished validation can clear that flag. Ordinary new LO purchases do
+not set uniqueCar, so this is not a claim that normal LO reload always fails.
+The current unique ownership/restoration gate must not be removed blindly.
+
+Request/teleport contract: further compatibility risk
+
+The installed LO TeleportLocomotive coroutine was extracted unchanged and run
+against controlled movement/coupler/interior boundaries: 16 solo/pair, normal/
+reverse cases and 19 assertions. It keeps the same objects, GUIDs and profile.
+Its tender placement formula uses the locomotive bounds centre plus fixed1.4m,
+rather than current coupling anchors/length. Six changed pair layouts fail the
+declared synthetic alignment contract. Synthetic stock coordinates were explicitly
+calibrated; the resulting metre values are not measured S282/tender/gameplay
+clearances. Actual native geometry and rail-physics placement remain unverified.
+Use current endpoint/native trainset-teleport methods for any eventual repair.
+
+Evidence and exact limits
+
+607 native lifecycle assertions, 17 independently authored LO logic-initialization
+contract assertions and 19 teleport contract assertions: 643 harness assertions.
+Compatibility failures remain explicit in the receipts; they are not counted as
+repaired behavior. Existing current-source native oil save/ownership fixture:
+1,071 assertions, with its own managed identity/Harmony-registration boundaries.
+That is separate evidence, not an integrated live ownership/42-cup acceptance.
+
+Native world/track/prefab spawning, synthetic physical recipes, inactive-controller
+Awake timing, CCL lookup for this native S282, prices, debt/economy and ID/pool
+registration are explicit fixture boundaries. Physical recipes use the proven
+synthetic 14m load rig, not production geometry/LMS; boiler uses the actual current
+profile. This proves restore ordering and preservation, not body fit/calibration.
+The independent logic-init contract checks LO assigning ownership before its
+decision and replacing only native debt initialization; native debt totals,
+radio UI, purchases/payments and full simulation startup are not gameplay-tested.
+
+Evidence under build/loco-ownership-3.0.7.2:
+baseline/binary-manifest.json; lifecycle-verified/validation.json;
+logic-init-contract/validation.json; teleport-contract/validation.json;
+baseline/oil/validation.json; independent-review.txt.
+Reverse order: lifecycle-native-r4/validation.json. First installed-order run:
+lifecycle-installed-order/validation.json; final storage serialization included
+in lifecycle-verified. Failed fixture attempts are retained with their logs.
+Pre-existing Validate.SpawnOwnership fixture did not compile because its stubs
+lack HarmonyPriority; that result is not a production failure or a passing test.
+
+Fixture-only corrections: actual SaveGameData wrapper, private native train field,
+exact Harmony parameter name, and comparing serialized JSON projections instead
+of float-backed vs parsed-double-backed JValues. No production change/build was
+needed. Third-party decompilations remain private ignored build evidence.
+
+Required next repairs, preserving the native architecture
+
+1. Validate physical-load compatibility before LO clears the current ownership
+   state; retain ownership and all input data on refusal regardless of mod order.
+2. Make native unique recall transactional: validate/restore at its existing
+   boundary and preserve cached JSON/ID/state if any stage fails. Support the
+   distinct early single-car restoration context before calling it accepted.
+3. Handle historical LO flags through explicit restore identity/context, preserving
+   native restoration permissions. Reuse native customization/ownership records.
+4. Reconcile LO requesting with current anchors/native trainset teleport, then
+   validate actual native geometry. Keep earlier gadget/multiplayer work pinned.
+
+No DV launch/control, user-save editing, production rebuild, reinstallation,
+push or publication. One independent agent reviewed the code, fixture coverage,
+registration-order control and results. Current 3.0.7.2 is not cleared for
+valuable owned/demo save testing until these lifecycle failures are repaired.

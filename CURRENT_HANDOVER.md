@@ -1,3 +1,43 @@
+## PINNED — 15 November 2026: ownership/storage compatibility FAILED
+
+James clarified owned = installed Cruzer LocoOwnership1.7.0, and separately
+requested native demonstrator/work-train storage/recall security. Keep these
+lifecycles separate. Full multiplayer length and fitted-gadget support remain
+pinned requirements; do not replace them with narrower checks or exclusions.
+Read `OWNERSHIP_LIFECYCLE_3_0_7_2.txt` before further3.x work.
+
+607 native lifecycle assertions +17logic-init +19teleport contract assertions
+completed,643 total. This is NOT a compatibility pass. Normal LO loco+tender
+purchase/two reloads/sale/unowned reload/rebuy pass for legacy, stock-mass,
+short and long selections within explicit synthetic-world/economy boundaries.
+Actual native stored-car capture and four isolated synthetic disk-save round
+trips preserve payloads. Existing oil fixture separately passes1,071 checks.
+
+Confirmed blockers against installed coreD308D2...4AD1E:
+- LO-before-Rearranged (matches startup log): a rejected physical load leaves
+  existing cars but clears ownership trackers2->0. Reverse order retains2->2.
+- Actual native cached physical recall removes the cache/unreserves the ID,
+  then3.x restoration refuses outside its world-load batch. Four profile cases
+  throw; subsequent native cache serialization omits the record. Not safe refusal.
+- Historical unique=true LO physical loads refuse before late ownership validation;
+  ordinary new LO purchase remains unique=false and its tested cycles pass.
+- LO Request teleports existing vehicles, not garage recall. Synthetic placement
+  contracts expose changed-length pair alignment problems; native geometry and
+  rail physics remain unverified. Preserve this evidence limit.
+
+Detailed receipts: `build/loco-ownership-3.0.7.2/lifecycle-verified`,
+`logic-init-contract`, `teleport-contract`, plus baseline/source/binary hashes.
+One independent reviewer checked the coverage and order-dependent findings.
+Complete game garage deletion/cache bootstrap/radio economy are not certified.
+No user saves used; only synthetic fixture files written. No source/runtime
+change, production rebuild, installation, DV launch/control, push or publication.
+Installed build remains3.0.7.2; it is not cleared for valuable owned/demo saves.
+
+Repair priority: preserve LO state on physical-load refusal; transactional native
+unique cache recall and explicit single-car restore context; historical LO
+identity handling; current-anchor/native trainset Request placement. Preserve
+native GUIDs, ownership prices, restoration progress, cached JSON and ID/state.
+Then finish fitted gadgets and the existing multiplayer bridge/profile ordering.
 ## CURRENT REVIEW — 15 November 2026: physical integration remains incomplete
 
 Installed version remains 3.0.7.2-indev; installation details follow. James raised
