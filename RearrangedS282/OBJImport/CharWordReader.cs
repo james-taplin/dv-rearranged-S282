@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using System.IO;
 using System.Text;
+using System.Globalization;
 
 namespace Dummiesman {
 	public class CharWordReader {
@@ -122,43 +123,15 @@ namespace Dummiesman {
 		}
 
 		public float ReadFloat() {
-			bool isNegative = this.currentChar == '-';
-			if (isNegative) {
-				this.MoveNext();
-			}
-
-			var num = (float)this.ReadInt();
-			if (this.currentChar == '.' || this.currentChar == ',') {
-				this.MoveNext();
-				num +=  this.ReadFloatEnd();
-
-				if (this.currentChar == 'e' || this.currentChar == 'E') {
-					this.MoveNext();
-					var exp = this.ReadInt();
-					num = num * Mathf.Pow(10f, exp);
-				}
-			}
-			if (isNegative == true) {
-				num = -num;
-			}
-
-			return num;
-		}
-
-		private float ReadFloatEnd() {
-			float result = 0f;
-
-			var exp = 0.1f;
-			while (this.currentChar >= '0' && this.currentChar <= '9') {
-				var digit = this.currentChar - '0';
-				result += digit * exp;
-
-				exp *= 0.1f;
-
-				this.MoveNext();
-			}
-
-			return result;
+			// OBJ numbers are invariant, complete whitespace-delimited tokens.
+			// Parsing the exponent independently of a decimal point also prevents
+			// an unconsumed sign/exponent from corrupting the next coordinate.
+			this.ReadUntilWhiteSpace();
+			var token = this.GetString();
+			if (!float.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+				float.IsNaN(value) || float.IsInfinity(value))
+				throw new InvalidDataException("Invalid OBJ number: " + token);
+			return value;
 		}
 
 		private void SkipNewLineSymbols() {

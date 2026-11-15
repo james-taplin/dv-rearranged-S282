@@ -30,15 +30,15 @@ namespace RearrangedS282 {
  internal sealed partial class WheelRearranger {
  internal TrainCar car;internal bool conventionalFault,skipWheelArrangementChange;internal Drive independentDrive;
  internal bool ConventionalSetupBlocked {get=>conventionalFault;set=>conventionalFault=value;}
- internal T GetComponent<T>()where T:class=>car as T;internal WheelArrangementType currentWA=WheelArrangementType.s282;internal bool PoweredTenderSelected;internal void StartCoroutine(IEnumerator run){Program.Starts++;run.MoveNext();}}
+ internal T GetComponent<T>()where T:class=>car as T;internal WheelArrangementType currentWA=WheelArrangementType.s282;internal bool PoweredTenderSelected;internal void StartCoroutine(IEnumerator run){Program.Starts++;run.MoveNext();}internal void StopCoroutine(IEnumerator run){}}
  internal static class S282Target {internal static bool IsNormal(TrainCar car)=>car!=null&&car.normal;internal static bool CanModify(TrainCar car)=>IsNormal(car);}
  internal static class CarTypes {internal static bool IsTender(bool livery)=>livery;}
- internal static class Main {internal static string ModPath;internal static LoggerType Logger=new LoggerType();internal sealed class LoggerType{internal void Warning(string text){}}}
+ internal static class Main {internal static string ModPath;internal static LoggerType Logger=new LoggerType();internal sealed class LoggerType{internal void Warning(string text){}internal void LogException(string text,Exception ex){}}}
  internal static partial class Stage2RuntimeChecks {
   internal static bool Running;internal static string Status;
   internal static IEnumerator Wait(WheelRearranger runner)=>WaitForConversionReady(runner);
   private static IEnumerator RunBodySuite(WheelRearranger runner,TrainCar subject,TrainCar control)=>RunAll(runner,subject,control);
-  private static IEnumerator RunAll(WheelRearranger runner,TrainCar subject,TrainCar control){Program.Subject=subject;Program.Control=control;yield break;}
+  private static IEnumerator RunAll(WheelRearranger runner,TrainCar subject,TrainCar control){Program.Subject=subject;Program.Control=control;yield return null;}
  }
 }
 internal static class Program {

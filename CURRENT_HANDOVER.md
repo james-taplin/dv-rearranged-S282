@@ -1,4 +1,63 @@
-## CURRENT — 15 November 2026, 14:31 GMT: 3.0.7.1-indev installed
+## CURRENT — 15 November 2026: 3.0.7.2-indev review repairs built, not installed
+
+James requested repairs from Astra's full 3.0.7.1 code review, with one agent
+independently checking the work and reasoning. Work remains on `0.3.0-dev` in
+`B:\GitHub repo\rearranged-s282-multiplayer`. Unrelated inherited dirty work is
+preserved outside this repair. Read `REVIEW_REPAIRS_3_0_7_2.txt`.
+
+The seven correctness findings are addressed using the existing modules/native
+APIs: strict native contact roles and preflight before body/tender mutation;
+physical mesh release protection; native driver-root counting plus arrangement
+count invariant; LMS mesh and transform refresh on commit/restore and before
+presentation disposal; shared failed-oilcup cleanup; invariant complete OBJ
+number parsing; diagnostic runner cleanup and full catalogue-order body tests.
+The old unused private selected-body runner was removed. Unprofiled performance
+suggestions and dormant library cleanup remain deferred.
+
+The original gameplay null collider and its destroyer remain UNIDENTIFIED.
+The controlled optional-empty-collider case reproduces 3.0.7.1's exact error,
+then passes the candidate. This does not establish that an optional collider
+was James's live offender. Missing required roles remain strict refusals with
+path/component/mesh identity; no collision guard was weakened or retry added.
+Failed body restoration blocks further conversion. Physical owners retain
+borrowed native meshes and refuse to destroy generated meshes still in use.
+
+One integrated core/bridge production build: zero warnings/errors; all 161
+production source/project fingerprints match the build snapshot. 51 package
+members. Core SHA256 `D308D2FEBF9ADFDA8C9BB090CE3528C5383FBBF13B3668EEB0984F6C0154AD1E`.
+Package: `release/3.0.7.2-indev/review-repairs/REARRANGED S282 B99 FORK 3.0.7.2-indev.zip`.
+
+Fresh bounded checks: 938 native Unity contact/lifecycle/gadget/axle checks;
+49 body-sequence checks covering 142 cases (retained 38 specials plus all 51
+ascending and descending, with stock boundaries); 309 readiness checks;
+150 curve-model checks; 63 independently authored managed parser/runner/oil
+checks with seven old-source negative controls and the actual 42-point plan.
+Total 1,509 checks. Native LMS binary matches the installed DLL. Its constructor
+world lookup is replaced with an explicit fixture holder; the actual refresh
+methods execute. Managed scheduler/control/oil boundaries are controlled stubs.
+These results do not establish gameplay, native cup wiring, driving or visual
+acceptance. Earlier broad physics/geometry evidence retains its own provenance.
+
+Fixture corrections were separate from production: ID12 has zero length delta,
+so release refusal is checked only when a generated mesh exists. On the inactive
+Unity rig, assigning MeshCollider.sharedMesh=null retained its previous getter
+value; the missing-role test now destroys an isolated borrowed clone across a
+frame boundary. The first managed oil stub assumed historical 24 points and was
+replaced with the actual 42-point plan. The legacy Validate.BigEndOiling.ps1 also
+fails its pre-existing 24-point expectation; production BigEndOilingPlan is
+unchanged. Do not treat that obsolete assertion as a production regression.
+All failed attempts remain under `build/review-repairs-3.0.7.2`; final evidence
+is `native-contacts-final`, `body`, `readiness`, `managed`, and `curve-model.log`.
+The independent review is `build/review-repairs-3.0.7.2/independent-review.txt`.
+No unchanged production rebuild followed any fixture/documentation correction.
+
+Awaiting James's gameplay testing after separately authorized installation.
+The installed mod remains 3.0.7.1-indev. Use the normal two-new-S282s-with-tenders
+full test, then the known stock -> 11 -> 12 -> 13 manual chain/catalogue walk;
+check contacts, body length, gadget placement after resize/restore, usable cups
+and the unchanged control. Legitimate tender clearance refusals remain strict.
+No DV launch/control, installation, push or publication occurred.
+## HISTORICAL — 15 November 2026, 14:31 GMT: 3.0.7.1-indev installed
 
 James explicitly requested the tender timing repair, commit, build and install
 as 3.0.7.1-indev. Source commit `92db90a`. The four body-phase readiness waits

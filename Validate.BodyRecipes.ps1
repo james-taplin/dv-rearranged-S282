@@ -37,5 +37,6 @@ $run=Join-Path $out ('native-player-'+[Guid]::NewGuid().ToString('N'))
 $result=Get-Content -LiteralPath (Join-Path $run 'result.json') -Raw | ConvertFrom-Json
 if(-not $result.passed){throw 'Measured recipe fixture failed'}
 $result | Add-Member -NotePropertyName productionCoreSHA256 -NotePropertyValue (Get-FileHash -LiteralPath $ProductionCore).Hash
+if($ContactFramesOnly){$result.scope='Actual candidate/native Unity contact prepare/apply/restore, known 10/11/12/13 chain across deferred mesh destruction, optional-empty and missing-required roles, installed LMS mesh/transform rebinding, cosmetic-wheel root counts, and aligned/recorded contact frames. Explicitly initialized LMS holder; no DV gameplay acceptance.'}
 $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'validation.json') -Encoding utf8
 $result | ConvertTo-Json -Depth 8

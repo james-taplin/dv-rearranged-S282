@@ -12,7 +12,8 @@ function Extract([string]$marker) {
  $source.Substring($start,$end-$start)
 }
 $methods=@('internal static void Begin()','internal static (int Subject,int Control) SelectStructuralPair(','private static bool StructuralControlEligible(','private static IEnumerator WaitForConversionReady(','private static bool HasTestTender(','internal static string StructuralReadinessError(','internal static bool AbortForReadiness(') | ForEach-Object { Extract $_ }
-$actual='using System;using System.Collections;using System.Linq;using UnityEngine;using Newtonsoft.Json.Linq;namespace RearrangedS282 { internal static partial class Stage2RuntimeChecks {'+($methods -join "`n")+'}}'
+$lifecycle=@('private static void WriteReport(','private static void StartRun(','private static IEnumerator GuardRun(','internal static void Cancel(') | ForEach-Object { Extract $_ }
+$actual='using System;using System.Collections;using System.Collections.Generic;using System.Linq;using UnityEngine;using Newtonsoft.Json.Linq;namespace RearrangedS282 { internal static partial class Stage2RuntimeChecks { private static string reportWriteError;internal static JObject LastReport;private static WheelRearranger activeRunner;private static IEnumerator activeRun;'+($methods -join "`n")+($lifecycle -join "`n")+'}}'
 $stageSource=$source
 $source=Get-Content (Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.Conventional.cs') -Raw
 $ready=Extract 'private bool ConventionalRunningGearReady('

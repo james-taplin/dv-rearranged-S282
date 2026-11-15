@@ -147,6 +147,16 @@ namespace RearrangedS282
             HoldUnusedFull(points);
         }
 
+        internal static void DeactivateExtras(SimulationFlow flow)
+        {
+            var points=Points(flow);
+            if(!TryGetOwnedState(points,out var state))return;
+            var active=state.Active??BigEndOilingPlan.ActivePoints(Array.Empty<int>());
+            for(int i=BigEndOilingPlan.NativePoints;i<active.Length;i++)active[i]=false;
+            state.Active=active;
+            HoldUnusedFull(points);
+        }
+
         private static void HoldUnusedFull(ManualOilingPoints __instance)
         {
             if (!MultiplayerSync.IsSimulationAuthority) return;

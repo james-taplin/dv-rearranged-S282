@@ -14,6 +14,7 @@ namespace RearrangedS282
         private readonly List<Action> apply=new List<Action>(),restore=new List<Action>(),assert=new List<Action>();
         private readonly List<Func<Action>> snapshots=new List<Func<Action>>();
         private readonly List<Mesh> meshes=new List<Mesh>();
+        private readonly List<(MeshCollider Collider,Mesh Source,Mesh Target)> bindings=new List<(MeshCollider,Mesh,Mesh)>();
         internal readonly HashSet<Transform> Owned=new HashSet<Transform>();
         private void Plan<T>(Transform owner,Func<T> read,Action<T> write,T target,Func<T,T,bool> equal)
         {
@@ -23,9 +24,68 @@ namespace RearrangedS282
         }
         internal Action Capture(){var state=snapshots.Select(s=>s()).ToArray();return ()=>{foreach(var action in state)action();};}
         internal void Apply(){foreach(var action in apply)action();}
-        internal void Restore(){foreach(var action in restore)action();}
+        internal void Restore()
+        {
+            foreach(var action in restore)action();
+            foreach(var binding in bindings)
+                if(binding.Collider!=null&&(binding.Source==null||binding.Collider.sharedMesh!=binding.Source))
+                    throw ContactError(binding.Collider,"restore","Borrowed source mesh was not restored");
+        }
         internal void Assert(){foreach(var action in assert)action();}
-        public void Dispose(){foreach(var mesh in meshes)if(mesh!=null)Object.Destroy(mesh);meshes.Clear();}
+        public void Dispose()
+        {
+            foreach(var binding in bindings)
+            {
+                if(binding.Collider!=null&&binding.Source==null)
+                    throw ContactError(binding.Collider,"release","Borrowed native source mesh was destroyed");
+                if(binding.Collider!=null&&meshes.Contains(binding.Collider.sharedMesh))
+                    throw ContactError(binding.Collider,"release","Generated mesh is still bound; retained instead of destroying it");
+            }
+            foreach(var mesh in meshes)if(mesh!=null)Object.Destroy(mesh);meshes.Clear();bindings.Clear();
+        }
+        internal void DetachForDestroy()
+        {
+            foreach(var binding in bindings)
+                if(binding.Collider!=null&&binding.Collider.sharedMesh==binding.Target)binding.Collider.sharedMesh=binding.Source;
+        }
+
+        // Exact native roles, independent of optional integrations' colliders
+        // and of the names assigned to our generated replacement meshes.
+        private static readonly (string Path,string Mesh)[] contacts={
+            ("[colliders]/[walkable]/MeshCollider","s282_body_player_collider"),
+            ("[colliders]/[items]/MeshCollider","s282_body_item_collider"),
+            ("[colliders]/[camera dampening]/Exterior","s282_locomotive_body_LOD2"),
+            ("[colliders]/[items]/[drilling disablers]/Gauge Glass","s282_glass"),
+            ("[colliders]/[camera dampening]/Interior","s282_cab_LOD2")};
+
+        internal static void Preflight(TrainCar car)
+        {
+            var owner=car?.GetComponent<BodyLengthRestoration>();
+            if(owner?.Committed==true)owner.AssertCommitted();
+            RequiredContacts(car,owner?.Committed!=true,"preflight");
+        }
+        private static Dictionary<MeshCollider,string> RequiredContacts(TrainCar car,bool stock,string phase)
+        {
+            var result=new Dictionary<MeshCollider,string>();
+            foreach(var role in contacts)
+            {
+                var part=BodyLengthLayout.Resolve(car.transform,role.Path);
+                var colliders=part!=null?part.GetComponents<MeshCollider>():Array.Empty<MeshCollider>();
+                if(colliders.Length!=1)throw new InvalidOperationException("Native body contact "+phase+" requires one MeshCollider at "+role.Path+"; car="+car.ID+", found="+colliders.Length);
+                var collider=colliders[0];var source=collider.sharedMesh;
+                if(source==null||stock&&source.name!=role.Mesh)
+                    throw ContactError(collider,phase,"Required "+role.Mesh+" at "+role.Path+" is missing or replaced");
+                result.Add(collider,role.Mesh);
+            }
+            return result;
+        }
+        private static Exception ContactError(MeshCollider collider,string phase,string message)
+        {
+            var path=new List<string>();for(var t=collider.transform;t!=null;t=t.parent)path.Add(t.name);path.Reverse();
+            var mesh=collider.sharedMesh;
+            return new InvalidOperationException(message+"; phase="+phase+", path="+string.Join("/",path)+
+                ", colliderID="+collider.GetInstanceID()+", mesh="+(mesh!=null?mesh.name+"#"+mesh.GetInstanceID():"null/destroyed")+".");
+        }
 
         internal static BodyLengthPhysical Prepare(TrainCar car,BodyLengthLayout layout)
         {
@@ -39,6 +99,7 @@ namespace RearrangedS282
             => car.interior!=null&&part.IsChildOf(car.interior)?car.interior:car.transform;
         private void PrepareNative(TrainCar car,BodyLengthLayout layout)
         {
+            var required=RequiredContacts(car,true,"prepare");
             void Move(Transform t,float delta)
             {
                 if(t==null)throw new InvalidOperationException("Native rear body mount is missing.");
@@ -68,17 +129,17 @@ namespace RearrangedS282
                     var fromCar=toCar.inverse;
                     if(collider is MeshCollider mesh)
                     {
+                        if(!required.TryGetValue(mesh,out string part))continue;
                         var source=mesh.sharedMesh;
-                        if(source==null)throw new InvalidOperationException("Native body contact mesh is missing.");
-                        if(source.name=="s282_cab_LOD2"||source.name=="s282_glass")
+                        if(part=="s282_cab_LOD2"||part=="s282_glass")
                         {Move(mesh.transform,layout.RearShift);continue;}
-                        if(source.name!="s282_body_player_collider"&&source.name!="s282_body_item_collider"&&source.name!="s282_locomotive_body_LOD2")continue;
-                        var target=BodyLengthMesh.Resize(source,toCar,layout,source.name);if(target!=source)meshes.Add(target);meshCount++;
+                        var target=BodyLengthMesh.Resize(source,toCar,layout,part);if(target!=source)meshes.Add(target);meshCount++;
 #if B99_STIRLING_SINGLE
                         if(StirlingContactGeometry.Applies(layout))
                         {target=StirlingContactGeometry.Refine(target,toCar);meshes.Add(target);}
 #endif
                         Plan(mesh.transform,()=>mesh.sharedMesh,v=>mesh.sharedMesh=v,target,(a,b)=>a==b);
+                        bindings.Add((mesh,source,target));
                     }
                     else if(collider is BoxCollider box)
                     {

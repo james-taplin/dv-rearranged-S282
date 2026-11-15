@@ -155,7 +155,7 @@ namespace RearrangedS282
             nativePhysical?.Dispose();nativePhysical=null;
             applied=null;PresentationComplete=false;stockRestored=true;
         }
-        private void OnDestroy(){nativePhysical?.Dispose();}
+        private void OnDestroy(){nativePhysical?.DetachForDestroy();nativePhysical?.Dispose();}
         internal static bool ResetForPool(TrainCar car)
         {
             var owner=car?.GetComponent<BodyLengthRestoration>();if(owner==null)return true;

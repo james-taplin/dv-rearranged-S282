@@ -77,9 +77,19 @@ namespace RearrangedS282
         internal static void RequireComplete(TrainCar car,int id)
         {var owner=car.GetComponent<BodyLengthPresentation>();if(owner==null||!owner.complete||owner.arrangement!=id)throw new InvalidOperationException("Body presentation did not finish.");}
         internal static void Suspend(TrainCar car)=>car?.GetComponent<BodyLengthPresentation>()?.Suspend();
+        internal static void RefreshGadgetContacts(TrainCar car)
+        {
+            var placement=car?.GetComponent<LocoMeshSplitter.MeshLoaders.LMSCustomizationPlacementMeshes>();
+            if(placement==null)return;
+            placement.ReloadAllGadgetMeshes();
+            placement.ReloadAllGadgetMeshTransforms();
+        }
         private void Suspend()
         {
             for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();
+            // LMS borrows the visible filters' meshes. Rebind those contacts
+            // to restored sources before releasing any generated mesh.
+            if(owned.Count>0)RefreshGadgetContacts(GetComponent<TrainCar>());
             foreach(var mesh in owned)if(mesh!=null)Object.Destroy(mesh);owned.Clear();arrangement=-1;complete=false;
         }
         private void OnDestroy(){Suspend();}

@@ -86,7 +86,12 @@ namespace RearrangedS282
         {
             try
             {
-                return DescribeDriverGroups()
+                var groups=DescribeDriverGroups().ToArray();
+                var wheels=WheelArrangement.LocomotiveWheels((int)currentWA);
+                int expected=wheels.Skip(1).Take(wheels.Length-2).Sum()/2;
+                if(currentWA!=WheelArrangementType.s222&&groups.Sum(g=>g.Wheels.Length)!=expected)
+                    throw new InvalidOperationException("Driver group roots do not match the selected arrangement's "+expected+" driven axles.");
+                return groups
                     .Select(g => CurveDragModel.WithPlay(
                         g.Wheels.Select(w => (double)g.EngineRoot.InverseTransformPoint(w.wheel.position).z).ToArray(),
                         g.Wheels.Select(w => w.flanged).ToArray()))

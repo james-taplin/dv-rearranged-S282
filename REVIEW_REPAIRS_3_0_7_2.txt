@@ -1,0 +1,55 @@
+REARRANGED S282 3.0.7.2-indev — Astra review repairs, 15 November 2026
+
+Scope: the seven correctness findings in the 3.0.7.1 read-only review.
+Performance suggestions and dormant-library cleanup are deferred; no profiler
+evidence establishes a need for that work in this repair.
+
+Required native contacts are identified by the measured native hierarchy paths,
+including the three body surfaces and the cab/glass contacts. Preflight runs
+before tender relocation or body restoration. Unknown optional mesh colliders
+are outside this native recipe. A missing/replaced required surface still
+refuses, reporting its path, component identity and current mesh identity.
+Generated physical meshes cannot be released while a native contact borrows
+them. Failed body restoration blocks further conversion until reload.
+
+The old log does NOT identify its null collider or the component responsible.
+These repairs distinguish optional empty colliders from broken required ones,
+and protect the demonstrated ownership contract. They do not establish that
+the original gameplay failure has been reproduced or completely resolved.
+
+Curve resistance counts direct native driving-wheel roots, with the expected
+driven-axle count checked against the selected arrangement. Cosmetic/paint
+descendants do not count as additional axles. Existing sampled curve updates
+remain; no new per-frame validation or hierarchy watcher was added.
+
+Successful geometry commits and restoration use LMS's native mesh AND transform
+refresh. Body and Stirling presentation owners rebind gadget contacts before
+releasing their generated meshes.
+
+All three extra-oilcup construction/control/binding failures share cleanup:
+native activity masks remain, extra simulation points become inactive, and
+readiness remains failed. Ordinary distance-based control unloading retains its
+existing behavior; stale generations cannot overwrite a newer cup allocation.
+
+OBJ numbers use complete invariant-culture float tokens, including signed and
+exponent forms. Malformed/nonfinite numbers fail explicitly instead of silently
+corrupting later coordinates.
+
+The existing structural runner now uses 142 body cases: retained special cases,
+all 51 catalogue IDs ascending, stock, all 51 descending, stock. Each case still
+uses the actual manual body transaction, existing readiness/rotation guards,
+frame-end presentation inspection, and control-locomotive isolation checks.
+Report I/O failures retain the result in memory. Completion, unexpected errors,
+disable, destruction and pool return release the global running state. The
+unused private selected-body runner was removed.
+
+Gameplay acceptance belongs to James. Use the normal full test with two newly
+spawned S282 locomotives, each with a tender, close together. Also repeat the
+manual stock -> 11 -> 12 -> 13 chain and catalogue walk. Inspect body length,
+native contacts, gadget placement after resize/restore, usable oilcups, and the
+unchanged control. A legitimate tender-clearance refusal must leave a usable
+previous state. Reload/unload and driving/curve behavior remain separate checks.
+
+Build and validation results are recorded in CURRENT_HANDOVER.md and the
+candidate validation receipt. Offline/native fixtures are not DV gameplay.
+No installation, push or publication is authorized by this repair request.

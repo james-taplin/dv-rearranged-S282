@@ -22,6 +22,9 @@ namespace RearrangedS282
             {
                 var car=GetComponent<TrainCar>();
                 if(!S282Target.IsNormal(car)||MultiplayerSync.InSession)throw new InvalidOperationException("Fleet body/physics conversion requires a normal S282 in single player.");
+                // Reject broken required contacts before tender relocation, mass
+                // activation or restoration of the previously usable body.
+                BodyLengthPhysical.Preflight(car);
                 if(BodyPhysicsProfile.PilotOffset(id)!=BodyPhysicsProfile.PilotOffset(previous)&&
                     (car.frontCoupler.IsCoupled()||car.frontCoupler.rigidCJ!=null||car.frontCoupler.hoseAndCock?.IsHoseConnected==true))
                     throw new InvalidOperationException("Keep the locomotive's front coupling free when changing to or from a layout with its pilot moved.");

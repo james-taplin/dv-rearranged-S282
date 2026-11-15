@@ -1,0 +1,10 @@
+private static IEnumerator RunBodySuite(WheelRearranger runner,TrainCar subject,TrainCar control)
+        {
+            var report=new JObject{["version"]=Main.RunningVersion,["mode"]="repeated manual body conversions",["suiteSelectionReason"]="Subject already has body/mass selection enabled",
+                ["subject"]=subject.ID,["control"]=control.ID,["passed"]=false};
+            yield return RunBodyChanges(runner,subject,control,report);
+            report["passed"]=(bool?)report["manualBodyConversionVerified"]==true;
+            System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
+            Running=false;Status=(bool)report["passed"]?"Repeated body-length, boiler, tender and structural checks passed; see report.":"Repeated body conversion checks failed; see report.";
+            Main.Logger.Log(Status);
+        }

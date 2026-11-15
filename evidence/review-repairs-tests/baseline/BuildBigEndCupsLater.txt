@@ -1,0 +1,80 @@
+private IEnumerator BuildBigEndCupsLater(TrainCar car, GameObject external, int generation)
+        {
+            yield return null; yield return null; yield return null;
+            var feeders = external != null ? external.GetComponentInChildren<InteractablePortFeedersController>(true) : null;
+            while (feeders != null && feeders.IsCurrentlySettingInitialValues && generation == bigEndGeneration) yield return null;
+            if (generation != bigEndGeneration || car == null || external == null || car.SimController?.simFlow == null) yield break;
+            var points = BigEndOiling.Points(car.SimController.simFlow);
+            var created = new List<(GameObject cup, InteractablePortFeeder[] feeders)>();
+            try
+            {
+                var plan = PlanBigEnds(car, out _);
+                for (int i = 0; i < plan.sites.Count; i++)
+                {
+                    if (plan.allocation[i] < 0) continue;
+                    var cup = CreateBigEndCup(car, external, points, plan.sites[i], plan.allocation[i]);
+                    if (cup.cup != null) created.Add(cup);
+                }
+                Main.Logger.Log($"Big-end oiling: {created.Count} extra cups on {currentWA} " +
+                    $"({plan.sites.Where((s, i) => s.Left && plan.allocation[i] >= 0).Count()} left, " +
+                    $"{plan.sites.Where((s, i) => !s.Left && plan.allocation[i] >= 0).Count()} right).");
+            }
+            catch (Exception ex)
+            {
+                Main.Logger.Error("Big-end oil cups could not be created; native cups only: " + ex);
+                ClearBigEndCups();
+                yield break;
+            }
+            // Lids bind once their controls have finished spawning, as natively.
+            yield return null; yield return null;
+            if (generation != bigEndGeneration) yield break;
+            var flow = car != null ? car.SimController?.simFlow : null;
+            if (flow == null) { ClearBigEndCups(); yield break; }
+            bool spawnedControl = false;
+            try
+            {
+                foreach (var (_, cupFeeders) in created)
+                    foreach (var feeder in cupFeeders)
+                        if (feeder != null && feeder.GetComponent<DV.CabControls.ControlImplBase>() == null)
+                        {
+                            var spec = feeder.GetComponent<DV.CabControls.Spec.ControlSpec>();
+                            if (spec != null) { ControlsInstantiatorBase.Instance.Spawn(spec); spawnedControl = true; }
+                        }
+            }
+            catch (Exception ex)
+            {
+                Main.Logger.Error("Extra oilcup native controls could not be created: " + ex);
+                ClearBigEndCups(); yield break;
+            }
+            if (spawnedControl)
+            {
+                // Native Button implementations initialize their own model and
+                // input state before a feeder pushes the initial simulation value.
+                yield return null;
+                if (generation != bigEndGeneration) yield break;
+            }
+            try
+            {
+                foreach (var (cup, cupFeeders) in created)
+                {
+                    if (cup == null) continue;
+                    foreach (var feeder in cupFeeders)
+                    {
+                        if (feeder == null) continue;
+                        if (!flow.TryGetPort(feeder.portId, out var port))
+                            throw new InvalidOperationException("Extra oilcup lid simulation port is missing: " + feeder.portId);
+                        // ControlSpec normally spawns the platform's native Button
+                        // in Awake. Missing controls must not silently pass readiness.
+                        if (feeder.GetComponent<DV.CabControls.ControlImplBase>() == null)
+                            throw new InvalidOperationException("Extra oilcup lid has no native interaction control: " + feeder.name);
+                        feeder.Deinit(); feeder.Init(port, null); feeder.SetupControlChangedListeners(); Append(feeders, feeder);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Main.Logger.Error("Extra oilcup lid binding failed; reverting to native cups: " + ex);
+                ClearBigEndCups(); yield break;
+            }
+            BigEndCupsReady = true;
+        }

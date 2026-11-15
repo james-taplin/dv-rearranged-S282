@@ -1,6 +1,7 @@
 #if B99_STAGE2 || B99_ALL_STANDARD
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using DV.ECS.Train;
 using DV.ThingTypes;
@@ -16,10 +17,89 @@ namespace RearrangedS282
     {
         internal static bool Running;
         internal static string Status = "Runtime smoke test has not run.";
+        internal static JObject LastReport {get;private set;}
+        private static string reportWriteError;
+        private static WheelRearranger activeRunner;
+        private static IEnumerator activeRun;
+
+        private static void WriteReport(JObject report)
+        {
+            LastReport=report;
+            try
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
+                reportWriteError=null;
+            }
+            catch(Exception ex) when(ex is System.IO.IOException||ex is UnauthorizedAccessException)
+            {
+                reportWriteError=ex.Message;
+                report["reportWriteError"]=ex.ToString();
+                Main.Logger.Warning("Structural report remains in memory; could not write it: "+ex.Message);
+            }
+        }
+
+        private static void StartRun(WheelRearranger runner,IEnumerator run)
+        {
+            activeRunner=runner;activeRun=GuardRun(run);
+            try{runner.StartCoroutine(activeRun);}
+            catch{Cancel(runner);throw;}
+        }
+
+        // Advance child iterators here so their exceptions and disposal share
+        // the same guaranteed cleanup, including report I/O and cancellation.
+        private static IEnumerator GuardRun(IEnumerator run)
+        {
+            var stack=new Stack<IEnumerator>();stack.Push(run);bool completed=false;
+            try
+            {
+                while(stack.Count>0)
+                {
+                    bool more;object current=null;
+                    try{more=stack.Peek().MoveNext();if(more)current=stack.Peek().Current;}
+                    catch(Exception ex)
+                    {
+                        Status="Structural test stopped unexpectedly: "+ex.Message;
+                        Main.Logger.LogException(Status,ex);yield break;
+                    }
+                    if(!more){(stack.Pop() as IDisposable)?.Dispose();continue;}
+                    if(current is IEnumerator child){stack.Push(child);continue;}
+                    yield return current;
+                }
+                completed=true;
+            }
+            finally
+            {
+                try
+                {
+                    while(stack.Count>0)
+                        try{(stack.Pop() as IDisposable)?.Dispose();}
+                        catch(Exception ex){Main.Logger.LogException("Structural iterator cleanup failed; restoration is unverified",ex);}
+                }
+                finally
+                {
+                    Running=false;activeRun=null;activeRunner=null;
+                    if(reportWriteError!=null)Status="Structural report could not be saved: "+reportWriteError+". Result retained in memory.";
+                    else if(!completed&&!Status.StartsWith("Structural test stopped",StringComparison.Ordinal))Status="Structural test cancelled; gameplay state restoration is unverified.";
+                }
+            }
+        }
+
+        internal static void Cancel(WheelRearranger runner)
+        {
+            if(!ReferenceEquals(activeRunner,runner))return;
+            var run=activeRun;
+            try{if(run!=null)runner.StopCoroutine(run);}
+            finally
+            {
+                try{(run as IDisposable)?.Dispose();}
+                finally{Running=false;activeRun=null;activeRunner=null;}
+            }
+        }
 
         internal static void Begin()
         {
             if (Running) return;
+            reportWriteError=null;LastReport=null;
 #if B99_ALL_STANDARD && B99_DIAGNOSTICS
             if (PowerDiagnostics.Recording)
             {
@@ -46,23 +126,22 @@ namespace RearrangedS282
             {
                 Status = "Need two stationary S282s with exterior interactions loaded. Stay near both locomotives; couple a regular S282 tender behind the test loco and keep the control unpowered. Close both regulators and use a disposable sandbox.";
                 Main.Logger.Warning(Status);
-                System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),
-                    new JObject { ["passed"] = false, ["started"] = false, ["error"] = Status, ["eligibleCars"] = cars.Length, ["loadedEligibleCars"] = readyCars.Length,
+                WriteReport(new JObject { ["passed"] = false, ["started"] = false, ["error"] = Status, ["eligibleCars"] = cars.Length, ["loadedEligibleCars"] = readyCars.Length,
                         ["subjectFound"] = subject != null, ["controlFound"] = control != null,
                         ["candidates"] = new JArray(readyCars.Select(c => new JObject {
                             ["id"] = c.ID, ["hasTestTender"] = HasTestTender(c),
                             ["arrangement"] = c.GetComponent<WheelRearranger>()?.currentWA.ToString(),
-                            ["poweredTender"] = !StructuralControlEligible(c) })) }.ToString());
+                            ["poweredTender"] = !StructuralControlEligible(c) })) });
                 return;
             }
             var runner = subject.GetComponent<WheelRearranger>() ?? subject.gameObject.AddComponent<WheelRearranger>();
             Running = true;
             Status = "Test running on " + subject.ID + " (control " + control.ID + "). Stay near both; close the mod manager so the native simulation can tick.";
 #if B99_ALL_STANDARD
-            if(subject.GetComponent<BodyMassPhysics>()?.Enabled==true)runner.StartCoroutine(RunBodySuite(runner,subject,control));
-            else runner.StartCoroutine(RunAll(runner, subject, control));
+            if(subject.GetComponent<BodyMassPhysics>()?.Enabled==true)StartRun(runner,RunBodySuite(runner,subject,control));
+            else StartRun(runner,RunAll(runner, subject, control));
 #else
-            runner.StartCoroutine(Run(runner, subject, control));
+            StartRun(runner,Run(runner, subject, control));
 #endif
         }
 
@@ -262,7 +341,10 @@ namespace RearrangedS282
         }
 
         internal static int[] BodyTransitionCases()=>new[]{10,11,11,14,0,36,39,19,19,20,20,20,6,6,7,7,8,8,18,18,27,27,20,10,4,46,10,
-            11,14,0,36,39,6,20,4,46,11,10};
+            11,14,0,36,39,6,20,4,46,11,10}
+            .Concat(Enumerable.Range(0,WheelArrangement.SupportedCount))
+            .Concat(new[]{10}).Concat(Enumerable.Range(0,WheelArrangement.SupportedCount).Reverse())
+            .Concat(new[]{10}).ToArray();
 
         private static IEnumerator RunBodySuite(WheelRearranger runner,TrainCar subject,TrainCar control)
         {
@@ -270,7 +352,7 @@ namespace RearrangedS282
                 ["subject"]=subject.ID,["control"]=control.ID,["passed"]=false};
             yield return RunBodyChanges(runner,subject,control,report);
             report["passed"]=(bool?)report["manualBodyConversionVerified"]==true;
-            System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
+            WriteReport(report);
             Running=false;Status=(bool)report["passed"]?"Repeated body-length, boiler, tender and structural checks passed; see report.":"Repeated body conversion checks failed; see report.";
             Main.Logger.Log(Status);
         }
@@ -278,6 +360,7 @@ namespace RearrangedS282
         private static IEnumerator RunBodyChanges(WheelRearranger runner,TrainCar subject,TrainCar control,JObject report)
         {
             report["bodySuite"]=new JObject{["ran"]=true,["skipReason"]=null};
+            report["bodySequence"]="Existing special cases, full ascending catalogue, return to stock, full descending catalogue, return to stock; manual body mode enabled.";
             var cases=BodyTransitionCases();var rows=new JArray();report["bodyChanges"]=rows;
             report["manualBodyConversionVerified"]=false;
             int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;
@@ -350,7 +433,7 @@ namespace RearrangedS282
                     catch(Exception ex){row["error"]=ex.ToString();}
                 }
                 bool stopForRotation=StopForRotation(report,row);
-                System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
+                WriteReport(report);
                 if(stopForRotation||(bool?)row["passed"]!=true)break;
             }
             if(prepared)
@@ -385,38 +468,6 @@ namespace RearrangedS282
             report["bodyLimitations"]="Actual manual body/boiler/tender path, stationary only. Test normalizes contents and enables the current mass model; restores the starting arrangement and tender mode, not elapsed simulation or absolute water inventory. Driving, rotation and visual acceptance remain manual.";
         }
 
-        private static IEnumerator RunCurrentBody(WheelRearranger runner,TrainCar subject,TrainCar control)
-        {
-            var report=new JObject{["version"]=Main.RunningVersion,["mode"]="selected 3.0.3 body/physics",["passed"]=false};
-            JObject controlBefore=null;
-            try{controlBefore=Capture(control);}catch(Exception ex){report["error"]=ex.ToString();}
-            for(int frame=0;frame<120&&!runner.BigEndCupsReady;frame++)yield return null;
-            yield return new WaitForEndOfFrame();
-            try
-            {
-                if(controlBefore==null)throw new InvalidOperationException("Control baseline unavailable.");
-                if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
-                var row=runner.CaptureBodyPhysics();report["bodyPhysics"]=row;
-                ValidateBodyPhysics((int)runner.currentWA,row);
-                var mechanics=Capture(subject);
-                mechanics["quartering"]=runner.QuarteringReport();
-                mechanics["rearDriverFollowers"]=runner.RearDriverFollowerReport();
-                mechanics["physicsCalibration"]=runner.PreliminaryPhysicsReport();
-                mechanics["steamConnections"]=runner.SteamConnectionReport();
-                report["mechanics"]=mechanics;
-                ValidateSelectedMechanics((int)runner.currentWA,mechanics);
-                ValidateSteamConnections((JObject)mechanics["steamConnections"]);
-                ValidateOilCupPresentation((JObject)row["oilcups"]);
-                report["presentation"]=CapturePresentation(subject,runner,(int)runner.currentWA);
-                ValidatePresentation((int)runner.currentWA,runner.PoweredTenderSelected,(JObject)report["presentation"]);
-                if(!JToken.DeepEquals(controlBefore,Capture(control)))throw new InvalidOperationException("Control locomotive changed.");
-                report["passed"]=true;
-            }
-            catch(Exception ex){report["error"]=ex.ToString();}
-            report["limitations"]="Selected arrangement only; no water manipulation or automatic body conversions. Run after each deliberate fleet selection. Offline fixtures separately cover all51 profile calculations and restoration. Motion/gameplay acceptance remains separate.";
-            System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
-            Running=false;Status=(bool)report["passed"]?"Selected 3.0.3 body, boiler, mass, oiling and structure passed; see report.":"Selected 3.0.3 structural check failed; see report.";
-        }
         internal static void ValidateSelectedMechanics(int id,JObject row)
         {
             var wheels=WheelArrangement.LocomotiveWheels(id);
@@ -628,7 +679,7 @@ namespace RearrangedS282
                     catch (Exception ex) { result["error"] = ex.ToString(); result["passed"] = false; }
                     // Save progress after every arrangement so an interrupted run has evidence.
                     StopForRotation(report,result);
-                    System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath, "stage2-runtime-checks.json"), report.ToString());
+                    WriteReport(report);
                     if((bool?)report["stoppedForRotation"]==true)break;
                 }
                 var returns = new JArray(); report["returnToErie"] = returns;
@@ -683,7 +734,7 @@ namespace RearrangedS282
                 yield return RunBodyChanges(runner,subject,control,report);
             report["passed"]=(bool?)report["passed"]==true&&(bool?)report["manualBodyConversionVerified"]==true;
             report["limitations"] = "Running-gear matrix plus repeated manual body conversions when preparation succeeds. Stationary only; driving, loaded pull, slip onset, audio, particles, rotation and distant/unload behaviour need manual testing.";
-            System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath, "stage2-runtime-checks.json"), report.ToString());
+            WriteReport(report);
             Running = false;
             Status = (bool)report["passed"] ? "All " + cases.Length + " stationary running-gear cases, repeated Erie and manual body conversions passed. See stage2-runtime-checks.json."
                 : (bool?)report["aborted"] == true ? "Structural test stopped: " + (string)report["error"] : "Structural checks failed. See stage2-runtime-checks.json and the game log.";
@@ -706,8 +757,7 @@ namespace RearrangedS282
                 Status = "Could not capture runtime baseline: " + ex;
                 Main.Logger.Log(Status);
                 Running = false;
-                System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),
-                    new JObject { ["passed"] = false, ["error"] = Status }.ToString());
+                WriteReport(new JObject { ["passed"] = false, ["error"] = Status });
                 yield break;
             }
             report["before"] = before;
@@ -765,8 +815,7 @@ namespace RearrangedS282
                 if (runner.currentWA != WheelArrangementType.s282) runner.TrySwitchStage2(10);
                 if (failure != null) report["error"] = failure;
                 report["limitations"] = "Structural runtime regression only: no loaded pull, wheelslip onset, audio or visual inspection measured.";
-                var path = System.IO.Path.Combine(Main.ModPath, "stage2-runtime-checks.json");
-                System.IO.File.WriteAllText(path, report.ToString());
+                WriteReport(report);
                 Status = failure == null ? "Runtime structural checks passed. See stage2-runtime-checks.json." : "Runtime checks failed: " + failure;
                 Main.Logger.Log(Status);
             }

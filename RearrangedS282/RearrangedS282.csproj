@@ -13,12 +13,12 @@
     <DefineConstants Condition="'$(EnableDiagnostics)' == 'true'">$(DefineConstants);B99_DIAGNOSTICS</DefineConstants>
     <DefineConstants Condition="'$(EnableStructuralDiagnostics)' == 'true'">$(DefineConstants);B99_STRUCTURAL_DIAGNOSTICS</DefineConstants>
     <Stage Condition="'$(Stage)' == ''">1</Stage>
-    <Version Condition="'$(Stage)' == '3'">3.0.7.1-indev</Version>
-    <AssemblyTitle Condition="'$(Stage)' == '3'">REARRANGED S282 B99 FORK 3.0.7.1-indev</AssemblyTitle>
-    <Product Condition="'$(Stage)' == '3'">REARRANGED S282 B99 FORK 3.0.7.1-indev</Product>
+    <Version Condition="'$(Stage)' == '3'">3.0.7.2-indev</Version>
+    <AssemblyTitle Condition="'$(Stage)' == '3'">REARRANGED S282 B99 FORK 3.0.7.2-indev</AssemblyTitle>
+    <Product Condition="'$(Stage)' == '3'">REARRANGED S282 B99 FORK 3.0.7.2-indev</Product>
     <!-- Keep the stable runtime and multiplayer fingerprint identity aligned
          with the UMM manifest version. -->
-    <InformationalVersion Condition="'$(Stage)' == '3'">3.0.7.1-indev</InformationalVersion>
+    <InformationalVersion Condition="'$(Stage)' == '3'">3.0.7.2-indev</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion Condition="'$(Stage)' == '3'">false</IncludeSourceRevisionInInformationalVersion>
     <DefineConstants Condition="'$(Stage)' == '1'">$(DefineConstants);B99_STAGE1</DefineConstants>
     <DefineConstants Condition="'$(Stage)' == '2'">$(DefineConstants);B99_STAGE2</DefineConstants>

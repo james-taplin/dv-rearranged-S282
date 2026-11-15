@@ -158,6 +158,7 @@ namespace RearrangedS282
             disposed = true;
             for (int i = restore.Count - 1; i >= 0; i--) restore[i]();
             restore.Clear();
+            BodyLengthPresentation.RefreshGadgetContacts(GetComponent<TrainCar>());
             bodywork?.Dispose(); bodywork = null;
             foreach (var mesh in meshes) if (mesh != null) Object.Destroy(mesh);
             meshes.Clear();

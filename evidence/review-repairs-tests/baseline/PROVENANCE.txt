@@ -1,0 +1,19 @@
+Negative-control source provenance
+
+Source commit: 16faa4a (3.0.7.1-indev checkout before review repairs).
+
+CharWordReader.cs is the complete unchanged source from
+RearrangedS282/OBJImport/CharWordReader.cs. Its normalized Git blob is
+7e714751fc6d09aeb9f85ffcbfd8b2d6d94cc72c.
+
+RunBodySuite.txt contains only the original private RunBodySuite method from
+RearrangedS282/Stage2RuntimeChecks.cs at that commit.
+
+BuildBigEndCupsLater.txt contains only the original private coroutine from
+RearrangedS282/WheelRearranger.BigEndOiling.cs at that commit.
+
+Both method snippets were compared to git show 16faa4a:<source path>, allowing
+only CRLF/LF normalization. The fixture renames the parser namespace and cup
+method in generated build output so old and current code execute side by side.
+It supplies controlled surrounding types; these files are negative controls,
+not production implementations or full Unity/native-runtime reproductions.

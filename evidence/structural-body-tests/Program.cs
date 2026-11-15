@@ -12,6 +12,7 @@ namespace RearrangedS282
  class TrainCar {internal int state,tenderTicks;internal double roll,rollOnSettled;internal string ID="fixture";internal Coupler frontCoupler=new Coupler();internal T GetComponent<T>()where T:class=>null;}
  class BodyLengthRestoration {internal Layout Layout=null;internal bool Committed=false;}
  class Layout {internal float Delta;}
+ static class BodyLengthPhysical {internal static void Preflight(TrainCar car){}}
  static class BodyPhysicsProfile {internal static float Delta(int id)=>0;internal static float PilotOffset(int id)=>0;}
  static class S282Target {internal static bool IsNormal(TrainCar car)=>true;}
  static class MultiplayerSync {internal static bool InSession=false;}
@@ -24,7 +25,7 @@ namespace RearrangedS282
  }
  class Logger {internal Exception last;internal void LogException(string context,Exception ex){last=ex;}}
  static class Main {internal static string ModPath;internal static Logger Logger=new Logger();}
- static class WheelArrangement {internal static string[] WheelArrangementNames=Enumerable.Range(0,51).Select(i=>i.ToString()).ToArray();}
+ static class WheelArrangement {internal const int SupportedCount=51;internal static string[] WheelArrangementNames=Enumerable.Range(0,51).Select(i=>i.ToString()).ToArray();}
  class BodyLengthTender:IDisposable {
   internal static bool fail;
   internal static string ReadinessError(TrainCar car)=>car.tenderTicks>0?"Tender still moving":null;
@@ -49,6 +50,7 @@ namespace RearrangedS282
  }
  internal static partial class Stage2RuntimeChecks {
   internal static string Status;internal static bool unloaded;
+  static void WriteReport(JObject report){File.WriteAllText(Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());}
   internal static IEnumerator Run(WheelRearranger r,TrainCar s,TrainCar c,JObject report)=>RunBodyChanges(r,s,c,report);
   static bool AbortForReadiness(JObject report,TrainCar s,TrainCar c){if(unloaded){report["error"]="Unloaded";return true;}return false;}
   static string StructuralReadinessError(TrainCar s,TrainCar c)=>unloaded?"Unloaded":null;
@@ -76,6 +78,8 @@ namespace RearrangedS282
    var good=Exercise(r=>{},out var runner);var cases=Stage2RuntimeChecks.BodyTransitionCases();
    Check((bool?)good["manualBodyConversionVerified"]==true,"Complete real coroutine route passes");
    Check(runner.visited.Take(cases.Length).SequenceEqual(cases),"Every ordered transition executed");
+   Check(cases.Skip(38).Take(51).SequenceEqual(Enumerable.Range(0,51)),"Ascending catalogue includes the failed 11 -> 12 -> 13 chain");
+   Check(cases.Skip(90).Take(51).SequenceEqual(Enumerable.Range(0,51).Reverse()),"Full descending catalogue exercised");
    Check(cases.Contains(36)&&cases.Contains(39)&&cases.Contains(46)&&cases.Contains(6)&&cases.Contains(20)&&cases.Contains(4),"Extremes, pilot and intermediate profiles exercised");
    Check(cases.Zip(cases.Skip(1),(a,b)=>a==11&&b==11).Any(x=>x),"Berkshire reapply is exercised");
    Check(new[]{6,7,8,18,19,20,27}.All(id=>cases.Zip(cases.Skip(1),(a,b)=>a==id&&b==id).Any(x=>x)),"Every pilot-offset profile has an immediate reselect");

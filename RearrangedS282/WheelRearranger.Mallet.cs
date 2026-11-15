@@ -349,7 +349,9 @@ namespace RearrangedS282
             {
                 Name = name, Body = body, EngineRoot = engineRoot,
                 Pivot = pin != null ? body.InverseTransformPoint(pin.position) : (Vector3?)null,
-                Wheels = drive == null ? Array.Empty<(Transform, bool)>() : drive.GetComponentsInChildren<Transform>(false)
+                // Native wheel roots are direct children. ModelTweaks and paint
+                // replacements below them are presentations of the same axle.
+                Wheels = drive == null ? Array.Empty<(Transform, bool)>() : drive.Cast<Transform>()
                     .Where(t => t.name.StartsWith("s282_wheels_driving_", StringComparison.Ordinal) && !t.name.Contains("LOD") && t.gameObject.activeInHierarchy)
                     .Select(ResolvePresentedWheel).Distinct()
                     .Select(t => (t, t.GetComponent<MeshFilter>()?.sharedMesh == flangedDriver)).ToArray()

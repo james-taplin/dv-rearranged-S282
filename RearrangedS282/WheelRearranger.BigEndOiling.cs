@@ -103,14 +103,14 @@ namespace RearrangedS282
             catch (Exception ex)
             {
                 Main.Logger.Error("Big-end oil cups could not be created; native cups only: " + ex);
-                ClearBigEndCups();
+                FailBigEndCups();
                 yield break;
             }
             // Lids bind once their controls have finished spawning, as natively.
             yield return null; yield return null;
             if (generation != bigEndGeneration) yield break;
             var flow = car != null ? car.SimController?.simFlow : null;
-            if (flow == null) { ClearBigEndCups(); yield break; }
+            if (flow == null) { FailBigEndCups(); yield break; }
             bool spawnedControl = false;
             try
             {
@@ -125,7 +125,7 @@ namespace RearrangedS282
             catch (Exception ex)
             {
                 Main.Logger.Error("Extra oilcup native controls could not be created: " + ex);
-                ClearBigEndCups(); yield break;
+                FailBigEndCups(); yield break;
             }
             if (spawnedControl)
             {
@@ -155,9 +155,19 @@ namespace RearrangedS282
             catch (Exception ex)
             {
                 Main.Logger.Error("Extra oilcup lid binding failed; reverting to native cups: " + ex);
-                ClearBigEndCups(); yield break;
+                FailBigEndCups(); yield break;
             }
             BigEndCupsReady = true;
+        }
+
+        private void FailBigEndCups()
+        {
+            // Keep the native visibility mask, but remove every inaccessible
+            // extra point from consumption/starvation. Leave readiness failed
+            // so diagnostics cannot report a fully usable set of extra cups.
+            BigEndOiling.DeactivateExtras(loco?.SimController?.simFlow);
+            BigEndCupsReady = false;
+            ClearBigEndCups();
         }
 
         // Driven big ends of the current arrangement: every active driving wheel of

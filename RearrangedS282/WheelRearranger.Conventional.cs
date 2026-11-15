@@ -104,7 +104,7 @@ namespace RearrangedS282
                 {LastConventionalError="Attach the locomotive and tender, with the tender's rear end free and clear, before changing body length.";return false;}
             }
             if(!BodyLengthRestoration.BeforeArrangement(loco,id,out var bodyReason))
-            {LastConventionalError=bodyReason;return false;}
+            {conventionalFault=true;LastConventionalError=bodyReason;return false;}
             bool wantsTender = ArrangementSettings != null && ArrangementSettings.PoweredTenderEnabled(id);
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
             if (Stage2RuntimeChecks.Running && structuralTenderOverride.HasValue) wantsTender = structuralTenderOverride.Value;
@@ -312,7 +312,7 @@ namespace RearrangedS282
                         r.GetComponentsInParent<StirlingBodywork>(true).Length == 0 &&
 #endif
                         !ArticulatedEffects.IsOwnedPresentation(r.transform)));
-                GetComponent<LMSCustomizationPlacementMeshes>()?.ReloadAllGadgetMeshTransforms();
+                BodyLengthPresentation.RefreshGadgetContacts(loco);
 #if B99_DIAGNOSTICS
                 LogStage2State("arrangement applied");
 #endif
@@ -385,6 +385,7 @@ namespace RearrangedS282
             currentWA = WheelArrangementType.s282;
             UpdateExternalControlPositions();
             derailModifier = 0f;
+            BodyLengthPresentation.RefreshGadgetContacts(loco);
         }
 
         // Native pooling can reuse this GameObject for a different locomotive.
@@ -393,6 +394,9 @@ namespace RearrangedS282
         {
             try
             {
+#if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
+                Stage2RuntimeChecks.Cancel(this);
+#endif
                 loco = GetComponent<TrainCar>();
                 ClearBigEndCups();
                 DeltaTrailingTruckCompatibility.Clear(loco);
@@ -409,6 +413,9 @@ namespace RearrangedS282
 
         private void OnDestroy()
         {
+#if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
+            Stage2RuntimeChecks.Cancel(this);
+#endif
             SuspendFranklinDriverPins();
             MultiplayerSync.Forget(GetComponent<TrainCar>());
             ReleaseIndependentDrive();
@@ -430,6 +437,13 @@ namespace RearrangedS282
             if (loco == null) return;
             loco.ExternalInteractableLoaded -= LoadExternalInteractables;
             loco.ExternalInteractableAboutToBeUnloaded -= UnloadExternalInteractables;
+        }
+
+        private void OnDisable()
+        {
+#if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
+            Stage2RuntimeChecks.Cancel(this);
+#endif
         }
 
         // Restore only properties the legacy geometry path edits. Never rewind the
