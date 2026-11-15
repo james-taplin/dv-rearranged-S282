@@ -1,4 +1,17 @@
-## CURRENT — 15 November 2026: 3.0.7.2-indev review repairs built, not installed
+## CURRENT — 15 November 2026, 15:52 GMT: 3.0.7.2-indev installed
+
+Installed the verified source/package from commit `b590f69` at James's explicit
+request. The existing installer verified all 131 files in the full pre-install
+backup and all 51 installed package files. Settings and unrelated installed
+files are preserved. Installed core SHA256:
+`D308D2FEBF9ADFDA8C9BB090CE3528C5383FBBF13B3668EEB0984F6C0154AD1E`.
+
+Backup: `C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 before 3.0.7.2-indev 20261115-155237\RearrangedS282`.
+Receipt: `release/3.0.7.2-indev/review-repairs/install-receipt.json`, also in the
+build and delivery folders. No rebuild, DV launch/control, push or publication.
+Awaiting James's normal two-new-S282s-with-tenders tests and manual catalogue
+checks described below. Offline results remain distinct from gameplay acceptance.
+## HISTORICAL — 15 November 2026: 3.0.7.2-indev review repairs built, not installed
 
 James requested repairs from Astra's full 3.0.7.1 code review, with one agent
 independently checking the work and reasoning. Work remains on `0.3.0-dev` in
