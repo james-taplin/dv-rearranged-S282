@@ -107,6 +107,12 @@ public static partial class BodyRecipeProbe
             var emission=particle.emission;emission.enabled=false;
         }
         Call("BodyLengthRecipe","RegisterNative",template);var car=Rig(template);SeedExplosion(car,cc);
+        // Native donor fittings remain GPU-only in game; reconstructed fixture
+        // meshes otherwise conceal missing export routes in the production reader.
+        var unreadableNames=new[]{"s282_bell_hammer","s282_locomotive_smokebox_door","s282_locomotive_smokebox_door_LOD1","s282_headlight_glass"};
+        var unreadableDonors=car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&unreadableNames.Contains(f.sharedMesh.name)).ToArray();
+        Check(unreadableDonors.Length==4,"All four native unsplit fitting donors are covered");
+        foreach(var filter in unreadableDonors){var copy=UnityEngine.Object.Instantiate(filter.sharedMesh);copy.name=filter.sharedMesh.name;copy.UploadMeshData(true);filter.sharedMesh=copy;Check(!copy.isReadable,"Donor fixture reproduces GPU-only mesh: "+copy.name);}
         var sourceMeshes=car.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh);
         var contactRestoreChecks=new List<Action>();
         foreach(var collider in car.GetComponentsInChildren<Collider>(true).Concat(car.interior.GetComponentsInChildren<Collider>(true)).Distinct())
@@ -121,6 +127,7 @@ public static partial class BodyRecipeProbe
         var layout=Get(recipe,"Layout");var body=Call("BodyLengthPresentation","Begin",car,layout);
         var runner=Gear(car,owner,36);Call(T("WheelRearranger"),"FinishBodyFittings",runner,body,layout);
         var presentation=Call("StirlingPresentation","Attach",car);
+        foreach(var filter in unreadableDonors)Check(filter.sharedMesh.isReadable&&filter.sharedMesh!=sourceMeshes[filter]&&filter.sharedMesh.vertexCount==sourceMeshes[filter].vertexCount,"Native fitting exported and reshaped without losing vertices: "+filter.name);
         bool fitted=core.GetType("RearrangedS282.StirlingContactGeometry")!=null;
         var motion=new List<object>();
         var moving=car.transform.Find("LocoS282A_Body/MovingParts_LOD0");
@@ -174,14 +181,8 @@ public static partial class BodyRecipeProbe
         var lease=car.GetComponentsInChildren(T("StirlingBodywork"),true).Single();
         var authored=(Transform)Get(lease,"Root");
         CheckStirlingOil(car,motion,authored,output);
-        var withKit=Call("BodyMassPhysics","Measure",car);
-        authored.gameObject.SetActive(false);
-        var withoutKit=Call("BodyMassPhysics","Measure",car);
-        authored.gameObject.SetActive(true);
-        int kitParts=(int)Get(withKit,"Parts")-(int)Get(withoutKit,"Parts");
-        Check(kitParts==68,"Every original authored guard/board/frame mesh enters mass ledger exactly once");
-        Check((float)Get(withKit,"Mass")>(float)Get(withoutKit,"Mass"),"Authored bodywork contributes positive steel mass");
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"mass-kit.json"),new JObject{["parts"]=kitParts,["massKg"]=(float)Get(withKit,"Mass")-(float)Get(withoutKit,"Mass")}.ToString());
+        // Current mass is the stock-component formula, covered by PhysicsProbe.
+        // The retired mesh-volume Measure API/68-part ledger is not its contract.
         if(fitted)
         {
             Call(T("StirlingOutlets"),"Dispose",outlets);Call(T("StirlingCarryingGeometry"),"Dispose",carrying);

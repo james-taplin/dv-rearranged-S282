@@ -11,6 +11,7 @@ $bin=Join-Path $out 'probe/bin';New-Item -ItemType Directory -Force -Path $bin |
 @"
 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net48</TargetFramework><EnableDefaultItems>false</EnableDefaultItems><LangVersion>9.0</LangVersion><NuGetAudit>false</NuGetAudit><AssemblyName>StirlingNativeProbe</AssemblyName></PropertyGroup><ItemGroup>
 <Compile Include="$repo/evidence/body-length-tests/PhysicsProbe.cs"/><Compile Include="$repo/evidence/body-length-tests/RecipeProbe.cs"/><Compile Include="$repo/evidence/body-length-tests/TenderProbe.cs"/><Compile Include="$repo/evidence/body-length-tests/CruzProbe.cs"/><Compile Include="$repo/evidence/body-length-tests/InspectNative.cs"/><Compile Include="$PSScriptRoot/*.cs"/>
+<Compile Include="$repo/evidence/body-length-tests/ContactFrameProbe.cs"/>
 <Reference Include="$managed/*.dll" Private="false"/><Reference Include="$managed/UnityModManager/0Harmony.dll" Private="false"/>
 </ItemGroup></Project>
 "@ | Set-Content -LiteralPath (Join-Path $out 'probe/Fit.csproj') -Encoding utf8

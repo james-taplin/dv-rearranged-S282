@@ -1,0 +1,21 @@
+3.0.7-indev - Super Single native donor mesh repair, 15 November 2026
+
+Both the structural suite and manual 2-2-2 selection in 3.0.6 refused at
+"Unmeasured unreadable body mesh: s282_bell_hammer". The Super Single fitting
+code used the existing native mesh reader, but its explicit allowlist omitted
+four unsplit donor meshes: bell hammer, LOD0/LOD1 smokebox doors and headlight
+glass. The reader now supports those exact measured native names through its
+existing exporter. Unknown unreadable meshes still refuse. Production mesh
+Read/Write settings, fitting geometry and conversion safety gates are unchanged.
+
+The native fitting fixture now makes these four donor meshes GPU-only before
+conversion, matching the failure path that readable reconstructed meshes hid.
+It checks fitting and restoration using the actual production DLL. Detailed
+results and hashes accompany the package; gameplay acceptance awaits James.
+
+The 3.0.6 report confirms the earlier tender settling repair: the 4-4-0 case
+initially saw tender angular speed 0.01729 rad/s, settled and passed. Final
+restoration passed after the Super Single refusal.
+
+Normal test procedure: spawn two new S282 locomotives, each with a tender,
+close together, then run the full tests. James performs DV testing.

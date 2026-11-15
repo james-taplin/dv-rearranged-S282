@@ -36,7 +36,11 @@ namespace RearrangedS282
             if(mesh.isReadable)return mesh;
             string name=mesh.name.Replace(" Instance","").Replace("(Clone)","").Trim();
             if(name!="s282_body_player_collider"&&name!="s282_body_item_collider"&&
-                name!="s282_locomotive_body_LOD2"&&name!="s282_locomotive_body_LOD3")
+                name!="s282_locomotive_body_LOD2"&&name!="s282_locomotive_body_LOD3"&&
+                // Native unsplit Super Single fittings are GPU-only in game.
+                // Reuse the exact native exporter, as for the body contacts.
+                name!="s282_bell_hammer"&&name!="s282_locomotive_smokebox_door"&&
+                name!="s282_locomotive_smokebox_door_LOD1"&&name!="s282_headlight_glass")
                 throw new InvalidOperationException("Unmeasured unreadable body mesh: "+name);
             if(bodyExports.TryGetValue(name,out var cached))return cached;
             generateMeshFromGameFiles(name);
