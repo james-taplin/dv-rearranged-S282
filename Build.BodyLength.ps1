@@ -1,13 +1,13 @@
 param(
     [string]$GamePath='B:\SteamLibrary\steamapps\common\Derail Valley',
     [string]$MultiplayerApiPath='B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
-    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/single-mesh-3.0.7/final-build'),
-    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.7-indev/single-mesh'),
-    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.7-indev'
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/tender-timing-3.0.7.1/final-build'),
+    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.7.1-indev/tender-timing'),
+    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.7.1-indev'
 )
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
-$version='3.0.7-indev'
+$version='3.0.7.1-indev'
 $seed=Join-Path $root 'release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip'
 if((Get-FileHash -LiteralPath $seed).Hash -ne 'D0CAB5F3B762E23BE32EA2A37BB6EE82D5B63B44780B50A48B912B7309C100F4'){
     throw 'Verified final 2.1.1 seed changed'
@@ -19,7 +19,7 @@ if(-not $assetReport.passed -or -not $assetReport.originalMeshKitOnly -or (Get-F
     (Get-FileHash -LiteralPath (Join-Path $root 'Stirling/models/stirling_bodywork.json')).Hash -ne $assetReport.sourceSha256 -or
     (Get-FileHash -LiteralPath (Join-Path $root 'Stirling/models/stirling_motion.json')).Hash -ne $assetReport.motionSourceSha256){throw 'Super Single bundle/source provenance mismatch'}
 $info=Get-Content -LiteralPath (Join-Path $root 'Info.json') -Raw | ConvertFrom-Json
-if($info.Version -ne $version){throw 'Source manifest is not 3.0.7-indev'}
+if($info.Version -ne $version){throw 'Source manifest is not 3.0.7.1-indev'}
 $out=[IO.Path]::GetFullPath($OutputDirectory)
 $candidate=Join-Path $out 'candidate'
 if(Test-Path -LiteralPath $candidate){throw 'Candidate exists; inspect it before starting another production build'}
@@ -37,11 +37,11 @@ $log=Join-Path $out 'build.log'
 & 'C:\Program Files\dotnet\dotnet.exe' build (Join-Path $root 'RearrangedS282.Multiplayer/RearrangedS282.Multiplayer.csproj') `
     -c Release '-p:Stage=3' "-p:Version=$version" "-p:InformationalVersion=$version" `
     "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath" -o $candidate 2>&1 | Tee-Object -FilePath $log
-if($LASTEXITCODE -ne 0){throw '3.0.7-indev integrated core/bridge build failed'}
+if($LASTEXITCODE -ne 0){throw '3.0.7.1-indev integrated core/bridge build failed'}
 foreach($name in @('RearrangedS282.dll','RearrangedS282.Multiplayer.dll')){
     $dll=Join-Path $candidate $name
     if(-not(Test-Path -LiteralPath $dll)){throw "Missing build artifact: $name"}
-    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '3.0.7.0'){
+    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '3.0.7.1'){
         throw "Incorrect assembly version: $name"
     }
     if([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -ne $version){
@@ -60,12 +60,14 @@ Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $c
     (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt'),
     (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md'),(Join-Path $root 'SIMPLE_MASS_3_0_3.md'),
     (Join-Path $root 'SUPER_SINGLE_3_0_3.md'),(Join-Path $root 'REVIEW_FIXES_3_0_4.txt'),
-    (Join-Path $root 'BODY_CONTACT_FRAME_3_0_5.txt'),(Join-Path $root 'TENDER_READINESS_3_0_6.txt'),(Join-Path $root 'SINGLE_MESH_3_0_7.txt') -Destination $mod
+    (Join-Path $root 'BODY_CONTACT_FRAME_3_0_5.txt'),(Join-Path $root 'TENDER_READINESS_3_0_6.txt'),(Join-Path $root 'SINGLE_MESH_3_0_7.txt'),(Join-Path $root 'TENDER_TIMING_3_0_7_1.txt') -Destination $mod
 foreach($name in @('README.txt','CHANGELOG.txt')){
     $path=Join-Path $mod $name
     $baseline=Get-Content -LiteralPath $path -Raw
     $header=@"
 REARRANGED S282 B99 FORK $version — 15 November 2026
+3.0.7.1 removes the scheduler handoff between body-test readiness and conversion.
+Read TENDER_TIMING_3_0_7_1.txt. The normal two-locomotive test remains unchanged.
 3.0.7 repairs the unreadable native fitting meshes blocking Super Single
 conversion. Read SINGLE_MESH_3_0_7.txt.
 3.0.6 repairs structural-test tender readiness sequencing and adds measured
@@ -115,7 +117,7 @@ if(Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object Name -in @('Set
 }
 $release=[IO.Path]::GetFullPath($PackageDirectory)
 New-Item -ItemType Directory -Force -Path $release,$DesktopDirectory | Out-Null
-$zip=Join-Path $release 'REARRANGED S282 B99 FORK 3.0.7-indev.zip'
+$zip=Join-Path $release 'REARRANGED S282 B99 FORK 3.0.7.1-indev.zip'
 if(Test-Path -LiteralPath $zip){throw 'Development ZIP already exists; inspect before replacing'}
 Compress-Archive -LiteralPath $mod -DestinationPath $zip
 $desktopZip=Join-Path $DesktopDirectory (Split-Path -Leaf $zip)

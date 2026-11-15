@@ -1,15 +1,15 @@
 param(
-    [string]$BuildDirectory=(Join-Path $PSScriptRoot 'build/single-mesh-3.0.7/final-build'),
-    [string]$ValidationReceipt=(Join-Path $PSScriptRoot 'release/3.0.7-indev/single-mesh/validation-receipt.json')
+    [string]$BuildDirectory=(Join-Path $PSScriptRoot 'build/tender-timing-3.0.7.1/final-build'),
+    [string]$ValidationReceipt=(Join-Path $PSScriptRoot 'release/3.0.7.1-indev/tender-timing/validation-receipt.json')
 )
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
 $build=[IO.Path]::GetFullPath($BuildDirectory)
 $modRoot='B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282'
-$backupRoot=Join-Path 'C:\Users\james\Desktop\Derail Valley Mods\Backups' ('RearrangedS282 before 3.0.7-indev '+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
+$backupRoot=Join-Path 'C:\Users\james\Desktop\Derail Valley Mods\Backups' ('RearrangedS282 before 3.0.7.1-indev '+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 $backup=Join-Path $backupRoot 'RearrangedS282'
 $receipt=Get-Content -LiteralPath (Join-Path $build 'build-receipt.json') -Raw|ConvertFrom-Json
-$version='3.0.7-indev'
+$version='3.0.7.1-indev'
 function AssertGameClosed {
     if(@(Get-Process -ErrorAction SilentlyContinue|Where-Object {$_.ProcessName -match '^Derail.?Valley(?:64)?$'}).Count){throw 'Close Derail Valley before installation'}
 }

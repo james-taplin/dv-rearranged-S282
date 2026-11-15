@@ -64,10 +64,11 @@ namespace RearrangedS282
  static class Program {
   static int checks;static void Check(bool v,string s){if(!v)throw new Exception(s);checks++;}
   static TrainCar activeCar;
-  static void Run(IEnumerator run){while(run.MoveNext()){if(run.Current is IEnumerator child)Run(child);else if(run.Current is UnityEngine.WaitForFixedUpdate){UnityEngine.Time.realtimeSinceStartup+=.1f;if(activeCar.tenderTicks>0&&--activeCar.tenderTicks==0)activeCar.roll+=activeCar.rollOnSettled;}}}
+  static WheelRearranger activeRunner;static bool injectHandoffMotion;static int handoffs;
+  static void Run(IEnumerator run){while(run.MoveNext()){if(run.Current is IEnumerator child){Run(child);handoffs++;if(injectHandoffMotion&&activeRunner.calls==24&&Stage2RuntimeChecks.Status.StartsWith("Body conversion 25/")){activeCar.tenderTicks=2;injectHandoffMotion=false;}}else if(run.Current is UnityEngine.WaitForFixedUpdate){UnityEngine.Time.realtimeSinceStartup+=.1f;if(activeCar.tenderTicks>0&&--activeCar.tenderTicks==0)activeCar.roll+=activeCar.rollOnSettled;}}}
   static JObject Exercise(Action<WheelRearranger> setup,out WheelRearranger runner){
    BodyLengthTender.fail=false;Stage2RuntimeChecks.unloaded=false;
-   var subject=new TrainCar();var control=new TrainCar();activeCar=subject;UnityEngine.Time.realtimeSinceStartup=0;runner=new WheelRearranger{control=control,car=subject};setup(runner);
+   var subject=new TrainCar();var control=new TrainCar();activeCar=subject;handoffs=0;UnityEngine.Time.realtimeSinceStartup=0;runner=new WheelRearranger{control=control,car=subject};activeRunner=runner;setup(runner);
    var report=new JObject();Run(Stage2RuntimeChecks.Run(runner,subject,control,report));return report;
   }
   static void Main(string[] args){
@@ -82,6 +83,11 @@ namespace RearrangedS282
    Check((bool?)good["bodySuite"]["ran"]==true&&good["bodySuite"]["skipReason"].Type==JTokenType.Null,"Body phase execution is explicit");
    Check((bool?)good["bodyFinalMechanicalRestored"]==true&&(bool?)good["bodyFinalAttitudeRestored"]==true,"Mechanical and attitude restoration independently pass");
    Check(runner.currentWA==11&&runner.PoweredTenderSelected,"Starting arrangement and tender mode restored");
+   injectHandoffMotion=true;
+   var resumed=Exercise(r=>{},out runner);
+   Check((bool?)resumed["manualBodyConversionVerified"]==true,"Readiness completion cannot reschedule the parent before the stock-to-Pacific conversion");
+   Check(handoffs==0,"Body preflight, conversion, postflight and restoration use readiness in the same coroutine step");
+   injectHandoffMotion=false;
    var settling=Exercise(r=>r.tenderTicksOnSwitch=5,out runner);
    Check((bool?)settling["manualBodyConversionVerified"]==true,"Transient tender motion after a successful conversion settles before postflight and the next conversion");
    Check(runner.visited.Take(cases.Length).SequenceEqual(cases),"Tender settling never skips body cases");

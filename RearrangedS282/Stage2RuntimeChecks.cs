@@ -282,7 +282,11 @@ namespace RearrangedS282
             report["manualBodyConversionVerified"]=false;
             int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;
             JObject controlBefore=null,rotationBaseline=null;bool prepared=false,restored=false;
-            yield return WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+            // Drive readiness here: yielding the child IEnumerator lets Unity
+            // reschedule this parent after the child has observed a ready pair.
+            // Its final check and the guarded operation must share one step.
+            var preflightReady=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+            while(preflightReady.MoveNext())yield return preflightReady.Current;
             try
             {
                 if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
@@ -299,7 +303,8 @@ namespace RearrangedS282
                 Status="Body conversion "+(rows.Count+1)+"/"+cases.Length+": "+WheelArrangement.WheelArrangementNames[id];
                 var row=new JObject{["from"]=(int)runner.currentWA,["id"]=id,["passed"]=false,["mechanicalPassed"]=false};rows.Add(row);
                 bool switched=false;
-                yield return WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                var conversionReady=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                while(conversionReady.MoveNext())yield return conversionReady.Current;
                 try
                 {
                     if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
@@ -331,7 +336,8 @@ namespace RearrangedS282
                     // Tender relocation can still be settling when oilcups are ready;
                     // await the same preflight gate before checking the next scope.
                     row["tenderReadinessAfterConversion"]=BodyLengthTender.ReadinessError(subject);
-                    yield return WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                    var postflightReady=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                    while(postflightReady.MoveNext())yield return postflightReady.Current;
                     try
                     {
                         if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
@@ -349,7 +355,8 @@ namespace RearrangedS282
             }
             if(prepared)
             {
-                yield return WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                var restoreReady=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                while(restoreReady.MoveNext())yield return restoreReady.Current;
                 bool restoreApplied=false;var rotationRestore=new JObject();report["bodyRestoreRotation"]=rotationRestore;
                 try{rotationRestore["rotationBefore"]=CaptureRotation(subject);}
                 catch(Exception ex){rotationRestore["rotationBeforeError"]=ex.ToString();}

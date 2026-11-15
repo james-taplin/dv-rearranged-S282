@@ -1,0 +1,22 @@
+3.0.7.1-indev - body-test readiness scheduling, 15 November 2026
+
+3.0.7 passed 24 body transitions, including Super Single, before the next
+stock-to-Pacific conversion refused: tender angular speed 0.01326 rad/s versus
+the unchanged 0.01 limit. Final restoration passed. The report does not show
+a three-second timeout or establish the cause of the residual tender motion.
+
+The body runner previously yielded a child readiness coroutine, leaving a
+scheduler handoff between its final ready check and the parent operation.
+It now advances that same iterator directly, yielding only its actual waits.
+The final readiness check and preflight/conversion/postflight/restoration thus
+run in the same parent step. Fixed-update waits and the three-second deadline
+are retained. No guard bypass, increased threshold, forced stop, automatic
+repair, conversion retry, geometry change or skipped test phase is included.
+
+The controlled scheduler regression injects tender motion at the old handoff
+before Pacific: old source fails, repaired source completes all 38 transitions.
+Persistent motion, held/late tilt, broken prerequisites and failed restoration
+still fail. Offline evidence does not replace James's gameplay acceptance.
+
+Normal test procedure: two new S282 locomotives, each with a tender, close
+together, then run the full tests. Codex does not launch or control DV.
