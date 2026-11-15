@@ -1,4 +1,38 @@
-## CURRENT — 15 November 2026, 09:50 GMT: 3.0.7-indev installed
+## CURRENT — 15 November 2026, 14:31 GMT: 3.0.7.1-indev installed
+
+James explicitly requested the tender timing repair, commit, build and install
+as 3.0.7.1-indev. Source commit `92db90a`. The four body-phase readiness waits
+now advance their existing iterator in the parent coroutine. They yield the
+actual fixed-update waits, without yielding a child coroutine and introducing
+a scheduler handoff after its final ready check. Preflight, conversion,
+postflight and restoration thus check readiness and proceed in the same step.
+The three-second deadline, safety thresholds and all 38 transitions remain.
+
+The 3.0.7 report at 14:25 passed 96 gear cases, six return cases and 24 body
+cases including Super Single; stock-to-Pacific then refused at tender angular
+speed 0.01326 rad/s. All final restoration checks passed. Evidence is preserved
+in `build/structural-followup-3.0.7/20261115-142514`. The report did not establish
+a three-second timeout or the cause of residual tender movement.
+
+Controlled scheduler regression: modeled motion at the child/parent handoff
+before Pacific fails old source; repaired source passes all 38 body cases.
+47 body-sequence and 309 readiness checks pass (356 total), retaining persistent
+motion, immediate/late tilt and restoration-failure coverage. These are managed
+fixtures of production-extracted code, not direct Unity scheduler or gameplay
+acceptance. Prior native geometry/tender evidence retains its own provenance.
+One integrated build, zero warnings/errors, all 161 production source hashes
+matched. No guard bypass, force-stop, conversion retry or physics alteration.
+
+Installed 50 package files, verified all 125 backup files, preserved settings
+and unrelated files. Backup: `C:\Users\james\Desktop\Derail Valley Mods\Backups\RearrangedS282 before 3.0.7.1-indev 20261115-143141\RearrangedS282`.
+Core SHA256: `F7543E9451207A96C590F92D0EE9C0B0B58199DFF74D8C65EE9BE14935489ADD`.
+Package/receipts: `release/3.0.7.1-indev/tender-timing`, also Desktop/Derail Valley
+Mods/`REARRANGED S282 3.0.7.1-indev`. Read `TENDER_TIMING_3_0_7_1.txt`.
+Awaiting James's normal full test with two new nearby S282 locomotives, each
+with a tender. No pre-conversion or skipped phases. No DV launch/control,
+push or publication.
+
+## HISTORICAL — 15 November 2026, 09:50 GMT: 3.0.7-indev installed
 
 Source commit `282de28`. James's 3.0.6 report and repeated manual selections
 both refused ID36 Super Single at `Unmeasured unreadable body mesh:
