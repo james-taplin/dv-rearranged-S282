@@ -1,0 +1,110 @@
+3.0.7.2 length safety and complexity review — 15 November 2026
+
+James's requirements include multiplayer length changes, locomotives with
+already fitted cab gadgets, and owned/demonstrator S282s. These are acceptance
+requirements, not optional polish. Current 3.x does not satisfy them yet.
+This focused review changed no production source, binaries, settings or saves.
+One independent reviewer checked multiplayer and owned/demo reasoning. No build,
+installation or gameplay was performed. The 1,509 earlier scoped checks remain
+valid; they do not establish these additional integration contracts.
+
+Confirmed: multiplayer carries running gear, not the physical profile
+
+MultiplayerSync.NetworkArrangement (line 563) contains epoch/reset, car GUID,
+arrangement, revision, settings and removal state. OnApplied (line 273) publishes
+that state; the client applies TrySwitchStage2 (line 485). Body recipe/mode,
+boiler selection and mass selection are absent. TrySwitchBodyLength refuses
+active multiplayer. BodyLengthLoad.Preflight refuses physical saves in an active
+session before CarsSaveManager deletes existing cars (lines 39, 124-125).
+
+BeginHost (line 173) does not check already applied physical profiles. Starting
+a session after a resized single-player world is loaded therefore has an
+uncovered entry condition: subsequent state publication lacks the physical
+profile. This is a conditional source-supported risk, not an observed desync.
+
+Direction: extend the existing bridge with the actual applied recipe/version
+and optional physics selections, reusing current save/profile definitions.
+Host transaction, remote spawn/restore, native connections, late join and
+session entry must agree on that state and ordering. Until supported, a session
+entry check should refuse incompatible physical cars without resetting them.
+Do not infer physical multiplayer support from identical DLL fingerprints or
+the existing running-gear tests. No new transport/service is justified.
+
+Confirmed: LMS placement mesh refresh does not preserve fitted cab gadgets
+
+BodyLengthPresentation.RefreshGadgetContacts (line 80) refreshes the LMS-managed
+MeshFilter/MeshCollider dictionary. The repaired native fixture proves that
+contract for resized split body meshes and their restoration.
+
+Installed DV TrainCarCustomization.GetParentingTransform returns TrainCar.interior.
+GadgetItem.Place parents the actual gadget there and stores its local position.
+Customization.AddHole also parents drilled holes there; Serialize saves their
+local positions. BodyLengthCab deliberately leaves this separate interior root
+fixed and moves named cab/control roots instead. It does not enumerate native
+Customization.Customizers or Holes. Already fitted cabin gadgets/holes therefore
+have no corresponding cab relocation in this implementation. This is a confirmed
+source-level omission, not a gameplay reproduction or a claim of save corruption.
+
+DV additionally builds native placement colliders in a separate GadgetColliderHolder;
+CustomizationPlacementMeshes.TryGenerateInteriorCols clones item colliders when
+generateFromTrainInteriorCols is true. These are outside LMS's dictionary. Their
+refresh/translation is not covered by the new LMS helper or its fixture.
+
+Another conditional lifecycle mismatch: that native method destroys the source
+[drilling disablers] group after copying it, while the new strict five-role
+preflight requires [items]/[drilling disablers]/Gauge Glass. Whether the exact
+live S282 prefab enables that generation flag has not been established here.
+The fixture manually reconstructs the original group and does not execute the
+native setup path. Verify the actual runtime role before changing this guard;
+retain strict player/item/camera body contacts and recognize supported clones.
+
+Direction: use the native Customizers and Holes collections plus MoveHole,
+with the same measured body/cab map and transaction rollback. Move mounts and
+holes with their supporting surface; preserve gadget size, UID, links, soldering,
+wiring and saved coordinates. Reconcile both native and LMS placement contacts.
+Validate conversion/restore, save/load and unload/reload with fitted gadgets.
+
+Confirmed: completed demonstrator radio conversion is rejected offline
+
+S282Target.CanModify permits the matching, loaded S9/S10 restoration controller
+(S282Target.Restoration.cs lines 8-22). Radio selection uses that gate. Offline
+MultiplayerSync.RequestChange (line 354) nevertheless always calls
+TrySwitchBodyLength, which rejects !IsNormal (WheelRearranger.BodyLength.cs:24).
+A serviced demonstrator retaining uniqueCar is thus refused even for stock or
+zero-delta selections. The old running-gear route can support eligible unique
+cars. Restore that existing behavior first; it does not complete demo length
+support. Preserve the native restoration gate and identity.
+
+Purchased cars retaining normal canonical identity are not excluded merely for
+being owned. That does not establish the safety of their storage/recall paths.
+The new physical restore requires a CarsSaveManager.Load batch; standalone
+unique/garage/network restoration is explicitly unsupported (BodyLengthLoad:76-78).
+Native CarSpawner.BaseSpawn has a separate unique-car RestoreCarState path in
+the retained B99 source. Physical owned/demo acceptance must cover those native
+paths, native boiler initialization and couplings, and preserve ownership,
+GUID, restoration progress and garage data. The 2.1 running-gear ownership
+evidence must not be relabeled as 3.x physical ownership acceptance.
+
+Complexity decision
+
+The necessary complexity is coordinating native dimensions, physics and saved
+connections. The avoidable complexity is divergent decisions across manual,
+automatic, save-load, unique-car and network paths, and treating all gadget
+contacts as one system. A rewrite is not established as necessary.
+
+Use one explicit applied state from the existing recipe/profile definitions,
+one eligibility decision distinguishing running-gear and physical conversion,
+and the existing transaction/rollback for each supported caller. Derive body,
+cab, mounts and placement geometry from the same layout. Keep native lifecycle
+ordering and native ownership/customization APIs. Avoid more parallel owners,
+blanket hierarchy watchers or speculative performance changes.
+
+Repair order: existing demo radio behavior; native gadget/attachment lifecycle;
+owned/demo physical restore and recall; then the physical bridge and join/order
+contract. Use bounded fixtures of those paths, followed by James's gameplay and
+multi-peer acceptance. Current normal-locomotive structural testing is useful
+within its scope but is not a release acceptance substitute for these cases.
+
+Native dependency extracts used for this review are private evidence under
+build/length-safety-review-3.0.7.2/native, plus the existing exact B99/LMS extracts.
+Only this report and the handover are preserved as a documentation checkpoint.

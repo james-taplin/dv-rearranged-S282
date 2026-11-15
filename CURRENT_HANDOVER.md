@@ -1,3 +1,35 @@
+## CURRENT REVIEW — 15 November 2026: physical integration remains incomplete
+
+Installed version remains 3.0.7.2-indev; installation details follow. James raised
+multiplayer length, fitted cab gadgets and owned/demo safety as requirements.
+Focused source/native-API review with one independent checker found concrete
+remaining gaps. Read `LENGTH_SAFETY_REVIEW_3_0_7_2.txt` before more 3.x changes.
+
+The bridge carries running gear/settings but no applied physical profile.
+Active-session physical save loading is refused; beginning hosting with already
+resized SP cars lacks an equivalent entry guard. Completed unique demonstrators
+pass CanModify but offline radio now routes through IsNormal-only body conversion,
+rejecting even stock selections. This is a confirmed behavior regression.
+
+LMS placement mesh refresh is verified within its scope. Native fitted gadgets
+and drilled holes are parented to the unchanged separate interior and are not
+moved by the selected cab-root shifts. Native generated placement colliders also
+sit outside the LMS dictionary. Native generation can delete source drilling
+disablers, conflicting with the new mandatory Gauge Glass source path if that
+prefab flag is enabled; its live S282 flag remains unverified. Do not call the
+current fixture complete native customization coverage.
+
+Normal purchased identity is not rejected just because it is owned. Physical
+storage/recall and unique-car restoration remain unsupported/unverified and must
+reuse native identity/restoration/garage state. Earlier 2.1 ownership evidence
+covers running gear, not 3.x physical restoration.
+
+Direction: restore existing demo running-gear behavior, finish gadget contacts
+AND fitted mounts/holes, validate native owned/demo restore/recall, then extend
+the existing bridge with the same applied recipe/physics state and restore order.
+Prefer shared decisions/current native APIs over a rewrite or more parallel
+systems. The previous 1,509 checks retain their scoped provenance. No production
+change, rebuild, reinstallation or gameplay was performed for this review.
 ## CURRENT — 15 November 2026, 15:52 GMT: 3.0.7.2-indev installed
 
 Installed the verified source/package from commit `b590f69` at James's explicit
