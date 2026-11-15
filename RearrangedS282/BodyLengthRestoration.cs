@@ -52,7 +52,7 @@ namespace RearrangedS282
             owner.dimensions.RequireUncoupled();
             owner.nativePhysical?.Dispose();
             owner.nativePhysical=recipe.Layout==null?null:BodyLengthPhysical.Prepare(car,recipe.Layout);
-            owner.originalGeometry=owner.Capture(recipe);
+            owner.originalGeometry=owner.Capture(recipe,true);
             owner.physicalTransforms.Add(car.FrontCouplerAnchor);owner.physicalTransforms.Add(car.RearCouplerAnchor);
             foreach(var plan in recipe.Boxes)owner.physicalTransforms.Add(BodyLengthLayout.Resolve(car.transform,plan.Path));
             if(owner.nativePhysical!=null)foreach(var part in owner.nativePhysical.Owned)owner.physicalTransforms.Add(part);
@@ -61,18 +61,33 @@ namespace RearrangedS282
             owner.committedBounds=car.Bounds;
             owner.applied=recipe;owner.PresentationComplete=false;owner.stockRestored=false;
             if(recipe.Layout!=null)BodyLengthCab.Set(car,recipe.Layout.RearShift,recipe.Layout.BellShift);
+            BodyLengthGadgets.Set(car,recipe.Layout,BodyLengthLoad.Restoring);
+            BodyLengthNativePlacement.Refresh(car);
             return owner;
         }
-        private Action Capture(BodyLengthRecipe recipe)
+        private Action Capture(BodyLengthRecipe recipe,bool baseline=false)
         {
             var front=car.FrontCouplerAnchor.localPosition;var rear=car.RearCouplerAnchor.localPosition;
             var boxes=recipe.Boxes.Select(p=>BodyLengthLayout.Resolve(car.transform,p.Path).GetComponent<BoxCollider>()).ToArray();
             var centers=boxes.Select(b=>b.center).ToArray();var sizes=boxes.Select(b=>b.size).ToArray();
-            var native=nativePhysical?.Capture();
+            var native=baseline?(Action)(()=>nativePhysical?.Restore()):nativePhysical?.Capture();
             return ()=>{
                 car.FrontCouplerAnchor.localPosition=front;car.RearCouplerAnchor.localPosition=rear;
                 for(int i=0;i<boxes.Length;i++){boxes[i].center=centers[i];boxes[i].size=sizes[i];}
                 native?.Invoke();
+            };
+        }
+        internal Action RegeneratingContacts()
+        {
+            if(applied?.Layout==null)return null;
+            AssertCommitted();nativePhysical?.Restore();
+            return ()=>
+            {
+                var previous=nativePhysical;
+                nativePhysical=BodyLengthPhysical.Prepare(car,applied.Layout);
+                nativePhysical.Apply();
+                foreach(var part in nativePhysical.Owned)physicalTransforms.Add(part);
+                previous?.Dispose();
             };
         }
         private void ApplyGeometry(BodyLengthRecipe recipe)
@@ -152,8 +167,10 @@ namespace RearrangedS282
             AssertCommitted();var previous=Capture(applied);
             dimensions.RestoreGeometry(originalGeometry,previous);
             BodyLengthCab.Set(car,0f);
+            BodyLengthGadgets.Set(car,null);
             nativePhysical?.Dispose();nativePhysical=null;
             applied=null;PresentationComplete=false;stockRestored=true;
+            BodyLengthNativePlacement.Refresh(car);
         }
         private void OnDestroy(){nativePhysical?.DetachForDestroy();nativePhysical?.Dispose();}
         internal static bool ResetForPool(TrainCar car)

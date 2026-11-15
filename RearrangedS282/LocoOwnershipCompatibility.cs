@@ -1,0 +1,120 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using HarmonyLib;
+using Newtonsoft.Json.Linq;
+
+namespace RearrangedS282
+{
+    // LO stages its root-save metadata before native Load validates tracks and
+    // cars. Keep that existing format/manager, but make its load transactional.
+    internal static class LocoOwnershipCompatibility
+    {
+        private sealed class LoadState
+        {
+            internal IList Trackers;
+            internal IDictionary Pending;
+            internal object[] Live;
+            internal DictionaryEntry[] Prices;
+            internal bool Deleting;
+            internal LoadState Previous;
+        }
+        [ThreadStatic] private static LoadState loading;
+        private static Harmony patches;
+        private static bool requestPatched;
+
+        internal static void Register(Harmony harmony)
+        {
+            patches=harmony;
+            harmony.CreateClassProcessor(typeof(Loading)).Patch();
+            harmony.CreateClassProcessor(typeof(Deleting)).Patch();
+        }
+        private static LoadState Capture()
+        {
+            var type=AccessTools.TypeByName("LocoOwnership.OwnershipHandler.OwnedLocosManager");
+            if(type==null)return null;
+            PatchRequest();
+            var instance=AccessTools.Property(type,"Instance")?.GetValue(null,null);
+            if(instance==null)return null;
+            var trackers=AccessTools.Field(type,"_ownedLocosTrackers")?.GetValue(instance) as IList;
+            var pending=AccessTools.Field(type,"ownedLocosGuidsAndValuesTemp")?.GetValue(instance) as IDictionary;
+            if(trackers==null||pending==null)
+                throw new InvalidOperationException("Installed LocoOwnership manager has an unsupported load-state contract.");
+            return new LoadState {Trackers=trackers,Pending=pending,Live=trackers.Cast<object>().ToArray(),
+                Prices=pending.Keys.Cast<object>().Select(key=>new DictionaryEntry(key,pending[key])).ToArray(),Previous=loading};
+        }
+        private static void PatchRequest()
+        {
+            if(requestPatched)return;
+            var type=AccessTools.TypeByName("LocoOwnership.Shared.CarTeleporter");
+            var method=AccessTools.Method(type,"TeleportLocomotive");
+            if(method==null)throw new InvalidOperationException("Installed LocoOwnership Request lifecycle is unsupported.");
+            patches.Patch(AccessTools.EnumeratorMoveNext(method),transpiler:new HarmonyMethod(typeof(LocoOwnershipCompatibility),nameof(RequestSpacing)));
+            requestPatched=true;
+        }
+        private static IEnumerable<CodeInstruction> RequestSpacing(IEnumerable<CodeInstruction> instructions)
+        {
+            var code=instructions.ToList();int matches=0;
+            foreach(var instruction in code)
+            {
+                if(instruction.opcode==OpCodes.Ldc_R4&&instruction.operand is float value&&Math.Abs(value-1.4f)<.00001f)
+                {
+                    matches++;yield return new CodeInstruction(OpCodes.Ldarg_0).WithLabels(instruction.labels);
+                    yield return new CodeInstruction(OpCodes.Call,AccessTools.Method(typeof(LocoOwnershipCompatibility),nameof(CurrentRequestSpacing)));
+                }
+                else yield return instruction;
+            }
+            if(matches!=1)throw new InvalidOperationException("Installed LocoOwnership Request spacing differs from the verified native MoveToTrack path.");
+        }
+        private static float CurrentRequestSpacing(object iterator)
+        {
+            var car=AccessTools.Field(iterator.GetType(),"loco")?.GetValue(iterator) as TrainCar;
+            var body=car?.GetComponent<BodyLengthRestoration>();
+            if(body?.Committed!=true)return 1.4f;
+            body.AssertCommitted();var recipe=BodyLengthRecipe.Native(body.Arrangement);
+            if(recipe==null)throw new InvalidOperationException("Owned S282 Request has no measured coupling baseline.");
+            // Keep LO's calibrated stock placement and its native track/move/
+            // coupling coroutine. Replace only its fixed rear-gap assumption.
+            return 1.4f+recipe.OriginalRear.z-car.RearCouplerAnchor.localPosition.z;
+        }
+        [HarmonyPatch(typeof(CarsSaveManager),nameof(CarsSaveManager.Load))]
+        private static class Loading
+        {
+            [HarmonyPriority(Priority.First)]
+            private static void Prefix(out LoadState __state)
+            {__state=Capture();if(__state!=null)loading=__state;}
+            [HarmonyPriority(Priority.Last)]
+            private static Exception Finalizer(bool __result,Exception __exception,LoadState __state)
+            {
+                if(__state==null)return __exception;
+                try
+                {
+                    if(__exception!=null||!__result)
+                    {
+                        __state.Trackers.Clear();__state.Pending.Clear();
+                        // Once native teardown starts old controllers cannot be
+                        // resurrected. Failed new-world trackers must stay empty.
+                        if(!__state.Deleting)
+                        {
+                            foreach(var tracker in __state.Live)__state.Trackers.Add(tracker);
+                            foreach(var price in __state.Prices)__state.Pending.Add(price.Key,price.Value);
+                        }
+                    }
+                    return __exception;
+                }
+                finally{loading=__state.Previous;}
+            }
+        }
+        [HarmonyPatch(typeof(CarsSaveManager),nameof(CarsSaveManager.DeleteAllExistingCars))]
+        private static class Deleting
+        {
+            [HarmonyPriority(Priority.First)]
+            private static void Prefix(){if(loading!=null)loading.Deleting=true;}
+        }
+    }
+}
+#endif

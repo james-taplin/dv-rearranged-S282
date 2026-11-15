@@ -29,7 +29,7 @@ namespace RearrangedS282
         internal static void Refresh(TrainCar car)=>car.GetComponent<BodyLengthCab>()?.Scan();
         internal static bool OwnsJoint(TrainCar car,Joint joint)
         {var owner=car.GetComponent<BodyLengthCab>();return owner!=null&&owner.ownedJoints.Contains(joint);}
-        private void Loaded(GameObject _) => Scan();
+        private void Loaded(GameObject _) {Scan();BodyLengthNativePlacement.Refresh(car);}
         private void LateUpdate(){if(shift!=0)Scan();}
         private void RestorePoses()
         {

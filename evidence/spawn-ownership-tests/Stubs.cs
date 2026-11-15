@@ -53,6 +53,8 @@ public sealed class CarSpawner {
 }
 namespace LocoMeshSplitter.MeshLoaders { public sealed class S282AMeshLoader : UnityEngine.Component {} }
 namespace HarmonyLib {
+    public static class Priority {public const int First=800;}
+    [AttributeUsage(AttributeTargets.Method)] public sealed class HarmonyPriority : Attribute {public HarmonyPriority(int value){}}
     [AttributeUsage(AttributeTargets.Class)] public sealed class HarmonyPatch : Attribute { public HarmonyPatch(Type type,string method) {} }
     [AttributeUsage(AttributeTargets.Method)] public sealed class HarmonyAfter : Attribute { public HarmonyAfter(params string[] owners) {} }
     public sealed class HarmonyMethod { public HarmonyMethod(Type type,string name) {} }
@@ -64,11 +66,17 @@ namespace HarmonyLib {
     }
 }
 namespace RearrangedS282 {
+    internal static class LocoOwnershipCompatibility {internal static void Register(HarmonyLib.Harmony h){}}
+    internal static class UniqueCarRecall {internal static void Register(HarmonyLib.Harmony h){}}
+    internal static class BodyLengthNativePlacement {internal static void Register(HarmonyLib.Harmony h){}}
+    internal static class BodyBoilerPhysics {internal static bool ResetForPool(TrainCar c)=>true;internal static void RestoreBeforeNative(TrainCar c,Newtonsoft.Json.Linq.JObject p){}internal static Newtonsoft.Json.Linq.JToken Save(TrainCar c,Newtonsoft.Json.Linq.JToken p)=>p;}
+    internal static class BodyMassPhysics {internal static bool ResetForPool(TrainCar c)=>true;internal static void RestoreSelection(TrainCar c,Newtonsoft.Json.Linq.JObject p){}internal static Newtonsoft.Json.Linq.JToken Save(TrainCar c,Newtonsoft.Json.Linq.JToken p)=>p;}
     // This suite checks legacy ownership. Physical load transactions are
     // exercised separately against the original game in the native fixture.
     internal static class BodyLengthLoad { internal static void Register(HarmonyLib.Harmony h){} internal static bool RestoreEarly(TrainCar c,Newtonsoft.Json.Linq.JObject p)=>true; }
     internal sealed class BodyLengthRestoration : UnityEngine.Component {
         internal bool Committed=>false;
+        internal int Arrangement=>10;
         internal static void CompletePresentation(TrainCar c,int id){}
         internal static bool ResetForPool(TrainCar c)=>true;
         internal static Newtonsoft.Json.Linq.JToken SaveApplied(TrainCar c,Newtonsoft.Json.Linq.JToken p)=>p;

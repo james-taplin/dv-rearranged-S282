@@ -22,6 +22,7 @@ namespace RearrangedS282
             internal bool WorldDeleted, ConnectionsStarted, Cleaning;
         }
         private static Batch current;
+        internal static bool Restoring => current!=null;
         internal static string LastError {get;private set;}
         internal static void Register(Harmony harmony)
         {
@@ -31,12 +32,12 @@ namespace RearrangedS282
             harmony.CreateClassProcessor(typeof(ConnectingSavedCars)).Patch();
         }
         private static JObject Arrangement(JObject carData) => carData?["simCarState"]?[ConventionalArrangementState.SaveKey] as JObject;
-        private static Batch Preflight(JObject saved)
+        private static Batch Preflight(JObject saved,bool nativeWorld=true)
         {
             var cars=saved?["carsData"] as JArray;
             if(cars==null)return null; // Retain native handling of malformed legacy data.
             if(!cars.OfType<JObject>().Any(c=>BodyLengthRecipe.HasPayload(BodyLengthRecipe.Payload(Arrangement(c)))||Arrangement(c)?[BodyBoilerPhysics.SaveMember]!=null||Arrangement(c)?[BodyMassPhysics.SaveMember]!=null))return null;
-            if(MultiplayerSync.InSession)throw new Aborted("Saved body-length connection restoration is not validated for multiplayer.");
+            if(nativeWorld&&MultiplayerSync.IsClient)throw new Aborted("Only the host can load a saved world.");
             var batch=new Batch();var seen=new HashSet<string>(StringComparer.Ordinal);
             foreach(var token in cars)
             {
@@ -55,6 +56,17 @@ namespace RearrangedS282
             }
             return batch;
         }
+        internal sealed class SingleRestore : IDisposable
+        {
+            private readonly Batch batch,previous;
+            internal SingleRestore(JObject data)
+            {
+                if(current!=null)throw new Aborted("Nested saved-car restoration is not supported.");
+                previous=current;batch=Preflight(new JObject { ["carsData"]=new JArray(data.DeepClone()) },false)??new Batch();current=batch;
+            }
+            internal void Verify(){VerifyAll(batch);}
+            public void Dispose(){current=previous;}
+        }
         internal static void RequirePhysicsBatch(TrainCar car,JObject arrangement)
         {
             if(current==null||car==null||!current.Expected.TryGetValue(car.CarGUID,out var recipe)||
@@ -63,7 +75,7 @@ namespace RearrangedS282
         }
         internal static void RequireProfileBatch(TrainCar car,JObject arrangement)
         {
-            if(current==null||car==null||!S282Target.IsNormal(car)||!current.MassExpected.TryGetValue(car.CarGUID,out var expected)||
+            if(current==null||car==null||!S282Target.IsCanonical(car)||!current.MassExpected.TryGetValue(car.CarGUID,out var expected)||
                 !JToken.DeepEquals(expected,arrangement))throw new Aborted("Mass profile restoration requires its preflighted S282 identity and payload.");
         }
         internal static bool RestoreEarly(TrainCar car,JObject arrangement)
@@ -119,6 +131,7 @@ namespace RearrangedS282
                 try
                 {
                     if(current!=null)throw new Aborted("Nested physical-body save loads are not supported.");
+                    if(MultiplayerSync.NativeClientReplacesSavedWorld?.Invoke()==true)return true;
                     __state=Preflight(savedData);current=__state;return true;
                 }
                 catch(Exception ex)

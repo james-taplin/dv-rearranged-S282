@@ -1,3 +1,138 @@
+## CURRENT REPAIR — 15 November 2026: 3.0.7.3-indev native lifecycle / MP candidate
+
+This supersedes the code blockers in the earlier pinned reviews below. James
+requested repairs, offline lifecycle reruns and one independent reviewer.
+Gameplay acceptance remains James's. No new installation or DV control.
+
+Final core: 53EFBD751977CA5A9E21AAF278E1FDF7D7A9BF590477E311B9E40F9D741E6421.
+Final bridge: 118153243B833D0519A0C39AF75DB0FCF289E4EDCFA084EFFB8815792225747F.
+Branch remains 0.3.0-dev. Installed build remains 3.0.7.2-indev (D308D2...4AD1E).
+Read OWNERSHIP_STORAGE_MP_3_0_7_3.txt and build/repair-3.0.7.3/validation-receipt.json.
+
+Implemented using existing DLLs/native APIs:
+- LO snapshots BOTH live trackers and pending GUID/prices before its load hook.
+  Rejected loads restore them while the old world survives; failed replacement
+  clears new state without resurrecting destroyed old controllers. Both orders pass.
+- Native BaseSpawn unique recall has a scoped, exact-identity early restore.
+  Unknown profiles refuse before native consumption; failed restoration cleans
+  only its claimed partial and restores cached JSON/reserved ID. Historical LO
+  flags no longer block saved physical/mass state. New conversions retain S9 /
+  loadingDone permission consistently across radio/body/boiler paths.
+- LO Request retains its native track/coupling coroutine; calibrated 1.4 spacing
+  gains OriginalRear-currentRear. Native SetTrack's Bounds.center terms cancel.
+- Gauge Glass uses its native generated clone, or the observed successful native
+  retirement of a valid inactive source when native creates no clone. No blanket
+  optional contacts. Missing unexplained sources still refuse; player/item/camera
+  surfaces stay strict. Repeated native generation restores/rebinds ownership.
+- Fitted roots/holes use the body surface frame; mount chains stay rigid, slopes
+  rotate with hole normals, local scale and native UIDs/links persist. Native
+  prefab placement contacts work before interior load. Native Mount requires its
+  GadgetBase on the SAME object: direct GetComponent handles inactive mounts;
+  GetComponentInParent failed the sloped fixture and must not be reintroduced.
+- Protocol3 sends actual body/boiler/mass selections. Hosting captures existing
+  resized cars; native client spawn cohorts wait for exact profiles before native
+  coupling. Host-only conversion/tender motion then native ordered replica rebuild;
+  everyone steps off loco/tender first. Native customization relinks retained local
+  objects; this does not add native MP's missing inventory replication.
+- MP boiler state uses native GetSaveStateData/SetSaveStateData AFTER cache restore:
+  WaterPressureVessel.volume is readonly, so caches alone left a stock-capacity
+  vessel. Native reconstruction + pressure/water/crown readouts now match the host.
+- Exact epoch/revision/ticket fences, verified-peer acknowledgments, compaction
+  renewal, native deferred-destruction readiness, and complete-cohort cleanup.
+  Automatic cylinder-capacity reapply stays same-ID running gear, not body consent.
+- Joining lets the exact installed native MP Load_Prefix discard the old local
+  saved world. Its actual Harmony registration is checked before any bypass;
+  missing native replacement cannot enable unchecked physical loading.
+
+Validation (all boundaries preserved in receipts; no gameplay claim):
+- Final core: LO 925 assertions in each registration order, compatibilityPassed=true,
+  findings empty. Actual native save/load/cache calls, synthetic rigs/recipes,
+  four isolated disk roundtrips, controlled rail/economy/ID/partial-delete boundaries.
+  lifecycle-release-installed-order and lifecycle-release-core-first under repair dir.
+- Final core/bridge: native/reflection MP boundary 103 assertions incl real BogieData
+  serialization, replay packet copy, authority/epoch/compaction and client-world-load
+  contract; exact native hook registration/missing-hook control executed. mp-release-final.
+- Contact/gadget/native-vessel suite 1019 assertions; actual Core.Materialize,
+  native generation (inactive omission AND active clone), repeated regeneration,
+  rigid/sloped mounts, native UID transfer/hole serialization, prefab cab contacts,
+  actual native boiler volume/content/readouts. contact-vessel-final core289F7F...;
+  final gadget/boiler implementations unchanged; later code only added native MP
+  world-load ownership, separately covered by final103 and final LO925x2.
+- Native world restoration 1946 assertions on core289F7F...; body-restore-vessel-final.
+  Explicit constructed-world boundaries. Retained after the MP entry-only change.
+- Managed restoration permission/save lifecycle 101 and Astra review repairs63;
+  independent retained bridge policy219 (unchanged assertions, physical boundary shim).
+  Old full CoreProgram suite is not a fresh pass: its immediate-host-snapshot
+  revision assumptions need a fixture update. Do not hide that scope gap.
+- Actual installed3.0.7.2 negative control reproduced the Gauge Glass refusal after
+  native generation. Earlier fixture failures exposed inactive hierarchy lookup
+  and duplicated mesh-work pressure; corrected cases pass. No passing assertion
+  count establishes real peer transport, MP SpawnCars/Couple, rail physics, full
+  startup/debt teardown, all gadget components or actual-game acceptance.
+
+One agent, independent_check, reviewed the repairs/reasoning and ran the independent
+LO/MP/bridge checks. Final additional native-boiler/client-load fixes were challenged
+against exact native code; requested derived-readout and installed-hook guards added.
+Reusable fixtures: evidence/loco-ownership-tests/LifecycleProbe.cs,
+evidence/body-length-tests/ContactFrameProbe.cs, Validate.MultiplayerPhysical.ps1.
+Source/DLL/fixture provenance stays explicit; prior receipts retain their own hashes.
+No new DLL/service/database, third-party binary edit, user-save write, game launch,
+installation, push or publication. Native MP reference is archived0.1.16.0 in Probes.
+
+James's remaining checks are in OWNERSHIP_STORAGE_MP_3_0_7_3.txt: manual catalogue /
+stock chain with control loco, fitted cab gadgets and holes, LO purchase/reload /
+sale/rebuy/Request, completed demo storage/save/load/recall, and real MP hosting /
+latejoin/conversion/reconnect. Keep owned-mod and native demo lifecycles distinct.
+
+## HISTORICAL LOG REVIEW — 15 November 2026, 20:35 manual session
+
+James could not manually apply any arrangement; he did not run structural tests.
+Both Player and UMM logs show33 identical refusals on L-036, ID12 -> each ID10..42.
+Stock and same-layout reselect fail too. Installed3.0.7.2 core D308D2...4AD1E.
+BodyLengthPhysical.Preflight requires the missing source Gauge Glass MeshCollider
+at `[colliders]/[items]/[drilling disablers]/Gauge Glass` (found0). It refuses
+before boiler/tender/mass/arrangement mutation, so these are not tender movement
+or regulator refusals. Prior automatic running-gear assignment to ID12 succeeded.
+
+The native generation/source-deletion mismatch flagged in the earlier length
+review is now a concrete manual-conversion blocker at that required path.
+Exact live deletion/flag remains unobserved; native TryGenerateInteriorCols is a
+source-supported leading cause. The offline contact fixture reconstructed the
+pre-generation hierarchy and did not execute that native generation path.
+Recognize supported native runtime contacts; do not bypass required contacts.
+
+Read `MANUAL_REFUSAL_3_0_7_2_2026_11_15.txt`. Logs copied with hashes to
+`build/manual-refusal-20261115-2036`. Existing structural report is old3.0.7.1,
+14:43:19; do not report it as this test. No production changes, build/install,
+user-save write or DV launch/control. Other pinned lifecycle requirements remain.
+
+## CURRENT STUDY — 15 November 2026: shared 2.1.1 / 3.x rejected-load ownership defect
+
+Read `OWNERSHIP_2X_3X_COMPARISON_2026_11_15.md`. James requested study only of
+the owned/demo failures against public 2.1.1; no production repair was made.
+Exact archived 2.1.1 core E8D025...9A2A4 and installed 3.0.7.2 D308D2...4AD1E,
+with installed Cruzer LO 1.7.0, reproduce the same additional failure in both
+registration orders: native Load rejects missing track hash, missing carsData
+or a mismatched hash before deleting cars, but LO's prefix has cleared live
+ownership 2 -> 0. Its next actual root-save prefix emits an empty ownership array.
+Null-input control retains 2 -> 2. This originates in LO's nontransactional load
+hook and affects the integration with both lines; changing mod order is no cure.
+
+Normal purchase/two reloads/sale/unowned reload/rebuy, historical unique=true
+legacy intent and four legacy/unknown/managed-stock native cache recalls pass
+within the constructed native-world boundaries. Four version/order runs each
+complete 542 assertions but FAIL compatibility on the three rejection cases.
+Evidence: `build/ownership-2x3x-study-20261115/`. Not a gameplay/full-startup pass.
+
+Do not transfer all 3.x blockers to 2.1.1: the physical body/mass/boiler batch
+gates and offline body-conversion route do not exist there. Physical recall,
+historical physical LO and completed-demo radio failures remain 3.x blockers;
+changed-length LO Request risk is not a demonstrated 2.1.1 placement defect.
+Prior pre-2.1 late-flag arrangement loss was addressed by 2.1 ownership work.
+Public 2.1.1 needs failed-load ownership preservation; 3.x additionally needs the
+physical lifecycle repairs below. No production build/install, user-save write,
+DV launch/control, push or publication. James owns game acceptance.
+
 ## PINNED — 15 November 2026: ownership/storage compatibility FAILED
 
 James clarified owned = installed Cruzer LocoOwnership1.7.0, and separately

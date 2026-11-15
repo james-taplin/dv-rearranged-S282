@@ -1,0 +1,64 @@
+3.0.7.2-indev manual conversion refusal — 15 November 2026, 20:35 session
+
+Read-only production investigation requested by James. No structural test was
+run in this session. No production edits, rebuild, installation or DV control.
+
+Confirmed from both preserved logs
+
+- Installed/loaded version: 3.0.7.2-indev; core SHA256
+  D308D2FEBF9ADFDA8C9BB090CE3528C5383FBBF13B3668EEB0984F6C0154AD1E.
+- 33 manual attempts on L-036, from ID12 (high-speed Consolidation) to each
+  ID10..42 inclusive, all refused for exactly the same reason. Stock ID10 and
+  same-selection ID12 fail too. No manual success or arrangement mutation occurs
+  between these requests. Prior automatic restore/assignment of this car to ID12
+  succeeded (Player.log7912).
+- First refusal: Player.log11830, UMM.log4737, just after radio selection at
+  20:35:50.788. Exact message:
+  Native body contact preflight requires one MeshCollider at
+  [colliders]/[items]/[drilling disablers]/Gauge Glass; car=L-036, found=0
+- Stack: BodyLengthPhysical.RequiredContacts -> Preflight ->
+  WheelRearranger.TrySwitchBodyLength. Preflight runs before boiler Prepare,
+  tender Begin, mass Enable and TrySwitchStage2. These 33 attempts never reach
+  the tender motion/readiness or body conversion logic.
+- Existing structural report is from14:43:19, version3.0.7.1-indev, subject
+  L-015/control L-083. It is historical, not evidence for this manual session.
+
+Cause and evidence limits
+
+The immediate blocker is the new unconditional five-role contact guard in
+RearrangedS282/BodyLengthPhysical.cs (contacts line54; RequiredContacts line71).
+It requires a source prefab path to remain present in a live initialized car.
+BodyLengthLayout.Resolve already checks both the car and its separate interior;
+this is not simply a missing interior-root fallback.
+
+The exact installed native CustomizationPlacementMeshes.TryGenerateInteriorCols
+copies item colliders into GadgetColliderHolder/Holder, naming each
+[GadgetCollider][original name]. If generateFromTrainInteriorCols is enabled,
+it destroys the original [drilling disablers] group after copying. This is the
+specific lifecycle mismatch flagged in LENGTH_SAFETY_REVIEW_3_0_7_2.txt.
+The supplied logs establish missing Gauge Glass, but do not record the live
+flag or its deletion, so native cleanup remains the leading explanation rather
+than a demonstrated destroyer. No evidence attributes this refusal to Cruz,
+Escape, locomotive movement, the regulator or an ownership gate.
+
+The review fixture ContactFrameProbe reconstructs the original collider groups
+and tests an optional empty mesh plus the three primary surfaces. It replaces
+the LMS constructor boundary and tests LMS bindings; it does not execute native
+TryGenerateInteriorCols. Thus its938 assertions do not cover this post-generation
+hierarchy. Passing that fixture cannot establish this runtime contact contract.
+
+Bounded repair direction
+
+Recognize the native post-initialization contact ownership/path, including its
+supported Gauge Glass clone, and preserve strict player/item/camera contacts.
+Do not merely suppress the exception, recreate a deleted source collider or
+blindly make every collider optional. Verify native pre/post-generation and
+repeated stock/length changes through the actual native generation method,
+including proper restoration of generated placement contacts. Existing fitted
+gadget/hole, owned/demo and multiplayer requirements remain pinned in their
+separate reports; this log review does not resolve them.
+
+Preserved evidence: build/manual-refusal-20261115-2036/{Player.log,UMM.log,
+prior-structural.json,summary.json}. Native method source already extracted at
+build/deep-review-3.0.7.1-20261115/native/
+DV.Customization.CustomizationPlacementMeshes.decompiled.cs.

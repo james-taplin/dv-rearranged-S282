@@ -23,7 +23,9 @@ namespace RearrangedS282
 
         internal static void RegisterPatches(Harmony harmony)
         {
+            LocoOwnershipCompatibility.Register(harmony);
             BodyLengthLoad.Register(harmony);
+            BodyLengthNativePlacement.Register(harmony);
             harmony.CreateClassProcessor(typeof(TrainCarStarted)).Patch();
             harmony.CreateClassProcessor(typeof(NewLogicCar)).Patch();
             harmony.CreateClassProcessor(typeof(ReturningToPool)).Patch();
@@ -57,6 +59,12 @@ namespace RearrangedS282
             if (owner == null || !WheelArrangement.IsSupportedId(id)) return;
             owner.state.RecordApplied(id,candidate.GetComponent<WheelRearranger>()?.LocomotiveTrailingTruckRemoved==true);
             owner.CancelPending();
+        }
+        internal static int SelectedId(TrainCar candidate)
+        {
+            var body=candidate.GetComponent<BodyLengthRestoration>();if(body?.Committed==true)return body.Arrangement;
+            var state=candidate.GetComponent<ConventionalSpawn>()?.state;
+            return state?.PendingId??(int)(candidate.GetComponent<WheelRearranger>()?.currentWA??WheelArrangementType.s282);
         }
 
         private void StartPending()

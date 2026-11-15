@@ -79,6 +79,7 @@ namespace RearrangedS282
         internal static void Suspend(TrainCar car)=>car?.GetComponent<BodyLengthPresentation>()?.Suspend();
         internal static void RefreshGadgetContacts(TrainCar car)
         {
+            BodyLengthNativePlacement.Refresh(car);
             var placement=car?.GetComponent<LocoMeshSplitter.MeshLoaders.LMSCustomizationPlacementMeshes>();
             if(placement==null)return;
             placement.ReloadAllGadgetMeshes();

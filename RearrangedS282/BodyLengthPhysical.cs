@@ -18,9 +18,10 @@ namespace RearrangedS282
         internal readonly HashSet<Transform> Owned=new HashSet<Transform>();
         private void Plan<T>(Transform owner,Func<T> read,Action<T> write,T target,Func<T,T,bool> equal)
         {
-            var original=read();restore.Add(()=>write(original));apply.Add(()=>write(target));
-            snapshots.Add(()=>{var value=read();return ()=>write(value);});Owned.Add(owner);
-            assert.Add(()=>{if(!equal(read(),target))throw new InvalidOperationException("Committed native body surface/mount changed: "+owner.name);});
+            var original=read();restore.Add(()=>{if(owner!=null)write(original);});apply.Add(()=>{if(owner!=null)write(target);});
+            snapshots.Add(()=>{if(owner==null)return ()=>{};var value=read();return ()=>{if(owner!=null)write(value);};});Owned.Add(owner);
+            bool generated=owner.name.StartsWith("[Gadget",StringComparison.Ordinal);
+            assert.Add(()=>{if(owner==null){if(generated)return;throw new InvalidOperationException("Required native body contact was destroyed.");}if(!equal(read(),target))throw new InvalidOperationException("Committed native body surface/mount changed: "+owner.name);});
         }
         internal Action Capture(){var state=snapshots.Select(s=>s()).ToArray();return ()=>{foreach(var action in state)action();};}
         internal void Apply(){foreach(var action in apply)action();}
@@ -70,6 +71,15 @@ namespace RearrangedS282
             foreach(var role in contacts)
             {
                 var part=BodyLengthLayout.Resolve(car.transform,role.Path);
+                if(role.Mesh=="s282_glass")
+                {
+                    var holder=car.interior?.Find("[GadgetMeshColliders]");
+                    var generated=holder!=null?holder.GetComponentsInChildren<MeshCollider>(true)
+                        .Where(c=>c.name=="[GadgetCollider][Gauge Glass]").ToArray():Array.Empty<MeshCollider>();
+                    if(generated.Length>1)throw new InvalidOperationException("Native Gauge Glass gadget contact is ambiguous.");
+                    if(generated.Length==1)part=generated[0].transform;
+                    else if(BodyLengthNativePlacement.RetiredGauge(car))continue;
+                }
                 var colliders=part!=null?part.GetComponents<MeshCollider>():Array.Empty<MeshCollider>();
                 if(colliders.Length!=1)throw new InvalidOperationException("Native body contact "+phase+" requires one MeshCollider at "+role.Path+"; car="+car.ID+", found="+colliders.Length);
                 var collider=colliders[0];var source=collider.sharedMesh;
@@ -114,36 +124,53 @@ namespace RearrangedS282
             if(frontVisual?.hoses!=null)Move(frontVisual.hoses,layout.PilotOffset);
 
             int meshCount=0;
-            foreach(string group in new[]{"[walkable]","[items]","[camera dampening]"})
+            var resized=new Dictionary<(Mesh Source,Matrix4x4 Frame,string Part),Mesh>();
+            foreach(string group in new[]{"[walkable]","[items]","[camera dampening]","[GadgetMeshColliders]"})
             {
-                var root=BodyLengthLayout.Resolve(car.transform,"[colliders]/"+group);
+                bool generated=group=="[GadgetMeshColliders]";
+                var root=generated?car.interior?.Find(group):BodyLengthLayout.Resolve(car.transform,"[colliders]/"+group);
+                if(generated&&root==null)continue;
                 if(root==null)throw new InvalidOperationException("Native body collision group is missing: "+group);
                 var ladders=new HashSet<Transform>();
                 if(group=="[walkable]")foreach(string path in new[]{"Ladders/Ladder","Ladders/Ladder (1)"})
                 {var ladder=root.Find(path);Move(ladder,layout.RearShift);ladders.Add(ladder);}
                 foreach(var collider in root.GetComponentsInChildren<Collider>(true))
                 {
+                    if(generated&&!collider.name.StartsWith("[GadgetCollider][",StringComparison.Ordinal))continue;
+                    if(!generated&&BodyLengthNativePlacement.GeneratedInterior(car)&&Ancestors(collider.transform,root).Any(t=>t.name=="[drilling disablers]"))continue;
+                    string nativeName=generated?collider.name.Substring("[GadgetCollider][".Length,collider.name.Length-"[GadgetCollider][".Length-1):collider.name;
                     if(Ancestors(collider.transform,root).Any(t=>t.name=="[old]"))continue;
                     if(ladders.Any(t=>collider.transform==t||collider.transform.IsChildOf(t)))continue;
                     var toCar=NativeBodyFrame(car,collider.transform).worldToLocalMatrix*collider.transform.localToWorldMatrix;
                     var fromCar=toCar.inverse;
                     if(collider is MeshCollider mesh)
                     {
-                        if(!required.TryGetValue(mesh,out string part))continue;
+                        if(!required.TryGetValue(mesh,out string part))
+                        {
+                            if(!generated)continue;
+                            part=contacts.Select(c=>c.Mesh).FirstOrDefault(name=>mesh.sharedMesh!=null&&mesh.sharedMesh.name==name);
+                            if(part==null)throw ContactError(mesh,"prepare","Unrecognized native cloned gadget contact");
+                        }
                         var source=mesh.sharedMesh;
                         if(part=="s282_cab_LOD2"||part=="s282_glass")
                         {Move(mesh.transform,layout.RearShift);continue;}
-                        var target=BodyLengthMesh.Resize(source,toCar,layout,part);if(target!=source)meshes.Add(target);meshCount++;
+                        var key=(source,toCar,part);
+                        if(!resized.TryGetValue(key,out var target))
+                        {
+                            target=BodyLengthMesh.Resize(source,toCar,layout,part);if(target!=source)meshes.Add(target);
 #if B99_STIRLING_SINGLE
-                        if(StirlingContactGeometry.Applies(layout))
-                        {target=StirlingContactGeometry.Refine(target,toCar);meshes.Add(target);}
+                            if(StirlingContactGeometry.Applies(layout))
+                            {target=StirlingContactGeometry.Refine(target,toCar);meshes.Add(target);}
 #endif
+                            resized.Add(key,target);
+                        }
+                        if(!generated)meshCount++;
                         Plan(mesh.transform,()=>mesh.sharedMesh,v=>mesh.sharedMesh=v,target,(a,b)=>a==b);
                         bindings.Add((mesh,source,target));
                     }
                     else if(collider is BoxCollider box)
                     {
-                        if(box.name=="Res")
+                        if(nativeName=="Res")
                         {
 #if B99_STIRLING_SINGLE
                             if(StirlingContactGeometry.Applies(layout))
@@ -176,7 +203,7 @@ namespace RearrangedS282
                     }
                     else if(collider is CapsuleCollider capsule)
                     {
-                        if(capsule.name!="Boiler"||capsule.direction!=2)throw new InvalidOperationException("Unmeasured modern body capsule.");
+                        if(nativeName!="Boiler"||capsule.direction!=2)throw new InvalidOperationException("Unmeasured modern body capsule: "+nativeName);
                         var shift=fromCar.MultiplyVector(Vector3.forward*layout.Delta);
                         if(Mathf.Abs(shift.x)+Mathf.Abs(shift.y)>.0001f)throw new InvalidOperationException("Boiler capsule axis changed.");
                         var centre=capsule.center-shift*.5f;
@@ -197,7 +224,7 @@ namespace RearrangedS282
                         float shift=layout.MapZ(z)-z;
                         var centre=sphere.center+fromCar.MultiplyVector(Vector3.forward*shift);
 #if B99_STIRLING_SINGLE
-                        if(StirlingContactGeometry.Applies(layout)&&(sphere.name=="Headlight Glass"||sphere.name=="Steam Dome"||sphere.name=="Dynamo"))
+                        if(StirlingContactGeometry.Applies(layout)&&(nativeName=="Headlight Glass"||nativeName=="Steam Dome"||nativeName=="Dynamo"))
                         {
                             centre=fromCar.MultiplyPoint3x4(StirlingPresentation.NarrowPoint(toCar.MultiplyPoint3x4(centre)));
                             Plan(sphere.transform,()=>sphere.radius,v=>sphere.radius=v,sphere.radius*StirlingLayout.BoilerRadius/.8362085f,(a,b)=>Mathf.Abs(a-b)<.0001f);

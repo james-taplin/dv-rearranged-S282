@@ -10,7 +10,7 @@ namespace RearrangedS282
     internal sealed class ConventionalArrangementState
     {
         internal const string SaveKey = "RearrangedS282";
-        private const int SaveVersion = 1;
+        internal const int SaveVersion = 1;
         private JToken unrecognizedPayload;
         private JToken retainedPhysicalPayload;
         internal string Guid { get; private set; }

@@ -19,6 +19,7 @@ namespace RearrangedS282
         private static readonly FieldInfo[] CacheFields=new[]{"totalVolume","aspectRatio","exteriorThermalConductance","spawnWaterMass"}
             .Select(n=>AccessTools.Field(typeof(Boiler),n)).ToArray();
         private static readonly FieldInfo Vessel=AccessTools.Field(typeof(Boiler),"vessel");
+        private static readonly FieldInfo CrownTemperature=AccessTools.Field(typeof(Boiler),"crownSheetTemperature"),CrownLimit=AccessTools.Field(typeof(Boiler),"crownSheetOverheatTemp");
         private static readonly MethodInfo WaterLevel=AccessTools.Method(typeof(Boiler),"SimulateWaterLevel");
         private TrainCar car;
         private BoilerDefinition definition;
@@ -42,7 +43,7 @@ namespace RearrangedS282
                     throw new InvalidOperationException("Previous boiler ownership was not reset before reusing this car.");
                 return owner;
             }
-            if(CacheFields.Any(f=>f==null||f.FieldType!=typeof(float))||Vessel?.FieldType!=typeof(WaterPressureVessel)||WaterLevel==null)
+            if(CacheFields.Any(f=>f==null||f.FieldType!=typeof(float))||Vessel?.FieldType!=typeof(WaterPressureVessel)||WaterLevel==null||CrownTemperature?.FieldType!=typeof(float)||CrownLimit?.FieldType!=typeof(float))
                 throw new InvalidOperationException("Installed native boiler fields differ from the measured implementation.");
             owner.definition=car.SimController.connectionsDefinition.executionOrder.OfType<BoilerDefinition>().Single();
             // Definitions in the car's graph must be instance-owned. Never edit
@@ -109,8 +110,8 @@ namespace RearrangedS282
         internal static Change Prepare(TrainCar car,int id)
         {
             if(BodyPhysicsProfile.Delta(id)==0f&&car.GetComponent<BodyBoilerPhysics>()?.applied==null)return null;
-            if(!S282Target.IsNormal(car)||MultiplayerSync.InSession)
-                throw new InvalidOperationException("Body boiler conversion requires a normal S282 in single player.");
+            if(!S282Target.CanModify(car)||MultiplayerSync.IsClient)
+                throw new InvalidOperationException("Body boiler conversion requires an eligible S282 and host authority.");
             return new Change(Get(car),id,true);
         }
         private void Write(object[] caches,WaterPressureVessel vessel,float length,float diameter,float water,int? id)
@@ -118,8 +119,14 @@ namespace RearrangedS282
             for(int i=0;i<CacheFields.Length;i++)CacheFields[i].SetValue(boiler,caches[i]);
             definition.length=length;definition.diameter=diameter;definition.spawnWaterLevel=water;
             Vessel.SetValue(boiler,vessel);applied=id;
+            PublishContents();
+        }
+        private void PublishContents()
+        {
+            var vessel=(WaterPressureVessel)Vessel.GetValue(boiler);
             boiler.pressureReadOut.Value=vessel.pressure;boiler.temperatureReadOut.Value=vessel.waterTemp;
             boiler.enthalpyReadOut.Value=vessel.enthalpy*1000f;
+            boiler.normalizedCrownSheetTemperatureReadOut.Value=Mathf.InverseLerp(vessel.waterTemp,(float)CrownLimit.GetValue(boiler),(float)CrownTemperature.GetValue(boiler));
             WaterLevel.Invoke(boiler,new object[]{0f});
         }
         internal static WaterPressureVessel ResizeNormalized(WaterPressureVessel source,float sourceVolume,float volume,BoilerDefinition definition,float angle)
@@ -187,6 +194,37 @@ namespace RearrangedS282
             if(arrangement?[SaveMember]==null)return; // 3.0.2 keeps legacy physics.
             BodyLengthLoad.RequirePhysicsBatch(car,arrangement);
             new Change(Get(car),(int)arrangement["arrangement"],false).Apply();
+        }
+        internal static string CaptureReplicaState(TrainCar car)
+        {
+            var owner=car.GetComponent<BodyBoilerPhysics>();if(owner?.applied==null)return null;
+            if(owner.guid!=car.CarGUID||owner.boiler==null)throw new InvalidOperationException("Native boiler replica identity changed.");
+            var data=owner.boiler.GetSaveStateData();ValidateReplicaState(data);
+            return data.ToString(Newtonsoft.Json.Formatting.None);
+        }
+        internal static void ValidateReplicaState(JObject data)
+        {
+            if(data==null||data.Properties().Any(p=>!new[]{"pressure","waterLevelNormalized","crownSheetTemperature","broken"}.Contains(p.Name))||
+                data["broken"]!=null&&data["broken"].Type!=JTokenType.Boolean)
+                throw new InvalidOperationException("Native boiler replica state is unsupported.");
+            foreach(string field in new[]{"pressure","waterLevelNormalized","crownSheetTemperature"})
+            {
+                var value=data[field];
+                if(value==null||(value.Type!=JTokenType.Float&&value.Type!=JTokenType.Integer)||!Finite((float)value)||
+                    field!="crownSheetTemperature"&&(float)value<0f)
+                    throw new InvalidOperationException("Invalid native boiler replica field: "+field);
+            }
+        }
+        internal static void RestoreReplicaContents(TrainCar car,JObject arrangement,string json)
+        {
+            if(arrangement?[SaveMember]==null)return;
+            BodyLengthLoad.RequirePhysicsBatch(car,arrangement);
+            var data=JObject.Parse(json);ValidateReplicaState(data);
+            var owner=Get(car);
+            // MP bypasses SimCarStateSave. Native SetSaveStateData constructs a
+            // vessel with the newly restored totalVolume and host pressure/fill.
+            // Never run the host's manual inventory normalization on a replica.
+            owner.boiler.SetSaveStateData(data);owner.PublishContents();
         }
         internal static bool ResetForPool(TrainCar car)
         {

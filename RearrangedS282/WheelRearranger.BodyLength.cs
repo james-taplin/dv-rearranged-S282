@@ -21,7 +21,9 @@ namespace RearrangedS282
             try
             {
                 var car=GetComponent<TrainCar>();
-                if(!S282Target.IsNormal(car)||MultiplayerSync.InSession)throw new InvalidOperationException("Fleet body/physics conversion requires a normal S282 in single player.");
+                if(!S282Target.CanModify(car)||MultiplayerSync.IsClient)throw new InvalidOperationException("Body/physics conversion requires an eligible S282 and host authority.");
+                string networkReadiness=MultiplayerSync.PhysicalChangeReadiness(car);
+                if(networkReadiness!=null)throw new InvalidOperationException(networkReadiness);
                 // Reject broken required contacts before tender relocation, mass
                 // activation or restoration of the previously usable body.
                 BodyLengthPhysical.Preflight(car);
@@ -34,7 +36,10 @@ namespace RearrangedS282
                 bool applied=TrySwitchStage2(id);
                 if(!applied)throw new InvalidOperationException(string.IsNullOrWhiteSpace(LastConventionalError)?"Arrangement "+id+" could not be applied; inspect the preceding conversion exception.":LastConventionalError);
                 physics?.Apply();
-                tender?.Commit();return applied;
+                tender?.Commit();
+                MultiplayerSync.OnApplied(car,id);
+                MultiplayerSync.PhysicalCommitted(car);
+                return applied;
             }
             catch(Exception ex)
             {

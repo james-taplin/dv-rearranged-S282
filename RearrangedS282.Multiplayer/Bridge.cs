@@ -10,7 +10,7 @@ namespace RearrangedS282.Multiplayer
 {
     // Optional adapter: the core never references MPAPI, so a single-player
     // installation can load without MultiplayerAPI.dll on disk.
-    public static class Bridge
+    public static partial class Bridge
     {
         private static IServer server;
         private static IClient client;
@@ -47,6 +47,7 @@ namespace RearrangedS282.Multiplayer
             try
             {
                 MultiplayerAPI.Instance.SetModCompatibility("RearrangedS282", MultiplayerCompatibility.All);
+                InitializePhysicalBridge();
                 MultiplayerAPI.ServerStarted += OnServerStarted;
                 MultiplayerAPI.ClientStarted += OnClientStarted;
                 MultiplayerAPI.ServerStopped += OnServerStopped;
@@ -103,6 +104,7 @@ namespace RearrangedS282.Multiplayer
             instance.OnPlayerReady += OnPlayerReady;
             instance.OnPlayerDisconnected += OnPlayerDisconnected;
             MultiplayerSync.BeginHost();
+            StartPhysicalHost();
             MultiplayerSync.BroadcastState = Broadcast;
             MultiplayerSync.DrawNetworkGUI = DrawHostGUI;
             foreach (IPlayer player in instance.Players.Where(p => p != null && !p.IsHost).ToArray())
@@ -159,6 +161,7 @@ namespace RearrangedS282.Multiplayer
             verified.Add(player.PlayerId);
             SendWelcome(player, true, PermissionMessage(player));
             SendSnapshot(player);
+            SendSpawnProfiles(player);
             Log("Arrangement snapshot sent to " + player.Username + ".");
         }
 
@@ -228,6 +231,7 @@ namespace RearrangedS282.Multiplayer
             blocked.Remove(player.PlayerId); // IDs are recycled for later players.
             pendingKicks.Remove(player.PlayerId);
             traffic.Remove(player.PlayerId);
+            spawnAcks.Remove(player.PlayerId);
         }
 
         private static void OnPlayerConnected(IPlayer player)
@@ -312,8 +316,12 @@ namespace RearrangedS282.Multiplayer
             instance.RegisterSerializablePacket<StatePacket>(packet => { if (ReferenceEquals(client, instance)) OnState(packet); });
             instance.RegisterSerializablePacket<RequestResultPacket>(packet => { if (ReferenceEquals(client, instance)) OnResult(packet); });
             MultiplayerSync.BeginClient();
+            ClearNativeSpawns();
+            instance.RegisterSerializablePacket<SpawnProfilePacket>(packet=>{if(ReferenceEquals(client,instance))ReceiveSpawnProfile(packet);});
+            instance.RegisterSerializablePacket<BodyRebuildPacket>(packet=>{if(ReferenceEquals(client,instance))ReceiveRebuildIntent(packet);});
             MultiplayerSync.SendRequest = SendRequest;
             MultiplayerSync.ReportFailure = ReportFailure;
+            MultiplayerSync.AcknowledgePhysical=(guid,revision)=>instance.SendSerializablePacketToServer(new SpawnAckPacket{Guid=guid,Epoch=MultiplayerSync.SessionEpoch,Revision=revision});
             Log("Client arrangement changes locked while verifying the host build.");
         }
 
@@ -322,6 +330,7 @@ namespace RearrangedS282.Multiplayer
             if (client == null) return;
             client = null; accepted = rejected = earlyOverflow = false;
             earlyStates.Clear();
+            ClearNativeSpawns();
             MultiplayerSync.SendRequest = null;
             MultiplayerSync.ReportFailure = null;
             if (server == null) MultiplayerSync.EndSession();
@@ -329,6 +338,7 @@ namespace RearrangedS282.Multiplayer
 
         internal static void Tick()
         {
+            TickNativeSpawns();
             if (server != null && Time.unscaledTime >= nextTrafficTick)
             {
                 nextTrafficTick = Time.unscaledTime + .25f;

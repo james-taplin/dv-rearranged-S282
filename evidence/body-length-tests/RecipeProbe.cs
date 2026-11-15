@@ -95,6 +95,7 @@ public static partial class BodyRecipeProbe
     {
         var go=UnityEngine.Object.Instantiate(template);go.SetActive(false);
         var car=go.AddComponent<TrainCar>();car.rb=go.AddComponent<Rigidbody>();car.rb.isKinematic=true;
+        car.carLivery=ScriptableObject.CreateInstance<DV.ThingTypes.TrainCarLivery>();
         var logic=(DV.Logic.Job.Car)FormatterServices.GetUninitializedObject(typeof(DV.Logic.Job.Car));
         typeof(DV.Logic.Job.Car).GetField("carGuid",F).SetValue(logic,Guid.NewGuid().ToString());
         typeof(DV.Logic.Job.Car).GetField("length",F).SetValue(logic,13.56f);car.logicCar=logic;

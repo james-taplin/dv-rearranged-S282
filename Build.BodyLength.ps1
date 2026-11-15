@@ -1,13 +1,14 @@
 param(
     [string]$GamePath='B:\SteamLibrary\steamapps\common\Derail Valley',
     [string]$MultiplayerApiPath='B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
-    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/review-repairs-3.0.7.2/final-build'),
-    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.7.2-indev/review-repairs'),
-    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.7.2-indev'
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/review-repairs-3.0.7.3/final-build'),
+    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.7.3-indev/review-repairs'),
+    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.7.3-indev',
+    [string]$CompiledCandidate
 )
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
-$version='3.0.7.2-indev'
+$version='3.0.7.3-indev'
 $seed=Join-Path $root 'release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip'
 if((Get-FileHash -LiteralPath $seed).Hash -ne 'D0CAB5F3B762E23BE32EA2A37BB6EE82D5B63B44780B50A48B912B7309C100F4'){
     throw 'Verified final 2.1.1 seed changed'
@@ -19,7 +20,7 @@ if(-not $assetReport.passed -or -not $assetReport.originalMeshKitOnly -or (Get-F
     (Get-FileHash -LiteralPath (Join-Path $root 'Stirling/models/stirling_bodywork.json')).Hash -ne $assetReport.sourceSha256 -or
     (Get-FileHash -LiteralPath (Join-Path $root 'Stirling/models/stirling_motion.json')).Hash -ne $assetReport.motionSourceSha256){throw 'Super Single bundle/source provenance mismatch'}
 $info=Get-Content -LiteralPath (Join-Path $root 'Info.json') -Raw | ConvertFrom-Json
-if($info.Version -ne $version){throw 'Source manifest is not 3.0.7.2-indev'}
+if($info.Version -ne $version){throw 'Source manifest is not 3.0.7.3-indev'}
 $out=[IO.Path]::GetFullPath($OutputDirectory)
 $candidate=Join-Path $out 'candidate'
 if(Test-Path -LiteralPath $candidate){throw 'Candidate exists; inspect it before starting another production build'}
@@ -34,14 +35,27 @@ $installedBefore | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'in
 # One integrated build: the bridge's project reference builds the core with the
 # same Stage/version/output properties. No second unchanged core build is needed.
 $log=Join-Path $out 'build.log'
+if($CompiledCandidate){
+    $compiled=[IO.Path]::GetFullPath($CompiledCandidate)
+    $provenance=Get-Content -LiteralPath (Join-Path $compiled 'authoring.json') -Raw|ConvertFrom-Json
+    foreach($source in $provenance.sources){if((Get-FileHash -LiteralPath (Join-Path $root $source.path)).Hash -ne $source.sha256){throw "Compiled authoring changed: $($source.path)"}}
+    New-Item -ItemType Directory -Path $candidate|Out-Null
+    foreach($binary in $provenance.binaries){
+        $path=Join-Path $compiled $binary.name
+        if((Get-FileHash -LiteralPath $path).Hash -ne $binary.sha256){throw "Compiled binary changed: $($binary.name)"}
+        Copy-Item -LiteralPath $path -Destination $candidate
+    }
+    Copy-Item -LiteralPath $provenance.buildLog -Destination $log
+}else{
 & 'C:\Program Files\dotnet\dotnet.exe' build (Join-Path $root 'RearrangedS282.Multiplayer/RearrangedS282.Multiplayer.csproj') `
     -c Release '-p:Stage=3' "-p:Version=$version" "-p:InformationalVersion=$version" `
     "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath" -o $candidate 2>&1 | Tee-Object -FilePath $log
-if($LASTEXITCODE -ne 0){throw '3.0.7.2-indev integrated core/bridge build failed'}
+if($LASTEXITCODE -ne 0){throw '3.0.7.3-indev integrated core/bridge build failed'}
+}
 foreach($name in @('RearrangedS282.dll','RearrangedS282.Multiplayer.dll')){
     $dll=Join-Path $candidate $name
     if(-not(Test-Path -LiteralPath $dll)){throw "Missing build artifact: $name"}
-    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '3.0.7.2'){
+    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '3.0.7.3'){
         throw "Incorrect assembly version: $name"
     }
     if([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -ne $version){
@@ -60,12 +74,15 @@ Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $c
     (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt'),
     (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md'),(Join-Path $root 'SIMPLE_MASS_3_0_3.md'),
     (Join-Path $root 'SUPER_SINGLE_3_0_3.md'),(Join-Path $root 'REVIEW_FIXES_3_0_4.txt'),
-    (Join-Path $root 'BODY_CONTACT_FRAME_3_0_5.txt'),(Join-Path $root 'TENDER_READINESS_3_0_6.txt'),(Join-Path $root 'SINGLE_MESH_3_0_7.txt'),(Join-Path $root 'TENDER_TIMING_3_0_7_1.txt'),(Join-Path $root 'REVIEW_REPAIRS_3_0_7_2.txt') -Destination $mod
+    (Join-Path $root 'BODY_CONTACT_FRAME_3_0_5.txt'),(Join-Path $root 'TENDER_READINESS_3_0_6.txt'),(Join-Path $root 'SINGLE_MESH_3_0_7.txt'),(Join-Path $root 'TENDER_TIMING_3_0_7_1.txt'),(Join-Path $root 'REVIEW_REPAIRS_3_0_7_2.txt'),(Join-Path $root 'OWNERSHIP_STORAGE_MP_3_0_7_3.txt') -Destination $mod
 foreach($name in @('README.txt','CHANGELOG.txt')){
     $path=Join-Path $mod $name
     $baseline=Get-Content -LiteralPath $path -Raw
     $header=@"
 REARRANGED S282 B99 FORK $version — 15 November 2026
+3.0.7.3 repairs native storage/recall and failed-load ownership preservation,
+native generated contacts and fitted gadgets, and adds protocol3 physical
+profiles to the existing multiplayer bridge. Read OWNERSHIP_STORAGE_MP_3_0_7_3.txt.
 3.0.7.2 addresses Astra's contact identity, curve-axle, gadget binding, oilcup
 failure cleanup, OBJ parsing and diagnostic lifecycle findings. Read
 REVIEW_REPAIRS_3_0_7_2.txt for exact scope and gameplay limitations.
@@ -120,7 +137,7 @@ if(Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object Name -in @('Set
 }
 $release=[IO.Path]::GetFullPath($PackageDirectory)
 New-Item -ItemType Directory -Force -Path $release,$DesktopDirectory | Out-Null
-$zip=Join-Path $release 'REARRANGED S282 B99 FORK 3.0.7.2-indev.zip'
+$zip=Join-Path $release 'REARRANGED S282 B99 FORK 3.0.7.3-indev.zip'
 if(Test-Path -LiteralPath $zip){throw 'Development ZIP already exists; inspect before replacing'}
 Compress-Archive -LiteralPath $mod -DestinationPath $zip
 $desktopZip=Join-Path $DesktopDirectory (Split-Path -Leaf $zip)
@@ -154,7 +171,7 @@ if(($installedBefore | ConvertTo-Json -Compress) -ne ($installedAfter | ConvertT
 $receipt=[ordered]@{
     version=$version;branch=(& git -C $root branch --show-current);head=(& git -C $root rev-parse HEAD)
     inheritedDirtyBaseline=(Join-Path $root 'build/body-length-0.3.0/baseline/working-tree.txt');sourceSnapshot=$snapshot;sourceHashes=$sourceHashes
-    buildLog=$log;liveBodyResizingActive=$true;status='Measured single-player recipes enabled; final native candidate validation recorded separately'
+    buildLog=$log;reusedCompiledCandidate=$CompiledCandidate;liveBodyResizingActive=$true;status='Native lifecycle and multiplayer physical profile candidate; validation recorded separately'
     superSingleBundleSHA256=$assetReport.bundleSha256
     coreSHA256=(Get-FileHash -LiteralPath (Join-Path $candidate 'RearrangedS282.dll')).Hash
     bridgeSHA256=(Get-FileHash -LiteralPath (Join-Path $candidate 'RearrangedS282.Multiplayer.dll')).Hash
@@ -168,4 +185,4 @@ $receipt=[ordered]@{
 $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'build-receipt.json') -Encoding utf8
 $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $release 'build-receipt.json') -Encoding utf8
 Set-Content -LiteralPath (Join-Path $release 'CHECKSUMS.txt') -Value ($hash+'  '+(Split-Path -Leaf $zip)) -Encoding ascii
-Write-Output "Built $zip ($hash); no installation; measured single-player body recipes enabled."
+Write-Output "Packaged $zip ($hash); no installation; candidate validation recorded separately."

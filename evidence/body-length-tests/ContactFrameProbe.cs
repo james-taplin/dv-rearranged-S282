@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using DV.Customization;
+using DV.Customization.Gadgets;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 public static partial class BodyRecipeProbe
@@ -36,6 +39,9 @@ public static partial class BodyRecipeProbe
     }
     static IEnumerator RunContactFrameCases(GameObject template)
     {
+        var native=RunNativeGadgetLifecycle(template);
+        while(native.MoveNext())yield return native.Current;
+        var replica=RunNetworkBoilerReplica(template);while(replica.MoveNext())yield return replica.Current;
         var lifecycle=RunReviewContactCases(template);
         while(lifecycle.MoveNext())yield return lifecycle.Current;
         foreach(int id in new[]{11,34,39})
@@ -73,6 +79,166 @@ public static partial class BodyRecipeProbe
                 yield return null;
             }
         }
+    }
+    static IEnumerator RunNativeGadgetLifecycle(GameObject template)
+    {
+        var car=Rig(template);
+        var placement=car.gameObject.AddComponent<CustomizationPlacementMeshes>();placement.generateFromTrainInteriorCols=true;
+        var patch=new Harmony("s282.native.gadget.lifecycle.fixture");
+        var integration=core.GetType("RearrangedS282.BodyLengthNativePlacement");
+        if(integration!=null)Call(integration,"Register",null,patch);
+        var items=car.interior.Find("[items]");
+        Mark("native inactive generation");
+        placement.TryGenerateInteriorCols(car,items);yield return null;
+        Check(items.Find("[drilling disablers]")==null,"Native inactive authored generation retires source drilling disablers");
+        Check(!car.interior.Find("[GadgetMeshColliders]").GetComponentsInChildren<MeshCollider>(true).Any(c=>c.name=="[GadgetCollider][Gauge Glass]"),"Native inactive authored generation creates no gauge clone");
+        Call("BodyLengthPhysical","Preflight",car);
+        Mark("native inactive retirement preflight passed");
+        UnityEngine.Object.Destroy(car.interior.gameObject);UnityEngine.Object.Destroy(car.gameObject);yield return null;
+        car=Rig(template);placement=car.gameObject.AddComponent<CustomizationPlacementMeshes>();placement.generateFromTrainInteriorCols=true;
+        items=car.interior.Find("[items]");foreach(var node in items.GetComponentsInChildren<Transform>(true))node.gameObject.SetActive(true);
+        Mark("native active generation, source colliders="+items.GetComponentsInChildren<Collider>().Length);
+        var gauge=items.Find("[drilling disablers]/Gauge Glass").GetComponent<MeshCollider>();var gaugeSource=gauge.sharedMesh;
+        placement.TryGenerateInteriorCols(car,items);yield return null;
+        Mark("native active generation complete");
+        Check(items.Find("[drilling disablers]")==null,"Native generation removed its original drilling disablers");
+        var holder=car.interior.Find("[GadgetMeshColliders]");
+        var glass=holder.GetComponentsInChildren<MeshCollider>(true).Single(c=>c.name=="[GadgetCollider][Gauge Glass]");
+        var stockGlass=glass.transform.localPosition;
+        Check(glass.sharedMesh==gaugeSource&&!glass.gameObject.activeInHierarchy,"Native generated gauge contact retains source under inactive holder");
+        Call("BodyLengthPhysical","Preflight",car);
+        foreach(int id in new[]{10,11,12,13,36,39,10})
+        {
+            Mark("native generated contact conversion "+id);
+            var layout=Activator.CreateInstance(T("BodyLengthLayout"),F,null,new object[]{id,(float)Call("BodyPhysicsProfile","Delta",id)},null);
+            var physical=Call("BodyLengthPhysical","Prepare",car,layout);Call(physical.GetType(),"Apply",physical);Call(physical.GetType(),"Assert",physical);
+            Near(glass.transform.localPosition.z,stockGlass.z+(float)Get(layout,"RearShift"),"Generated glass follows cab "+id);
+            Check(glass.sharedMesh==gaugeSource,"Generated gauge glass uses the borrowed rigid mesh");
+            Call(physical.GetType(),"Restore",physical);((IDisposable)physical).Dispose();yield return null;
+            Check(glass.sharedMesh==gaugeSource&&glass.transform.localPosition==stockGlass,"Generated gauge contact survives stock restoration "+id);
+        }
+        var custom=car.gameObject.AddComponent<TrainCarCustomization>();
+        Mark("native fitted gadget setup");
+        patch.Patch(AccessTools.Method(typeof(VRManager),"IsVREnabled"),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
+        AccessTools.Method(typeof(Customization),"Awake").Invoke(custom,null);
+        AccessTools.Property(typeof(TrainCarCustomization),"TrainCar").SetValue(custom,car,null);
+        var list=(List<Customization.CustomizerBase>)AccessTools.Field(typeof(Customization),"customizerList").GetValue(custom);
+        GadgetBase AddGadget(string name,Vector3 position)
+        {
+            var root=Child(car.interior,name);root.gameObject.SetActive(false);root.localPosition=position;
+            var gadget=root.gameObject.AddComponent<GadgetBase>();
+            AccessTools.Method(typeof(GadgetBase),"Awake").Invoke(gadget,null);
+            AccessTools.Field(typeof(GadgetBase),"nestedInteractables").SetValue(gadget,Array.Empty<DV.CabControls.ControlImplBase>());
+            custom.Add(gadget);return gadget;
+        }
+        var mountGadget=AddGadget("[fixture cab mount]",new Vector3(1,2,2));
+        var mounted=AddGadget("[fixture mounted instrument]",new Vector3(1.1f,2.3f,2.1f));
+        var mount=mountGadget.gameObject.AddComponent<Mount>();AccessTools.Method(typeof(Mount),"Awake").Invoke(mount,null);
+        AccessTools.Field(typeof(GadgetBase),"components").SetValue(mountGadget,mountGadget.GetComponents<GadgetComponent>());mount.MountGadget(mounted);
+        var barrel=AddGadget("[fixture barrel gadget]",new Vector3(0,3,7.2f));
+        var sloped=AddGadget("[fixture sloped mount]",new Vector3(0,3,6.1f));
+        var slopedChild=AddGadget("[fixture sloped instrument]",new Vector3(.2f,3.2f,6.3f));
+        var slopeNormal=new Vector3(.8f,.1f,.6f).normalized;sloped.transform.localRotation=Quaternion.LookRotation(-slopeNormal);
+        slopedChild.transform.localRotation=sloped.transform.localRotation;
+        var slopeMount=sloped.gameObject.AddComponent<Mount>();AccessTools.Method(typeof(Mount),"Awake").Invoke(slopeMount,null);
+        AccessTools.Field(typeof(GadgetBase),"components").SetValue(sloped,sloped.GetComponents<GadgetComponent>());slopeMount.MountGadget(slopedChild);
+        var slopeOffset=Quaternion.Inverse(sloped.transform.localRotation)*(slopedChild.transform.localPosition-sloped.transform.localPosition);
+        Check(slopeMount.GetComponent<GadgetBase>()==sloped,"Native Mount RequireComponent identifies its exact gadget root");
+        Mark("sloped native mount inactive parent lookup="+(slopeMount.GetComponentInParent<GadgetBase>()==sloped));
+        var cabScale=mounted.transform.localScale;var cabRotation=mounted.transform.localRotation;
+        var offset=mounted.transform.localPosition-mountGadget.transform.localPosition;
+        var holePrefab=Child(null,"[fixture drilled hole prefab]");holePrefab.gameObject.SetActive(false);holePrefab.gameObject.AddComponent<BoxCollider>();
+        AccessTools.Field(typeof(Customization),"holePrefab").SetValue(custom,holePrefab.gameObject);
+        var hole=custom.AddHole(new Vector3(1,2,2),Vector3.right);
+        var slopeHole=custom.AddHole(new Vector3(0,3,6.1f),slopeNormal);
+        foreach(int id in new[]{11,39,36,10})
+        {
+            Mark("native fitted gadget/hole conversion "+id);
+            var layout=id==10?null:Activator.CreateInstance(T("BodyLengthLayout"),F,null,new object[]{id,(float)Call("BodyPhysicsProfile","Delta",id)},null);
+            Call("BodyLengthGadgets","Set",car,layout,false);
+            float shift=layout==null?0:(float)Get(layout,"RearShift");
+            Near(mountGadget.transform.localPosition.z,2+shift,"Native fitted cab mount follows selected body "+id);
+            Near(hole.transform.localPosition.z,2+shift,"Native drilled hole follows selected body "+id);
+            Check((mounted.transform.localPosition-mountGadget.transform.localPosition-offset).magnitude<.0001f,"Native mount chain remains rigid "+id);
+            Check(mounted.MountedOn==mount&&mount.MountedGadget==mounted,"Native mount object links survive "+id);
+            Check(mounted.transform.localScale==cabScale&&mounted.transform.localRotation==cabRotation,"Fitted gadget size and orientation remain native "+id);
+            float wanted=layout==null?7.2f:(float)Call(layout.GetType(),"MapZ",layout,7.2f);
+            Near(barrel.transform.localPosition.z,wanted,"Barrel gadget follows the body surface map "+id);
+            var contactNormal=slopeHole.transform.localRotation*Vector3.forward;
+            Check(Vector3.Dot(contactNormal,-sloped.transform.forward)>.99999f,"Sloped mount and native drilled-hole normals remain aligned "+id);
+            var actualSlopeOffset=Quaternion.Inverse(sloped.transform.localRotation)*(slopedChild.transform.localPosition-sloped.transform.localPosition);
+            Check((actualSlopeOffset-slopeOffset).magnitude<.0001f,"Sloped mounted instrument remains rigid "+id+" expected="+slopeOffset.ToString("F6")+" actual="+actualSlopeOffset.ToString("F6"));
+            var saved=custom.Serialize();custom.Deserialize((JObject)saved.DeepClone());hole=custom.Holes.Single(h=>Mathf.Abs(h.transform.localPosition.y-2)<.001f);slopeHole=custom.Holes.Single(h=>Mathf.Abs(h.transform.localPosition.y-3)<.001f);
+            Near(hole.transform.localPosition.z,2+shift,"Actual native hole serialization round trip "+id);
+        }
+        Mark("native replica customization transfer");
+        int mountUid=mountGadget.UID,mountedUid=mounted.UID;var nativeMountPosition=mountGadget.transform.localPosition;
+        var snapshot=Call("ReplicaCustomization","Capture",car);
+        Check(custom.Customizers.Count==0&&mounted.MountedOn==null,"Native unlink detaches retained roots and clears old mount references");
+        Call(snapshot.GetType(),"Restore",snapshot,car);
+        Check(custom.Customizers.Count==5&&mountGadget.UID==mountUid&&mounted.UID==mountedUid,"Native replica transfer preserves all original UIDs");
+        Check(mounted.MountedOn==mount&&mount.MountedGadget==mounted,"Native replica transfer restores mount UID links");
+        Check(mountGadget.transform.localPosition==nativeMountPosition&&mounted.transform.localScale==cabScale,"Native replica transfer retains local poses and scale");
+        var prefab=Child(null,"[fixture native interior prefab]");prefab.gameObject.SetActive(false);
+        var nativePlacement=prefab.gameObject.AddComponent<CustomizationPlacementMeshes>();
+        var cabMesh=Child(prefab,"[fixture native cab placement]").gameObject.AddComponent<MeshFilter>();cabMesh.sharedMesh=car.interior.Find("[camera dampening]/Interior").GetComponent<MeshCollider>().sharedMesh;
+        nativePlacement.collisionMeshes=new[]{cabMesh};nativePlacement.drillDisableMeshes=Array.Empty<MeshFilter>();
+        car.carLivery.interiorPrefab=prefab.gameObject;
+        nativePlacement.GenerateCustomizationMeshes(car);
+        var cabContact=holder.GetComponentsInChildren<MeshCollider>(true).Single(c=>c.name=="[GadgetMeshCollider]["+cabMesh.name+"]");
+        var stockContact=cabContact.transform.localPosition;
+        // Native generation after an early physical restore must clone stock
+        // contacts once, then rebind every generated contact to the active layout.
+        Mark("native contacts regenerate after early physical restore");
+        var recipe=Call("BodyLengthRecipe","Native",11);var owner=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
+        Near(cabContact.transform.localPosition.z,stockContact.z-(float)Call("BodyPhysicsProfile","Delta",11),"Native unloaded-prefab cab placement follows early restored body");
+        Near((float)Call("LocoOwnershipCompatibility","CurrentRequestSpacing",new RequestIterator {loco=car}),1.4f+(float)Call("BodyPhysicsProfile","Delta",11),"LO native Request uses current rear anchor spacing");
+        placement.TryGenerateInteriorCols(car,items);yield return null;Call(owner.GetType(),"AssertCommitted",owner);
+        Call(owner.GetType(),"RestoreStock",owner);yield return null;Call("BodyLengthPhysical","Preflight",car);
+        Check(glass.sharedMesh==gaugeSource,"Late native generation retains the original gauge source through restore");
+        Check(cabContact.transform.localPosition==stockContact&&cabContact.sharedMesh==cabMesh.sharedMesh,"Native prefab placement restores borrowed mesh and pose");
+        patch.UnpatchAll(patch.Id);
+        // This controlled customization list intentionally avoids unrelated
+        // gadget UI/power/VR setup. Native parenting/mount/hole APIs execute.
+        list.Clear();UnityEngine.Object.Destroy(prefab.gameObject);UnityEngine.Object.Destroy(holePrefab.gameObject);UnityEngine.Object.Destroy(car.interior.gameObject);UnityEngine.Object.Destroy(car.gameObject);yield return null;
+    }
+    sealed class RequestIterator {public TrainCar loco;}
+    static IEnumerator RunNetworkBoilerReplica(GameObject template)
+    {
+        Mark("native MP boiler profile and vessel materialization");
+        var host=Rig(template);var hostBoiler=AddSimulation(host);
+        hostBoiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f,["crownSheetTemperature"]=260f});
+        var change=Call("BodyBoilerPhysics","Prepare",host,39);Call(change.GetType(),"Apply",change);
+        string boilerJson=(string)Call("BodyBoilerPhysics","CaptureReplicaState",host);
+        var car=Rig(template);var boiler=AddSimulation(car);var oldVessel=Get(boiler,"vessel");
+        var recipe=Call("BodyLengthRecipe","Native",39);
+        var physical=new JObject{["version"]=1,["arrangement"]=39,["bodyLength"]=(JToken)Call(recipe.GetType(),"Save",recipe),
+            ["bodyBoiler"]=new JObject{["revision"]=(int)T("BodyPhysicsProfile").GetField("Revision",F).GetValue(null),["arrangement"]=39}};
+        var state=Activator.CreateInstance(T("NetworkArrangement"));
+        Set(state,"CarGuid",car.CarGUID);Set(state,"Epoch",100L);Set(state,"Revision",1L);Set(state,"Arrangement",39);
+        Set(state,"SettingsJson",Newtonsoft.Json.JsonConvert.SerializeObject(Activator.CreateInstance(T("Settings"))));
+        Set(state,"PhysicalJson",physical.ToString(Newtonsoft.Json.Formatting.None));Set(state,"BoilerJson",boilerJson);
+        var sync=T("MultiplayerSync");var role=sync.GetField("role",F);
+        role.SetValue(null,Enum.Parse(role.FieldType,"Client"));sync.GetField("accepted",F).SetValue(null,true);sync.GetField("sessionEpoch",F).SetValue(null,100L);
+        var json=Newtonsoft.Json.JsonConvert.SerializeObject(state);Call("MultiplayerSync","ReceiveState",json);
+        Check((bool)Call("MultiplayerSync","CanMaterialize",json,car.CarGUID),"Native boiler replica descriptor accepted before materialization");
+        Call("MultiplayerSync","Materialize",car,json);
+        var vessel=Get(boiler,"vessel");
+        Check(!ReferenceEquals(oldVessel,vessel),"Native replica restoration reconstructs its pressure vessel");
+        Near((float)Get(vessel,"volume"),(float)Get(boiler,"totalVolume"),"Replica native vessel uses restored boiler capacity");
+        Near((float)Get(vessel,"volume"),(float)Get(hostBoiler,"totalVolume"),"Replica native capacity matches host");
+        var native=boiler.GetSaveStateData();var expected=JObject.Parse(boilerJson);
+        foreach(string key in new[]{"pressure","waterLevelNormalized","crownSheetTemperature"})Near((float)native[key],(float)expected[key],"Native replicated boiler save field "+key);
+        Near(boiler.pressureReadOut.Value,hostBoiler.pressureReadOut.Value,"Native replica pressure readout");
+        Near(boiler.waterLevelReadOut.Value,hostBoiler.waterLevelReadOut.Value,"Native replica water-level readout");
+        Near(boiler.normalizedCrownSheetTemperatureReadOut.Value,hostBoiler.normalizedCrownSheetTemperatureReadOut.Value,"Native replica crown-sheet readout");
+        var bad=(JObject)expected.DeepClone();bad.Remove("pressure");
+        Refuse(()=>Call("BodyBoilerPhysics","ValidateReplicaState",bad),"Incomplete native boiler replica state refuses");
+        Call("MultiplayerSync","EndSession");
+        Call("BodyBoilerPhysics","ResetForPool",host);Call("BodyBoilerPhysics","ResetForPool",car);
+        Call("BodyLengthRestoration","ResetForPool",car);
+        UnityEngine.Object.Destroy(host.interior.gameObject);UnityEngine.Object.Destroy(host.gameObject);
+        UnityEngine.Object.Destroy(car.interior.gameObject);UnityEngine.Object.Destroy(car.gameObject);yield return null;
     }
 
     static IEnumerator RunReviewContactCases(GameObject template)

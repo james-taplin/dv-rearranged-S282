@@ -32,7 +32,14 @@ public static partial class BodyRestoreProbe
     static int ownershipAssignments;
     static float refunded;
     static TrainCar recalledCar;
-    static int unreservedIds;
+    static TrainCar unrelatedRecallCar;
+    static bool initializeUnrelatedDuringRecall;
+    static int unrelatedCleanupCalls;
+    static int unreservedIds,reservedIdCalls,partialCleanups;
+    static readonly HashSet<string> reservedIdentities=new HashSet<string>();
+    static bool failRecallVerification;
+    static bool HasRecallRepair=>core.GetType("RearrangedS282.UniqueCarRecall")!=null;
+    static bool HasOwnershipRepair=>core.GetType("RearrangedS282.LocoOwnershipCompatibility")!=null;
     static Type LO(string name)=>ownership.GetType("LocoOwnership."+name,true);
     static object LOCall(string type,string method,object instance,params object[] args)=>Invoke(LO(type),method,instance,args);
     static bool LoCanonical(TrainCar car,ref bool __result)
@@ -119,8 +126,24 @@ public static partial class BodyRestoreProbe
     static bool InterceptRefund(object[] __args){refunded+=Convert.ToSingle(__args[0]);return false;}
     static bool RecallFromPool(ref GameObject __result){__result=recalledCar.gameObject;return false;}
     static bool RecallIdentity(TrainCar __instance,string carId,string carGuid)
-    {Set(__instance.logicCar,"ID",carId);Set(__instance.logicCar,"carGuid",carGuid);return false;}
-    static bool UnreserveId(){unreservedIds++;return false;}
+    {
+        if(initializeUnrelatedDuringRecall&&ReferenceEquals(__instance,recalledCar))
+        {
+            initializeUnrelatedDuringRecall=false;
+            unrelatedRecallCar.InitializeExistingLogicCar(unrelatedRecallCar.ID,unrelatedRecallCar.CarGUID);
+        }
+        Set(__instance.logicCar,"ID",carId);Set(__instance.logicCar,"carGuid",carGuid);return false;
+    }
+    static bool UnreserveId(string __0){unreservedIds++;reservedIdentities.Remove(__0);return false;}
+    static bool ReserveId(string __0){reservedIdCalls++;reservedIdentities.Add(__0);return false;}
+    static bool DeleteRecallPartial(TrainCar trainCar)
+    {
+        if(ReferenceEquals(trainCar,unrelatedRecallCar)){unrelatedCleanupCalls++;return false;}
+        if(!ReferenceEquals(trainCar,recalledCar))return true;
+        Check(!trainCar.uniqueCar,"Failed recall cleanup disables native recaching of partial state");
+        partialCleanups++;UnityEngine.Object.Destroy(trainCar.gameObject);return false;
+    }
+    static void FailRecallVerification(){if(failRecallVerification)throw new InvalidOperationException("Injected recall verification failure after native restoration");}
     static void RunGarageRecallCases(Harmony harmony)
     {
         var spawner=(CarSpawner)SingletonBehaviour<CarSpawner>.Instance;
@@ -128,26 +151,61 @@ public static partial class BodyRestoreProbe
         Patch(harmony,typeof(CarSpawner).GetMethod("GetFromPool",Flags),"RecallFromPool");
         Patch(harmony,typeof(TrainCar).GetMethod("InitializeExistingLogicCar",Flags),"RecallIdentity");
         Patch(harmony,typeof(IdGenerator).GetMethod("UnReserveCarId",Flags),"UnreserveId");
+        Patch(harmony,typeof(IdGenerator).GetMethod("ReserveCarId",Flags),"ReserveId");
+        Patch(harmony,typeof(CarSpawner).GetMethod("DeleteCar",Flags),"DeleteRecallPartial");
         Call("S282SpawnScope","Register",harmony);
+        if(HasRecallRepair)Patch(harmony,T("BodyLengthLoad").GetNestedType("SingleRestore",Flags).GetMethod("Verify",Flags),"FailRecallVerification");
         var cache=(IDictionary)Get(spawner,"deletedUniqueCarLiveryToLastCarState");
-        foreach(string mode in new[]{"legacy","body-only","body-boiler-mass","stock-mass","unknown-body"})
+        foreach(string mode in HasRecallRepair?new[]{"legacy","body-only","body-boiler-mass","stock-mass","unknown-body","verification-failure","reentrant-unrelated","after-failure-success"}:new[]{"legacy","body-only","body-boiler-mass","stock-mass","unknown-body"})
         {
             var guid=Guid.NewGuid().ToString();var saved=Data(guid,mode=="stock-mass"?10:36,mode!="legacy"&&mode!="stock-mass");
             saved["loadedCargo"]=(int)CargoType.None;
             var selection=(JObject)saved["simCarState"]["RearrangedS282"];
-            if(mode=="body-boiler-mass"){selection["bodyBoiler"]=new JObject{["revision"]=1,["arrangement"]=36};selection["bodyMass"]=new JObject{["revision"]=1,["arrangement"]=36};}
+            if(mode=="body-boiler-mass"){selection["bodyBoiler"]=new JObject{["revision"]=(int)T("BodyPhysicsProfile").GetField("Revision",Flags).GetRawConstantValue(),["arrangement"]=36};selection["bodyMass"]=new JObject{["revision"]=1,["arrangement"]=36};}
             if(mode=="stock-mass")selection["bodyMass"]=new JObject{["revision"]=1,["arrangement"]=10};
             if(mode=="unknown-body")selection["bodyLength"]["version"]=99;
             var raw=saved.DeepClone();cache.Clear();cache.Add(loLivery,saved);
             recalledCar=Rig(guid);recalledCar.carLivery=loLivery;recalledCar.carType=TrainCarType.LocoSteamHeavy;
-            TrainCar result=null;Exception error=null;int idsBefore=unreservedIds;
+            // Native prefab Awake supplies the graph before BaseSpawn's cached
+            // restore. Construct that graph at the explicit fixture boundary.
+            if(HasRecallRepair)AddOwnershipSimulation(recalledCar);
+            wanted[guid]=saved;
+            if(mode=="reentrant-unrelated")
+            {
+                unrelatedRecallCar=Rig(Guid.NewGuid().ToString());unrelatedRecallCar.carLivery=tenderLivery;
+                initializeUnrelatedDuringRecall=true;
+            }
+            string identity=(string)saved["id"];reservedIdentities.Clear();reservedIdentities.Add(identity);
+            TrainCar result=null;Exception error=null;int idsBefore=unreservedIds,reservesBefore=reservedIdCalls,cleanupsBefore=partialCleanups;
+            failRecallVerification=mode=="verification-failure";
             try{result=(TrainCar)Invoke(typeof(CarSpawner),"BaseSpawn",spawner,recalledCar.gameObject,true,true);}
             catch(Exception ex){error=ex;}
+            finally{failRecallVerification=false;initializeUnrelatedDuringRecall=false;}
             bool retained=cache.Contains(loLivery);
             var serialized=spawner.GetDeletedUniqueCarData();
             Check(JToken.DeepEquals(raw,saved),"Recall does not mutate original cached JSON: "+mode);
-            Check(unreservedIds==idsBefore+1,"Actual recall reaches native ID-unreserve boundary: "+mode);
-            if(mode=="legacy")
+            bool expectedRefusal=HasRecallRepair&&(mode=="unknown-body"||mode=="verification-failure");
+            Check(unreservedIds==idsBefore+(HasRecallRepair&&mode=="unknown-body"?0:1),"Recall reaches ID consumption only after accepted preflight: "+mode);
+            if(HasRecallRepair)
+            {
+                if(expectedRefusal)
+                {
+                    Check(error!=null&&result==null&&retained,"Unsupported/failed recall refuses and retains its native cache: "+mode);
+                    Check(ReferenceEquals(cache[loLivery],saved)&&reservedIdentities.Contains(identity),"Recall refusal retains exact cached object and reserved ID: "+mode);
+                    Check(partialCleanups==cleanupsBefore+(mode=="verification-failure"?1:0),"Only instantiated failed recall is cleaned up: "+mode);
+                    if(mode=="verification-failure")Check(reservedIdCalls==reservesBefore+1,"Failed post-consumption recall restores native ID reservation");
+                }
+                else
+                {
+                    Check(error==null&&result==recalledCar&&result.CarGUID==guid&&result.ID==identity,"Repaired native recall returns same reserved identity: "+mode);
+                    Check(!retained&&!reservedIdentities.Contains(identity),"Successful recall consumes cached state and reservation: "+mode);
+                    var savedAgain=result.GetComponent<SimCarStateSave>().GetStateSaveData();
+                    Check(JToken.DeepEquals(savedAgain["RearrangedS282"],selection),"Recalled physical/legacy profile payload retains exact saved intent: "+mode);
+                    if(mode!="legacy"&&mode!="stock-mass")VerifyCommitted(result);
+                    if(mode=="reentrant-unrelated")Check(unrelatedRecallCar!=null&&unrelatedCleanupCalls==0,"Scoped recall never claims or deletes unrelated reentrant initialization");
+                }
+            }
+            else if(mode=="legacy")
             {
                 Check(error==null&&result==recalledCar&&result.CarGUID==guid,"Native legacy cached recall still returns original identity");
                 var savedAgain=result.gameObject.AddComponent<SimCarStateSave>().GetStateSaveData();
@@ -155,8 +213,9 @@ public static partial class BodyRestoreProbe
             }
             var row=new JObject{["case"]="native-cache-recall",["mode"]=mode,["returnedCar"]=result!=null,["error"]=error?.Message,
                 ["cacheRetained"]=retained,["nextCacheSerializationContainsCar"]=serialized[loLivery.id]!=null,["inputJsonUnchanged"]=true};loRows.Add(row);
-            if(mode!="legacy"&&(error!=null||!retained))loFindings.Add("Native "+mode+" cached recall: "+(error?.Message??"no error")+"; original in-memory cache retained="+retained+".");
-            UnityEngine.Object.Destroy(recalledCar.gameObject);recalledCar=null;
+            if(!HasRecallRepair&&mode!="legacy"&&(error!=null||!retained))loFindings.Add("Native "+mode+" cached recall: "+(error?.Message??"no error")+"; original in-memory cache retained="+retained+".");
+            if(recalledCar!=null)UnityEngine.Object.Destroy(recalledCar.gameObject);recalledCar=null;
+            if(unrelatedRecallCar!=null)UnityEngine.Object.Destroy(unrelatedRecallCar.gameObject);unrelatedRecallCar=null;
         }
     }
     static void CheckStoredSaveSerialization(TrainCar car,string mode,string directory)
@@ -204,6 +263,56 @@ public static partial class BodyRestoreProbe
         if(physical)state["bodyBoiler"]=new JObject{["revision"]=(int)T("BodyPhysicsProfile").GetField("Revision",Flags).GetRawConstantValue(),["arrangement"]=id};
         if(mass)state["bodyMass"]=new JObject{["revision"]=1,["arrangement"]=id};
         saved["simCarState"]["sim"]=new JObject{["boiler"]=new JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f}};return saved;
+    }
+    static JObject PendingPrices()
+    {
+        var pending=(IDictionary)Get(loManager,"ownedLocosGuidsAndValuesTemp");var json=new JObject();
+        foreach(var key in pending.Keys.Cast<object>().OrderBy(k=>k.ToString()))json[key.ToString()]=Convert.ToSingle(pending[key]);
+        return json;
+    }
+    static void RunOwnershipRejectionCases(Harmony harmony)
+    {
+        var live=world.Values.First(c=>c.carType==TrainCarType.LocoSteamHeavy);string guid=live.CarGUID;
+        var tender=world.Values.First(c=>c.carType==TrainCarType.Tender);string tenderGuid=tender.CarGUID;
+        var pairA=CurrentData(live,wanted[guid]);var pairB=CurrentData(tender,wanted[tenderGuid]);var metadata=Metadata();
+        foreach(string mode in new[]{"null-control","missing-track-hash","missing-car-list","track-hash-mismatch","physical-preflight","ownership-prefix-exception"})
+        {
+            Check(LoadOwned(Save(pairA,pairB),metadata),"Fresh owned pair before rejected load: "+mode);ValidateOwnership();
+            var oldCars=world.Values.ToArray();var oldTrackers=Trackers.Cast<object>().ToArray();var oldMetadata=Metadata();
+            var pending=(IDictionary)Get(loManager,"ownedLocosGuidsAndValuesTemp");pending["independent-pending-price"]=4321f;
+            var oldPending=PendingPrices();int beforeDelete=deletes;
+            JObject invalid=mode=="null-control"?null:new JObject{["trackHash"]="body-fixture",["carsData"]=new JArray()};
+            if(mode=="missing-track-hash")invalid.Remove("trackHash");
+            if(mode=="missing-car-list")invalid.Remove("carsData");
+            if(mode=="track-hash-mismatch")invalid["trackHash"]="wrong-track-hash";
+            if(mode=="physical-preflight")
+            {
+                var bad=Data(Guid.NewGuid().ToString(),36);bad["simCarState"]["RearrangedS282"]["bodyLength"]["version"]=99;
+                invalid["carsData"]=new JArray(bad);
+            }
+            var incoming=mode=="ownership-prefix-exception"?OwnershipMeta((guid,1f),(guid,2f)):metadata;
+            var raw=invalid?.DeepClone();bool loaded=false;Exception error=null;
+            try{loaded=LoadOwned(invalid,incoming);}catch(Exception ex){error=ex;}
+            Check(!loaded,"Invalid native/physical/ownership load refuses: "+mode);
+            Check(deletes==beforeDelete&&oldCars.All(c=>world.TryGetValue(c.CarGUID,out var existing)&&ReferenceEquals(c,existing)),"Pre-deletion refusal preserves exact old car objects: "+mode);
+            Check(JToken.DeepEquals(raw,invalid),"Refused input JSON remains unchanged: "+mode);
+            bool preserved=Trackers.Cast<object>().SequenceEqual(oldTrackers)&&JToken.DeepEquals(Metadata(),oldMetadata)&&JToken.DeepEquals(PendingPrices(),oldPending);
+            loRows.Add(new JObject{["case"]="transactional-rejected-load",["mode"]=mode,["passed"]=preserved,["oldCarObjectsRetained"]=true,["liveTrackersRetained"]=Trackers.Count,["pendingPriceRecordsRetained"]=(PendingPrices().Count==oldPending.Count),["error"]=error?.Message});
+            if(HasOwnershipRepair)Check(preserved,"LO transaction preserves both live controller refs and pending purchase prices: "+mode);
+            if(!preserved)loFindings.Add("Rejected "+mode+" load did not preserve live LO trackers and pending purchase prices.");
+            Check(JToken.DeepEquals(CaptureOwnershipRoot(),oldMetadata),"Next LO root save retains current-world purchase records: "+mode);
+        }
+        if(!HasOwnershipRepair)return;
+        // Once deletion starts, never resurrect old controllers even when the
+        // incoming world reuses the same GUID. Fail actual physical commit.
+        var oldRefs=Trackers.Cast<object>().ToArray();int priorDeletes=deletes;
+        Patch(harmony,T("BodyLengthDimensions").GetMethod("ApplyArrangement",Flags),"FailPublish");
+        var failed=Data(guid,36);failingCommit=guid;bool replacementLoaded=false;
+        try{replacementLoaded=LoadOwned(Save(failed),OwnershipMeta((guid,9999f)));}catch(Exception){}
+        finally{failingCommit=null;}
+        Check(!replacementLoaded&&deletes>priorDeletes&&world.Count==0,"Failed same-GUID replacement cleans failed new world after native deletion");
+        Check(Trackers.Count==0&&PendingPrices().Count==0&&!Trackers.Cast<object>().Any(oldRefs.Contains),"Post-deletion failure cannot resurrect old LO controllers or prices");
+        loRows.Add(new JObject{["case"]="failed-same-guid-replacement-after-deletion",["passed"]=true,["remainingLiveTrackers"]=Trackers.Count,["remainingPendingPrices"]=PendingPrices().Count});
     }
     public static IEnumerator RunOwnership(string output)
     {
@@ -287,16 +396,7 @@ public static partial class BodyRestoreProbe
             car=world[guid];LOCall("OwnershipHandler.OwnedLocosManager","SetLocoToOwned",loManager,car);AssertPair(guid,tender,owned,"Re-purchase same GUID pair");
             loRows.Add(new JObject{["mode"]=mode.Item1,["arrangement"]=mode.Item2,["saveReloadCycles"]=2,["purchaseSaleRebuy"]=true});
         }
-        // Keep failures visible as compatibility failures, even though the
-        // fixture successfully records and diagnoses them.
-        var live=world.Values.First(c=>c.carType==TrainCarType.LocoSteamHeavy);var liveGuid=live.CarGUID;
-        var liveMeta=Metadata();var trackerCount=Trackers.Count;var deleted=deletes;
-        var malformed=Data(Guid.NewGuid().ToString(),36);malformed["simCarState"]["RearrangedS282"]["bodyLength"]["version"]=99;
-        Check(!LoadOwned(Save(malformed),liveMeta),"Malformed body profile is refused");
-        Check(deletes==deleted&&world.ContainsKey(liveGuid),"Rejected body preflight retains current native cars");
-        bool ownershipPreserved=Trackers.Count==trackerCount;
-        loRows.Add(new JObject{["case"]="rejected-load-retains-current-ownership",["passed"]=ownershipPreserved,["beforeTrackers"]=trackerCount,["afterTrackers"]=Trackers.Count});
-        if(!ownershipPreserved)loFindings.Add("Rejected physical load keeps existing cars but LO's independent Load prefix clears their live ownership list.");
+        RunOwnershipRejectionCases(harmony);
         ClearOwnership();
         var legacyGuid=Guid.NewGuid().ToString();var legacyTender=Guid.NewGuid().ToString();
         var legacyOwned=Data(legacyGuid,31,false,null,legacyTender);legacyOwned["fixtureUnique"]=true;
@@ -311,10 +411,16 @@ public static partial class BodyRestoreProbe
         var historicTender=Data(oldTender,10,false,oldGuid,null);historicTender["type"]=(int)TrainCarType.Tender;
         bool historicalLoaded=LoadOwned(Save(historic,historicTender),OwnershipMeta((oldGuid,123456f),(oldTender,23456f)));
         loRows.Add(new JObject{["case"]="historical-owned-unique-flag-physical-load",["passed"]=historicalLoaded,["error"]=(string)T("BodyLengthLoad").GetProperty("LastError",Flags).GetValue(null)});
+        if(HasOwnershipRepair)
+        {
+            Check(historicalLoaded,"Historical LO unique flag no longer blocks exact saved physical profile restoration");
+            ValidateOwnership();Check(!world[oldGuid].uniqueCar,"Actual LO late validation retains historical physical profile while clearing its own flag");
+            VerifyCommitted(world[oldGuid]);
+        }
         if(!historicalLoaded)loFindings.Add("Historical unique=true owned physical saves are refused before LO's late validation clears the flag; ordinary current purchases start unique=false.");
         ClearOwnership();RunGarageRecallCases(harmony);
         File.WriteAllText(output,new JObject{["passed"]=true,["complete"]=true,["compatibilityPassed"]=loFindings.Count==0,["checks"]=checks,["patchOrder"]=coreFirst?"core-before-LO":"LO-before-core (matches preserved startup log)",
             ["cases"]=loRows,["findings"]=loFindings,["ownershipAssignments"]=ownershipAssignments,
-            ["scope"]="Actual installed LO1.7.0 and core3.0.7.2 DLL methods with real Harmony/native CarsSaveManager.Load/RestoreCarState/SimCarStateSave, actual LO top-level save prefix, native boiler, synthetic physical recipes and constructed car/connection rigs. Also actual native BaseSpawn cached unique recall; pool/ID registration boundaries controlled. CCL lookup, inactive Awake timing, prices, debt/economy and world spawning/placement are explicit fixture boundaries. No DV gameplay, radio transaction UI, rail teleport physics or native debt lifecycle acceptance."}.ToString());
+            ["scope"]="Exact configured LO1.7.0 and core DLL methods with real Harmony/native CarsSaveManager.Load/RestoreCarState/SimCarStateSave, actual LO top-level save prefix, native boiler, synthetic physical recipes and constructed car/connection rigs. Also actual native BaseSpawn cached unique recall and failed-recall cache/ID transaction; pool/ID registration/partial deletion boundaries controlled. CCL lookup, inactive Awake timing, prices, debt/economy and world spawning/placement are explicit fixture boundaries. No DV gameplay, radio transaction UI, rail teleport physics or full native debt/deletion lifecycle acceptance."}.ToString());
     }
 }

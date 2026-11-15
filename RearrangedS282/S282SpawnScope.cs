@@ -12,6 +12,7 @@ namespace RearrangedS282
 
         internal static void Register(Harmony harmony)
         {
+            UniqueCarRecall.Register(harmony);
             foreach (var method in new[] { "BaseSpawn", nameof(CarSpawner.SpawnLoadedCar), nameof(CarSpawner.SpawnLoadedCarAtNearestAvailableSpace) })
                 harmony.Patch(AccessTools.Method(typeof(CarSpawner), method),
                     prefix: new HarmonyMethod(typeof(S282SpawnScope), nameof(Enter)),

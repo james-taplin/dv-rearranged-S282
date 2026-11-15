@@ -19,9 +19,9 @@ namespace RearrangedS282
 {
     // Multiplayer owns transport, port replication, movement and simulation authority.
     // This class owns only the extra arrangement state absent from native car packets.
-    internal static class MultiplayerSync
+    internal static partial class MultiplayerSync
     {
-        internal const int Protocol = 2;
+        internal const int Protocol = 3;
         internal const int MaxStateLength = 32768;
         internal const int MaxRetainedTombstones = 256;
         internal const int MaxRetainedStates = 8192;
@@ -176,6 +176,7 @@ namespace RearrangedS282
             role = Role.Host;
             sessionEpoch = lastHostEpoch = Math.Max(DateTime.UtcNow.Ticks, checked(lastHostEpoch + 1));
             Status = "Hosting; all matching players can use their wheel-arranger radios.";
+            foreach(var car in Cars().Where(ValidCar).ToArray())OnApplied(car,ConventionalSpawn.SelectedId(car));
         }
 
         internal static void BeginClient()
@@ -204,6 +205,7 @@ namespace RearrangedS282
             DrawNetworkGUI = null;
             nextTick = 0;
             bridgeStartupBlocked = false;
+            ClearPhysicalSession();
         }
 
         internal static void AcceptClient(bool allowed, string message)
@@ -271,7 +273,7 @@ namespace RearrangedS282
             if (!IsHost) return;
             profiles[car.CarGUID] = profile;
             var state = new NetworkArrangement { CarGuid = car.CarGUID, Arrangement = id,
-                Epoch = sessionEpoch, Revision = checked(RevisionFor(car.CarGUID) + 1), SettingsJson = SerializeSettings(profile) };
+                Epoch = sessionEpoch, Revision = checked(RevisionFor(car.CarGUID) + 1), SettingsJson = SerializeSettings(profile),PhysicalJson=CapturePhysical(car,id),BoilerJson=BodyBoilerPhysics.CaptureReplicaState(car) };
             if (states.TryGetValue(car.CarGUID, out var previous) && previous.Removed) retainedTombstones--;
             states[car.CarGUID] = state;
             Publish(state);
@@ -295,6 +297,7 @@ namespace RearrangedS282
         {
             if (car == null) return;
             lastApplied.Remove(car);
+            physicalReplicas.Remove(car);
             if (string.IsNullOrEmpty(car.CarGUID)) return;
             string guid = car.CarGUID;
             applied.Remove(guid); failed.Remove(guid); preparing.Remove(guid); waitingSince.Remove(guid);
@@ -322,6 +325,8 @@ namespace RearrangedS282
             foreach (var state in live) { state.Epoch = sessionEpoch; states[state.CarGuid] = state; }
             Publish(ResetMarker());
             foreach (var state in live) Publish(state);
+            try{HostEpochChanged?.Invoke();}
+            catch(Exception ex){Main.Logger.LogException("Native spawn-profile epoch renewal failed; affected guests must reconnect.",ex);}
         }
 
         private static void Publish(NetworkArrangement state)
@@ -368,7 +373,7 @@ namespace RearrangedS282
             var car = Cars().FirstOrDefault(c => ValidCar(c) && string.Equals(c.CarGUID, guid, StringComparison.Ordinal));
             if (car == null) { reason = "The host cannot find that S282."; return false; }
             if (!S282Target.CanModify(car)) { reason = "Complete native restoration and servicing before changing this S282."; return false; }
-            bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchStage2(id);
+            bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchBodyLength(id);
             if (result) ConventionalSpawn.RecordApplied(car, id);
             else reason = car.GetComponent<WheelRearranger>()?.LastConventionalError ?? "The host refused the change: stop, repair and close the regulator; let driving force and wheel slip settle first.";
             Status = result ? "Applied " + car.ID + ": " + WheelArrangement.WheelArrangementNames[id] : reason;
@@ -384,7 +389,7 @@ namespace RearrangedS282
                 var state = JsonConvert.DeserializeObject<NetworkArrangement>(json, JsonSettings);
                 if (state == null || state.Epoch <= 0 || (state.Reset && (state.Removed || state.CarGuid != null || state.SettingsJson != null || state.Revision != 0)) ||
                     (!state.Reset && (!ValidGuid(state.CarGuid) || state.Revision <= 0 ||
-                    (!state.Removed && (!WheelArrangement.IsSupportedId(state.Arrangement) || !ValidProfile(state.SettingsJson))))
+                    (!state.Removed && (!WheelArrangement.IsSupportedId(state.Arrangement) || !ValidProfile(state.SettingsJson)||!ValidPhysical(state.PhysicalJson,state.Arrangement)||!ValidBoiler(state.PhysicalJson,state.BoilerJson))))
                     ))
                     throw new InvalidDataException("Invalid host arrangement state.");
                 if (state.Epoch < sessionEpoch) return;
@@ -442,8 +447,7 @@ namespace RearrangedS282
                             // to convert a legacy body or move its attached tender.
                             // Reuse the same-ID path used by saved arrangements;
                             // it retains any already committed body/physics profile.
-                            if(IsHost) RequestChange(pair.Key,(int)rearranger.currentWA,out _);
-                            else if(rearranger.TrySwitchStage2((int)rearranger.currentWA))
+                            if(rearranger.TrySwitchStage2((int)rearranger.currentWA))
                                 ConventionalSpawn.RecordApplied(pair.Key,(int)rearranger.currentWA);
                         }
                         finally { fleetReapplyCar=null;fleetReapplySettings=null; }
@@ -452,7 +456,7 @@ namespace RearrangedS282
             {
                 foreach (var car in Cars().Where(ValidCar).ToArray())
                     if (!states.TryGetValue(car.CarGUID, out var known) || known.Removed)
-                        OnApplied(car, (int)(car.GetComponent<WheelRearranger>()?.currentWA ?? WheelArrangementType.s282));
+                        OnApplied(car, ConventionalSpawn.SelectedId(car));
                 return;
             }
             if (role != Role.Client || !accepted) return;
@@ -460,6 +464,7 @@ namespace RearrangedS282
             {
                 if (!states.TryGetValue(car.CarGUID, out var state) || state.Removed || failed.Contains(car.CarGUID)) continue;
                 if (applied.TryGetValue(car.CarGUID, out var previous) && ReferenceEquals(previous.Car, car) && previous.Revision == state.Revision) continue;
+                if(!HasMaterializedPhysical(car,state))continue;
                 // An exploded car legitimately retains its host arrangement,
                 // but the native model/material swap must finish repair before
                 // rebuilding its running gear. Leave the newest revision queued
@@ -485,7 +490,9 @@ namespace RearrangedS282
                     if ((car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchStage2(state.Arrangement))
                     {
                         ConventionalSpawn.RecordApplied(car, state.Arrangement);
+                        BodyLengthRestoration.CompletePresentation(car,state.Arrangement);
                         applied[car.CarGUID] = new AppliedState { Car = car, Revision = state.Revision };
+                        AcknowledgePhysical?.Invoke(car.CarGUID,state.Revision);
                         Status = "Synchronized " + car.ID + ": " + WheelArrangement.WheelArrangementNames[state.Arrangement] + (canChange ? ". Radio changes allowed." : ". Radio changes locked by host.");
                     }
                     else
@@ -568,6 +575,8 @@ namespace RearrangedS282
         public int Arrangement;
         public long Revision;
         public string SettingsJson;
+        public string PhysicalJson;
+        public string BoilerJson;
         public bool Removed;
     }
 }

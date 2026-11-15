@@ -28,10 +28,10 @@ namespace RearrangedS282
             try
             {
                 applied = TrySwitchConventional(id);
-                if (applied) MultiplayerSync.OnApplied(car, id);
+                if (applied&&!requestBodyLength) MultiplayerSync.OnApplied(car, id);
                 return applied;
             }
-            finally { if (!applied) MultiplayerSync.OnSwitchFailed(car); }
+            finally { if (!applied&&!requestBodyLength) MultiplayerSync.OnSwitchFailed(car); }
 #else
             if (id != (int)WheelArrangementType.s282 && id != (int)WheelArrangementType.s284)
             {

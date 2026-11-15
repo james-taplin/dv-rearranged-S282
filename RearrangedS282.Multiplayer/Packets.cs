@@ -70,6 +70,25 @@ namespace RearrangedS282.Multiplayer
         }
     }
 
+    public sealed class SpawnProfilePacket : BoundedPacket
+    {
+        public long Epoch,Ticket;
+        public string Key="",Json="";
+        public override void Serialize(BinaryWriter w){w.Write(Epoch);w.Write(Ticket);w.Write(Key);w.Write(Json);}
+        protected override void Read(BinaryReader r){Epoch=r.ReadInt64();Ticket=r.ReadInt64();Key=Text(r,128);Json=Text(r,MultiplayerSync.MaxStateLength);if(Epoch<=0||Ticket<=0)throw new InvalidDataException("Invalid spawn ticket.");}
+    }
+    public sealed class SpawnAckPacket : BoundedPacket
+    {
+        public string Guid="";public long Epoch,Revision;
+        public override void Serialize(BinaryWriter w){w.Write(Guid);w.Write(Epoch);w.Write(Revision);}
+        protected override void Read(BinaryReader r){Guid=Text(r,64);Epoch=r.ReadInt64();Revision=r.ReadInt64();}
+    }
+    public sealed class BodyRebuildPacket : BoundedPacket
+    {
+        public string Guid="",TenderGuid="";public long Epoch,Revision;
+        public override void Serialize(BinaryWriter w){w.Write(Guid);w.Write(TenderGuid);w.Write(Epoch);w.Write(Revision);}
+        protected override void Read(BinaryReader r){Guid=Text(r,64);TenderGuid=Text(r,64);Epoch=r.ReadInt64();Revision=r.ReadInt64();if(Epoch<=0||Revision<=0)throw new InvalidDataException("Invalid replica rebuild revision.");}
+    }
     public sealed class StatePacket : BoundedPacket
     {
         public string Json = "";

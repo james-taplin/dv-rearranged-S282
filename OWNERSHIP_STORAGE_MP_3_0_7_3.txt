@@ -1,0 +1,101 @@
+REARRANGED S282 3.0.7.3-indev — native lifecycle and multiplayer repairs
+15 November 2026. Branch 0.3.0-dev. Gameplay acceptance belongs to James.
+
+LocoOwnership means the installed Cruzer LocoOwnership 1.7.0, separately
+from native demonstrator/work-train storage. No ownership database, native
+identity, vehicle definition, third-party DLL or user save format was replaced.
+
+Failed native world loads preserve both LO's live trackers and pending GUID /
+purchase-price entries when the existing world survives. Once native teardown
+starts, failed new-world trackers are cleared; destroyed old controllers are
+never resurrected. This works in both tested mod registration orders.
+
+Native BaseSpawn unique recall gets a preflighted single-car restoration scope.
+Supported body/boiler/mass data can restore before native placement/coupling.
+Unknown profiles refuse before the cache is consumed. A restoration failure
+cleans its claimed partial car and restores the original cached JSON and ID
+reservation. Unrelated reentrant initialization cannot become its cleanup target.
+Historical LO unique flags do not block restoration of an exact saved identity.
+New conversions still require the native completed-restoration/servicing gate;
+the radio, boiler and body routes now carry that permission consistently.
+
+LO Request keeps the installed mod's native MoveToTrack/coupling coroutine.
+Only its fixed 1.4 m spacing assumption changes, by the measured rear-anchor
+delta. Native SetTrack subtracts Bounds.center.z, so those centre terms cancel.
+Actual rail placement remains a game check; the old synthetic MoveToTrack-input
+receipt was not a measurement of final native locomotive/tender separation.
+
+The manual Gauge Glass refusal is repaired through native contact ownership.
+An existing generated Gauge Glass clone remains required. Successful observed
+native generation may instead retire a valid inactive source without making a
+clone; that exact transition is recognized. Missing contacts without that
+provenance still refuse. Player/item/camera body surfaces remain strict.
+Identical source/frame contact clones share generated geometry. Mesh bindings
+restore before generated resources are released, including repeated generation.
+
+Fitted native gadgets and drilled holes follow the selected body surface frame.
+Mount chains move rigidly and retain model scale, UID links and native objects.
+Sloped attachment normals rotate with holes rather than stretching instruments.
+Native prefab cab placement contacts follow early restoration even before the
+interior object loads. Native and LMS contacts refresh through their own sources.
+
+The existing optional multiplayer bridge uses protocol 3. Every peer needs the
+identical package. Applied body, boiler and mass selections use the same
+versioned profile definitions as saves; ordinary legacy state is explicit too.
+Native boiler contents are captured at spawn and restored with SetSaveStateData
+after the profile caches, rebuilding the pressure vessel at its actual new
+capacity and publishing pressure, water and crown-sheet readouts. Guests do
+not independently run manual inventory normalization.
+Hosting captures already resized cars. Native spawn groups wait for their exact
+host profile and materialize physical endpoints before native coupling. Native
+loading counters advance only when the complete original spawn handler runs.
+Joining delegates local saved-world replacement to the verified native MP
+client load prefix, so it can discard the previous resized single-player world.
+An absent native replacement hook cannot bypass physical-load validation.
+
+The host alone performs manual body/boiler conversion and tender movement.
+After a successful commit it uses native ordered replica delete/spawn messages
+for the locomotive/tender pair. Everyone must step off those vehicles first.
+The host cars retain identity/state. Guest installed objects and holes are held,
+then relinked using native customization persistence; UIDs precede wire loading
+and mounts restore afterwards. This preserves existing local attachments; it
+does not add host-to-guest gadget inventory replication absent from native MP.
+Guests acknowledge applied revisions before another host conversion is allowed.
+Session epochs, delayed packets, repeated tickets and compaction recovery are
+fenced. Automatic cylinder-capacity reapply remains a same-ID running-gear change.
+
+Bounded validation and limits
+
+Exact DLL hashes, fixture hashes, negative controls and result paths are in
+build/repair-3.0.7.3/validation-receipt.json and CURRENT_HANDOVER.md. One independent
+agent checked the implementation/reasoning and ran both LO orders plus native MP
+serialization/session-boundary checks and the existing bridge policy assertions.
+The installed 3.0.7.2 negative control reproduces the Gauge Glass refusal through
+actual native generation. Synthetic native save files alone were written.
+
+Offline rigs use the real core, LO and native save/recall APIs with explicit
+world/rail/economy boundaries. MP reference is archived 0.1.16.0 under Probes,
+not an active Mods installation. No native MP SpawnCars/Couple execution, real
+peer transport, full inventory replication, complete startup or gameplay pass is
+claimed. The old full core-policy stub suite needs its immediate-host-snapshot
+revision assumptions updated; it is not reported as a fresh pass.
+
+James's game checks
+
+1. Repeat stock -> 11 -> 12 -> 13, same-selection/stock requests, and the usual
+   full two-locomotive test. Legitimate readiness/clearance refusals must retain
+   a usable previous selection and leave the control locomotive unchanged.
+2. Fit cab gadgets, a mounted instrument and drilled holes; change short/long /
+   stock, save/reload and unload/reload the interior. Check placement, drilling,
+   model size, mount/wiring links and usable native contacts.
+3. LO purchase, two reloads, sale/unowned reload/rebuy; Request the short and
+   long loco+tender. Check GUID/ID, prices, ownership and physical selections.
+4. Service a demonstrator, apply stock and physical selections, store it, save /
+   load and recall twice. Check progress, identity and stored availability;
+   unfinished restoration must remain protected by the native permission gate.
+5. Identical MP packages: host with an already resized car, late join, request
+   changes from host/guest after everyone steps off, and reconnect. Check both
+   endpoints, tender position, boiler/mass selections and fitted attachments.
+
+This task builds/packages the candidate. No new installation, DV launch/control,
+user-save modification, push or publication was performed.

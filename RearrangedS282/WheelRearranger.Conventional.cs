@@ -90,16 +90,13 @@ namespace RearrangedS282
                 Main.Logger.Warning(LastConventionalError);
                 return false;
             }
-            if(requestBodyLength&&MultiplayerSync.InSession&&
-                (BodyPhysicsProfile.NeedsBody(id)||loco.GetComponent<BodyLengthRestoration>()?.Committed==true))
-            {LastConventionalError="Physical body-length recipes are a single-player prototype.";return false;}
             BodyLengthRecipe requestedBody=null;
             if(requestBodyLength)
             {
                 try{requestedBody=BodyLengthLayout.ForManual(id);}
                 catch(Exception ex){LastConventionalError="Body recipe selection failed: "+ConversionErrorMessage(ex);Main.Logger.LogException(LastConventionalError,ex);return false;}
-                if(requestedBody!=null&&!S282Target.IsNormal(loco))
-                {LastConventionalError="This physical prototype requires a normal S282; unique-car restoration is not enabled.";return false;}
+                if(requestedBody!=null&&!S282Target.CanModify(loco))
+                {LastConventionalError="Complete native restoration and servicing before changing this S282.";return false;}
                 if(requestedBody!=null&&loco.GetComponent<BodyLengthRestoration>()?.Arrangement!=id&&!BodyLengthDimensions.IsUncoupled(loco)&&!BodyLengthTender.Allows(loco))
                 {LastConventionalError="Attach the locomotive and tender, with the tender's rear end free and clear, before changing body length.";return false;}
             }

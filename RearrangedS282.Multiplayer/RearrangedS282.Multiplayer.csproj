@@ -4,7 +4,7 @@
     <RootNamespace>RearrangedS282.Multiplayer</RootNamespace>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>9.0</LangVersion>
-    <Version>3.0.7.2-indev</Version>
+    <Version>3.0.7.3-indev</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <GamePath Condition="'$(GamePath)' == ''">B:\SteamLibrary\steamapps\common\Derail Valley</GamePath>
     <ManagedPath>$(GamePath)\DerailValley_Data\Managed</ManagedPath>
@@ -20,6 +20,11 @@
     <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedPath)\UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(ManagedPath)\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="UnityModManager" HintPath="$(ManagedPath)\UnityModManager\UnityModManager.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(ManagedPath)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="DV.Utils" HintPath="$(ManagedPath)\DV.Utils.dll" Private="false" />
+    <Reference Include="DV.ThingTypes" HintPath="$(ManagedPath)\DV.ThingTypes.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(ManagedPath)\UnityModManager\0Harmony.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(ManagedPath)\Newtonsoft.Json.dll" Private="false" />
   </ItemGroup>
   <Target Name="RequireMultiplayerApi" BeforeTargets="ResolveReferences" Condition="!Exists('$(MultiplayerApiPath)')">
     <Error Text="Provide -p:MultiplayerApiPath=...\MultiplayerAPI.dll from DV Multiplayer 0.1.16.0 (API 1.1). This is a build-only reference; do not package it." />
