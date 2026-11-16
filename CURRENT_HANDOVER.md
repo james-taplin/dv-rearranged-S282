@@ -1,4 +1,34 @@
-## CURRENT INSTALL — 15 November 2026, 23:08 UTC: 3.0.7.3-indev
+## CURRENT — 16 November 2026: recent 2.x fixes committed in 3.x
+
+James requested merging recent 2.x fixes and describing them before committing.
+Read MERGE_2X_FIXES_2026_11_16.md for the concrete scope and validation limits.
+Source tip6e27129 was reviewed against target0.3.0-dev HEADbaea311. Imported:
+Mountain alternate-small-wheel trailing axle; native-livery steam-pipe finish,
+live paint and explosion recovery; LO cold-manager and nested-deletion safeguards.
+Existing3.x general renderer ownership already covers the2.x4-14-4 renderer fix;
+earlier audit/Franklin/fleet/ownership/oil-save fixes are also represented.
+
+One independent reviewer checked scope and final five-file production diff.
+One integrated Stage3 core/bridge build passes, zero warnings/errors. Offline:
+Mountain40, steam geometry1,570,599/presentation10,046, renderer lifecycle312,
+LO1,044 in each registration order, MP boundary103, all pass. Old3.x53EF...
+negative control exposes the two LO safeguards; unchanged3.x renderer baseline
+already passes. Receipts: build/merge-2x-20261116/validation-receipt.json.
+The2.x reported4-14-4 CreateBigEndCup runtime trigger remains unresolved.
+
+James reviewed the change list and approved this local commit on0.3.0-dev.
+Only the reviewed fixes, regression sources and handover are included, with
+no push, release/version bump or install. The validation receipt retains its
+original pre-commit state and hashes; only these handover notes changed later.
+Candidate retains3.0.7.3-indev identity for offline compilation only. James
+performs gameplay. Existing unrelated dirty/untracked work is preserved.
+
+CURRENT INSTALLED MOD:2.1.2, verified Info.json and core20CE75DA...C3B6D9BB.
+The separate2.x task superseded the historical3.0.7.3 installation below.
+This merge leaves installed files and the2.x worktree unchanged. No backup
+copies were made; use existing matching-version release ZIPs when needed.
+
+## HISTORICAL INSTALL — 15 November 2026, 23:08 UTC: 3.0.7.3-indev
 
 James explicitly authorized installation and will perform the tests. Installed
 the verified native-lifecycle ZIP from repair commit1f4d717 into the existing

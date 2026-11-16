@@ -54,6 +54,7 @@ namespace UnityEngine
     public sealed class Transform : Component, IEnumerable<Transform>
     {
         public Transform parent;
+        public bool IsChildOf(Transform other){for(var node=this;node!=null;node=node.parent)if(ReferenceEquals(node,other))return true;return false;}
         public readonly List<Transform> children = new();
         public Vector3 localPosition = Vector3.zero, localScale = Vector3.one;
         public Quaternion localRotation = Quaternion.identity;
@@ -161,6 +162,7 @@ namespace UnityEngine
     {
         public bool enabled=true,receiveShadows=true;
         public Material[] sharedMaterials=Array.Empty<Material>();
+        public Material sharedMaterial {get=>sharedMaterials.FirstOrDefault();set{var copy=sharedMaterials.Length==0?new Material[1]:sharedMaterials.ToArray();copy[0]=value;sharedMaterials=copy;}}
         public int shadowCastingMode,lightProbeUsage,reflectionProbeUsage;
     }
     public sealed class MeshRenderer : Renderer { }
@@ -185,7 +187,18 @@ namespace UnityEngine
         }
     }
 }
-public sealed class TrainCar:UnityEngine.MonoBehaviour{}
+public sealed class TrainCar:UnityEngine.MonoBehaviour{public bool isExploded;}
+public sealed class ExplosionModelHandler:UnityEngine.MonoBehaviour
+{
+    public bool usingExplodedModel;
+    public MaterialSwapData[] materialSwaps=Array.Empty<MaterialSwapData>();
+    public sealed class MaterialSwapData
+    {
+        public UnityEngine.Material swapMaterial;
+        public UnityEngine.GameObject[] affectedGameObjects;
+        public List<(UnityEngine.Renderer renderer,UnityEngine.Material material)> affectedRenderers;
+    }
+}
 namespace Dummiesman { public sealed class OBJLoader { public static readonly Dictionary<string,UnityEngine.Mesh> Assets=new(); public UnityEngine.Mesh Load(string path)=>Assets[System.IO.Path.GetFileName(path)]; } }
 
 namespace RearrangedS282

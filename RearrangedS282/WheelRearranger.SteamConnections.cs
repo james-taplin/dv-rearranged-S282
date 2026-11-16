@@ -48,7 +48,7 @@ namespace RearrangedS282
                 }
                 steamNative.Add(new SteamPipePresentation.NativePipe { Source = fitting.Source, Vertices = fitting.Vertices,
                     Low = fitting.LowY, High = fitting.HighY, Lower = lower,
-                    Materials = renderer.sharedMaterials, Owner = owner,
+                    Materials = renderer.sharedMaterials, MaterialSource = renderer, Owner = owner,
                     Mirrored = (steamBody.worldToLocalMatrix * fitting.Filter.transform.localToWorldMatrix).determinant < 0f });
             }
             if (steamNative.Count != 2 || steamNative.Select(p => p.Side).Distinct().Count() != 2)
@@ -137,6 +137,7 @@ namespace RearrangedS282
             try
             {
                 steamPresentation.Failed = RestoreSteamSources;
+                if (explosionMaterials != null) steamPresentation.MaterialsChanged = explosionMaterials.UpdateRecoveryMaterials;
                 steamPresentation.Initialize(steamBody, loco, cylinders.ToArray(), steamNative.ToArray(), articulated);
                 foreach (var renderer in legacy) { steamHidden.Add((renderer, renderer.enabled)); renderer.enabled = false; }
                 steamSuspended = false;

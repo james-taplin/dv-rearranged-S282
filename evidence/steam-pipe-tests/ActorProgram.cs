@@ -19,6 +19,7 @@ internal static class ActorProgram
             var m=f.sharedMesh;Check(m.vertices.All(v=>Finite(v.x)&&Finite(v.y)&&Finite(v.z)),"Nonfinite presentation vertices: "+f.name);
             Check(m.triangles.Length%3==0&&m.triangles.All(i=>i>=0&&i<m.vertexCount),"Invalid presentation indices: "+f.name);
             Check(m.uv.Length==0||m.uv.Length==m.vertexCount,"Presentation UV stream mismatch: "+f.name);
+            Check(m.uv.All(p=>p.x>=.097999f&&p.x<=.102001f&&p.y>=.977999f&&p.y<=.988001f),"Steam finish escaped native chassis UV patch: "+f.name);
             Check(m.normals.Length==0||m.normals.Length==m.vertexCount,"Presentation normal stream mismatch: "+f.name);
             Check(m.normals.All(v=>Finite(v.x)&&Finite(v.y)&&Finite(v.z)),"Nonfinite presentation normals: "+f.name);
         }
@@ -37,6 +38,7 @@ internal static class ActorProgram
         var root=original.RootElement;
         foreach(var pair in new[]{("manifold","steam_manifold.obj"),("transfer","steam_transfer.obj")})
             Dummiesman.OBJLoader.Assets[pair.Item2]=MeshOf(root.GetProperty("meshes").EnumerateArray().Single(m=>m.GetProperty("name").GetString()=="steam_"+pair.Item1));
+        var assetUV=Dummiesman.OBJLoader.Assets.ToDictionary(p=>p.Key,p=>p.Value.uv.ToArray());
         using var fittingDoc=JsonDocument.Parse(File.ReadAllText(args[1]));
         var parts=fittingDoc.RootElement.GetProperty("parts");
         using var casingDoc=JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[1]),"native-casings.json")));
@@ -79,6 +81,9 @@ internal static class ActorProgram
             car.transform.localPosition=new(57,4,123);car.transform.localRotation=Quaternion.Euler(0,31,0);
             var body=car.transform.Add("native body");var lod=body.gameObject.AddComponent<LODGroup>();
             var existing=body.Add("native renderer").gameObject.AddComponent<MeshRenderer>();
+            var burn=new Material();
+            var handler=car.gameObject.AddComponent<ExplosionModelHandler>();
+            handler.materialSwaps=new[]{new ExplosionModelHandler.MaterialSwapData{swapMaterial=burn,affectedGameObjects=new[]{body.gameObject},affectedRenderers=new List<(Renderer,Material)>()}};
             var old=new[]{new LOD(.6f,new Renderer[]{existing}){fadeTransitionWidth=.1f},new LOD(.05f,new Renderer[]{existing}),new LOD(.001f,Array.Empty<Renderer>())};
             lod.SetLODs(old);lod.localReferencePoint=new(0,2,4);lod.size=19;
             var native=new SteamPipePresentation.NativePipe[2];
@@ -87,7 +92,8 @@ internal static class ActorProgram
                 var mesh=MeshOf(parts.EnumerateArray().Single(p=>p.GetProperty("name").GetString()=="native-lod0-pipe-"+(side==0?"left":"right")));
                 float low=mesh.vertices.Min(v=>v.y),high=mesh.vertices.Max(v=>v.y);
                 var ring=mesh.vertices.Where(v=>Math.Abs(v.y-low)<.003f).Distinct().ToArray();
-                native[side]=new(){Source=mesh,Vertices=mesh.vertices.ToArray(),Lower=ring.Aggregate(Vector3.zero,(s,p)=>s+p)/ring.Length,Low=low,High=high,Owner=lod,Materials=new[]{new Material()}};
+                var donor=body.Add("native material donor").gameObject.AddComponent<MeshRenderer>();donor.sharedMaterial=new Material();
+                native[side]=new(){Source=mesh,Vertices=mesh.vertices.ToArray(),Lower=ring.Aggregate(Vector3.zero,(s,p)=>s+p)/ring.Length,Low=low,High=high,Owner=lod,Materials=donor.sharedMaterials,MaterialSource=donor};
             }
             var nodes=Enumerable.Range(0,engines*2).Select(i=>{
                 int side=i%2==0?1:-1;var t=body.Add("native cylinder");t.localPosition=new(side*1.09f,chestHeight,(engines==1&&chestHeight==1.523f?8.6f:9.4f)-(i/2)*4);
@@ -98,12 +104,31 @@ internal static class ActorProgram
             if(tender){tenderCar=new GameObject("native tender").AddComponent<TrainCar>();tenderCar.transform.SetParent(car.transform,false);tenderCar.transform.localPosition=new(0,0,-15);foreach(var n in nodes.Skip(nodes.Length-2)){n.Part.SetParent(tenderCar.transform,false);n.Part.localPosition=new(n.Side*1.09f,1.25f,2);n.Car=tenderCar;}}
             var before=native.Select(n=>n.Source.vertices.ToArray()).ToArray();
             var beforeUV=native.Select(n=>n.Source.uv.ToArray()).ToArray();var beforeFaces=native.Select(n=>n.Source.triangles.ToArray()).ToArray();
+            var recovery=new B99ExplosionMaterials(car,body);
             var go=body.Add("presentation").gameObject;var actor=go.AddComponent<SteamPipePresentation>();
             // Owner intentionally omits Erie tender cylinders: its LP feed is internal.
             var exteriorNodes = nodes.Where(n => n.Car == car).ToArray();
             try { actor.Initialize(body,car,exteriorNodes,native,engines>1); }
             catch(Exception e){if(RejectedGeometry(e,actor,go,lod,old))continue;throw new Exception($"Engine groups{engines},tender{tender},chestY{chestHeight},scale{inputScale}: {e.Message}",e);}
             reachableSyntheticCases++;
+            recovery.Refresh(actor.Renderers);
+            handler.materialSwaps[0].affectedRenderers.AddRange(actor.Renderers.Select(r=>(r,r.sharedMaterial)));
+            int materialChanges=0;actor.MaterialsChanged=renderers=>{recovery.UpdateRecoveryMaterials(renderers);materialChanges++;};
+            var paint=new Material();foreach(var source in native)source.MaterialSource.sharedMaterial=paint;
+            var late=typeof(SteamPipePresentation).GetMethod("LateUpdate",BindingFlags.Instance|BindingFlags.NonPublic);
+            late.Invoke(actor,null);
+            Check(actor.Renderers.All(r=>ReferenceEquals(r.sharedMaterial,paint)),"Pipes did not follow replaced native livery material");
+            Check(materialChanges==1,"Livery update callback count");
+            Check(handler.materialSwaps.All(s=>s.affectedRenderers.Where(p=>actor.Renderers.Contains(p.renderer)).All(p=>ReferenceEquals(p.material,paint))),"Explosion recovery retained an old livery material");
+            car.isExploded=handler.usingExplodedModel=true;
+            foreach(var renderer in actor.Renderers)renderer.sharedMaterial=burn;
+            foreach(var source in native)source.MaterialSource.sharedMaterial=burn;
+            late.Invoke(actor,null);
+            Check(actor.Renderers.All(r=>ReferenceEquals(r.sharedMaterial,burn))&&materialChanges==1,"Paint following overwrote exploded appearance");
+            var repaired=new Material();car.isExploded=handler.usingExplodedModel=false;
+            foreach(var source in native)source.MaterialSource.sharedMaterial=repaired;
+            late.Invoke(actor,null);
+            Check(actor.Renderers.All(r=>ReferenceEquals(r.sharedMaterial,repaired))&&materialChanges==2,"Repair/repaint did not resume livery following");
             if(engines<=3&&chestHeight==1.25f&&inputScale==.55f) Preview(tender?"Erie locomotive only":"neutral "+engines+" engines", body, go, actor);
             Check(actor.CylinderCount==exteriorNodes.Length,"Lost cylinder");Check(actor.ColliderCount==0,"Added collider");
             Check(actor.UsesDirectRigid == (engines == 1), "Two-cylinder rigid acquired a long header");
@@ -204,6 +229,7 @@ internal static class ActorProgram
         instanceA.actor.Release();instanceA.actor.Release();
         Check(meshesA.All(m=>m.destroyed)&&ReferenceEquals(instanceA.lod.GetLODs(),instanceA.old),"First locomotive mesh/LOD cleanup failed");
         Check(sharedNative.All(m=>!m.destroyed),"Destroyed shared native evidence source");
+        Check(Dummiesman.OBJLoader.Assets.All(p=>p.Value.uv.SequenceEqual(assetUV[p.Key])),"Pipe finish modified a shared authored asset UV stream");
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(args[2]),"preview-meshes.json"), JsonSerializer.Serialize(previews));
         var report=new{passed=true,rigidCases,reachableSyntheticCases,rejectedSyntheticCases,checks,liveInstanceIsolationCases=2,maximumEndpointGapM=maxGap,scope="Managed presentation lifecycle with actual native casing/pipe geometry and native LOD stand-ins. Synthetic poses with insufficient elbow room must reject cleanly; they are not counted as successful presentations. Actual44 catalogue ports are validated strictly by ClearanceProgram. Reachable articulated socket heights0.9–1.523m; high rigid native-casing seating retained. Former arbitrary1.9/2.2m compound point sockets are outside current catalogue. No Unity player/physics/visual clearance validation"};
         File.WriteAllText(args[2],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(report));

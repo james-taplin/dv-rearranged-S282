@@ -38,7 +38,9 @@ namespace RearrangedS282
             var type=AccessTools.TypeByName("LocoOwnership.OwnershipHandler.OwnedLocosManager");
             if(type==null)return null;
             PatchRequest();
-            var instance=AccessTools.Property(type,"Instance")?.GetValue(null,null);
+            // Reading Instance can create a manager for an inactive optional mod.
+            // Request patch registration above remains early for first-session use.
+            var instance=AccessTools.Field(type,"_instance")?.GetValue(null);
             if(instance==null)return null;
             var trackers=AccessTools.Field(type,"_ownedLocosTrackers")?.GetValue(instance) as IList;
             var pending=AccessTools.Field(type,"ownedLocosGuidsAndValuesTemp")?.GetValue(instance) as IDictionary;
@@ -113,7 +115,8 @@ namespace RearrangedS282
         private static class Deleting
         {
             [HarmonyPriority(Priority.First)]
-            private static void Prefix(){if(loading!=null)loading.Deleting=true;}
+            private static void Prefix()
+            {for(var state=loading;state!=null;state=state.Previous)state.Deleting=true;}
         }
     }
 }

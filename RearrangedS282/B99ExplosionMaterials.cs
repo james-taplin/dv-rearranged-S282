@@ -58,6 +58,20 @@ namespace RearrangedS282
             }
         }
 
+        internal void UpdateRecoveryMaterials(IEnumerable<Renderer> renderers)
+        {
+            if (handler == null || handler.usingExplodedModel) return;
+            var changed = new HashSet<Renderer>(renderers.Where(r => r != null));
+            foreach (var swap in handler.materialSwaps ?? Array.Empty<ExplosionModelHandler.MaterialSwapData>())
+            {
+                var entries = swap?.affectedRenderers;
+                if (entries == null) continue;
+                for (int i = 0; i < entries.Count; i++)
+                    if (changed.Contains(entries[i].renderer))
+                        entries[i] = (entries[i].renderer, entries[i].renderer.sharedMaterial);
+            }
+        }
+
         internal void Forget(IEnumerable<Renderer> renderers)
         {
             var removed = new HashSet<Renderer>(renderers.Where(renderer => renderer != null));

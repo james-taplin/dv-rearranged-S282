@@ -270,6 +270,105 @@ public static partial class BodyRestoreProbe
         foreach(var key in pending.Keys.Cast<object>().OrderBy(k=>k.ToString()))json[key.ToString()]=Convert.ToSingle(pending[key]);
         return json;
     }
+    // Keep negative controls reviewable: compatibility failures are recorded
+    // separately from fixture completion, just like the existing lifecycle rows.
+    static bool OwnershipContract(bool passed,string label)
+    {checks++;if(!passed)loFindings.Add(label);return passed;}
+    static void RunColdOwnershipCapture()
+    {
+        var managerType=LO("OwnershipHandler.OwnedLocosManager");
+        var instance=AccessTools.Field(managerType,"_instance");
+        Check(instance!=null,"Native LO inherited singleton field is available");
+        var previous=instance.GetValue(null);Component created=null;object snapshot=null;
+        try
+        {
+            // The constructed previous manager is inactive. Native Instance
+            // would auto-create an active manager if Capture invokes its getter.
+            instance.SetValue(null,null);
+            snapshot=Call("LocoOwnershipCompatibility","Capture");
+            created=instance.GetValue(null) as Component;
+            bool passed=OwnershipContract(created==null&&snapshot==null,
+                "Cold LO Capture must not create the optional manager or snapshot nonexistent ownership.");
+            Check((bool)T("LocoOwnershipCompatibility").GetField("requestPatched",Flags).GetValue(null),
+                "Existing early Request hook registration survives a cold singleton capture");
+            loRows.Add(new JObject{["case"]="cold-optional-manager-capture",["passed"]=passed,
+                ["managerCreated"]=created!=null,["snapshotCreated"]=snapshot!=null});
+        }
+        finally
+        {
+            if(created!=null&&!ReferenceEquals(created,previous))UnityEngine.Object.DestroyImmediate(created.gameObject);
+            instance.SetValue(null,previous);
+        }
+        Check(ReferenceEquals(instance.GetValue(null),previous),"Cold capture control restores exact prior singleton reference");
+    }
+    static object BeginOwnershipState()
+    {
+        var type=T("LocoOwnershipCompatibility").GetNestedType("Loading",Flags);
+        var args=new object[]{null};Invoke(type,"Prefix",null,args);return args[0];
+    }
+    static void FinishOwnershipState(object state)
+    {
+        var type=T("LocoOwnershipCompatibility").GetNestedType("Loading",Flags);
+        Check(Invoke(type,"Finalizer",null,false,null,state)==null,"Actual LO rollback finalizer preserves a false native-load result");
+    }
+    static void StageOwnership(JObject saved,JObject metadata)
+    {
+        Set(gameSave,"data",new SaveGameData(new JObject{["MOD_LOCOOWNERSHIP"]=metadata.DeepClone()}));
+        LOCall("Patches.LoadOwnedCars","Prefix",null,saved);
+    }
+    static void RunNestedOwnershipDeletion()
+    {
+        var live=world.Values.First(c=>c.carType==TrainCarType.LocoSteamHeavy);
+        var tender=world.Values.First(c=>c.carType==TrainCarType.Tender);
+        var a=CurrentData(live,wanted[live.CarGUID]);var b=CurrentData(tender,wanted[tender.CarGUID]);var metadata=Metadata();
+        foreach(bool outerPhysical in new[]{false,true})
+        {
+            Check(LoadOwned(Save(a,b),metadata),"Fresh owned pair before nested deletion control");ValidateOwnership();
+            var oldTrackers=Trackers.Cast<object>().ToArray();
+            var pending=(IDictionary)Get(loManager,"ownedLocosGuidsAndValuesTemp");pending["nested-old-pending-price"]=7123f;
+            var oldPending=PendingPrices();var saved=Save(a,b);var input=saved.DeepClone();
+            var physical=Data(a.Value<string>("carGuid"),36);var physicalInput=physical.DeepClone();
+            object outer=null,inner=null;IDisposable physicalScope=null;int beforeDelete=deletes;
+            try
+            {
+                // Compose the actual LO Prefix/Finalizer states directly: the
+                // physical loader intentionally rejects full recursive batches.
+                // A real SingleRestore supplies the controlled physical scope;
+                // native DeleteAllExistingCars still executes its patched hook.
+                if(outerPhysical)physicalScope=(IDisposable)Construct(T("BodyLengthLoad").GetNestedType("SingleRestore",Flags),physical);
+                outer=BeginOwnershipState();Check(outer!=null,"Outer LO state captures existing manager");
+                StageOwnership(saved,OwnershipMeta((a.Value<string>("carGuid"),111f)));
+                if(!outerPhysical)physicalScope=(IDisposable)Construct(T("BodyLengthLoad").GetNestedType("SingleRestore",Flags),physical);
+                inner=BeginOwnershipState();Check(inner!=null&&ReferenceEquals(Get(inner,"Previous"),outer),"Inner LO state links to exact outer state");
+                StageOwnership(saved,OwnershipMeta((b.Value<string>("carGuid"),222f)));
+                CarsSaveManager.DeleteAllExistingCars();
+                Check(deletes==beforeDelete+1&&world.Count==0,"One actual patched native teardown removes the constructed old world");
+                bool both=OwnershipContract((bool)Get(outer,"Deleting")&&(bool)Get(inner,"Deleting"),
+                    "Nested native teardown must mark both outer and inner ownership snapshots as destroyed.");
+                FinishOwnershipState(inner);inner=null;
+                Check(Trackers.Count==0&&PendingPrices().Count==0,"Failed inner load discards staged new ownership");
+                FinishOwnershipState(outer);outer=null;
+                bool empty=OwnershipContract(Trackers.Count==0&&PendingPrices().Count==0,
+                    "Failed outer load after nested teardown must not resurrect old controllers or pending prices.");
+                Check(JToken.DeepEquals(input,saved)&&JToken.DeepEquals(physicalInput,physical),"Nested ownership hooks leave legacy/physical input JSON unchanged");
+                loRows.Add(new JObject{["case"]="nested-ownership-teardown",["outer"]=outerPhysical?"physical":"legacy",
+                    ["inner"]=outerPhysical?"legacy":"physical",["passed"]=both&&empty,
+                    ["bothStatesMarked"]=both,["remainingTrackers"]=Trackers.Count,["remainingPendingPrices"]=PendingPrices().Count,
+                    ["oldTrackerCount"]=oldTrackers.Length,["oldPendingPriceCount"]=oldPending.Count,
+                    ["boundary"]="Actual LO state hooks and native teardown; directly composed nesting with one controlled SingleRestore, not recursive full-world load acceptance."});
+            }
+            finally
+            {
+                if(inner!=null)FinishOwnershipState(inner);
+                if(outer!=null)FinishOwnershipState(outer);
+                physicalScope?.Dispose();
+            }
+            Check(T("LocoOwnershipCompatibility").GetField("loading",Flags).GetValue(null)==null,
+                "Nested ownership rollback releases the complete thread-local stack");
+            Check(!(bool)T("BodyLengthLoad").GetProperty("Restoring",Flags).GetValue(null),"Controlled physical scope is released after nested teardown");
+        }
+        Check(LoadOwned(Save(a,b),metadata),"Recreate owned pair after bounded nested deletion controls");ValidateOwnership();
+    }
     static void RunOwnershipRejectionCases(Harmony harmony)
     {
         var live=world.Values.First(c=>c.carType==TrainCarType.LocoSteamHeavy);string guid=live.CarGUID;
@@ -357,6 +456,7 @@ public static partial class BodyRestoreProbe
         bool coreFirst=(bool?)config["coreFirst"]==true;
         if(coreFirst){Call("ConventionalSpawn","RegisterPatches",harmony);harmony.CreateClassProcessor(LO("Patches.LoadOwnedCars")).Patch();}
         else{harmony.CreateClassProcessor(LO("Patches.LoadOwnedCars")).Patch();Call("ConventionalSpawn","RegisterPatches",harmony);}
+        RunColdOwnershipCapture();
         var catalog=(IDictionary)T("BodyLengthRecipe").GetField("recipes",Flags).GetValue(null);
         foreach(int id in new[]{36,39}){var recipe=Recipe(id);catalog.Add("fixture-"+id,recipe);descriptors.Add(id,recipe);}
         foreach(var mode in new[]{("legacy",31,false,false),("stock-mass",10,false,true),("short",36,true,true),("long",39,true,true)})
@@ -396,6 +496,7 @@ public static partial class BodyRestoreProbe
             car=world[guid];LOCall("OwnershipHandler.OwnedLocosManager","SetLocoToOwned",loManager,car);AssertPair(guid,tender,owned,"Re-purchase same GUID pair");
             loRows.Add(new JObject{["mode"]=mode.Item1,["arrangement"]=mode.Item2,["saveReloadCycles"]=2,["purchaseSaleRebuy"]=true});
         }
+        RunNestedOwnershipDeletion();
         RunOwnershipRejectionCases(harmony);
         ClearOwnership();
         var legacyGuid=Guid.NewGuid().ToString();var legacyTender=Guid.NewGuid().ToString();
@@ -421,6 +522,6 @@ public static partial class BodyRestoreProbe
         ClearOwnership();RunGarageRecallCases(harmony);
         File.WriteAllText(output,new JObject{["passed"]=true,["complete"]=true,["compatibilityPassed"]=loFindings.Count==0,["checks"]=checks,["patchOrder"]=coreFirst?"core-before-LO":"LO-before-core (matches preserved startup log)",
             ["cases"]=loRows,["findings"]=loFindings,["ownershipAssignments"]=ownershipAssignments,
-            ["scope"]="Exact configured LO1.7.0 and core DLL methods with real Harmony/native CarsSaveManager.Load/RestoreCarState/SimCarStateSave, actual LO top-level save prefix, native boiler, synthetic physical recipes and constructed car/connection rigs. Also actual native BaseSpawn cached unique recall and failed-recall cache/ID transaction; pool/ID registration/partial deletion boundaries controlled. CCL lookup, inactive Awake timing, prices, debt/economy and world spawning/placement are explicit fixture boundaries. No DV gameplay, radio transaction UI, rail teleport physics or full native debt/deletion lifecycle acceptance."}.ToString());
+            ["scope"]="Exact configured LO1.7.0 and core DLL methods with real Harmony/native CarsSaveManager.Load/RestoreCarState/SimCarStateSave, actual LO top-level save prefix, native boiler, synthetic physical recipes and constructed car/connection rigs. Also cold optional-manager Capture and directly composed nested LO Prefix/Finalizer states around one actual native teardown in controlled physical/legacy scopes; no full recursive physical-world load acceptance. Actual native BaseSpawn cached unique recall and failed-recall cache/ID transaction; pool/ID registration/partial deletion boundaries controlled. CCL lookup, inactive Awake timing, prices, debt/economy and world spawning/placement are explicit fixture boundaries. No DV gameplay, radio transaction UI, rail teleport physics or full native debt/deletion lifecycle acceptance."}.ToString());
     }
 }

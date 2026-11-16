@@ -18,6 +18,7 @@ namespace RearrangedS282
             internal Mesh Source;
             internal Vector3[] Vertices;
             internal Material[] Materials;
+            internal MeshRenderer MaterialSource;
             internal Vector3 Lower;
             internal float Low, High;
             internal bool Mirrored;
@@ -46,6 +47,7 @@ namespace RearrangedS282
             internal void Upload()
             {
                 Mesh.Clear(); Mesh.SetVertices(Builder.Vertices); Mesh.SetNormals(Builder.Normals);
+                MapFinishUV(Builder.UV);
                 Mesh.SetUVs(0, Builder.UV); Mesh.SetTriangles(Builder.Triangles, 0);
                 Mesh.RecalculateBounds(); Mesh.RecalculateTangents();
             }
@@ -75,6 +77,13 @@ namespace RearrangedS282
         private readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
         private readonly List<Direct> direct = new List<Direct>();
         private readonly List<Header> headers = new List<Header>();
+        private sealed class MaterialBinding
+        {
+            internal MeshRenderer Renderer, Source;
+            internal Material Last;
+        }
+        private readonly List<MaterialBinding> materialBindings = new List<MaterialBinding>();
+        private TrainCar car;
         private Cylinder[] cylinders;
         private Transform body;
         private LODGroup lod;
@@ -83,6 +92,7 @@ namespace RearrangedS282
         private float originalSize;
         private bool initialized;
         internal Action Failed;
+        internal Action<IEnumerable<Renderer>> MaterialsChanged;
         internal string Error { get; private set; }
         internal int CylinderCount => cylinders?.Length ?? 0;
         internal int PieceCount => renderers.Count;
@@ -110,7 +120,7 @@ namespace RearrangedS282
 
         internal void Initialize(Transform frame, TrainCar car, Cylinder[] targets, NativePipe[] native, bool articulated)
         {
-            body = frame; cylinders = targets;
+            body = frame; cylinders = targets; this.car = car;
             foreach (var c in cylinders) c.Previous = body.worldToLocalMatrix * c.Part.localToWorldMatrix;
             if (!articulated)
             {
@@ -119,7 +129,7 @@ namespace RearrangedS282
                     var source = native.Single(p => p.Side == c.Side);
                     if (c.CompactCollar) source = new NativePipe { Source = source.Source,
                         Vertices = SteamPipeLowerCollar.CompactLowerCollar(source.Vertices, source.Source.triangles),
-                        Materials = source.Materials, Lower = source.Lower, Low = source.Low, High = source.High,
+                        Materials = source.Materials, MaterialSource = source.MaterialSource, Lower = source.Lower, Low = source.Low, High = source.High,
                         Mirrored = source.Mirrored, Owner = source.Owner };
                     var d = new Direct { Cylinder = c, Native = source };
                     var casing = c.CasingVertices?.Select(c.Previous.MultiplyPoint3x4).ToArray();
@@ -135,7 +145,7 @@ namespace RearrangedS282
                         float cut = c.ForwardBranch ? 2.02f : 1.72f;
                         NativeNeck(source, cut, false, out d.Start, out d.Direction, out d.Radius);
                         d.Style = c.ForwardBranch ? "original-profile offset casting" : "original-profile round elbows";
-                        d.Pipe = NewDuct("matched rigid steam branch", source.Materials);
+                        d.Pipe = NewDuct("matched rigid steam branch", source);
                     }
                     direct.Add(d);
                 }
@@ -146,7 +156,7 @@ namespace RearrangedS282
                 // The broad original casting fits the rear engine. Its long base
                 // must not be copied onto the front pilot or through a reservoir.
                 var rear = side.OrderBy(c => c.Previous.MultiplyPoint3x4(c.Socket).z).First();
-                rear.Manifold = Visual("original rear intake manifold", ManifoldAsset, source.Materials);
+                rear.Manifold = Visual("original rear intake manifold", ManifoldAsset, source);
                 foreach (var c in side.Where(c => c != rear))
                 {
                     // Measure a port on the outboard face of the actual resized
@@ -158,7 +168,7 @@ namespace RearrangedS282
                 }
                 NativeNeck(source, 1.72f, false, out var attachment, out var direction, out float radius);
                 headers.Add(new Header { Native = source, Boiler = attachment, Direction = direction, NativeRadius = radius,
-                    Pipe = NewDuct("matched header and cylinder branches", source.Materials), Cylinders = side });
+                    Pipe = NewDuct("matched header and cylinder branches", source), Cylinders = side });
             }
             Tick(true);
             lod = native[0].Owner;
@@ -243,26 +253,61 @@ namespace RearrangedS282
             mesh.name = "[Rearranged steam] original boiler collar and neck";
             mesh.vertices = smoothVertices.ToArray(); mesh.triangles = triangles.Select(i => remap[i]).ToArray(); if (hasUv) mesh.uv = smoothUv.ToArray();
             mesh.RecalculateBounds(); mesh.RecalculateNormals(); if (hasUv) mesh.RecalculateTangents();
-            Visual("original boiler fitting", mesh, source.Materials); return mesh;
+            Visual("original boiler fitting", mesh, source); return mesh;
         }
 
-        private Transform Visual(string name, Mesh mesh, Material[] materials)
+        // Native S282 chassis patch, contained by body triangles 22786/22787.
+        // Keep the livery's own colour, surface maps and intentional weathering.
+        internal static void MapFinishUV(IList<Vector2> uv)
         {
+            if (uv.Count == 0) return;
+            float minU = uv[0].x, maxU = minU, minV = uv[0].y, maxV = minV;
+            for (int i = 1; i < uv.Count; i++)
+            {
+                minU = Math.Min(minU, uv[i].x); maxU = Math.Max(maxU, uv[i].x);
+                minV = Math.Min(minV, uv[i].y); maxV = Math.Max(maxV, uv[i].y);
+            }
+            for (int i = 0; i < uv.Count; i++)
+                uv[i] = new Vector2(.098f + .004f * (maxU - minU > 1e-8f ? (uv[i].x - minU) / (maxU - minU) : .5f),
+                    .978f + .010f * (maxV - minV > 1e-8f ? (uv[i].y - minV) / (maxV - minV) : .5f));
+        }
+
+        private Transform Visual(string name, Mesh mesh, NativePipe source)
+        {
+            if (!owned.Contains(mesh)) { mesh = Object.Instantiate(mesh); owned.Add(mesh); }
+            var uv = mesh.uv; MapFinishUV(uv); mesh.uv = uv;
+            if (uv.Length != 0) mesh.RecalculateTangents();
             var part = new GameObject("[Rearranged steam] " + name).transform;
             part.SetParent(transform, false); part.gameObject.layer = body.gameObject.layer;
             part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = part.gameObject.AddComponent<MeshRenderer>(); renderer.sharedMaterials = materials;
+            var renderer = part.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = source.MaterialSource != null ? source.MaterialSource.sharedMaterials : source.Materials;
+            if (source.MaterialSource != null)
+                materialBindings.Add(new MaterialBinding { Renderer = renderer, Source = source.MaterialSource, Last = source.MaterialSource.sharedMaterial });
             renderers.Add(renderer); return part;
         }
-        private Duct NewDuct(string name, Material[] materials)
+        private Duct NewDuct(string name, NativePipe source)
         {
             var mesh = new Mesh { name = "[Rearranged steam] " + name }; mesh.MarkDynamic(); owned.Add(mesh);
-            Visual(name, mesh, materials); return new Duct { Mesh = mesh, Builder = new SteamDuctMesh.Builder(Template) };
+            Visual(name, mesh, source); return new Duct { Mesh = mesh, Builder = new SteamDuctMesh.Builder(Template) };
+        }
+        private void RefreshMaterials()
+        {
+            if (car != null && (car.isExploded || car.GetComponent<ExplosionModelHandler>()?.usingExplodedModel == true)) return;
+            bool changed = false;
+            foreach (var binding in materialBindings)
+            {
+                if (binding.Source == null || binding.Renderer == null) continue;
+                var material = binding.Source.sharedMaterial;
+                if (material == null || ReferenceEquals(material, binding.Last)) continue;
+                binding.Renderer.sharedMaterial = material; binding.Last = material; changed = true;
+            }
+            if (changed) MaterialsChanged?.Invoke(renderers);
         }
         private void LateUpdate()
         {
             if (!initialized || Error != null) return;
-            try { Tick(false); }
+            try { RefreshMaterials(); Tick(false); }
             catch (Exception error)
             {
                 Error = error.Message; gameObject.SetActive(false); Failed?.Invoke();
@@ -449,6 +494,7 @@ namespace RearrangedS282
             lod = null; originalLods = null;
             foreach (var mesh in owned) if (mesh != null) Object.Destroy(mesh);
             owned.Clear();
+            materialBindings.Clear(); MaterialsChanged = null; car = null;
         }
         private void OnDestroy() => Release();
     }

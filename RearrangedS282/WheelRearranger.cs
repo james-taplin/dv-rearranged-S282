@@ -1516,6 +1516,7 @@ namespace RearrangedS282
 							ShowTwoTrailingWheelsFor10CoupledVanilla();
 							break;
 						case Settings.X82Options.small_wheels:
+						case Settings.X82Options.small_wheels_alternate:
 							ShowTwoTrailingWheelsFor482();
 							break;
 					}

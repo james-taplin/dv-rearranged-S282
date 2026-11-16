@@ -1,4 +1,7 @@
-param([string]$OutputDirectory=(Join-Path $PSScriptRoot 'build\quartering-hotfix\express'))
+param(
+ [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build\quartering-hotfix\express'),
+ [string]$SourcePath=(Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.cs')
+)
 $ErrorActionPreference='Stop'
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
@@ -7,15 +10,16 @@ function Extract([string]$text,[string]$marker){
  for($i=$b;$i -lt $text.Length;$i++){if($text[$i] -eq '{'){$depth++};if($text[$i] -eq '}'){$depth--;if($depth -eq 0){return $text.Substring($a,$i-$a+1)}}};throw $marker
 }
 function Expression([string]$file,[string]$marker){$s=Get-Content -LiteralPath (Join-Path $PSScriptRoot $file) -Raw;$a=$s.IndexOf($marker);if($a -lt 0){throw $marker};$s.Substring($a,$s.IndexOf(';',$a)-$a+1)}
-$source=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.cs') -Raw
+$source=Get-Content -LiteralPath $SourcePath -Raw
 $dispatch=Extract $source 'private void ApplyLegacyGeometry('
-$leading=(Extract $source 'private void ShowFourLeadingWheels()')+"`n"+(Extract $source 'private void ShowTwoLeadingWheels()')
+$actualMethods=@('ShowFourLeadingWheels','ShowTwoLeadingWheels','ShowProper4LeadingWheels','ShowTwoTrailingWheelsFor482','ShowTwoTrailingWheelsFor10CoupledVanilla')
+$leading=($actualMethods|ForEach-Object {Extract $source "private void $_()"}) -join "`n"
 $additional=Extract (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.Additional.cs') -Raw) 'private void AlignAdditionalPoweredAxles('
 $clear=Expression 'RearrangedS282/WheelRearranger.LargeDriverClearance.cs' 'internal static bool UsesReservoirClearance('
 $casings=Expression 'RearrangedS282/WheelRearranger.CylinderCasings.cs' 'private static bool UsesFullCylinderCasings('
 $methods=@([regex]::Matches($dispatch,'\b(Show\w+|Hide\w+|ResetBody|ResetToFourCoupled|ApplyGiantSingleDriverPrototype)\(')|ForEach-Object{$_.Groups[1].Value}|Sort-Object -Unique)
-$leaf=foreach($name in $methods){if($name -notin @('ShowFourLeadingWheels','ShowTwoLeadingWheels')){
- $extra=if($name -eq 'HideLeadingWheels'){'firstFrontAxle.gameObject.SetActive(false);secondFrontAxle.gameObject.SetActive(false);'}else{''}
+$leaf=foreach($name in $methods){if($name -notin $actualMethods){
+ $extra=if($name -eq 'HideLeadingWheels'){'firstFrontAxle.gameObject.SetActive(false);secondFrontAxle.gameObject.SetActive(false);'}elseif($name -eq 'HideTrailingWheels'){'firstRearAxle.gameObject.SetActive(false);secondRearAxle.gameObject.SetActive(false);thirdRearAxle.gameObject.SetActive(false);secondRearAxleSupport.gameObject.SetActive(false);'}else{''}
  "private void $name(){Calls.Add(`"$name`");$extra}"
 }}
 $actual=@"
@@ -24,7 +28,8 @@ namespace UnityEngine {
  public struct Vector2 { public Vector2(float x,float y){} }
  public struct Vector3 { public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} }
  public class GameObject { public bool activeSelf;public void SetActive(bool value)=>activeSelf=value; }
- public class Transform { public Vector3 localPosition;public GameObject gameObject=new(); }
+ public class Transform { public Transform transform=>this;public Vector3 localPosition,localScale;public GameObject gameObject=new();public Transform Find(string path)=>this;public T[] GetComponents<T>()=>Array.Empty<T>(); }
+ public class WheelRotationViaCode { public float wheelRadius; }
 }
 namespace RearrangedS282 {
  internal sealed class Settings {internal enum X82Options{vanilla,small_wheels,small_wheels_alternate}internal enum X102Options{vanilla,small_wheels}internal X82Options x42Options,x82Options;internal X102Options x62Options,x102Options;internal bool show8CoupledValveGear=true;}
@@ -32,10 +37,13 @@ namespace RearrangedS282 {
  internal sealed class Logger{internal void Log(string text){}}
  internal sealed class Split{internal void MovePilot(Vector2 position){}}
  internal sealed class WheelRearranger {
+ private sealed class Car { internal Transform transform=new(); } private Car loco=new();
  private Settings ArrangementSettings=>Main.settings;
+ private void MoveArrangementPilot(Vector2 position)=>splitS282A.MovePilot(position); // Body-positioning boundary; trailing-wheel geometry executes below.
  private WheelArrangementType currentWA=WheelArrangementType.s282;private float derailModifier;private Split splitS282A=new();private Transform frontHandrail=new();
  internal List<string> Calls=new();internal List<(Transform,Transform)> Alignments=new();
  internal Transform firstFrontAxle=new(),secondFrontAxle=new();
+ internal Transform firstRearAxle=new(),secondRearAxle=new(),thirdRearAxle=new(),secondRearAxleSupport=new();
  private Transform firstFrontAxleSupport=new(),firstFrontAxleSupportLOD=new(),secondFrontAxleSupport=new(),secondFrontAxleSupportLOD=new();
  private Transform driveAxle1=new(),driveAxle2=new(),driveAxle3=new(),driveAxle4=new();
  private Transform firstRightDriveWheel=new(),secondRightDriveWheel=new(),thirdRightDriveWheel=new(),fourthRightDriveWheel=new();private Transform[] giantSingleWheels={new(),new()};
@@ -66,10 +74,16 @@ namespace RearrangedS282 {
    Check(r.Calls.Contains(style==Settings.X82Options.vanilla?"ShowTwoTrailingWheelsVanilla":"ShowTwoTrailingWheels"),"Express trailing truck matches large-driver Mikado policy");
    Check(r.CorrectFourAxles,"All four physical driver anchors follow displayed wheels");
    Check(WheelRearranger.UsesReservoirClearance(48)&&WheelRearranger.FullCasings(48),"Reservoir clearance and normalized cylinder casings included");
-   r.Apply(16);Check(r.Calls.Contains("Show8RearDrivers")&&r.Calls.Contains("ShowProper4LeadingWheels"),"Existing Mountain route retained");
+   r.Apply(16);Check(r.Calls.Contains("Show8RearDrivers")&&r.firstFrontAxle.gameObject.activeSelf&&r.secondFrontAxle.gameObject.activeSelf,"Existing Mountain drivers and both leading axles retained");
+   int trailers=new[]{r.firstRearAxle,r.secondRearAxle,r.thirdRearAxle}.Count(t=>t.gameObject.activeSelf);
+   Check(trailers==1,"Mountain retains exactly one trailing axle for "+style);
+   var trailer=style==Settings.X82Options.vanilla?r.firstRearAxle:r.secondRearAxle;
+   Check(trailer.gameObject.activeSelf&&trailer.localPosition.z==-3.1f,"Mountain uses its authored trailing axle position for "+style);
+   Check(r.secondRearAxleSupport.gameObject.activeSelf,"Mountain trailing support is active for "+style);
+   Check(2+4+trailers==WheelArrangement.LocomotiveWheels(16).Sum()/2,"Mountain has seven physical axle selections for "+style);
    r.Apply(13);Check(r.Calls.Contains("Show8BigDrivers")&&!r.secondFrontAxle.gameObject.activeSelf,"Existing express Mikado route retained");
   }
-  var result=new{passed=true,checks,scope="Actual production arrangement dispatcher, leading truck placement, axle-alignment dispatch and appearance predicates with managed leaf stand-ins. Shared geometry helpers are protected separately by compiled comparison; live clearance/motion remains a game check."};
+  var result=new{passed=true,checks,scope="Actual production arrangement dispatcher, Mountain/Express leading helpers, Mountain trailing helpers, axle-alignment dispatch and appearance predicates. Transform/reset/driver leaves are managed stand-ins; full native bogie registration, clearance and motion remain game checks."};
   System.IO.File.WriteAllText(args[0],System.Text.Json.JsonSerializer.Serialize(result));Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(result));
  }
 }
