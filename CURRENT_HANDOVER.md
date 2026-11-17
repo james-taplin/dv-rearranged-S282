@@ -1,4 +1,26 @@
-## CURRENT — 17 November 2026: 4-14-4 oilcup trigger traced
+## CURRENT — 17 November 2026, 21:00 UTC: 2.1.2 with 4-14-4 fix installed
+
+James asked to roll the 4-14-4 fix into 2.1.2 and install it. Only the core
+changed: the verified 6e27129 candidate D03B0766...ECEB54 replaced 20CE75DA...
+Bridge 7250E737..., Info.json and the other 36 package files are byte-identical
+to the 2.1.2 ZIP (AA8467CD...). Fresh checks: 338-check renderer/seat regression
+on 6e27129 source; compiled scope = 3 methods + one field, 1,415 unchanged.
+Package `build/release-2.1.2-fourteen/REARRANGED S282 B99 FORK 2.1.2 (4-14-4 fix).zip`
+(3D8951B3...35375, local/ignored). All 38 installed files hash-verified;
+Settings.xml and 27 non-package files unchanged. Before install, the files
+matched AA8467CD... exactly, so that ZIP is the rollback; no duplicate backup.
+Receipt: `build/release-2.1.2-fourteen/install-receipt.json`. No game launch,
+save use, push or publication. The Codex 2.x worktree was not touched; its
+handover still says 6e27129 is uninstalled. Release copy/changelog not updated.
+Game check: 4-14-4 -> 2-2-2 -> 4-14-4, rear cups present and no big-end error.
+
+Core-policy suite: `Validate.Multiplayer.ps1` no longer compiles against 3.x.
+The bridge stage lacks the physical partial/Protocol3 members. The core stage
+lists only MultiplayerSync.cs, but 3.x needs the physical/body-restore partials
+and ConventionalSpawn.SelectedId. Beyond compiling, its assertions predate the
+immediate BeginHost snapshot. Build output: `build/core-suite-20261117`.
+
+## PREVIOUS — 17 November 2026: 4-14-4 oilcup trigger traced
 
 The 2.1.2 `CreateBigEndCup` "no visible coupling-rod bearing" error on s4144 is
 the 4-14-4 -> 2-2-2 -> 4-14-4 renderer defect. The 2.1.2 prototype left the lazy
