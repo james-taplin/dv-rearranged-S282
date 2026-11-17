@@ -1,4 +1,14 @@
-## CURRENT — 16 November 2026: recent 2.x fixes committed in 3.x
+## CURRENT — 17 November 2026: 4-14-4 oilcup trigger traced
+
+The 2.1.2 `CreateBigEndCup` "no visible coupling-rod bearing" error on s4144 is
+the 4-14-4 -> 2-2-2 -> 4-14-4 renderer defect. The 2.1.2 prototype left the lazy
+seven-axle rod hidden, and OilCupSeat skips disabled renderers. Offline, old
+2.1.2 source reproduces "bearing rejected at -4.65". 2.x fixes it at `6e27129`
+(not installed). 3.x is already covered: the merge fixture passes 312 checks,
+including the seat check. No production change; gameplay confirmation remains.
+See OILCUP_4144_TRIGGER_2026_11_17.md. Nothing built, installed or committed.
+
+## PREVIOUS — 16 November 2026: recent 2.x fixes committed in 3.x
 
 James requested merging recent 2.x fixes and describing them before committing.
 Read MERGE_2X_FIXES_2026_11_16.md for the concrete scope and validation limits.
