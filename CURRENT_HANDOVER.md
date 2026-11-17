@@ -14,11 +14,27 @@ save use, push or publication. The Codex 2.x worktree was not touched; its
 handover still says 6e27129 is uninstalled. Release copy/changelog not updated.
 Game check: 4-14-4 -> 2-2-2 -> 4-14-4, rear cups present and no big-end error.
 
-Core-policy suite: `Validate.Multiplayer.ps1` no longer compiles against 3.x.
-The bridge stage lacks the physical partial/Protocol3 members. The core stage
-lists only MultiplayerSync.cs, but 3.x needs the physical/body-restore partials
-and ConventionalSpawn.SelectedId. Beyond compiling, its assertions predate the
-immediate BeginHost snapshot. Build output: `build/core-suite-20261117`.
+## Core-policy suite repaired (17 November 2026, later)
+
+`Validate.Multiplayer.ps1` passes fresh against the current 0.3.0-dev source
+(test-only change; no production edits). Bridge: 219/26, original assertions
+unchanged, Bridge.Physical replaced by explicit no-ops. Core: 229/24. The core
+compiles the real MultiplayerSync.Physical.cs with pass-through body, boiler and
+mass doubles. Those doubles cover conventional cars only and refuse payloads.
+Assertion changes, each commented in CoreProgram.cs:
+- BeginHost revision 1 baseline: expected revisions shift by one.
+- The second car has its own captured profile.
+- Owned refusal must cite restoration.
+- The fleet request is now checked; it was silently stale.
+- Host states carry PhysicalJson. Hand-built invalid states carry a valid one
+  and fail only on their target field. Eight physical-profile rejections added.
+- Fixture Tick models native replica Materialize. New PhysicalReplicaGate
+  (with that model off) covers: no apply without materialization, settings-only
+  apply, waiting for rebuild, epoch/GUID/canonical refusal, and no host
+  materialization.
+Removing the production gate fails that case (mutation check).
+Physical bodies, real transport and native spawning are not covered here.
+Reports: `build/core-suite-20261117/{core,bridge}-validation.json`.
 
 ## PREVIOUS — 17 November 2026: 4-14-4 oilcup trigger traced
 

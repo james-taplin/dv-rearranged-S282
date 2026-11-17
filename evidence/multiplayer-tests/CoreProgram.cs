@@ -19,12 +19,34 @@ static class Program
         go.AddComponent<WheelRearranger>();if(mesh){go.AddComponent<S282AMeshLoader>();go.transform.MeshReady=true;}CarSpawner.Instance.AllCars.Add(car);return car;
     }
     static WheelRearranger Wheels(TrainCar car)=>car.GetComponent<WheelRearranger>();
-    static string Json(string guid,int arrangement,long revision,Settings settings=null,bool removed=false,long epoch=0)=>JsonConvert.SerializeObject(new NetworkArrangement{Epoch=epoch>0?epoch:Math.Max(1,MultiplayerSync.SessionEpoch),CarGuid=guid,Arrangement=arrangement,Revision=revision,SettingsJson=removed?null:JsonConvert.SerializeObject(settings??new Settings()),Removed=removed});
+    // 3.x host states carry the conventional physical profile exactly as
+    // MultiplayerSync.CapturePhysical writes it for a car without a committed
+    // body ({"version":1,"arrangement":id}); conventional cars have no boiler replica.
+    static string Physical(int arrangement)=>"{\"version\":"+ConventionalArrangementState.SaveVersion+",\"arrangement\":"+arrangement+"}";
+    static string Json(string guid,int arrangement,long revision,Settings settings=null,bool removed=false,long epoch=0)=>JsonConvert.SerializeObject(new NetworkArrangement{Epoch=epoch>0?epoch:Math.Max(1,MultiplayerSync.SessionEpoch),CarGuid=guid,Arrangement=arrangement,Revision=revision,SettingsJson=removed?null:JsonConvert.SerializeObject(settings??new Settings()),PhysicalJson=removed?null:Physical(arrangement),Removed=removed});
     static NetworkArrangement[] CarStates()=>MultiplayerSync.Snapshot().Select(JsonConvert.DeserializeObject<NetworkArrangement>).Where(s=>!s.Reset).ToArray();
-    static void Tick(){Time.unscaledTime+=1;MultiplayerSync.Tick();}
+    // Native MP replica lifecycle double. 3.x guests apply a state only after
+    // the native client spawn (or the host's ordered replica rebuild after a
+    // physical change) has materialized that car's exact physical profile. The
+    // bridge does this from the host's spawn profile before native coupling.
+    // Here every present canonical replica is (re)materialized from the
+    // accepted state, i.e. native spawn/rebuild always completes. The gate
+    // itself is proved separately with this switched off (PhysicalReplicaGate).
+    static bool nativeReplicas=true;static int materializations;
+    static void NativeReplicaSpawns()
+    {
+        if(!nativeReplicas||!MultiplayerSync.IsClient)return;
+        foreach(var state in MultiplayerSync.Snapshot().ToArray())
+        {
+            var s=JsonConvert.DeserializeObject<NetworkArrangement>(state);if(s.Reset||s.Removed)continue;
+            foreach(var car in CarSpawner.Instance.AllCars.Where(c=>c.CarGUID==s.CarGuid&&S282Target.IsCanonical(c)).ToArray())
+                if(MultiplayerSync.CanMaterialize(state,car.CarGUID)){MultiplayerSync.Materialize(car,state);materializations++;}
+        }
+    }
+    static void Tick(){Time.unscaledTime+=1;NativeReplicaSpawns();MultiplayerSync.Tick();}
     static void Reset()
     {
-        MultiplayerSync.EndSession();Core.settings=new Settings();CarSpawner.Instance.AllCars.Clear();ConventionalSpawn.Records.Clear();Stage2RuntimeChecks.Running=false;UnityModManagerNet.UnityModManager.CurrentMod=null;GUILayout.Labels.Clear();Time.unscaledTime+=1;
+        MultiplayerSync.EndSession();nativeReplicas=true;Core.settings=new Settings();CarSpawner.Instance.AllCars.Clear();ConventionalSpawn.Records.Clear();Stage2RuntimeChecks.Running=false;UnityModManagerNet.UnityModManager.CurrentMod=null;GUILayout.Labels.Clear();Time.unscaledTime+=1;
     }
     static void OfflineAndHandshake()
     {
@@ -53,22 +75,27 @@ static class Program
     {
         cases++;Reset();var car=Car();var other=Car();MultiplayerSync.BeginHost();var published=new List<string>();MultiplayerSync.BroadcastState=published.Add;
         Core.settings.curveDrag=false;Core.settings.poweredTenderArrangements=new[]{10,43};
-        Check(MultiplayerSync.TryHostRequest(car.CarGUID,19,0,out _),"Host accepts current valid request");
-        Check(MultiplayerSync.RevisionFor(car.CarGUID)==1&&published.Count==1&&ConventionalSpawn.Records.Count==1,"Accepted host change increments and broadcasts one revision");
+        // 3.x BeginHost publishes each existing S282 immediately (revision 1),
+        // before this fixture attaches its broadcast observer.
+        Check(MultiplayerSync.RevisionFor(car.CarGUID)==1&&MultiplayerSync.RevisionFor(other.CarGUID)==1&&published.Count==0,"Beginning host captures every existing S282 at revision 1");
+        Check(!MultiplayerSync.TryHostRequest(car.CarGUID,19,0,out _)&&Wheels(car).Attempts==0,"Request made before the host baseline is refused as stale");
+        Check(MultiplayerSync.TryHostRequest(car.CarGUID,19,1,out _),"Host accepts current valid request");
+        Check(MultiplayerSync.RevisionFor(car.CarGUID)==2&&published.Count==1&&ConventionalSpawn.Records.Count==1,"Accepted host change increments and broadcasts one revision");
         Check(!ReferenceEquals(MultiplayerSync.SettingsFor(car),Core.settings)&&!MultiplayerSync.SettingsFor(car).curveDrag,"Host captures per-car settings clone");
         Core.settings.curveDrag=true;Core.settings.poweredTenderArrangements[0]=19;
         Check(!MultiplayerSync.SettingsFor(car).curveDrag&&MultiplayerSync.SettingsFor(car).poweredTenderArrangements[0]==10,"Later global/array mutations cannot alter accepted car profile");
-        Check(ReferenceEquals(MultiplayerSync.SettingsFor(other),Core.settings),"Unchanged second car retains its own fallback settings");
+        // 3.x: the unchanged car has its own baseline profile from BeginHost, not the live preferences object.
+        Check(!ReferenceEquals(MultiplayerSync.SettingsFor(other),Core.settings)&&!ReferenceEquals(MultiplayerSync.SettingsFor(other),MultiplayerSync.SettingsFor(car))&&MultiplayerSync.SettingsFor(other).curveDrag,"Unchanged second car retains its own baseline profile");
         int attempts=Wheels(car).Attempts;
         Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,0,out var reason)&&reason.Contains("changed")&&Wheels(car).Attempts==attempts,"Stale concurrent request refused before conversion");
         Check(!MultiplayerSync.TryHostRequest("not-a-guid",20,0,out _)&&!MultiplayerSync.TryHostRequest(car.CarGUID,WheelArrangement.SupportedCount,1,out _),"Invalid GUID and unknown arrangement refused");
         Check(!MultiplayerSync.TryHostRequest(Guid.NewGuid().ToString(),20,0,out _),"Unknown locomotive refused");
-        Stage2RuntimeChecks.Running=true;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _)&&Wheels(car).Attempts==attempts,"Structural run blocks concurrent host requests");Stage2RuntimeChecks.Running=false;
-        Wheels(car).AllowApply=false;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _)&&MultiplayerSync.RevisionFor(car.CarGUID)==1&&published.Count==1,"Failed host conversion does not publish or increment revision");
+        Stage2RuntimeChecks.Running=true;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,2,out _)&&Wheels(car).Attempts==attempts,"Structural run blocks concurrent host requests");Stage2RuntimeChecks.Running=false;
+        Wheels(car).AllowApply=false;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,2,out _)&&MultiplayerSync.RevisionFor(car.CarGUID)==2&&published.Count==1,"Failed host conversion does not publish or increment revision");
         Check(!MultiplayerSync.SettingsFor(car).curveDrag,"Failed conversion discards preparing profile and retains accepted one");
-        Wheels(car).AllowApply=true;Check(MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _)&&MultiplayerSync.RevisionFor(car.CarGUID)==2&&MultiplayerSync.SettingsFor(car).curveDrag,"Successful reapply captures updated host settings");
-        CarSpawner.Instance.AllCars.Remove(car);MultiplayerSync.Forget(car);Check(MultiplayerSync.RevisionFor(car.CarGUID)==3&&published.Count==3,"Host deletion publishes increasing tombstone revision");
-        var tombstone=CarStates().Single();Check(tombstone.Removed&&tombstone.SettingsJson==null,"Snapshot retains tombstone against unordered stale state");
+        Wheels(car).AllowApply=true;Check(MultiplayerSync.TryHostRequest(car.CarGUID,20,2,out _)&&MultiplayerSync.RevisionFor(car.CarGUID)==3&&MultiplayerSync.SettingsFor(car).curveDrag,"Successful reapply captures updated host settings");
+        CarSpawner.Instance.AllCars.Remove(car);MultiplayerSync.Forget(car);Check(MultiplayerSync.RevisionFor(car.CarGUID)==4&&published.Count==3,"Host deletion publishes increasing tombstone revision");
+        var tombstone=CarStates().Single(s=>s.CarGuid==car.CarGUID);Check(tombstone.Removed&&tombstone.SettingsJson==null,"Snapshot retains tombstone against unordered stale state");
         MultiplayerSync.Forget(car);Check(published.Count==3,"Repeated deletion cannot create duplicate tombstones");
     }
     static void ExistingOfflineProfile()
@@ -81,9 +108,11 @@ static class Program
     }
     static void HostStockRollback()
     {
-        cases++;Reset();var car=Car();Core.settings.poweredTenderArrangements=new[]{10,43};MultiplayerSync.BeginHost();Check(MultiplayerSync.TryHostRequest(car.CarGUID,19,0,out _),"Host installs nonstock before rollback scenario");
-        Wheels(car).AllowApply=false;Wheels(car).LastSwitchRestoredStock=true;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,1,out _),"Native failed conversion still reports refusal");
-        var state=CarStates().Single();Check(state.Arrangement==10&&state.Revision==2&&!JsonConvert.DeserializeObject<Settings>(state.SettingsJson).PoweredTenderEnabled(10),"Native stock rollback publishes stock revision without powered tender instead of stale requested geometry");
+        cases++;Reset();var car=Car();Core.settings.poweredTenderArrangements=new[]{10,43};MultiplayerSync.BeginHost();
+        // Revision 1 is the BeginHost baseline (3.x); explicit changes follow it.
+        Check(MultiplayerSync.TryHostRequest(car.CarGUID,19,1,out _),"Host installs nonstock before rollback scenario");
+        Wheels(car).AllowApply=false;Wheels(car).LastSwitchRestoredStock=true;Check(!MultiplayerSync.TryHostRequest(car.CarGUID,20,2,out _),"Native failed conversion still reports refusal");
+        var state=CarStates().Single();Check(state.Arrangement==10&&state.Revision==3&&!JsonConvert.DeserializeObject<Settings>(state.SettingsJson).PoweredTenderEnabled(10),"Native stock rollback publishes stock revision without powered tender instead of stale requested geometry");
         Reset();car=Car();Core.settings.poweredTenderArrangements=new[]{10};Wheels(car).AllowApply=false;Wheels(car).LastSwitchRestoredStock=true;MultiplayerSync.RequestChange(car,19,out _);Core.settings.curveDrag=false;MultiplayerSync.BeginHost();Tick();state=CarStates().Single();
         Check(state.Arrangement==10&&!JsonConvert.DeserializeObject<Settings>(state.SettingsJson).PoweredTenderEnabled(10),"Offline failed native conversion records ordinary stock profile for later host snapshot");
     }
@@ -175,10 +204,17 @@ static class Program
         cases++;Reset();var car=Car();
         var invalid=new List<string>{null,"","{",new string('x',MultiplayerSync.MaxStateLength+1),Json("invalid",19,1),Json(car.CarGUID,WheelArrangement.SupportedCount,1),Json(car.CarGUID,19,0),Json(car.CarGUID,19,-1),Json(car.CarGUID,19,1,new Settings{x42Options=(Settings.X82Options)99}),Json(car.CarGUID,19,1,new Settings{poweredTenderArrangements=new[]{36}})};
         invalid.Add(Json(car.CarGUID,19,1).TrimEnd('}')+",\"UnexpectedField\":true}");
-        invalid.Add(JsonConvert.SerializeObject(new NetworkArrangement{Epoch=1,CarGuid=car.CarGUID,Arrangement=19,Revision=1,SettingsJson="{\"unknown\":true}"}));
-        invalid.Add(JsonConvert.SerializeObject(new NetworkArrangement{Epoch=1,CarGuid=car.CarGUID,Arrangement=19,Revision=1,SettingsJson=new string('x',16385)}));
-        invalid.Add(JsonConvert.SerializeObject(new NetworkArrangement{Epoch=0,CarGuid=car.CarGUID,Arrangement=19,Revision=1,SettingsJson=JsonConvert.SerializeObject(new Settings())}));
+        invalid.Add(JsonConvert.SerializeObject(new NetworkArrangement{Epoch=1,CarGuid=car.CarGUID,Arrangement=19,Revision=1,SettingsJson="{\"unknown\":true}",PhysicalJson=Physical(19)}));
+        invalid.Add(JsonConvert.SerializeObject(new NetworkArrangement{Epoch=1,CarGuid=car.CarGUID,Arrangement=19,Revision=1,SettingsJson=new string('x',16385),PhysicalJson=Physical(19)}));
+        invalid.Add(JsonConvert.SerializeObject(new NetworkArrangement{Epoch=0,CarGuid=car.CarGUID,Arrangement=19,Revision=1,SettingsJson=JsonConvert.SerializeObject(new Settings()),PhysicalJson=Physical(19)}));
         invalid.Add(JsonConvert.SerializeObject(new NetworkArrangement{Epoch=1,Reset=true,CarGuid=car.CarGUID}));
+        // 3.x physical profile validation (MultiplayerSync.Physical ValidPhysical/ValidBoiler).
+        string Phys(string physical,string boiler=null)=>JsonConvert.SerializeObject(new NetworkArrangement{Epoch=1,CarGuid=car.CarGUID,Arrangement=19,Revision=1,SettingsJson=JsonConvert.SerializeObject(new Settings()),PhysicalJson=physical,BoilerJson=boiler});
+        Check(Phys(Physical(19)).Length>0&&JsonConvert.DeserializeObject<NetworkArrangement>(Json(car.CarGUID,19,1)).PhysicalJson==Physical(19),"Fixture physical profile matches the conventional host capture");
+        invalid.Add(Phys(null));invalid.Add(Phys(""));invalid.Add(Phys(Physical(20)));
+        invalid.Add(Phys("{\"version\":2,\"arrangement\":19}"));invalid.Add(Phys("{\"version\":1,\"arrangement\":\"19\"}"));
+        invalid.Add(Phys("{\"version\":1,\"arrangement\":19,\"unexpected\":1}"));invalid.Add(Phys("{\"version\":1,\"arrangement\":19,\"pad\":\""+new string('x',8200)+"\"}"));
+        invalid.Add(Phys(Physical(19),"{\"pressure\":1}"));
         foreach(string json in invalid)
         {
             MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(true,"ready");int reports=0;MultiplayerSync.ReportFailure=_=>reports++;
@@ -194,13 +230,13 @@ static class Program
     {
         cases++;Reset();var car=Car();Core.settings.poweredTenderArrangements=new[]{43,48,48,999,-1,36};
         var original=Core.settings.poweredTenderArrangements.ToArray();MultiplayerSync.BeginHost();string json=null;MultiplayerSync.BroadcastState=value=>json=value;
-        Check(MultiplayerSync.TryHostRequest(car.CarGUID,19,0,out _),"Host accepts valid supported choice with retained newer/future settings");
+        Check(MultiplayerSync.TryHostRequest(car.CarGUID,19,1,out _),"Host accepts valid supported choice with retained newer/future settings"); // revision 1 = BeginHost baseline
         var sent=JsonConvert.DeserializeObject<NetworkArrangement>(json);var sentSettings=JsonConvert.DeserializeObject<Settings>(sent.SettingsJson);
         Check(sentSettings.poweredTenderArrangements.SequenceEqual(original.Where(PoweredTenderPolicy.Supports).Distinct()),"Transmitted profile filters unsupported future tender IDs and duplicate preferences only");
         Check(Core.settings.poweredTenderArrangements.SequenceEqual(original),"Normalization leaves host personal settings unchanged");
         Check(WheelArrangement.IsSupportedId(48)&&sentSettings.PoweredTenderEnabled(48),"Latest normal Express48 catalogue and tender preference remain valid");
         var guid=car.CarGUID;MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(true,"ready");CarSpawner.Instance.AllCars.Clear();car=Car(guid);int failures=0;MultiplayerSync.ReportFailure=_=>failures++;
-        MultiplayerSync.ReceiveState(json);Tick();Check(Wheels(car).currentWA==(WheelArrangementType)19&&MultiplayerSync.RevisionFor(guid)==1&&failures==0,"Guest applies host state containing supported Express settings instead of silently remaining stock");
+        MultiplayerSync.ReceiveState(json);Tick();Check(Wheels(car).currentWA==(WheelArrangementType)19&&MultiplayerSync.RevisionFor(guid)==2&&failures==0,"Guest applies host state containing supported Express settings instead of silently remaining stock");
     }
     static void AppendedArrangementReplication()
     {
@@ -209,14 +245,14 @@ static class Program
             cases++;Reset();var host=Car();var guid=host.CarGUID;
             Core.settings.poweredTenderArrangements=new[]{49,50};MultiplayerSync.BeginHost();
             var broadcasts=new List<string>();MultiplayerSync.BroadcastState=broadcasts.Add;
-            Check(MultiplayerSync.TryHostRequest(guid,id,0,out _),"Host accepts appended arrangement "+id);
+            Check(MultiplayerSync.TryHostRequest(guid,id,1,out _),"Host accepts appended arrangement "+id); // revision 1 = BeginHost baseline
             var chosen=JsonConvert.DeserializeObject<NetworkArrangement>(broadcasts.Single());
             var profile=JsonConvert.DeserializeObject<Settings>(chosen.SettingsJson);
-            Check(chosen.Arrangement==id&&chosen.Revision==1,"Host broadcasts appended arrangement and revision "+id);
+            Check(chosen.Arrangement==id&&chosen.Revision==2,"Host broadcasts appended arrangement and revision "+id);
             Check(profile.PoweredTenderEnabled(49)&&!profile.PoweredTenderEnabled(50),"Profile retains eligible Pacific tender and filters Little Boy tender");
-            Check(MultiplayerSync.TryHostRequest(guid,10,1,out _),"Host can switch appended arrangement back to stock "+id);
+            Check(MultiplayerSync.TryHostRequest(guid,10,2,out _),"Host can switch appended arrangement back to stock "+id);
             var stock=JsonConvert.DeserializeObject<NetworkArrangement>(broadcasts.Last());
-            Check(stock.Arrangement==10&&stock.Revision==2,"Stock transition broadcasts next revision for "+id);
+            Check(stock.Arrangement==10&&stock.Revision==3,"Stock transition broadcasts next revision for "+id);
             MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(false,"locked");CarSpawner.Instance.AllCars.Clear();
             MultiplayerSync.ReceiveState(JsonConvert.SerializeObject(chosen));Tick();
             var guest=Car(guid,false);Tick();Check(Wheels(guest).Attempts==0,"Late-join arrangement waits for mesh readiness "+id);
@@ -226,9 +262,9 @@ static class Program
             Check(!MultiplayerSync.RequestChange(guest,id,out _)&&sends==0,"Locked guest cannot request appended arrangement "+id);
             MultiplayerSync.AcceptClient(true,"allowed");int requested=-1;long revision=-1;
             MultiplayerSync.SendRequest=(g,a,r)=>{sends++;requested=a;revision=r;};
-            Check(MultiplayerSync.RequestChange(guest,id,out _)&&requested==id&&revision==1&&Wheels(guest).Attempts==1,"Allowed guest sends appended request without local mutation "+id);
+            Check(MultiplayerSync.RequestChange(guest,id,out _)&&requested==id&&revision==2&&Wheels(guest).Attempts==1,"Allowed guest sends appended request without local mutation "+id);
             MultiplayerSync.ReceiveState(JsonConvert.SerializeObject(stock));Tick();
-            Check((int)Wheels(guest).currentWA==10&&Wheels(guest).Attempts==2&&MultiplayerSync.RevisionFor(guid)==2,"Guest applies authoritative stock transition "+id);
+            Check((int)Wheels(guest).currentWA==10&&Wheels(guest).Attempts==2&&MultiplayerSync.RevisionFor(guid)==3,"Guest applies authoritative stock transition "+id);
         }
     }
     static void OptionalFailureRecoveryAndTargets()
@@ -320,15 +356,46 @@ static class Program
     static void OwnedRestorationAuthority()
     {
         cases++;Reset();var owned=Car();owned.uniqueCar=true;MultiplayerSync.BeginHost();
-        Check(!MultiplayerSync.TryHostRequest(owned.CarGUID,31,0,out _)&&Wheels(owned).Attempts==0,"Host refuses new conversion of incomplete unique restoration");
+        // Revision 1 is the BeginHost baseline (3.x); refusal must come from restoration, not staleness.
+        Check(MultiplayerSync.RevisionFor(owned.CarGUID)==1&&!MultiplayerSync.TryHostRequest(owned.CarGUID,31,1,out var ownedReason)&&ownedReason.Contains("restoration")&&Wheels(owned).Attempts==0,"Host refuses new conversion of incomplete unique restoration");
         owned.Restored=true;
-        Check(MultiplayerSync.TryHostRequest(owned.CarGUID,31,0,out _),"Host accepts completed canonical unique restoration");
+        Check(MultiplayerSync.TryHostRequest(owned.CarGUID,31,1,out _),"Host accepts completed canonical unique restoration");
         var packet=MultiplayerSync.SnapshotFor(owned.CarGUID).Single();string guid=owned.CarGUID;
         MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(true,"owned fixture");CarSpawner.Instance.AllCars.Clear();var guest=Car(guid);guest.uniqueCar=true;
         MultiplayerSync.ReceiveState(packet);Tick();Time.unscaledTime+=200;Tick();
         Check(Wheels(guest).Attempts==0&&MultiplayerSync.IsClient,"Unique guest keeps host arrangement pending while native restoration is incomplete without readiness timeout");
         guest.Restored=true;Tick();
         Check(Wheels(guest).currentWA==(WheelArrangementType)31&&ConventionalSpawn.Records.Any(r=>r.car==guest&&r.id==31),"Guest applies and records host arrangement after its native restoration resolves");
+    }
+    static void PhysicalReplicaGate()
+    {
+        // 3.x: guests apply only cars whose native spawn/rebuild materialized the
+        // exact physical profile of the accepted state. Native replica double off.
+        cases++;Reset();nativeReplicas=false;var car=Car();string guid=car.CarGUID;int reports=0;
+        MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(true,"ready");MultiplayerSync.ReportFailure=_=>reports++;
+        string first=Json(guid,19,1,new Settings{curveDrag=true});MultiplayerSync.ReceiveState(first);Tick();Time.unscaledTime+=MultiplayerSync.ReplicaReadyTimeout*2;Tick();
+        Check(Wheels(car).Attempts==0&&reports==0,"Accepted state does not apply to a car the native spawn has not materialized, and does not time out");
+        Check(MultiplayerSync.CanMaterialize(first,guid),"Native spawn profile matching the accepted state may materialize");
+        int restores=BodyLengthLoad.CompletedRestores;MultiplayerSync.Materialize(car,first);Tick();
+        Check(BodyLengthLoad.CompletedRestores==restores+1&&BodyLengthLoad.ActiveRestores==0,"Materialize runs one scoped saved-car restoration and releases it");
+        Check(Wheels(car).Attempts==1&&Wheels(car).currentWA==(WheelArrangementType)19&&Wheels(car).UsedSettings.curveDrag,"Materialized replica applies the host arrangement and profile once");
+        Check(BodyLengthRestoration.Presentations.Any(p=>p.car==car&&p.id==19),"Replica apply completes delayed body presentation for the applied arrangement");
+        MultiplayerSync.ReceiveState(Json(guid,19,2,new Settings{curveDrag=false}));Tick();
+        Check(Wheels(car).Attempts==2&&!Wheels(car).UsedSettings.curveDrag,"Settings-only revision with unchanged physical profile applies without a native rebuild");
+        string third=Json(guid,20,3);MultiplayerSync.ReceiveState(third);Tick();Tick();
+        Check(Wheels(car).Attempts==2&&Wheels(car).currentWA==(WheelArrangementType)19&&reports==0,"Physical arrangement change waits for the native replica rebuild");
+        Check(!MultiplayerSync.CanMaterialize(first,guid),"Older profile with a different physical arrangement cannot materialize the rebuilt replica");
+        Check(!MultiplayerSync.CanMaterialize(Json(guid,20,3,epoch:MultiplayerSync.SessionEpoch+1),guid),"Spawn profile from another epoch cannot materialize");
+        bool threw=false;try{MultiplayerSync.CanMaterialize(third,Guid.NewGuid().ToString());}catch(InvalidDataException){threw=true;}
+        Check(threw,"Spawn profile for a different locomotive is rejected as invalid");
+        MultiplayerSync.Materialize(car,third);Tick();
+        Check(Wheels(car).Attempts==3&&Wheels(car).currentWA==(WheelArrangementType)20,"Rebuilt replica applies the new arrangement once");
+        MultiplayerSync.Forget(car);CarSpawner.Instance.AllCars.Remove(car);var replacement=Car(guid);Tick();
+        Check(Wheels(replacement).Attempts==0,"A new native object needs its own materialization; forgotten replicas cannot be reused");
+        MultiplayerSync.Materialize(replacement,third);Tick();Check(Wheels(replacement).Attempts==1,"Materialized replacement applies the cached accepted state");
+        var foreign=Car(guid);foreign.NormalLivery=false;threw=false;try{MultiplayerSync.Materialize(foreign,third);}catch(InvalidDataException){threw=true;}
+        Check(threw,"Non-canonical native car cannot materialize an S282 profile");
+        MultiplayerSync.BeginHost();Check(!MultiplayerSync.CanMaterialize(third,guid),"Host never materializes guest replica profiles");
     }
     static int Main(string[] args)
     {
@@ -337,8 +404,8 @@ static class Program
         Check(!JsonConvert.SerializeObject(legacyOilSettings).Contains("bigEndOiling"),"Legacy false oilcup preference is discarded");
         if(args.Length>1){if(args[1]=="stock")NativeStockDiscovery();else if(args[1]=="wreck-timeout")ExplodedLateJoin();else if(args[1]=="wreck-ready")ReadyExplodedLateJoin();else throw new ArgumentException("Unknown isolated case");return 0;}
         AbsentAndDisabledFallback();OfflineAndHandshake();HostPolicyAndProfiles();ExistingOfflineProfile();HostStockRollback();NativeStockDiscovery();ExplodedLateJoin();ReadyExplodedLateJoin();ClientRevisionsAndSettings();LateSpawnAndFailures();InvalidStates();NewCatalogueAndFuturePreferences();AppendedArrangementReplication();OptionalFailureRecoveryAndTargets();EpochCompactionAndReordering();ReadinessTimeout();RuntimeAssetIdentity();NativeDeletionLifecycle();
-        OwnedRestorationAuthority();FleetCylinderAndTruckSettings();
-        var report=new{passed=true,checks,cases,compiledProduction=new[]{"MultiplayerSync.cs","Settings.cs","WheelArrangement.cs","PoweredTenderPolicy.cs"},limitations="Actual core, settings and catalogue compiled against managed Unity/game/UMM boundaries. Native conversion and guard hooks are adapter doubles; this proves policy/revision/settings/queue behaviour, not live transport, game authority, driving physics or visual acceptance."};
+        OwnedRestorationAuthority();FleetCylinderAndTruckSettings();PhysicalReplicaGate();
+        var report=new{passed=true,checks,cases,compiledProduction=new[]{"MultiplayerSync.cs","MultiplayerSync.Physical.cs","Settings.cs","WheelArrangement.cs","PoweredTenderPolicy.cs","TruckOptions.cs","WheelRearranger.Conventional.cs (CanAutomaticallyReapply)"},materializations,limitations="Actual core, settings and catalogue compiled against managed Unity/game/UMM boundaries. Native conversion and guard hooks are adapter doubles. Physical-body/boiler/mass systems are pass-through doubles for conventional (no-body) cars only and refuse any physical payload; native replica spawn/rebuild is a fixture double (gate proved separately). This proves policy/revision/settings/queue behaviour, not live transport, physical bodies, game authority, driving physics or visual acceptance."};
         File.WriteAllText(args[0],System.Text.Json.JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine($"Core multiplayer validation passed {checks} checks across {cases} cases.");return 0;
     }
     static void FleetCylinderAndTruckSettings()
@@ -370,7 +437,7 @@ static class Program
         Check(Wheels(managed).UsedSettings.RemoveTrailingTruck(37)&&Wheels(managed).UsedSettings.PoweredTenderEnabled(37),"Explicit manual reapply still applies all current preferences");
         Reset();var host=Car();Core.settings.removedTrailingTruckArrangements=new[]{4};Core.settings.scaleCylinderCapacity=true;
         var xml=new System.Xml.Serialization.XmlSerializer(typeof(Settings));using(var memory=new MemoryStream()){xml.Serialize(memory,Core.settings);memory.Position=0;var restored=(Settings)xml.Deserialize(memory);Check(restored.scaleCylinderCapacity&&restored.RemoveTrailingTruck(4),"Fleet and arrangement preferences persist in existing UMM XML settings");}
-        MultiplayerSync.BeginHost();MultiplayerSync.TryHostRequest(host.CarGUID,4,0,out _);
+        MultiplayerSync.BeginHost();Check(MultiplayerSync.TryHostRequest(host.CarGUID,4,1,out _)&&Wheels(host).currentWA==(WheelArrangementType)4,"Host installs arrangement 4 after its BeginHost baseline");
         Wheels(host).HasManagedGeometry=true;
         Core.settings.scaleCylinderCapacity=false;Core.settings.removedTrailingTruckArrangements=Array.Empty<int>();Core.settings.poweredTenderArrangements=new[]{4};
         Tick();

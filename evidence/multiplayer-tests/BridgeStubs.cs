@@ -79,7 +79,9 @@ namespace RearrangedS282
     }
     public static class MultiplayerSync
     {
-        public const int Protocol=2;
+        // Values match RearrangedS282/MultiplayerSync.cs (3.x protocol and state bound).
+        public const int Protocol=3; public const int MaxStateLength=32768;
+        public static Action<string,long> AcknowledgePhysical;
         public static long SessionEpoch=100;
         public static string BuildIdentity="core-build-and-assets";
         public static string Status;

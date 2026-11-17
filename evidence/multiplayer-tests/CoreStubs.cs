@@ -114,6 +114,9 @@ namespace RearrangedS282
     {
         internal static readonly List<(TrainCar car,int id)> Records=new();
         internal static void RecordApplied(TrainCar car,int id)=>Records.Add((car,id));
+        // Production: committed body arrangement, else pending, else currentWA, else stock.
+        // Fixture cars have no body owner or pending spawn state.
+        internal static int SelectedId(TrainCar car)=>(int)(car.GetComponent<WheelRearranger>()?.currentWA??WheelArrangementType.s282);
     }
     internal static class Stage2RuntimeChecks{internal static bool Running;}
 }
