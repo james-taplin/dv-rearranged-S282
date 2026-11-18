@@ -1,4 +1,15 @@
-## CURRENT — 18 November 2026: 2-10-0 Decapod body +0.32 m, cab 30 cm behind rear driver (committed, not installed)
+## CURRENT — 18 November 2026: 2-12-0 body +0.67 m, cab 30 cm behind rear driver (committed, not installed)
+
+James's screenshot: give the 2-12-0 the same 30 cm cab-to-driver gap. Its
+sixth driver (drive group .84 at z+1.1) is at z1.184, radius .598, so at +2 m
+the cab front was 1.63 m behind the tyre. Fix: delta +2 -> +0.67 m, leaving
+a 0.30 m gap. The low ashpan point clears the tyre by about 3 cm on the
+native mesh, so watch for that in game. The cab-gap check now covers id 28:
+it failed before and passes after. Native physics probe: 7,127 checks
+passed, boiler 18,271 L. Stage 3 build: 0 warnings, 0 errors. Needs in-game
+acceptance.
+
+## PREVIOUS — 18 November 2026: 2-10-0 Decapod body +0.32 m, cab 30 cm behind rear driver (committed, not installed)
 
 James's screenshot: move the Decapod's cab to 30 cm behind the rear driver.
 The fifth driver is at z1.650, radius .712, so at +1 m the cab front was

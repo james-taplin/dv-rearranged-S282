@@ -34,7 +34,9 @@ internal static class Program {
    const float cabFront=.9558f,bigScale=1.11f,bigOffset=-1.5f+(1.198f-bigScale)*8.0019f;
    // 2-10-0 Decapod (James, same day): cab 30 cm behind the rear driver; its
    // fifth driver is the cloned fourth wheel at drive-group z1.65 (scale 1).
-   foreach(var (id,centre,radius) in new[]{(6,3.2f,.7121f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f),(21,1.65f,.7121f)})
+   // 2-12-0 (James, same day): same 30 cm gap. Show12SmallDrivers scales the
+   // drive group .84 at z+1.1; its sixth driver is at group z.1.
+   foreach(var (id,centre,radius) in new[]{(6,3.2f,.7121f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f),(21,1.65f,.7121f),(28,1.1f+.84f*.1f,.84f*.7121f)})
    {
     float gap=centre-radius-(cabFront-BodyPhysicsProfile.Delta(id));
     string name=WheelArrangement.WheelArrangementNames[id];
