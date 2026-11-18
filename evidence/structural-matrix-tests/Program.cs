@@ -20,6 +20,7 @@ internal static class Program {
   ["tender"]=tender?new JObject{["attached"]=true,["sourceReady"]=true,["sourceStaticCount"]=16,["undercarriagePresentationReady"]=true,["underframeSteamConnection"]=new JObject{["trailingSupportRegistered"]=true},["unexpectedFranklinAssemblies"]=0,["exhaustOutlet"]=true,["visualEffects"]=true,["audioEffects"]=true}:null};}
  static void Main(string[] args){
   Fleet303.Run(Check);
+  TrailingTruckUnderFirebox(args[0]);
   foreach(int id in Enumerable.Range(0,51))foreach(string label in new[]{"front","middle","rear"}){
    int geometryId=id==50?37:id;
    Check(Stage2RuntimeChecks.FramePiecePrefix(id,label)=="[Rearranged "+label+" frame "+geometryId+"] ","Frame tags match the actual shared geometry cache");
@@ -103,5 +104,31 @@ internal static class Program {
   }
   var report=new JObject{["passed"]=true,["checks"]=checks,["matrixCases"]=matrix.Length,["poweredTenderCases"]=matrix.Count(c=>c.Tender),["ordinaryTenderCases"]=matrix.Count(c=>!c.Tender),["scope"]="Actual production matrix and pass/fail validators with current catalogue and powered policy. No game coroutine, effects or full-world execution."};
   File.WriteAllText(args[0],report.ToString());Console.WriteLine(report.ToString());
+ }
+ // James saw the stock-length 4-6-4 with its four-wheel trailing truck under
+ // the cab. Body conversion moves the cab/firebox back by Delta while the truck
+ // stays put, so the truck's rear axle relative to the firebox is z+Delta. The
+ // native 2-8-2 trailing axle (z -2.53) sits under the firebox; allow the rear
+ // axle of the shared x-10-4 truck at most 0.2 m behind that seat.
+ static void TrailingTruckUnderFirebox(string reportPath){
+  var dir=new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(reportPath)));
+  while(dir!=null&&!File.Exists(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs")))dir=dir.Parent;
+  Check(dir!=null,"Repository source located for trailing-truck geometry");
+  string source=File.ReadAllText(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs"));
+  const string method="ShowFourTrailingWheelsFor10Coupled";
+  var body=System.Text.RegularExpressions.Regex.Match(source,"void "+method+@"\(\)\s*\{(?<b>[^}]*)\}");
+  Check(body.Success,"x-10-4 trailing-truck method found");
+  var rear=System.Text.RegularExpressions.Regex.Match(body.Groups["b"].Value,@"thirdRearAxle\.transform\.localPosition = new Vector3\([^,]+,[^,]+,\s*(?<z>-?[0-9.]+)f\)");
+  Check(rear.Success,"x-10-4 rear trailing axle position found");
+  float rearZ=float.Parse(rear.Groups["z"].Value,System.Globalization.CultureInfo.InvariantCulture);
+  var ids=new System.Collections.Generic.HashSet<int>();
+  foreach(System.Text.RegularExpressions.Match call in System.Text.RegularExpressions.Regex.Matches(source,@"((?:\s*case WheelArrangementType\.\w+:)+)\s*"+method+@"\(\);"))
+   foreach(System.Text.RegularExpressions.Match label in System.Text.RegularExpressions.Regex.Matches(call.Groups[1].Value,@"WheelArrangementType\.(\w+)"))
+    ids.Add((int)Enum.Parse(typeof(WheelArrangementType),label.Groups[1].Value));
+  Check(ids.Contains((int)WheelArrangementType.s464)&&ids.Contains((int)WheelArrangementType.s484),"Hudson and Northern share the x-10-4 trailing truck");
+  const float nativeTrailingSeat=-2.53f,allowance=.2f;
+  foreach(int id in ids)
+   Check(rearZ+BodyPhysicsProfile.Delta(id)>=nativeTrailingSeat-allowance-.0001f,
+    "Four-wheel trailing truck sits under the firebox, not the cab: "+WheelArrangement.WheelArrangementNames[id]+" rear axle "+(rearZ+BodyPhysicsProfile.Delta(id))+" m relative to native");
  }
 }

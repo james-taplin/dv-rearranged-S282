@@ -1,4 +1,17 @@
-## CURRENT — 18 November 2026, 10:16 UTC: 3.0.7.4-indev installed
+## CURRENT — 18 November 2026: 4-6-4 Hudson body stretched +1 m (committed, not installed)
+
+James's screenshot: the 4-6-4 Hudson's trailing truck sat under the cab.
+Cause: the Hudson's body delta was 0 m, but it uses the 4-8-4 Northern's
+trailing truck (z -2.7/-3.7), and the Northern is stretched +1 m. Fix:
+`BodyPhysicsProfile` Hudson delta 0 -> +1 m (boiler 18,907 L, coupling 14.56 m).
+New `Validate.StructuralMatrix.ps1` check: failed before the fix (rear axle
+-3.7 m) and passes after. Native physics probe (BodyRecipes -PhysicsOnly)
+passed 6,982 checks. Stage 3 build: 0 warnings, 0 errors. Hudsons saved before this change
+should keep the stock body until the 4-6-4 is reselected (not tested). Not installed or pushed; needs
+in-game acceptance. The 4-4-4 Reading's truck (z -3.5, body -0.5 m) looks
+like the same fault; it was not changed without a screenshot.
+
+## PREVIOUS — 18 November 2026, 10:16 UTC: 3.0.7.4-indev installed
 
 James authorized installing the 3.0.7.4-indev candidate. The installed mod is now
 3.0.7.4-indev: core 6DF60000...AAD0, bridge C32C552D...40AC. All 53 package files

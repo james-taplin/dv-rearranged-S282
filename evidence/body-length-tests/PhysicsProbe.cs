@@ -67,7 +67,7 @@ public static partial class BodyRecipeProbe
     }
     static void Refuse(Action action,string label)
     {bool refused=false;try{action();}catch(Exception){refused=true;}Check(refused,label);}
-    static readonly float[] FleetDelta={-1,-1,-.5f,-1,-.5f,0,-.5f,0,.5f,-.5f,0,.5f,0,.5f,1,0,.5f,1,.5f,1,1.5f,1,1,1.5f,1,1.5f,1.5f,2,2,2,2,0,1,0,-1,-1,-2,1,0,2,0,2,1.5f,2,-.5f,.5f,2,1,1,-.5f,2};
+    static readonly float[] FleetDelta={-1,-1,-.5f,-1,-.5f,1,-.5f,0,.5f,-.5f,0,.5f,0,.5f,1,0,.5f,1,.5f,1,1.5f,1,1,1.5f,1,1.5f,1.5f,2,2,2,2,0,1,0,-1,-1,-2,1,0,2,0,2,1.5f,2,-.5f,.5f,2,1,1,-.5f,2};
     static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
