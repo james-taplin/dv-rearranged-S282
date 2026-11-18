@@ -10,7 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 # Current getSideRodMeshes additionally saves the native mesh and its lifetime;
 # its vertex and face recipes remain the same. Fingerprint the recipe and its
 # importer dependencies, rather than unrelated MeshFinder presentation code.
-RECIPE_SHA = 'A715EAB109F26284C30CA8808E9D2911224AFCD33CFCADAE1116EC32C03A76A7'
+# 18 Nov 2026 review: since 6a654d8 the guarded sources changed only by
+# CharWordReader.ReadFloat becoming an invariant whole-token float.TryParse
+# (b590f69/f34f194; same values as this script's float() for valid OBJ
+# numbers) and MeshFinder gaining a body exporter and a per-session export
+# cache. Side-rod ranges and getSideRodMeshes are unchanged.
+RECIPE_SHA = 'A482F2487D7617CB4577CACC96DEDA72DCDDBF72D5E49E2043103FBB7B299E00'
 
 TOKEN = re.compile(r'(?P<skip>\s+|//[^\n]*|/\*[\s\S]*?\*/)|(?P<token>\$?@"(?:""|[^"])*"|\$?"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_]\w*|\d+(?:\.\d+)?[A-Za-z]*|[^\s])')
 

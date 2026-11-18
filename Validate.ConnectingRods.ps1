@@ -18,6 +18,16 @@ Set-Content -LiteralPath $programCopy -Value $baseProgram -Encoding UTF8
 $baseOwner=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'evidence\driver-layout-tests\Owner.cs') -Raw
 $baseOwner=$baseOwner.Replace('internal enum WheelArrangementType{','internal enum WheelArrangementType{s282=10,s404=33,')
 $baseOwner+="`nnamespace RearrangedS282 { internal partial class WheelRearranger { internal UnityEngine.Matrix4x4 CylinderFrameForFixture(UnityEngine.Transform drive)=>CylinderDriveFrame(drive); } }`n"
+# Type-only stand-ins for later oil-cup visibility code (b00fd61). Its
+# NativePointVisible caller lives in BigEndOiling.cs, which this fixture does
+# not compile; conventional layouts have no Franklin units to bind.
+$baseOwner=$baseOwner.Replace('internal sealed class TrainCar{internal FixtureLivery carLivery;}','internal sealed class TrainCar{internal FixtureLivery carLivery;internal GameObject loadedExternalInteractables;}')
+$baseOwner=$baseOwner.Replace('internal sealed class FixtureLivery{internal GameObject prefab;}','internal sealed class FixtureLivery{internal GameObject prefab,externalInteractablesPrefab;}')
+$baseOwner+="`nnamespace DV.Simulation.Ports { internal sealed class OilingPointPortFeederReader:UnityEngine.Component{internal string refillPortId;} }"
+$baseOwner+="`nnamespace RearrangedS282 { internal static class BigEndOiling { internal sealed class Port{internal string ID;} internal sealed class Point{internal Port refillExtIn;} internal sealed class Def{internal string ID;internal Point[] oilingPoints;} internal static Def Definition(TrainCar car)=>throw new System.NotSupportedException(`"Big-end oiling is outside this fixture`"); }"
+$baseOwner+=" internal static class B99Oilcups { internal static DV.Util.PositionSyncConsumer ConsumerFor(DV.Simulation.Ports.OilingPointPortFeederReader reader)=>null; }"
+$baseOwner+=" internal static class FranklinUnitPresentation { internal static void BindOil(UnityEngine.Transform provider,DV.Util.PositionSyncConsumer consumer){} }"
+$baseOwner+=" internal partial class WheelRearranger { private static bool IsBigEndCup(UnityEngine.Transform t)=>false; } }"
 $ownerCopy=Join-Path $OutputDirectory 'DriverFixture.Owner.cs'
 Set-Content -LiteralPath $ownerCopy -Value $baseOwner -Encoding UTF8
 $baseStubs=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'evidence\driver-layout-tests\Stubs.cs') -Raw
