@@ -1,4 +1,25 @@
-## CURRENT — 18 November 2026: 4-6-2 Pacific body +0.55 m, trailing truck just under the cab front (committed, not installed)
+## CURRENT — 18 November 2026: 3.0.7.5-indev built, validated and installed (not pushed or published)
+
+Built from 3f75a9c (3.0.7.5 identity 0620d4e, the 13 arrangement commits
+5b677dd..6f4dedf, and tester notes in CANDIDATE_3_0_7_5.txt) in a clean
+detached snapshot worktree, because a concurrent session shares this folder.
+Stage 3: 0 warnings, 0 errors. Core C93344D4...034C.
+Package: release/3.0.7.5-indev/final-3f75a9c/REARRANGED S282 B99 FORK
+3.0.7.5-indev.zip, 54 files, SHA 518E5574...D8BE; Desktop copy replaced the
+earlier stage-0620d4e ZIP (that staged package remains in release/).
+Validation (build/candidate-3.0.7.5/final-3f75a9c-receipt.json): LO lifecycle
+1,044 in both orders; MP physical 103; MP policy core 229 / bridge 219;
+structural matrix 5,611; connecting rods 1,183,315. The snapshot needs the
+ignored evidence fixtures (39 files under evidence/) and the native-drive
+player/bootstrap inputs copied in before these validators run.
+Installed with a verified backup of 3.0.7.4 (97 files) at
+build/candidate-3.0.7.5/install-backups/RearrangedS282 before 3.0.7.5-indev
+20261118-140730; 54 package files verified, settings preserved.
+Needs in-game acceptance: the full 142-case structural body run and a look at
+each of the 13 changed arrangements, in particular crosshead/guide clearance
+on the 2-4-0 and 4-4-0. The 2-2-2 smokebox front is still not diagnosed.
+
+## PREVIOUS — 18 November 2026: 4-6-2 Pacific body +0.55 m, trailing truck just under the cab front (committed, not installed)
 
 James's screenshot: move the Pacific's cab back so the trailing truck is just
 under its front. Both truck options (For6Coupled / For6CoupledVanilla) put
