@@ -99,7 +99,7 @@ namespace RearrangedS282
             layout.RearOffset = layout.RearCylinderFront - s * cylinderFront;
             layout.RearLastDriver = layout.RearOffset + s * rearLast;
             layout.PinZ = (layout.FrontLastDriver + layout.RearCylinderFront) * .5f;
-            layout.TrailingZ = layout.RearLastDriver - layout.Radius - MalletTrailingRadius - MalletEngineGap;
+            layout.TrailingZ = layout.RearLastDriver - layout.Radius - MalletTrailingRadius - MalletTrailingGap;
             return layout;
         }
 

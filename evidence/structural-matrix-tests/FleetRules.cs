@@ -193,8 +193,16 @@ internal static class FleetRules
     static Layout Logged(int id)
     {
         var L = new Layout { Id = id, Source = "logged" };
+        // The log predates the fleet trailing gap: shift the logged trucks by
+        // the source change (TrailingZ uses MalletTrailingGap instead of the
+        // 0.1 m MalletEngineGap; the 4-14-4 limit moved from -3.7).
+        var gap = Regex.Match(src, @"MalletTrailingGap = (?<v>[0-9.]+)f");
+        float malletShift = gap.Success ? -(F(gap.Groups["v"].Value) - .1f) : 0f;
+        var limit = Regex.Match(src, @"FourteenTrailingLimit = new Vector3\(0f, \.36f, (?<v>-?[0-9.]+)f\)");
+        float fourteenShift = limit.Success ? F(limit.Groups["v"].Value) + 3.7f : 0f;
+        float tShift = id == 39 ? fourteenShift : malletShift;
         void D(float r, params float[] z) { foreach (var v in z) L.Drivers.Add(new Wheel(v, r)); }
-        void T(params float[] z) { L.Trailing.Add(("only", z.Select(v => new Wheel(v, .36f)).ToList())); }
+        void T(params float[] z) { L.Trailing.Add(("only", z.Select(v => new Wheel(v + tShift, .36f)).ToList())); }
         switch (id)
         {
             case 39: D(.495f, 1.65f); T(.60f, -.50f); L.Lead.Add(new Wheel(10.68f, .36f)); L.Lead.Add(new Wheel(9.58f, .36f)); break;

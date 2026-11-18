@@ -92,7 +92,7 @@ namespace RearrangedS282
             }
             layout.FrontPinZ = (layout.Drivers[0] + layout.CylinderFronts[1]) * .5f;
             layout.MiddlePinZ = (layout.Drivers[1] + layout.CylinderFronts[2]) * .5f;
-            layout.TrailingZ = layout.Drivers[2] - layout.Radius - MalletTrailingRadius - MalletEngineGap;
+            layout.TrailingZ = layout.Drivers[2] - layout.Radius - MalletTrailingRadius - MalletTrailingGap;
             return layout;
         }
 

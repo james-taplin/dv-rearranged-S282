@@ -33,7 +33,7 @@ internal static class Program {
    var fleet=FleetRules.Run(all);
    File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"fleet-rules.json"),fleet.ToString());
    foreach(JObject row in fleet)foreach(var fault in (JArray)row["faults"])Console.WriteLine("FLEET "+row["id"]+" "+row["name"]+": "+fault);
-   if(Environment.GetEnvironmentVariable("FLEET_RULES_ENFORCE")=="1")
+   // Enforced: James's fleet rules (18 Nov 2026) hold for every modelled arrangement.
     foreach(JObject row in fleet)Check(((JArray)row["faults"]).Count==0,"Fleet rule: "+row["name"]+" - "+string.Join("; ",(JArray)row["faults"]));
   }
   {

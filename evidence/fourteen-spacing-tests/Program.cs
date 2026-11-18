@@ -104,14 +104,14 @@ namespace SpacingFixture
                 oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.AngleAxis(yaw,Vector3.up);
                 var old=oldRig.Capture();var now=newRig.Capture();
                 Near(now.Scale,old.Scale,"Driver scale retained");Near(now.Radius,old.Radius,"Driver radius retained");Near(now.Offset,old.Offset,"Cylinder mapping retained");
-                Near(now.Lead1,old.Lead1,"Leading truck front axle retained");Near(now.Lead2,old.Lead2,"Leading truck rear axle retained");Near(now.Trail1,old.Trail1,"Trailing truck front axle retained");Near(now.Trail2,old.Trail2,"Trailing truck rear axle retained");
+                Near(now.Lead1,old.Lead1,"Leading truck front axle retained");Near(now.Lead2,old.Lead2,"Leading truck rear axle retained");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=.205f*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves 0.205 m back");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves 0.205 m back");
                 for(int i=0;i<7;i++){Near(now.Drivers[i],old.Drivers[i]-.25f,"Driver "+i+" moves back 0.25 m");if(i>0)Near(now.Drivers[i-1]-now.Drivers[i],old.Drivers[i-1]-old.Drivers[i],"Driver pitch retained");}
                 float rearGap=now.Drivers[6]-now.Radius-(now.Trail1+.355f);Check(rearGap>.18f,"Rear tyre clearance remains conservative");
             }
             oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.identity;
             var baseline=oldRig.Capture();var candidate=newRig.Capture();
             Near(candidate.Lead2-.355f-(candidate.Drivers[0]+candidate.Radius),.55f,"Leading tyre gap 0.55 m");
-            Near(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f),.20f,"Trailing tyre gap 0.20 m");
+            Near(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f),.405f,"Trailing tyre gap 0.405 m (fleet rule, was 0.20)");
             var update=typeof(DriveRetarget).GetMethod("LateUpdate",BindingFlags.NonPublic|BindingFlags.Instance);
             float worstEndpoint=0,maxNewBreathing=0;
             foreach(bool left in new[]{false,true})

@@ -26,7 +26,7 @@ $newPath=Join-Path $PSScriptRoot 'RearrangedS282\WheelRearranger.LittleBoy.cs'
 $dispatchPath=Join-Path $PSScriptRoot 'RearrangedS282\WheelRearranger.Conventional.cs'
 $cataloguePath=Join-Path $PSScriptRoot 'RearrangedS282\WheelArrangement.cs'
 $mallet=Get-Content $malletPath -Raw;$base=Get-Content $basePath -Raw
-$constants=@('MalletScale','MalletEngineGap','MalletTrailingRadius','MalletCylinderClearanceGap') | ForEach-Object {
+$constants=@('MalletScale','MalletEngineGap','MalletTrailingRadius','MalletTrailingGap','MalletCylinderClearanceGap') | ForEach-Object {
  $match=[regex]::Match($mallet,'\b'+$_+'\s*=\s*([^,;]+)').Groups[1].Value
  if(-not $match){throw "Missing Mallet constant $_"}
  "private const float $_ = $match;"

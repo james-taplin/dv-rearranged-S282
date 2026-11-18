@@ -19,7 +19,10 @@ namespace RearrangedS282
         // both engines (rear cylinders between them) and the trailing truck fit the
         // S282 frame. Front cylinders keep their native front face.
         internal const float MalletScale = .75f;
-        private const float MalletEngineGap = .1f, MalletTrailingRadius = .355f;
+        // MalletTrailingGap: fleet rule (James, 18 Nov 2026), trailing wheels at least
+        // 40 cm behind the last driver. Only the trailing truck moves; engine
+        // scales, pins and the engine-to-cylinder gap keep MalletEngineGap.
+        private const float MalletEngineGap = .1f, MalletTrailingRadius = .355f, MalletTrailingGap = .41f; // .355 layout radius vs .36 wheel: .405 m clear
         // The 2-6-6-2's front crank/main rod reaches the next cylinder nose at
         // 15 degrees of articulation with a .10 m gap. Keep the native engine
         // intact and move its rear assembly 50 mm back; the .15 m gap retains
@@ -78,7 +81,7 @@ namespace RearrangedS282
             layout.RearLastDriver = layout.RearOffset + s * d3;
             // Hinge just ahead of the rear cylinders, as on a real Mallet.
             layout.PinZ = (layout.FrontLastDriver + layout.RearCylinderFront) * .5f;
-            layout.TrailingZ = layout.RearLastDriver - layout.Radius - MalletTrailingRadius - MalletEngineGap;
+            layout.TrailingZ = layout.RearLastDriver - layout.Radius - MalletTrailingRadius - MalletTrailingGap;
             if (d2 <= d3) throw new InvalidOperationException("Native S282 driver order is unexpected.");
             return layout;
         }

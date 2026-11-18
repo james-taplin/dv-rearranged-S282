@@ -26,7 +26,9 @@ namespace RearrangedS282
         // 1.13.1: a further 0.25 m behind 1.13.0, leaving about 0.20 m
         // tyre-to-tyre clearance to the unchanged leading trailing-truck axle.
         private const float FourteenDriverShift = .50f;
-        private static readonly Vector3 FourteenTrailingLimit = new Vector3(0f, .36f, -3.7f);
+        // Fleet rule: trailing truck 0.205 m back from -3.7 so its front wheel sits
+        // 40 cm behind the last driver (was 0.195 m); driver spacing unchanged.
+        private static readonly Vector3 FourteenTrailingLimit = new Vector3(0f, .36f, -3.905f);
         private static readonly string[] FourteenParticleHolders = { "LocoS282A_Particles/CylCockSteam",
             "LocoS282A_Particles/CylCockWaterDrip", "LocoS282A_Particles/CylinderCrack" };
 
