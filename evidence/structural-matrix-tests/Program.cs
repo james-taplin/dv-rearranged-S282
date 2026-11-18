@@ -21,6 +21,16 @@ internal static class Program {
  static void Main(string[] args){
   Fleet303.Run(Check);
   TrailingTruckUnderFirebox(args[0]);
+  {
+   // James: the 0-8-0 body was too long; the cab should start just behind the
+   // last driver. Measured native (build/body-length-real-0.3.0/measurement):
+   // rear driver axle z3.2000, tyre radius .7121, cab collision front z.9558.
+   // Body delta moves the cab forward by -Delta; the drivers stay put.
+   const float rearDriverZ=3.2f,driverRadius=.7121f,cabFront=.9558f;
+   float gap=rearDriverZ-driverRadius-(cabFront-BodyPhysicsProfile.Delta(6));
+   Check(gap>=0f,"0-8-0 cab front stays behind the rear driver tyre: gap "+gap);
+   Check(gap<=.3f,"0-8-0 cab front sits just after the last driver: gap "+gap+" m");
+  }
   foreach(int id in Enumerable.Range(0,51))foreach(string label in new[]{"front","middle","rear"}){
    int geometryId=id==50?37:id;
    Check(Stage2RuntimeChecks.FramePiecePrefix(id,label)=="[Rearranged "+label+" frame "+geometryId+"] ","Frame tags match the actual shared geometry cache");

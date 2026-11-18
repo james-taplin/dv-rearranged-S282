@@ -23,11 +23,18 @@ Northern's truck (`ShowFourTrailingWheelsFor10Coupled`, axles z -2.7/-3.7),
 so it now takes the Northern's stretch. `Validate.StructuralMatrix.ps1`
 checks that truck's rear axle against the native trailing-axle seat.
 
+18 November 2026: the 0-8-0 switcher moved from -0.5 m to -1.25 m. James
+found it too long and asked for the cab just behind the last driver. Measured
+native rear driver z3.200 (r .712) and cab front z.956 give a 1.03 m gap at
+-0.5 m and 0.28 m at -1.25 m. -1.5 m was rejected: low firebox/ashpan
+geometry then enters the rear tyre by about 0.27 m.
+
 | Body delta | IDs and arrangements |
 |---|---|
 | -2 m | 36: 2-2-2 Stirling Single prototype |
+| -1.25 m | 6: 0-8-0 switcher |
 | -1 m | 0: 4-4-0 American; 1: 4-4-2 Atlantic; 3: 4-6-0 Ten-wheeler; 34: 2-6-0 Mogul; 35: 2-4-0 |
-| -0.5 m | 2: 4-4-4 Reading; 4: 4-6-2 Pacific; 6: 0-8-0 switcher; 9: 2-8-0 Consolidation; 44: 2-6-2 Prairie; 49: 4-6-2 Scotch Glider |
+| -0.5 m | 2: 4-4-4 Reading; 4: 4-6-2 Pacific; 9: 2-8-0 Consolidation; 44: 2-6-2 Prairie; 49: 4-6-2 Scotch Glider |
 | 0 m | 7: 0-8-2; 10: 2-8-2 Mikado; 12: high-speed 2-8-0; 15: 4-8-0 Twelve-wheeler; 31: 2-4-4-2 articulated; 33: unpowered 4-0-4; 38: 2-2-2-2-2 triplex; 40: 0-2-2-2-0 triplex |
 | +0.5 m | 8: 0-8-4; 11: 2-8-4 Berkshire; 13: high-speed 2-8-2; 16: 4-8-2 Mountain; 18: 0-10-0 switcher; 45: 2-6-6-0 Mallet |
 | +1 m | 5: 4-6-4 Hudson; 14: high-speed 2-8-4; 17: 4-8-4 Northern; 19: 0-10-2 Union; 21: 2-10-0 Decapod; 22: 2-10-2 Santa Fe; 24: 4-10-0 Mastodon; 32: 4-4-4-4 articulated; 37: 2-6-6-2 Mallet; 47: 2-4-4-4-0 triplex; 48: 4-8-2 Express |

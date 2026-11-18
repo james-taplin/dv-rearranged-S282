@@ -1,4 +1,17 @@
-## CURRENT — 18 November 2026: 4-6-4 Hudson body stretched +1 m (committed, not installed)
+## CURRENT — 18 November 2026: 0-8-0 body shortened to -1.25 m (committed, not installed)
+
+James's screenshot: the 0-8-0 was a little long; he wants the cab just behind
+the last driver. At -0.5 m the cab front was 1.03 m behind the rear tyre
+(native: rear driver z3.200, radius .712, cab front z.956). Fix: 0-8-0 delta
+-0.5 -> -1.25 m, leaving a 0.28 m gap. -1.5 m would push low firebox
+geometry about 0.27 m into the tyre (native-mesh estimate; replacement parts
+not separated). A new StructuralMatrix check (gap 0..0.3 m) failed before
+and passes after. Native physics probe: 6,982 checks passed, boiler
+14,566 L. Stage 3 build: 0 warnings, 0 errors. Needs in-game
+acceptance. The 2-8-0, 4-8-0, 2-6-0 and 4-6-0 use the same rear driver,
+with gaps of 0.5 to 1.5 m; they were left unchanged.
+
+## PREVIOUS — 18 November 2026: 4-6-4 Hudson body stretched +1 m (committed, not installed)
 
 James's screenshot: the 4-6-4 Hudson's trailing truck sat under the cab.
 Cause: the Hudson's body delta was 0 m, but it uses the 4-8-4 Northern's
