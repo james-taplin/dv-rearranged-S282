@@ -36,12 +36,17 @@ internal static class Program {
    // fifth driver is the cloned fourth wheel at drive-group z1.65 (scale 1).
    // 2-12-0 (James, same day): same 30 cm gap. Show12SmallDrivers scales the
    // drive group .84 at z+1.1; its sixth driver is at group z.1.
-   foreach(var (id,centre,radius) in new[]{(6,3.2f,.7121f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f),(21,1.65f,.7121f),(28,1.1f+.84f*.1f,.84f*.7121f)})
+   // 2-4-0 (James, same day): the cab clipped the rear driver; restore a 20 cm
+   // gap. Show4Drivers scales the group 1.42 at z-3.935; driver 3 (native
+   // z4.7495, unpitched main driver) then moves .14 m rearward with the main-
+   // rod spacing (RequestedDriverRearwardM).
+   foreach(var (id,centre,radius,target) in new[]{(6,3.2f,.7121f,.28f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f,.3f),
+    (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f-.14f,1.42f*.7121f,.2f)})
    {
     float gap=centre-radius-(cabFront-BodyPhysicsProfile.Delta(id));
     string name=WheelArrangement.WheelArrangementNames[id];
     Check(gap>=0f,name+" cab front stays behind the rear driver tyre: gap "+gap);
-    Check(gap<=.32f,name+" cab front sits about 0.3 m after the last driver: gap "+gap+" m");
+    Check(Math.Abs(gap-target)<=.03f,name+" cab front sits "+target+" m after the last driver: gap "+gap+" m");
    }
   }
   foreach(int id in Enumerable.Range(0,51))foreach(string label in new[]{"front","middle","rear"}){

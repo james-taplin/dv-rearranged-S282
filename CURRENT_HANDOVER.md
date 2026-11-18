@@ -1,4 +1,22 @@
-## CURRENT — 18 November 2026: 2-12-0 body +0.67 m, cab 30 cm behind rear driver (committed, not installed)
+## CURRENT — 18 November 2026: 2-4-0 body -0.5 m, cab no longer clips the rear driver (committed, not installed)
+
+James's screenshot: the 2-4-0's cab clipped the rear driver; he asked for a
+20 cm gap. Driver 3 (Show4Drivers 1.42 at z-3.935, then .14 m rearward
+main-rod spacing) is at z2.669, radius 1.011; at -1 m the cab front (z1.956)
+overlapped the tyre by 0.30 m. Fix: delta -1 -> -0.5 m, leaving a 0.20 m gap.
+The cab-gap check now takes a target per arrangement and covers id 35: it
+failed before (-0.298 m) and passes after. Native physics probe: 7,127 checks
+passed, boiler 16,013 L. Stage 3 build: 0 warnings, 0 errors.
+James also asked about shortening the crosshead, guide, piston and main rod
+to bring the drivers forward. ApplyConnectingRodSpacing moves the driver
+group and DriveRetarget re-lengthens the main and radius rods (it can also
+shorten them), but the spacing is clamped to 0..0.25 m rearward. The guides,
+cylinders and piston stay static. The screenshot shows the guide's rear
+bracket already at the front tyre, so moving the drivers forward needs a
+new shortened guide, crosshead and piston fitting. Not implemented; awaiting
+James's decision. Needs in-game acceptance.
+
+## PREVIOUS — 18 November 2026: 2-12-0 body +0.67 m, cab 30 cm behind rear driver (committed, not installed)
 
 James's screenshot: give the 2-12-0 the same 30 cm cab-to-driver gap. Its
 sixth driver (drive group .84 at z+1.1) is at z1.184, radius .598, so at +2 m
