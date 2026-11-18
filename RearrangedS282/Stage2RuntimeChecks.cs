@@ -232,6 +232,9 @@ namespace RearrangedS282
                 ["tender"] = owner.TenderEngineReport(),
                 ["hasSupportedTender"] = HasTestTender(car),
                 ["compactFrameEndAllowanceM"] = id == 47 ? .10f : 0f,
+                // Body conversion stretches the native bar frame with the body;
+                // the frame is then cut at the same hinges.
+                ["bodyFrameStretchM"] = car.GetComponent<BodyLengthRestoration>()?.Layout?.Delta ?? 0f,
                 ["pipeOverlapPolicy"] = "Small local fitting overlaps allowed; pipe socket gaps and presentation errors remain failures. Clipping appearance is a manual check."
             };
         }
@@ -240,9 +243,13 @@ namespace RearrangedS282
         {
             if ((int?)row["arrangementId"] != id) throw new InvalidOperationException("Selected arrangement fell back or was replaced.");
             bool articulated = WheelArrangement.IsArticulatedId(id), triplex = ArticulatedSimulation.IsTriplexId(id);
+            // The stock-length compact triplex frame ends ~5 cm ahead of its rear
+            // hinge, so its rear engine has no bar slice. A lengthened body
+            // stretches the frame past that hinge, giving the normal rear slice.
+            bool compactStockFrame = id == 47 && ((float?)row["bodyFrameStretchM"] ?? 0f) <= 0f;
             if ((int?)row["frontFramePieces"] != (articulated ? 2 : 0) ||
                 (int?)row["middleFramePieces"] != (triplex ? 2 : 0) ||
-                (int?)row["rearFramePieces"] != (articulated && id != 47 ? 2 : 0))
+                (int?)row["rearFramePieces"] != (articulated && !compactStockFrame ? 2 : 0))
                 throw new InvalidOperationException("Visible bar-frame pieces disagree with the selected engine groups.");
             if (id != 33 && (int?)row["activeLocomotiveEngines"] != (triplex ? 3 : articulated ? 2 : 1))
                 throw new InvalidOperationException("Active locomotive engine count disagrees with the selected arrangement.");

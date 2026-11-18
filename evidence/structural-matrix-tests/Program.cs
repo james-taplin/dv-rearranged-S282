@@ -78,6 +78,19 @@ internal static class Program {
    }
   }
   Check(Accept(47,false,Good(47,false)),"Compact triplex correctly permits no rear bar slice");
+  {
+   // Body conversion lengthens the 2-4-4-4-0 by BodyPhysicsProfile.Delta(47),
+   // stretching its bar frame past the rear hinge.
+   float stretch=BodyPhysicsProfile.Delta(47);Check(stretch>0f,"Compact triplex body recipe lengthens the frame");
+   var stretched=Good(47,false);stretched["bodyFrameStretchM"]=stretch;stretched["rearFramePieces"]=2;
+   Check(Accept(47,false,stretched),"Stretched compact triplex requires its rear bar slice");
+   stretched["rearFramePieces"]=0;Check(!Accept(47,false,stretched),"Stretched compact triplex cannot lose its rear bar slice");
+   var stock=Good(47,false);stock["bodyFrameStretchM"]=0f;stock["rearFramePieces"]=2;
+   Check(!Accept(47,false,stock),"Stock-length compact triplex cannot gain a rear bar slice");
+   var other=Good(46,false);other["bodyFrameStretchM"]=BodyPhysicsProfile.Delta(46);
+   Check(Accept(46,false,other),"Stretch does not change other articulated frame counts");
+   other["rearFramePieces"]=0;Check(!Accept(46,false,other),"Other articulated layouts still need rear slices");
+  }
   foreach(string field in new[]{"ready","countsMatch","lidControlsBound","nativeLubricatorAnimationBound","coverageComplete"}){
    var cups=GoodOil();cups[field]=false;Check(!AcceptOil(cups),"Failed oilcup binding or coverage is rejected: "+field);
    cups=GoodOil();cups.Remove(field);Check(!AcceptOil(cups),"Missing oilcup binding or coverage cannot pass: "+field);
