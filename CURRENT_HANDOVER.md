@@ -1,4 +1,14 @@
-## CURRENT — 18 November 2026: high-speed 2-8-4 trailing truck 45 cm behind the drivers (committed, not installed)
+## CURRENT — 18 November 2026: 2-10-0 Decapod body +0.32 m, cab 30 cm behind rear driver (committed, not installed)
+
+James's screenshot: move the Decapod's cab to 30 cm behind the rear driver.
+The fifth driver is at z1.650, radius .712, so at +1 m the cab front was
+0.98 m behind the tyre. Fix: delta +1 -> +0.32 m, leaving a 0.30 m gap. The
+StructuralMatrix cab-gap check now covers id 21: it failed before and passes
+after. Native physics probe: 7,127 checks passed, boiler 17,595 L. Stage 3
+build: 0 warnings, 0 errors. Hidden-part overlap on the native mesh is no
+worse than before. Needs in-game acceptance.
+
+## PREVIOUS — 18 November 2026: high-speed 2-8-4 trailing truck 45 cm behind the drivers (committed, not installed)
 
 James asked for the high-speed 2-8-4's trailing truck 45 cm behind the
 drivers, tyre to tyre. It was 0.93 m: rear big driver tyre at z1.961; pony

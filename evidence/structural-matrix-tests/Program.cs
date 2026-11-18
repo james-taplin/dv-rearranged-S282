@@ -32,7 +32,9 @@ internal static class Program {
    // group at scale 1.11 with the front driver retained (z-0.7958 offset),
    // so the native z3.1960 rear wheel lands at z2.7518, radius .7905.
    const float cabFront=.9558f,bigScale=1.11f,bigOffset=-1.5f+(1.198f-bigScale)*8.0019f;
-   foreach(var (id,centre,radius) in new[]{(6,3.2f,.7121f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f)})
+   // 2-10-0 Decapod (James, same day): cab 30 cm behind the rear driver; its
+   // fifth driver is the cloned fourth wheel at drive-group z1.65 (scale 1).
+   foreach(var (id,centre,radius) in new[]{(6,3.2f,.7121f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f),(21,1.65f,.7121f)})
    {
     float gap=centre-radius-(cabFront-BodyPhysicsProfile.Delta(id));
     string name=WheelArrangement.WheelArrangementNames[id];
