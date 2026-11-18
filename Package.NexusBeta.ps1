@@ -42,13 +42,24 @@ try {
 } finally { $original.Dispose() }
 if ($toolFiles -ne $toolAllow.Count) { throw 'Unexpected mesh exporter file count.' }
 $zipPath = Join-Path $OutputDirectory 'RearrangedS282-B99-1.3.3-Beta1.zip'
-Compress-Archive -LiteralPath $mod -DestinationPath $zipPath -Force
+# Standard forward-slash entry names (Windows PowerShell's Compress-Archive writes backslashes).
+Add-Type -AssemblyName System.IO.Compression
+if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+$writer = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Create)
+try {
+    $base = [IO.Path]::GetFullPath($stage).TrimEnd([char]92) + [char]92
+    foreach ($file in Get-ChildItem -LiteralPath $mod -Recurse -File | Sort-Object FullName) {
+        $name = $file.FullName.Substring($base.Length).Replace([char]92, [char]47)
+        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($writer, $file.FullName, $name, [IO.Compression.CompressionLevel]::Optimal)
+    }
+} finally { $writer.Dispose() }
 $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
 $original = [IO.Compression.ZipFile]::OpenRead($OriginalArchive)
 $sha = [Security.Cryptography.SHA256]::Create()
 function EntryHash($entry) {
     $stream = $entry.Open()
-    try { [Convert]::ToHexString($sha.ComputeHash($stream)) } finally { $stream.Dispose() }
+    # [Convert]::ToHexString is .NET 5+; this form also runs on Windows PowerShell 5.1.
+    try { [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') } finally { $stream.Dispose() }
 }
 try {
     $files = @($zip.Entries | Where-Object Name -NE '')
