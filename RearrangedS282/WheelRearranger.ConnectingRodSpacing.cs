@@ -8,7 +8,12 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
-        internal const float DefaultDriverGroupRearwardM = .15f, MaximumDriverGroupRearwardM = .25f;
+        // Negative moves the driver group forward: DriveRetarget then shortens
+        // the main and radius rods while crosshead, guides, piston, valve
+        // spindle and cylinders stay put. The crosshead and combination lever
+        // run outboard of the wheels (x1.03..1.15 vs tyre/boss <=1.013), as on
+        // the native S282 whose guides overlap driver 1 in side view.
+        internal const float DefaultDriverGroupRearwardM = .15f, MaximumDriverGroupRearwardM = .25f, MinimumDriverGroupRearwardM = -.40f;
         private readonly List<Transform> connectingRodSupports = new List<Transform>();
         private readonly List<Transform> connectingRodRetargetDrives = new List<Transform>();
         private readonly List<Action> connectingRodSpacingRestore = new List<Action>();
@@ -21,7 +26,7 @@ namespace RearrangedS282
         internal static float ClampDriverGroupRearwardMetres(float requested)
         {
             if (float.IsNaN(requested) || float.IsInfinity(requested)) requested = DefaultDriverGroupRearwardM;
-            return Math.Max(0f, Math.Min(MaximumDriverGroupRearwardM,
+            return Math.Max(MinimumDriverGroupRearwardM, Math.Min(MaximumDriverGroupRearwardM,
                 (float)Math.Round(requested * 100d, MidpointRounding.AwayFromZero) / 100f));
         }
 
@@ -64,7 +69,9 @@ namespace RearrangedS282
             switch ((WheelArrangementType)id)
             {
                 case WheelArrangementType.s260: return .12f;
-                case WheelArrangementType.s240: return .14f;
+                // 18 Nov 2026 (James): drivers 0.36 m forward of the native rod
+                // length, so the -1 m body keeps a 20 cm cab gap (was .14 rearward).
+                case WheelArrangementType.s240: return -.36f;
                 case WheelArrangementType.s262: return .12f;
                 case WheelArrangementType.s440: return 0f;
                 default: throw new ArgumentOutOfRangeException(nameof(id));

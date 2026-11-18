@@ -1,4 +1,27 @@
-## CURRENT — 18 November 2026: 2-4-0 body -0.5 m, cab no longer clips the rear driver (committed, not installed)
+## CURRENT — 18 November 2026: 2-4-0 drivers 0.36 m forward with shortened motion; body back to -1 m (committed, not installed)
+
+James chose the shorter motion over the -0.5 m body. Measured native motion
+(drive-local): the crosshead node travels z8.489..9.157, its mesh reaches
+z7.300 at back-stroke, and it runs outboard at x1.03..1.15 (the wheels and
+crank bosses reach |x| <= 1.013). The expansion link (y1.6-1.9) moves with
+the drivers, well above the crosshead (y0.47-0.95). Nothing therefore stops
+the driver group moving forward relative to the fixed cylinders, guides,
+piston, crosshead and valve spindle; DriveRetarget shortens the main and
+radius rods.
+Change: ClampDriverGroupRearwardMetres now allows -0.40..+0.25 m; the 2-4-0
+spacing is -0.36 m (was +0.14 m), body delta back to -1 m. Rear driver tyre
+at z2.158 against cab front z1.956: a 0.20 m gap. The Stage 2 runtime check
+now expects rod retargets for any non-zero spacing (was > 0).
+Validation: Validate.ConnectingRods.ps1 repaired separately (guard reviewed,
+oil-cup type stubs). It failed with the new expectation on the old source
+(0.14 vs -0.36) and passes after: 905,299 checks. Main-pin-to-crosshead YZ
+error 0.36 mm, radius-hinge error 0.32 mm, crosshead hold error 0, no new
+LOD escape, 373,248 rod faces not folded. StructuralMatrix cab gap passes;
+DriverLayouts 26,181; native physics probe 7,127; Stage 3 build 0 warnings,
+0 errors. Not checked: in-game look of the shorter rods and the front driver
+tucked further under the guides. Needs in-game acceptance.
+
+## PREVIOUS — 18 November 2026: 2-4-0 body -0.5 m, cab no longer clips the rear driver (superseded the same day by the entry above)
 
 James's screenshot: the 2-4-0's cab clipped the rear driver; he asked for a
 20 cm gap. Driver 3 (Show4Drivers 1.42 at z-3.935, then .14 m rearward

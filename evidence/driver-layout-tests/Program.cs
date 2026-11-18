@@ -221,7 +221,7 @@ internal static class Program
     }
     // Independently stated fixed values in metres: Mogul, 2-4-0, Prairie and American.
     private static float ExpectedPitch(int id)=>id switch {34=>.18f,35=>.20f,44=>.22f,0=>0f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
-    private static float ExpectedRearward(int id)=>id switch {34=>.12f,35=>.14f,44=>.12f,0=>0f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
+    private static float ExpectedRearward(int id)=>id switch {34=>.12f,35=>-.36f,44=>.12f,0=>0f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
     private static void LayoutCase(JsonElement rodData,JsonElement anim,JsonElement wheelData,int id,bool rotated,bool sharedLod)
     {
         var rig=new Rig(rodData,anim,wheelData,rotated,sharedLod);rig.Legacy(id);

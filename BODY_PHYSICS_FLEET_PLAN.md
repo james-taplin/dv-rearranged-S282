@@ -53,14 +53,18 @@ clipped the rear driver: Show4Drivers (scale 1.42 at z-3.935) plus the
 .14 m rearward main-rod spacing put driver 3 at z2.669, radius 1.011, so the
 tyre ends at z1.658 while the cab front was at z1.956 (0.30 m overlap). At
 -0.5 m the cab front sits 0.20 m behind the tyre, as James asked.
+Superseded the same day at James's request: the 2-4-0 is back at the approved
+-1 m. Its driver group now sits 0.36 m forward of the native rod length
+(main-rod spacing -0.36, shortened main and radius rods), which gives the
+same 0.20 m cab gap.
 
 | Body delta | IDs and arrangements |
 |---|---|
 | -2 m | 36: 2-2-2 Stirling Single prototype |
 | -1.25 m | 6: 0-8-0 switcher |
 | -0.7 m | 12: high-speed 2-8-0 |
-| -1 m | 0: 4-4-0 American; 1: 4-4-2 Atlantic; 3: 4-6-0 Ten-wheeler; 34: 2-6-0 Mogul |
-| -0.5 m | 35: 2-4-0; 2: 4-4-4 Reading; 4: 4-6-2 Pacific; 9: 2-8-0 Consolidation; 44: 2-6-2 Prairie; 49: 4-6-2 Scotch Glider |
+| -1 m | 0: 4-4-0 American; 1: 4-4-2 Atlantic; 3: 4-6-0 Ten-wheeler; 34: 2-6-0 Mogul; 35: 2-4-0 |
+| -0.5 m | 2: 4-4-4 Reading; 4: 4-6-2 Pacific; 9: 2-8-0 Consolidation; 44: 2-6-2 Prairie; 49: 4-6-2 Scotch Glider |
 | 0 m | 7: 0-8-2; 10: 2-8-2 Mikado; 15: 4-8-0 Twelve-wheeler; 31: 2-4-4-2 articulated; 33: unpowered 4-0-4; 38: 2-2-2-2-2 triplex; 40: 0-2-2-2-0 triplex |
 | +0.32 m | 21: 2-10-0 Decapod |
 | +0.67 m | 28: 2-12-0 |

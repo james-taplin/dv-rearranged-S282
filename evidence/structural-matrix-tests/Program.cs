@@ -38,10 +38,10 @@ internal static class Program {
    // drive group .84 at z+1.1; its sixth driver is at group z.1.
    // 2-4-0 (James, same day): the cab clipped the rear driver; restore a 20 cm
    // gap. Show4Drivers scales the group 1.42 at z-3.935; driver 3 (native
-   // z4.7495, unpitched main driver) then moves .14 m rearward with the main-
-   // rod spacing (RequestedDriverRearwardM).
+   // z4.7495, unpitched main driver) then moves .36 m forward with the main-
+   // rod spacing (RequestedDriverRearwardM -.36, shortened rods); body -1 m.
    foreach(var (id,centre,radius,target) in new[]{(6,3.2f,.7121f,.28f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f,.3f),
-    (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f-.14f,1.42f*.7121f,.2f)})
+    (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f)})
    {
     float gap=centre-radius-(cabFront-BodyPhysicsProfile.Delta(id));
     string name=WheelArrangement.WheelArrangementNames[id];

@@ -637,7 +637,7 @@ namespace RearrangedS282
                         float expectedRearward = pitched ? WheelRearranger.ClampDriverGroupRearwardMetres(WheelRearranger.RequestedDriverRearwardM(id)) : 0f;
                         if ((bool)changed["connectingRodSpacingActive"] != pitched ||
                             Mathf.Abs((float)changed["driverGroupRearwardM"] - expectedRearward) > .00001f ||
-                            (int)changed["precisionRodRetargets"] != (id == (int)WheelArrangementType.s262 || expectedRearward > 0f ? 2 : 0))
+                            (int)changed["precisionRodRetargets"] != (id == (int)WheelArrangementType.s262 || expectedRearward != 0f ? 2 : 0))
                             throw new InvalidOperationException("Main connecting-rod spacing does not match the selected setting.");
                         if ((int)changed["axles"] != total || (int)changed["entityAxles"] != total ||
                             (int)changed["powered"] != powered || (int)changed["poweredPort"] != powered)
