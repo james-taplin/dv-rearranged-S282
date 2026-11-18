@@ -1,4 +1,21 @@
-## CURRENT — 18 November 2026: far-from-origin collision check fixed (committed, not in a build)
+## CURRENT — 18 November 2026: 3.0.7.7-indev built, validated and installed (not pushed or published)
+
+Identity e044c14 (Info.json, both projects, Build.BodyLength.ps1,
+CANDIDATE_3_0_7_7.txt) on 3.0.7.6 plus load-time tender seating (468e1d1) and
+the far-from-origin collision check fix (50ab46d). Built from a clean detached
+snapshot of e044c14: Stage 3 0 warnings, 0 errors; core 0531D182...C9F2.
+Package release/3.0.7.7-indev/final-e044c14, SHA 46B6DE66...4D3E; Desktop copy
+in REARRANGED S282 3.0.7.7-indev. Validation (final-e044c14-receipt.json):
+LO lifecycle 1,044 both orders; MP physical 103; MP policy core 229 / bridge
+219; structural matrix 5,687; connecting rods 1,183,315; full BodyRecipes
+547,486; BodyRestore 1,946.
+Installed with a verified backup of 3.0.7.6 (106 files) at
+build/candidate-3.0.7.7/install-backups/RearrangedS282 before 3.0.7.7-indev
+20261118-225352; 56 package files verified; settings preserved.
+Needs in-game acceptance: full structural rerun (96 + 142), an older save with
+lengthened locos (tender seating), and a conversion a few km from the origin.
+
+## PREVIOUS — 18 November 2026: far-from-origin collision check fixed (committed, not in a build)
 
 James's 3.0.7.6 structural run stopped at body case 104/142: 2-2-2-2-2 -> 2-6-6-2
 and its rollback were refused with "Native collision transform differs from its
