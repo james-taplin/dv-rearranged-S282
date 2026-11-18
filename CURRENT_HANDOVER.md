@@ -5,7 +5,7 @@ Installed 3.0.7.6-indev at James's request (22:11 UTC): verified backup of
 3.0.7.6-indev 20261118-221117; 55 package files verified; settings preserved;
 core 76EEBD2C...9D5E. The first attempt was refused before any change because
 the receipt JSON had an invalid escape; it was fixed and rerun.
-Then 468e1d1 added BodyLengthSeating at load. A save stores only the recipe
+Then 468e1d1 added load-time seating (BodyLengthLoadSeating). A save stores only the recipe
 identity, so a recipe whose length changed restores at its new length while
 the saved tender sits at its old place. Native reconnection (decompiled
 Coupler) couples only within 1.5 m and does not resolve an overlap.
