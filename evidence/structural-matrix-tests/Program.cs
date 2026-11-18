@@ -156,7 +156,7 @@ internal static class Program {
   return File.ReadAllText(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs"));
  }
  static float AxleZ(string body,string axle){
-  var m=System.Text.RegularExpressions.Regex.Match(body,axle+@"\.transform\.localPosition = new Vector3\([^,]+,[^,]+,\s*(?<z>-?[0-9.]+)f\)");
+  var m=System.Text.RegularExpressions.Regex.Match(body,axle+@"(?:\.transform)?\.localPosition = new Vector3\([^,]+,[^,]+,\s*(?<z>-?[0-9.]+)f\)");
   Check(m.Success,axle+" position found");
   return float.Parse(m.Groups["z"].Value,System.Globalization.CultureInfo.InvariantCulture);
  }
@@ -177,6 +177,16 @@ internal static class Program {
   float cab=.9558f-BodyPhysicsProfile.Delta(2);
   Check(Math.Abs(cab-rear-.306f)<=.03f,"4-4-4 rear trailing axle sits just under the cab front: "+(cab-rear)+" m behind it");
   Check(front-radius>cab,"4-4-4 front trailing wheel is clear ahead of the cab: rear edge "+(front-radius)+" vs cab "+cab);
+  // 4-6-2 Pacific (James, same day): its single trailing axle just under the
+  // front of the cab, the same 0.31 m as the Reading. Both truck options.
+  string source=RearrangerSource(reportPath);
+  foreach(var (method,axle) in new[]{("ShowTwoTrailingWheelsFor6Coupled","secondRearAxle"),("ShowTwoTrailingWheelsFor6CoupledVanilla","firstRearAxle")})
+  {
+   var m=System.Text.RegularExpressions.Regex.Match(source,"void "+method+@"\(\)\s*\{(?<b>[^}]*)\}");
+   Check(m.Success,"Pacific trailing method found: "+method);
+   float z=3.2f+AxleZ(m.Groups["b"].Value,axle),pacificCab=.9558f-BodyPhysicsProfile.Delta(4);
+   Check(Math.Abs(pacificCab-z-.306f)<=.03f,"4-6-2 trailing axle sits just under the cab front ("+method+"): "+(pacificCab-z)+" m behind it");
+  }
  }
  static void BigBerkshireTruckGap(string reportPath){
   var body=System.Text.RegularExpressions.Regex.Match(RearrangerSource(reportPath),@"void ShowFourTrailingWheelsForBig8Coupled\(\)\s*\{(?<b>[^}]*)\}");

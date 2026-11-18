@@ -70,19 +70,25 @@ only the rear trailing axle just under the front of the cab; the whole truck
 1.45 m truck wheelbase. The rear axle now sits 0.31 m behind the cab front,
 where the front axle was, and the front wheel clears the cab by 0.70 m.
 
+18 November 2026: the 4-6-2 Pacific moved from -0.5 m to +0.55 m. James wanted
+the cab moved back so the trailing truck is just under its front. Both truck
+options put the axle at car z0.10, which was 1.36 m behind the -0.5 m cab
+front; it is now 0.31 m behind it, as on the Reading.
+
 | Body delta | IDs and arrangements |
 |---|---|
 | -2 m | 36: 2-2-2 Stirling Single prototype |
 | -1.25 m | 6: 0-8-0 switcher |
 | -0.7 m | 12: high-speed 2-8-0 |
 | -1 m | 0: 4-4-0 American; 1: 4-4-2 Atlantic; 3: 4-6-0 Ten-wheeler; 34: 2-6-0 Mogul; 35: 2-4-0 |
-| -0.5 m | 4: 4-6-2 Pacific; 9: 2-8-0 Consolidation; 44: 2-6-2 Prairie; 49: 4-6-2 Scotch Glider |
+| -0.5 m | 9: 2-8-0 Consolidation; 44: 2-6-2 Prairie; 49: 4-6-2 Scotch Glider |
 | 0 m | 7: 0-8-2; 10: 2-8-2 Mikado; 15: 4-8-0 Twelve-wheeler; 31: 2-4-4-2 articulated; 33: unpowered 4-0-4; 38: 2-2-2-2-2 triplex; 40: 0-2-2-2-0 triplex |
 | +0.32 m | 21: 2-10-0 Decapod |
 | +0.67 m | 28: 2-12-0 |
 | +0.5 m | 8: 0-8-4; 11: 2-8-4 Berkshire; 13: high-speed 2-8-2; 16: 4-8-2 Mountain; 18: 0-10-0 switcher |
 | +1.71 m | 45: 2-6-6-0 Mallet |
 | +0.95 m | 2: 4-4-4 Reading |
+| +0.55 m | 4: 4-6-2 Pacific |
 | +1 m | 5: 4-6-4 Hudson; 14: high-speed 2-8-4; 17: 4-8-4 Northern; 19: 0-10-2 Union; 22: 2-10-2 Santa Fe; 24: 4-10-0 Mastodon; 32: 4-4-4-4 articulated; 37: 2-6-6-2 Mallet; 47: 2-4-4-4-0 triplex; 48: 4-8-2 Express |
 | +1.5 m | 20: 0-10-4; 23: 2-10-4 Texas; 25: 4-10-2 Southern Pacific; 26: 4-10-4; 42: 2-6-8-0 Great Northern |
 | +2 m | 27: 0-12-0; 29: 2-12-2; 30: 4-12-2 Union Pacific; 39: 4-14-4; 41: 0-8-8-0 Angus; 43: 2-8-8-8-2 Erie; 46: 2-10-10-2 Mallet; 50: 4-6-6-4 Little Boy |

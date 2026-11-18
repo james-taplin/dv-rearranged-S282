@@ -1,4 +1,16 @@
-## CURRENT — 18 November 2026: 4-4-4 Reading body +0.95 m, only the rear trailing axle under the cab front (committed, not installed)
+## CURRENT — 18 November 2026: 4-6-2 Pacific body +0.55 m, trailing truck just under the cab front (committed, not installed)
+
+James's screenshot: move the Pacific's cab back so the trailing truck is just
+under its front. Both truck options (For6Coupled / For6CoupledVanilla) put
+the axle at rear bogie -3.1, car z0.10; at -0.5 m it was 1.36 m behind the
+cab front. Fix: delta -0.5 -> +0.55 m, axle now 0.31 m behind the cab front
+(as on the Reading, which James accepted). The StructuralMatrix check covers
+both truck options: it failed before and passes after. Native physics probe:
+7,127 checks passed, boiler 18,039 L. Stage 3 build: 0 warnings, 0 errors.
+The Scotch Glider 4-6-2 (id 49, -0.5 m) was not changed. Needs in-game
+acceptance.
+
+## PREVIOUS — 18 November 2026: 4-4-4 Reading body +0.95 m, only the rear trailing axle under the cab front (committed, not installed)
 
 James's screenshot: on the 4-4-4 he wants only the rear trailing axle just under
 the front of the cab. The truck (ShowFourTrailingWheelsFor4Coupled: axles
