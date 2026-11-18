@@ -1,4 +1,25 @@
-## CURRENT — 18 November 2026: 3.0.7.6-indev built and validated (not installed, pushed or published)
+## CURRENT — 18 November 2026: 3.0.7.6-indev installed; load-time tender seating committed (468e1d1, not in a build)
+
+Installed 3.0.7.6-indev at James's request (22:11 UTC): verified backup of
+105 files at build/candidate-3.0.7.6/install-backups/RearrangedS282 before
+3.0.7.6-indev 20261118-221117; 55 package files verified; settings preserved;
+core 76EEBD2C...9D5E. The first attempt was refused before any change because
+the receipt JSON had an invalid escape; it was fixed and rerun.
+Then 468e1d1 added BodyLengthSeating at load. A save stores only the recipe
+identity, so a recipe whose length changed restores at its new length while
+the saved tender sits at its old place. Native reconnection (decompiled
+Coupler) couples only within 1.5 m and does not resolve an overlap.
+BodyLengthLoadSeating (in the RestoreCarConnections prefix, once, after
+VerifyAll) moves each restored loco's saved-coupled rear group along its
+track to the native 0.2/0.3 m joint distance. It never fails a load.
+Validation: full BodyRecipes 542,978 (new seating cases: Mogul 0.75 m
+overlap, Scotch 1.0 m overlap, 2-8-0 0.93 m gap, chain, no-op, unattached,
+track end); BodyRestore 1,946; LO lifecycle 1,044; Stage 3 build 0 warnings,
+0 errors. Not covered offline: the occupied-track refusal and a real stale-save
+load. The installed 3.0.7.6 does NOT include this fix: James should use a
+fresh save for structural testing until a 3.0.7.7 build is installed.
+
+## PREVIOUS — 18 November 2026: 3.0.7.6-indev built and validated (not installed, pushed or published)
 
 James asked to build 3.0.7.6. Identity f018fe5 (Info.json, both projects,
 Build.BodyLength.ps1, CANDIDATE_3_0_7_6.txt) on top of the fleet-rule commits.
