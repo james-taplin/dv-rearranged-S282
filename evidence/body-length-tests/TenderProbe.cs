@@ -53,7 +53,7 @@ public static partial class BodyRecipeProbe
         foreach(bool strengthened in new[]{false,true})
         foreach(int id in new[]{36,0,34,10,39,46})
         {
-            float delta=id==36?-2:id==0||id==34?-1:id==10?0:2;
+            float delta=id==10?0:(float)Call("BodyPhysicsProfile","Delta",id); // production value (fleet rules changed 34 to -.05)
             var loco=Rig(template);Brakes(loco);var tender=Tender(track,-7.135f);
             var a=loco.rearCoupler;var b=tender.frontCoupler;a.coupledTo=b;b.coupledTo=a;
             a.state=ChainCouplerInteraction.State.Attached_Tight;

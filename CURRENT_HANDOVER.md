@@ -1,4 +1,49 @@
-## CURRENT — 18 November 2026: 3.0.7.5-indev built, validated and installed (not pushed or published)
+## CURRENT — 18 November 2026: fleet appearance rules applied to all modelled arrangements (committed, not built/installed)
+
+James reviewed the 29-shot 3.0.7.5 batch and set fleet rules: no drivers under
+the cab, and drivers stop near the cab front; trailing trucks at least 40 cm
+behind the drivers, at most half a single axle (no deeper than the stock
+2-8-2, 0.30 m) or one axle of a pair under the cab, and reaching the cab
+front; no leading truck behind the cylinders. He asked for one careful batch.
+Commits: 9f0dbfe (FleetRules model), 4bca6d6 (conventional engines and
+articulated bodies), b144009 (articulated trailing gaps; rules enforced).
+- evidence/structural-matrix-tests/FleetRules.cs models every arrangement in
+  car z. Conventional engines come from constants read back out of
+  WheelRearranger*.cs; articulated ones from the 3.0.7.5 Player.log layouts,
+  shifted by later source changes. Validate.StructuralMatrix.ps1 enforces
+  the rules and writes fleet-rules.json. Not modelled: 2-4-4-2, 4-4-4-4,
+  2-2-2, 2-6-2. Check those in game.
+- What moved:
+  - Trailing trucks moved back in five shared methods plus the Scotch
+    Glider; the articulated trucks use the new MalletTrailingGap .41 and the
+    4-14-4 trailing limit is -3.905.
+  - Lead bogie: the rear axle comes forward on the 4-6-0/4-6-2/4-6-4/Scotch
+    Glider (ApplyScaledLeadBogie).
+  - Mogul main-rod spacing -0.30.
+  - Body deltas changed for about 25 arrangements. No shipped body recipe
+    was removed (new check), so old saves still load.
+  - The 2-6-6-0's 10 cm cab overlap and the 0.31 m Reading/Pacific axle
+    placements from earlier today were superseded by the rules.
+- Validated: Stage 3 build 0 warnings, 0 errors; StructuralMatrix 5,687;
+  ConnectingRods; DriverLayouts; ScotchGlider/Linkages/Rods;
+  ExpressMountain; LittleBoy; CompactTriplex(+Pins); Fourteen spacing and
+  renderer; FranklinOutlets; RearDriverFollowers; StructuralReadiness;
+  RestoredFeatures; BodyRecipes physics 7,562; full BodyRecipes 542,931
+  (its body and tender probes now read production deltas instead of a
+  hard-coded table).
+- Already failing or cannot run here: ScotchDispatch (MoveArrangementPilot
+  stub missing since 5f0d33e), BodyTransitionChecks and RendererLifetime
+  (removed members), AllStandard and FrontCouplingMounts (Add-Type C# 5 on
+  Windows PowerShell 5.1), and the integration validators that need
+  runtime-trial 1.4.4/1.13.0/1.22.4/1.23.0 DLLs.
+- Also found in the 3.0.7.5 log, not fixed: "Attached-tender body conversion
+  39 -> N refused: Required native body contact was destroyed" (9 times).
+- Still open, not done: wheel-size increases instead of body changes;
+  articulated engine-to-cylinder contact (MalletEngineGap 0.1 vs the
+  accepted 2-6-6-2's 0.15); tall lifting arm on the 2-4-0/2-6-0/4-4-2.
+- Next: build 3.0.7.6 when James decides; he tests in game. Not pushed.
+
+## PREVIOUS — 18 November 2026: 3.0.7.5-indev built, validated and installed (not pushed or published)
 
 Built from 3f75a9c (3.0.7.5 identity 0620d4e, the 13 arrangement commits
 5b677dd..6f4dedf, and tester notes in CANDIDATE_3_0_7_5.txt) in a clean

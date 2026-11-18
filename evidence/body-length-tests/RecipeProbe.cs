@@ -260,7 +260,7 @@ public static partial class BodyRecipeProbe
         foreach(int id in new[]{36,0,34,10,39,46})
         {
             Mark("body "+id);
-            var car=Rig(template);float delta=id==36?-2:id==0||id==34?-1:id==10?0:2;
+            var car=Rig(template);float delta=id==10?0:(float)Call("BodyPhysicsProfile","Delta",id); // production value (fleet rules changed 34 to -.05)
             Mark("body rig ready "+id);
             var anchors=car.FrontCouplerAnchor.localPosition;var rear=car.RearCouplerAnchor.localPosition;
             var sourceMeshes=car.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh);

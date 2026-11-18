@@ -14,6 +14,12 @@ native values and validation are in BODY_PHYSICS_3_0_3.md.
 
 ## Fleet map
 
+**Superseded on 18 November 2026 (fleet appearance rules):** about 25 deltas
+below changed when James's fleet rules were applied (commits 4bca6d6,
+b144009). `RearrangedS282/BodyPhysicsProfile.cs` is now the authority, and
+`evidence/structural-matrix-tests/FleetRules.cs` explains each value. The
+table and dated notes below are kept as history.
+
 IDs are stable `WheelArrangementType` values. All 51 occur exactly once: 12
 shortened, 8 retaining their existing length, and 31 lengthened (13/7/31
 after the high-speed 2-8-0 change below).
