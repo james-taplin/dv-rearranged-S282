@@ -68,7 +68,9 @@ namespace RearrangedS282
         {
             switch ((WheelArrangementType)id)
             {
-                case WheelArrangementType.s260: return .12f;
+                // 18 Nov 2026 fleet rule: Mogul drivers 0.30 m forward on shorter rods
+                // (was .12 rearward) so its rear driver clears the cab.
+                case WheelArrangementType.s260: return -.30f;
                 // 18 Nov 2026 (James): drivers 0.36 m forward of the native rod
                 // length, so the -1 m body keeps a 20 cm cab gap (was .14 rearward).
                 case WheelArrangementType.s240: return -.36f;

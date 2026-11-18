@@ -209,6 +209,7 @@ namespace RearrangedS282
                             ApplyStirlingCarryingGeometry();
 #endif
                             if (id == (int)WheelArrangementType.s462Scotch) ApplyScotchGliderGeometry();
+                            ApplyScaledLeadBogie(id);
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             if (id == (int)WheelArrangementType.s262) ApplyPrairieForwardSpacing(false);
                             ApplyDriverLayout(id);

@@ -20,9 +20,11 @@ internal static class Program {
   ["tender"]=tender?new JObject{["attached"]=true,["sourceReady"]=true,["sourceStaticCount"]=16,["undercarriagePresentationReady"]=true,["underframeSteamConnection"]=new JObject{["trailingSupportRegistered"]=true},["unexpectedFranklinAssemblies"]=0,["exhaustOutlet"]=true,["visualEffects"]=true,["audioEffects"]=true}:null};}
  static void Main(string[] args){
   Fleet303.Run(Check);
-  TrailingTruckUnderFirebox(args[0]);
   BigBerkshireTruckGap(args[0]);
-  ReadingTruckAtCabFront(args[0]);
+  // Saved physical bodies load by recipe key: every arrangement that shipped
+  // with a body recipe (3.0.7.4/3.0.7.5) must keep one.
+  foreach(int id in Enumerable.Range(0,51).Where(i=>i!=10&&i!=15&&i!=31&&i!=33&&i!=38&&i!=40))
+   Check(BodyPhysicsProfile.NeedsBody(id),"Shipped body recipe retained for saves: "+WheelArrangement.WheelArrangementNames[id]);
   {
    var dir=new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(args[0])));
    while(dir!=null&&!File.Exists(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs")))dir=dir.Parent;
@@ -60,7 +62,7 @@ internal static class Program {
    // expressed as that edge plus an arbitrary radius.
    foreach(var (id,centre,radius,target) in new[]{(6,3.2f,.7121f,.28f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f,.3f),
     (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f),
-    (45,3.2f-3.7f-.355f+.63f,.63f,-.1f),
+    (45,3.2f-3.7f-.355f+.63f,.63f,.19f),
     // 4-4-0 (James, same day): rear driver clipped the cab. Same Show4Drivers
     // layout as the 2-4-0 (no pitch), now also .36 m forward on shorter rods.
     (0,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f)})
@@ -155,11 +157,8 @@ internal static class Program {
   var report=new JObject{["passed"]=true,["checks"]=checks,["matrixCases"]=matrix.Length,["poweredTenderCases"]=matrix.Count(c=>c.Tender),["ordinaryTenderCases"]=matrix.Count(c=>!c.Tender),["scope"]="Actual production matrix and pass/fail validators with current catalogue and powered policy. No game coroutine, effects or full-world execution."};
   File.WriteAllText(args[0],report.ToString());Console.WriteLine(report.ToString());
  }
- // James saw the stock-length 4-6-4 with its four-wheel trailing truck under
- // the cab. Body conversion moves the cab/firebox back by Delta while the truck
- // stays put, so the truck's rear axle relative to the firebox is z+Delta. The
- // native 2-8-2 trailing axle (z -2.53) sits under the firebox; allow the rear
- // axle of the shared x-10-4 truck at most 0.2 m behind that seat.
+ // The Hudson-firebox, Reading and Pacific cab-front checks of 18 Nov were
+ // superseded the same day by James's fleet rules (FleetRules.cs).
  static string RearrangerSource(string reportPath){
   var dir=new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(reportPath)));
   while(dir!=null&&!File.Exists(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs")))dir=dir.Parent;
@@ -175,30 +174,6 @@ internal static class Program {
  // drivers (tyre to tyre). Measured native: rear bogie z3.2000, pony axle
  // radius .3536 (cloned front axle). Rear big driver after Show8BigDrivers +
  // 1.11 clearance scale: centre z2.7518, radius .7905 -> tyre rear z1.9613.
- // James: on the 4-4-4 Reading only the rear trailing axle should sit just
- // under the front of the cab (the whole truck was under the cab). The truck
- // cannot move forward (rear driver tyre z1.798 is 0.21 m from it), so the cab
- // moves back by the truck wheelbase: the rear axle takes the place the front
- // axle had (0.31 m behind the cab front) and the front wheel clears the cab.
- static void ReadingTruckAtCabFront(string reportPath){
-  var body=System.Text.RegularExpressions.Regex.Match(RearrangerSource(reportPath),@"void ShowFourTrailingWheelsFor4Coupled\(\)\s*\{(?<b>[^}]*)\}");
-  Check(body.Success,"4-4-4 trailing-truck method found");
-  string b=body.Groups["b"].Value;
-  float front=3.2f+AxleZ(b,"secondRearAxle"),rear=3.2f+AxleZ(b,"thirdRearAxle"),radius=1.25f*.3536f;
-  float cab=.9558f-BodyPhysicsProfile.Delta(2);
-  Check(Math.Abs(cab-rear-.306f)<=.03f,"4-4-4 rear trailing axle sits just under the cab front: "+(cab-rear)+" m behind it");
-  Check(front-radius>cab,"4-4-4 front trailing wheel is clear ahead of the cab: rear edge "+(front-radius)+" vs cab "+cab);
-  // 4-6-2 Pacific (James, same day): its single trailing axle just under the
-  // front of the cab, the same 0.31 m as the Reading. Both truck options.
-  string source=RearrangerSource(reportPath);
-  foreach(var (method,axle) in new[]{("ShowTwoTrailingWheelsFor6Coupled","secondRearAxle"),("ShowTwoTrailingWheelsFor6CoupledVanilla","firstRearAxle")})
-  {
-   var m=System.Text.RegularExpressions.Regex.Match(source,"void "+method+@"\(\)\s*\{(?<b>[^}]*)\}");
-   Check(m.Success,"Pacific trailing method found: "+method);
-   float z=3.2f+AxleZ(m.Groups["b"].Value,axle),pacificCab=.9558f-BodyPhysicsProfile.Delta(4);
-   Check(Math.Abs(pacificCab-z-.306f)<=.03f,"4-6-2 trailing axle sits just under the cab front ("+method+"): "+(pacificCab-z)+" m behind it");
-  }
- }
  static void BigBerkshireTruckGap(string reportPath){
   var body=System.Text.RegularExpressions.Regex.Match(RearrangerSource(reportPath),@"void ShowFourTrailingWheelsForBig8Coupled\(\)\s*\{(?<b>[^}]*)\}");
   Check(body.Success,"High-speed 2-8-4 trailing-truck method found");
@@ -209,23 +184,5 @@ internal static class Program {
   Check(Math.Abs(gap-.45f)<=.02f,"High-speed 2-8-4 trailing truck sits 45 cm behind the drivers: gap "+gap+" m");
   Check(Math.Abs(rear-front-(-1.18f))<.001f,"Trailing truck wheelbase unchanged (1.18 m)");
   Check(Math.Abs(frame-front-2.02f)<.001f,"Trailing truck frame moves with its axles");
- }
- static void TrailingTruckUnderFirebox(string reportPath){
-  string source=RearrangerSource(reportPath);
-  const string method="ShowFourTrailingWheelsFor10Coupled";
-  var body=System.Text.RegularExpressions.Regex.Match(source,"void "+method+@"\(\)\s*\{(?<b>[^}]*)\}");
-  Check(body.Success,"x-10-4 trailing-truck method found");
-  var rear=System.Text.RegularExpressions.Regex.Match(body.Groups["b"].Value,@"thirdRearAxle\.transform\.localPosition = new Vector3\([^,]+,[^,]+,\s*(?<z>-?[0-9.]+)f\)");
-  Check(rear.Success,"x-10-4 rear trailing axle position found");
-  float rearZ=float.Parse(rear.Groups["z"].Value,System.Globalization.CultureInfo.InvariantCulture);
-  var ids=new System.Collections.Generic.HashSet<int>();
-  foreach(System.Text.RegularExpressions.Match call in System.Text.RegularExpressions.Regex.Matches(source,@"((?:\s*case WheelArrangementType\.\w+:)+)\s*"+method+@"\(\);"))
-   foreach(System.Text.RegularExpressions.Match label in System.Text.RegularExpressions.Regex.Matches(call.Groups[1].Value,@"WheelArrangementType\.(\w+)"))
-    ids.Add((int)Enum.Parse(typeof(WheelArrangementType),label.Groups[1].Value));
-  Check(ids.Contains((int)WheelArrangementType.s464)&&ids.Contains((int)WheelArrangementType.s484),"Hudson and Northern share the x-10-4 trailing truck");
-  const float nativeTrailingSeat=-2.53f,allowance=.2f;
-  foreach(int id in ids)
-   Check(rearZ+BodyPhysicsProfile.Delta(id)>=nativeTrailingSeat-allowance-.0001f,
-    "Four-wheel trailing truck sits under the firebox, not the cab: "+WheelArrangement.WheelArrangementNames[id]+" rear axle "+(rearZ+BodyPhysicsProfile.Delta(id))+" m relative to native");
  }
 }

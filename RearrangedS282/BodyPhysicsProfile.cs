@@ -7,9 +7,11 @@ namespace RearrangedS282
     {
         internal const int Revision = 1;
         private static readonly float[] deltas = {
-            -1f,-1f,.95f,-1f,.55f,1f,-1.25f,0f,.5f,-.5f,0f,.5f,-.7f,.5f,1f,0f, // 0..15
-            .5f,1f,.5f,1f,1.5f,.32f,1f,1.5f,1f,1.5f,1.5f,2f,.67f,2f,2f,0f,  // 16..31
-            1f,0f,-1f,-1f,-2f,1f,0f,2f,0f,2f,1.5f,2f,-.5f,1.71f,2f,1f,1f,-.5f,2f
+            // 18 Nov 2026 fleet rules (James): set from evidence/structural-matrix-tests
+            // FleetRules.cs. No previously non-zero entry may become 0 (saved recipes).
+            -1f,.15f,.95f,.10f,.56f,1f,-1.25f,0f,.5f,-1.23f,0f,.5f,-.7f,.5f,1f,.27f, // 0..15
+            .7f,1f,.32f,1f,1.5f,.32f,1f,1.5f,.32f,1f,1.5f,.67f,.67f,1.25f,1.25f,0f,  // 16..31
+            1f,0f,-.05f,-1f,-2f,1f,1.2f,2f,2f,2f,2f,2f,-.5f,2f,2f,2f,.46f,.70f,2f
         };
         internal static float Delta(int id)
         {

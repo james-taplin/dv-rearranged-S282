@@ -7,6 +7,7 @@ namespace RearrangedS282 {
     internal partial class WheelRearranger {
         internal SplitFixture splitS282A=new SplitFixture();
         internal Transform lfCrossheadBracket,rfCrossheadBracket;
+        internal Transform firstRearAxle,secondRearAxle,secondRearAxleSupport;
         internal void ApplyScotchFixture()=>ApplyScotchGliderGeometry();
     }
 }

@@ -103,6 +103,12 @@ internal static class FleetRules
             float second = a2?.z ?? ProperSecond(method), secondY = a2?.y ?? .36f;
             var explicitSecond = Regex.Matches(b, @"secondFrontAxle\.localPosition = new Vector3\(secondFrontAxle\.localPosition\.x, secondFrontAxle\.localPosition\.y, (?<z>-?[0-9.]+)f\)");
             if (a2 == null && explicitSecond.Count > 0) second = F(explicitSecond[explicitSecond.Count - 1].Groups["z"].Value);
+            // ApplyScaledLeadBogie pulls the rear bogie axle forward afterwards.
+            var scaled = Regex.Match(src, @"case WheelArrangementType\." + n + @": return (?<v>-?[0-9.]+)f;[^\n]*\n(?=[\s\S]*?default: return float\.NaN)");
+            if (scaled.Success && src.IndexOf("ScaledLeadBogieRearAxleZ", StringComparison.Ordinal) >= 0 &&
+                scaled.Index > src.IndexOf("float ScaledLeadBogieRearAxleZ(int id)", StringComparison.Ordinal) &&
+                scaled.Index < src.IndexOf("private void ApplyScaledLeadBogie", StringComparison.Ordinal))
+                second = F(scaled.Groups["v"].Value);
             L.Lead.Add(new Wheel(FrontBogie + a1.z, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
         }
@@ -167,6 +173,12 @@ internal static class FleetRules
             case "s404": case "s084": case "s284": Opt("only", "ShowFourTrailingWheels"); break;
             case "s284Big": Opt("only", "ShowFourTrailingWheelsForBig8Coupled"); break;
             case "s464": case "s484": case "s0104": case "s2104": case "s4104": Opt("only", "ShowFourTrailingWheelsFor10Coupled"); break;
+        }
+        if (n == "s462Scotch")
+        {   // ApplyScotchGliderGeometry moves whichever truck option is shown.
+            var m = Regex.Match(src, @"ScotchTrailingShiftM = (?<v>-?[0-9.]+)f;");
+            float shift = m.Success ? F(m.Groups["v"].Value) : 0f;
+            foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z += shift;
         }
         return L;
     }

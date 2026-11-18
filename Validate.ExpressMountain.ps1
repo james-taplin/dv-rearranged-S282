@@ -78,7 +78,8 @@ namespace RearrangedS282 {
    int trailers=new[]{r.firstRearAxle,r.secondRearAxle,r.thirdRearAxle}.Count(t=>t.gameObject.activeSelf);
    Check(trailers==1,"Mountain retains exactly one trailing axle for "+style);
    var trailer=style==Settings.X82Options.vanilla?r.firstRearAxle:r.secondRearAxle;
-   Check(trailer.gameObject.activeSelf&&trailer.localPosition.z==-3.1f,"Mountain uses its authored trailing axle position for "+style);
+   // Fleet rule (18 Nov 2026): the large vanilla wheel sits 0.1 m further back.
+   Check(trailer.gameObject.activeSelf&&trailer.localPosition.z==(style==Settings.X82Options.vanilla?-3.2f:-3.1f),"Mountain uses its authored trailing axle position for "+style);
    Check(r.secondRearAxleSupport.gameObject.activeSelf,"Mountain trailing support is active for "+style);
    Check(2+4+trailers==WheelArrangement.LocomotiveWheels(16).Sum()/2,"Mountain has seven physical axle selections for "+style);
    r.Apply(13);Check(r.Calls.Contains("Show8BigDrivers")&&!r.secondFrontAxle.gameObject.activeSelf,"Existing express Mikado route retained");

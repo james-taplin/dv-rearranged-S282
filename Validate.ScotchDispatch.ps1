@@ -31,7 +31,7 @@ internal sealed class WheelRearranger {
  private Split splitS282A=new();private Sim sim=new();private Transform frontHandrail=new();
  private Transform driveAxle1=new(),driveAxle2=new(),driveAxle3=new(),driveAxle4=new();private Transform firstRightDriveWheel=new(),secondRightDriveWheel=new(),thirdRightDriveWheel=new(),fourthRightDriveWheel=new();private Transform[] giantSingleWheels={new(),new()};
  private Transform ResolvePresentedWheel(Transform t)=>t;private void AlignAdditionalAxle(Transform a,Transform b)=>Alignments.Add((a,b));
- private void ApplyScotchGliderGeometry()=>Calls.Add("Scotch");private void ApplyLargeDriverClearance(int id,float r)=>Calls.Add("clearance");private void ApplyPrairieForwardSpacing(bool b)=>Calls.Add("prairie");private void ApplyDriverLayout(int id)=>Calls.Add("layout");private void ApplyConnectingRodSpacing(int id,float v)=>Calls.Add("rods");private void ApplyPacificHudsonValveGear(bool b)=>Calls.Add(b?"gear-on":"gear-off");private static bool UsesReservoirClearance(int id)=>false;
+ private void ApplyScotchGliderGeometry()=>Calls.Add("Scotch");private void ApplyScaledLeadBogie(int id){}private void ApplyLargeDriverClearance(int id,float r)=>Calls.Add("clearance");private void ApplyPrairieForwardSpacing(bool b)=>Calls.Add("prairie");private void ApplyDriverLayout(int id)=>Calls.Add("layout");private void ApplyConnectingRodSpacing(int id,float v)=>Calls.Add("rods");private void ApplyPacificHudsonValveGear(bool b)=>Calls.Add(b?"gear-on":"gear-off");private static bool UsesReservoirClearance(int id)=>false;
  $legacy
  $additional
  $casings

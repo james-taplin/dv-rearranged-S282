@@ -34,7 +34,13 @@ internal static class Program {
           m.rightSecondBrakeCaliper=F("r2",.7f,.8f,6);m.rightThirdBrakeCaliper=F("r3",.7f,.8f,4);m.rightFourthBrakeCaliper=F("r4",.7f,.8f,2);
           m.spark1L=F("s1l",-.75f,0,5.37f);m.spark1R=F("s1r",.75f,0,5.37f);m.spark2L=F("s2l",-.75f,0,3.37f);m.spark2R=F("s2r",.75f,0,3.37f);m.spark3L=F("s3l",-.75f,0,1.37f);m.spark3R=F("s3r",.75f,0,1.37f);
           m.lfCrossheadBracket=F("guideL",-.5f,.21f,0);m.rfCrossheadBracket=F("guideR",.5f,.21f,0);
-          var trailing=F("trailing",0,alternateTrailing?.44f:.53f,.1f);var trailingBefore=trailing.position;
+          // Both Pacific truck options exist; only the selected one is shown
+          // (vanilla: large first axle plus frame; small: second axle).
+          var vanilla=F("vanilla",0,.53f,.1f);var small=F("small",0,.44f,.1f);var support=F("support",0,.6f,.1f);
+          m.firstRearAxle=vanilla;m.secondRearAxle=small;m.secondRearAxleSupport=support;
+          vanilla.gameObject.SetActive(!alternateTrailing);support.gameObject.SetActive(!alternateTrailing);small.gameObject.SetActive(alternateTrailing);
+          var trailing=alternateTrailing?small:vanilla;var hidden=alternateTrailing?vanilla:small;
+          var trailingBefore=trailing.localPosition;var hiddenBefore=hidden.localPosition;var supportBefore=support.localPosition;
           var anchors=new[]{m.leftSecondBrakeCaliper,m.leftThirdBrakeCaliper,m.leftFourthBrakeCaliper,m.rightSecondBrakeCaliper,m.rightThirdBrakeCaliper,m.rightFourthBrakeCaliper,m.spark1L,m.spark1R,m.spark2L,m.spark2R,m.spark3L,m.spark3R};
           var baseline=anchors.Select(t=>m.transform.InverseTransformPoint(t.position)).ToArray();
           float frontBefore=m.transform.InverseTransformPoint(m.secondRightDriveWheel.position).z;
@@ -52,7 +58,11 @@ internal static class Program {
           Check(Near(m.lfCrossheadBracket.localPosition,new Vector3(-.5f,.21f+lift,shift))&&Near(m.rfCrossheadBracket.localPosition,new Vector3(.5f,.21f+lift,shift)),"Both guide brackets follow cylinders");
           var axle=new[]{m.driveAxle2,m.driveAxle3,m.driveAxle4};var visual=new[]{m.secondRightDriveWheel,m.thirdRightDriveWheel,m.fourthRightDriveWheel};
           for(int i=0;i<3;i++)Check(Near(axle[i].position,visual[i].position)&&ReferenceEquals(axle[i].GetComponent<PoweredWheel>().wheelTransform,visual[i]),"Physical axle follows its native visible driver");
-          Check(Near(trailing.position,trailingBefore),"Native trailing option is not repositioned");
+          // Fleet rule (18 Nov 2026): the shown trailing option moves 0.12 m back
+          // to sit 40 cm behind the enlarged rear driver; hidden parts stay put.
+          Check(Near(trailing.localPosition,trailingBefore+new Vector3(0,0,WheelRearranger.ScotchTrailingShiftM))&&WheelRearranger.ScotchTrailingShiftM==-.12f,"Shown trailing option moves 0.12 m back");
+          Check(Near(hidden.localPosition,hiddenBefore),"Hidden trailing option is not repositioned");
+          Check(Near(support.localPosition,alternateTrailing?supportBefore:supportBefore+new Vector3(0,0,-.12f)),"Trailing frame follows only the shown vanilla axle");
           try {m.ApplyScotchFixture();throw new Exception("Repeated apply without stock restore was accepted");} catch(InvalidOperationException) {Check(true,"Repeated apply must first restore Pacific");}
         }
         var report=new {passed=true,checks,arrangementId=49,driverRadiusM=.712f*1.335f,driverScale=1.335f,driveOffsetZ=-2.1f+(1.2879f-1.335f)*wheels[2].z,scope="Actual Scotch partial and native axle helper with managed transform and LMS stand-ins; no Unity player or integrated dispatch."};

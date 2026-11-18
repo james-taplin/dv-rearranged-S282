@@ -52,7 +52,15 @@ namespace RearrangedS282
             rfCrossheadBracket.localPosition += new Vector3(0f, liftY, shiftZ);
 
             setWheelRadius(ScotchNativeTreadRadiusM * ScotchDriverScale);
+
+            // Fleet rule (James, 18 Nov 2026): trailing wheel at least 40 cm behind
+            // the enlarged rear driver. Both Pacific truck options move back
+            // together with the vanilla truck's frame.
+            var back = Vector3.forward * ScotchTrailingShiftM;
+            foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport })
+                if (part.gameObject.activeSelf) part.localPosition += back;
         }
+        internal const float ScotchTrailingShiftM = -.12f;
     }
 }
 #endif

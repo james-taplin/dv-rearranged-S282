@@ -2009,6 +2009,33 @@ namespace RearrangedS282
 			}
 		}
 
+		// Fleet rule (James, 18 Nov 2026): no leading truck behind the cylinders.
+		// The six-coupled 1.2879 (Scotch 1.335) drive frame carries the casings
+		// forward to z9.24..10.65 (Scotch 9.36..10.77), while the shared bogie's
+		// rear axle stays at z8.30, centring it 0.5-0.6 m behind them. Pull only
+		// the rear axle (and its frame) forward; front axle and pilot unchanged.
+		internal static float ScaledLeadBogieRearAxleZ(int id)
+		{
+			switch ((WheelArrangementType)id)
+			{
+				case WheelArrangementType.s460: return 1.10f;
+				case WheelArrangementType.s462: return 1.10f;
+				case WheelArrangementType.s464: return 1.10f;
+				case WheelArrangementType.s462Scotch: return 1.32f;
+				default: return float.NaN;
+			}
+		}
+
+		private void ApplyScaledLeadBogie(int id)
+		{
+			float target = ScaledLeadBogieRearAxleZ(id);
+			if (float.IsNaN(target) || !secondFrontAxle.gameObject.activeSelf) return;
+			var shift = Vector3.forward * (target - secondFrontAxle.localPosition.z);
+			secondFrontAxle.localPosition += shift;
+			secondFrontAxleSupport.localPosition += shift;
+			secondFrontAxleSupportLOD.localPosition += shift;
+		}
+
 		//------ HIDE/SHOW VALVE GEAR ------
 		//These functions do not show or hide the reach rods or the mechanical lubricator linkage.
 		//Those are wheel-arrangement dependent (they are always hidden on the 4-coupled and 6-coupled
@@ -2716,32 +2743,38 @@ namespace RearrangedS282
 		}
 
 		//show the vanilla training wheels in the position needed for the x-10-2 engines
+		// Fleet rule (James, 18 Nov 2026): trailing wheels at least 40 cm behind
+		// the drivers. The large vanilla wheel sits 0.1 m further back than the
+		// small one (0.41 m behind the native-scale fifth driver).
 		private void ShowTwoTrailingWheelsFor10CoupledVanilla()
 		{
-			firstRearAxle.transform.localPosition = new Vector3(0, 0.53f, -3.1f);
-			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.6f, 0.1f);
+			firstRearAxle.transform.localPosition = new Vector3(0, 0.53f, -3.2f);
+			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.6f, 0.0f);
 			secondRearAxleSupport.transform.localScale = new Vector3(1, 1.34f, 1.34f);
 			firstRearAxle.gameObject.SetActive(true);
 			secondRearAxleSupport.gameObject.SetActive(true);
 		}
 
 		//show the small training wheels in the position needed for the x-12-2 engines
+		// Fleet rule: 0.28 m further back, 41 cm behind the .84-scaled sixth driver.
+		// The 2-10-10-2 calls this and then shifts relative to it (unaffected).
 		private void ShowTwoTrailingWheelsFor12Coupled()
 		{
-			secondRearAxle.transform.localPosition = new Vector3(0, 0.36f, -3.1f);
-			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.57f, 0.1f);
+			secondRearAxle.transform.localPosition = new Vector3(0, 0.36f, -3.38f);
+			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.57f, -0.18f);
 			secondRearAxleSupport.transform.localScale = new Vector3(1, 1.4f, 1.4f);
 			secondRearAxle.gameObject.SetActive(true);
 			secondRearAxleSupport.gameObject.SetActive(true);
 		}
 
+		// Fleet rule: whole truck 0.2 m back, 41 cm behind the 4-4-4's rear driver.
 		private void ShowFourTrailingWheelsFor4Coupled()
 		{
-			secondRearAxle.transform.localPosition = new Vector3(0, 0.44f, -2.05f);
+			secondRearAxle.transform.localPosition = new Vector3(0, 0.44f, -2.25f);
 			secondRearAxle.localScale = new Vector3(1, 1.25f, 1.25f);
-			thirdRearAxle.transform.localPosition = new Vector3(0, 0.44f, -3.5f);
+			thirdRearAxle.transform.localPosition = new Vector3(0, 0.44f, -3.7f);
 			thirdRearAxle.localScale = new Vector3(1, 1.25f, 1.25f);
-			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.4f, -0.3f);
+			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.4f, -0.5f);
 			secondRearAxleSupport.transform.localScale = new Vector3(1, 1.7f, 1.3f);
 			secondRearAxle.gameObject.SetActive(true);
 			thirdRearAxle.gameObject.SetActive(true);
@@ -2749,10 +2782,11 @@ namespace RearrangedS282
 		}
 
 		//Show four trailing wheels for 8-coupled engines
+		// Fleet rule: truck 0.16 m back, 40 cm behind the native rear driver.
 		private void ShowFourTrailingWheels()
 		{
-			secondRearAxle.localPosition = new Vector3(0, 0.36f, -2.52f);
-			thirdRearAxle.localPosition = new Vector3(0, 0.36f, -1.32f);
+			secondRearAxle.localPosition = new Vector3(0, 0.36f, -2.68f);
+			thirdRearAxle.localPosition = new Vector3(0, 0.36f, -1.48f);
 			secondRearAxle.gameObject.SetActive(true);
 			thirdRearAxle.gameObject.SetActive(true);
 		}
@@ -2770,11 +2804,14 @@ namespace RearrangedS282
 			secondRearAxleSupport.gameObject.SetActive(true);
 		}
 
+		// Fleet rule: whole truck 0.33 m back, 41 cm behind the z1.65 rear driver
+		// (Northern, x-10-4, Hudson). The Little Boy calls this and then shifts
+		// the truck relative to it, so it is unaffected.
 		private void ShowFourTrailingWheelsFor10Coupled()
 		{
-			secondRearAxle.transform.localPosition = new Vector3(0, 0.36f, -2.7f);
-			thirdRearAxle.transform.localPosition = new Vector3(0, 0.36f, -3.7f);
-			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.4f, -0.5f);
+			secondRearAxle.transform.localPosition = new Vector3(0, 0.36f, -3.03f);
+			thirdRearAxle.transform.localPosition = new Vector3(0, 0.36f, -4.03f);
+			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.4f, -0.83f);
 			secondRearAxleSupport.transform.localScale = new Vector3(1, 1.7f, 1.3f);
 			secondRearAxle.gameObject.SetActive(true);
 			thirdRearAxle.gameObject.SetActive(true);
