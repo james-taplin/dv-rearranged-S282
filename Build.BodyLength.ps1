@@ -142,7 +142,24 @@ $release=[IO.Path]::GetFullPath($PackageDirectory)
 New-Item -ItemType Directory -Force -Path $release,$DesktopDirectory | Out-Null
 $zip=Join-Path $release "REARRANGED S282 B99 FORK $version.zip"
 if(Test-Path -LiteralPath $zip){throw 'Development ZIP already exists; inspect before replacing'}
-Compress-Archive -LiteralPath $mod -DestinationPath $zip
+# Windows PowerShell 5.1's Compress-Archive writes backslash entry names, which
+# Install.BodyLength.ps1 refuses. Write standard forward-slash names explicitly.
+Add-Type -AssemblyName System.IO.Compression
+$stream=[IO.File]::Open($zip,[IO.FileMode]::CreateNew)
+try{
+    $writer=New-Object IO.Compression.ZipArchive($stream,[IO.Compression.ZipArchiveMode]::Create)
+    try{
+        foreach($file in @(Get-ChildItem -LiteralPath $mod -Recurse -File|Sort-Object FullName)){
+            $entryName='RearrangedS282/'+$file.FullName.Substring($mod.Length+1).Replace('\','/')
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($writer,$file.FullName,$entryName,[IO.Compression.CompressionLevel]::Optimal)
+        }
+    }finally{$writer.Dispose()}
+}finally{$stream.Dispose()}
+$check=[IO.Compression.ZipFile]::OpenRead($zip)
+try{
+    if(@($check.Entries|Where-Object {$_.FullName.Contains('\') -or -not $_.FullName.StartsWith('RearrangedS282/')}).Count){throw 'Non-standard ZIP entry names'}
+    if($check.Entries.Count -ne @(Get-ChildItem -LiteralPath $mod -Recurse -File).Count){throw 'ZIP inventory differs from staging'}
+}finally{$check.Dispose()}
 $desktopZip=Join-Path $DesktopDirectory (Split-Path -Leaf $zip)
 Copy-Item -LiteralPath $zip -Destination $desktopZip
 Copy-Item -LiteralPath (Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt') -Destination $DesktopDirectory
