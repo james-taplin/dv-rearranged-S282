@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Newtonsoft.Json.Linq;
+using RearrangedS282;
+
+// James's fleet appearance rules (18 Nov 2026), checked on a side-view model of
+// every arrangement in car z (front +). Conventional layouts are rebuilt from
+// the constants read back out of WheelRearranger*.cs; articulated and bespoke
+// layouts use the positions the game logs for them (Player.log, 3.0.7.5).
+// Native datums (build/body-length-real-0.3.0/measurement, LMS split export):
+// rear bogie z3.2, front bogie z8.0, driver tread radius .7121 and native
+// drive-local wheel z 8.0019/6.3026/4.7495/3.1960 (fifth/sixth clones 1.65/.1),
+// cab collision front z.9558, LMS cylinder z8.803..10.22.
+internal static class FleetRules
+{
+    internal sealed class Wheel { internal float Z, R; internal Wheel(float z, float r) { Z = z; R = r; } }
+    internal sealed class Layout
+    {
+        internal int Id; internal string Source = "source";
+        internal List<Wheel> Lead = new(), Drivers = new();
+        internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
+        internal float? CylRear, CylFront;
+    }
+
+    const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
+    static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
+    // Single trailing axle: no deeper under the cab than the stock 2-8-2 (0.286 m).
+    internal const float TrailingGap = .40f, MaxCabGap = .35f, BogieLag = .25f, SingleAxleUnderCab = .30f;
+
+    static string src;
+    static Match Method(string name)
+    {
+        var head = Regex.Match(src, "void " + name + @"\(\)\s*\{");
+        if (!head.Success) throw new Exception("Fleet model cannot find " + name);
+        int depth = 1, i = head.Index + head.Length;
+        for (; i < src.Length && depth > 0; i++) { if (src[i] == '{') depth++; else if (src[i] == '}') depth--; }
+        string body = src.Substring(head.Index + head.Length, i - 1 - (head.Index + head.Length));
+        return Regex.Match(body, @"^(?<b>[\s\S]*)$");
+    }
+    static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+    // Last assignment wins, as at runtime.
+    static (float z, float y)? Axle(string body, string axle)
+    {
+        var all = Regex.Matches(body, axle + @"(?:\.transform)?\.localPosition = new Vector3\(\s*[^,]+,\s*(?<y>-?[0-9.]+)f,\s*(?<z>-?[0-9.]+)f\)");
+        if (all.Count == 0) return null;
+        var m = all[all.Count - 1];
+        return (F(m.Groups["z"].Value), F(m.Groups["y"].Value));
+    }
+    static float AxleScale(string body, string axle)
+    {
+        var m = Regex.Match(body, axle + @"(?:\.transform)?\.localScale = new Vector3\(1, (?<s>[0-9.]+)f");
+        return m.Success ? F(m.Groups["s"].Value) : 1f;
+    }
+    static (float off, float scale) Drive(string method)
+    {
+        string b = Method(method).Groups["b"].Value;
+        var p = Regex.Match(b, @"driveR\.localPosition = new Vector3\(0, 0, (?<z>-?[0-9.]+)f\)");
+        var s = Regex.Match(b, @"driveR\.localScale = new Vector3\(1, (?<s>[0-9.]+)f");
+        return (p.Success ? F(p.Groups["z"].Value) : 0f, s.Success ? F(s.Groups["s"].Value) : 1f);
+    }
+    static List<Wheel> Trail(string method)
+    {
+        string b = Method(method).Groups["b"].Value;
+        var list = new List<Wheel>();
+        foreach (var axle in new[] { "firstRearAxle", "secondRearAxle", "thirdRearAxle" })
+        {
+            var a = Axle(b, axle); if (a == null) continue;
+            float r = a.Value.y * (axle == "firstRearAxle" ? 1f : AxleScale(b, axle)) / (axle == "firstRearAxle" ? 1f : 1f);
+            // Axle y on the rail is its tread radius (scaled pony wheels set y with their scale).
+            list.Add(new Wheel(RearBogie + a.Value.z, a.Value.y));
+        }
+        return list;
+    }
+    static float Switch(string method, string kind)
+    {
+        var head = Regex.Match(src, @"float " + method + @"\(int id\)\s*\{[\s\S]*?\n\s*\}\s*\n");
+        if (!head.Success) throw new Exception("Fleet model cannot find " + method);
+        var m = Regex.Match(head.Value, @"case WheelArrangementType\." + kind + @": return (?<v>-?[0-9.]+)f;");
+        if (!m.Success) throw new Exception("Fleet model cannot read " + method + " for " + kind);
+        return F(m.Groups["v"].Value);
+    }
+
+    static Layout Conventional(int id)
+    {
+        var t = (WheelArrangementType)id; string n = t.ToString();
+        var L = new Layout { Id = id };
+        // Leading trucks (ApplyLegacyGeometry dispatcher).
+        string[] pony = { "s260", "s262", "s240", "s280", "s282", "s284", "s280Big", "s282Big", "s284Big", "s2100", "s2102", "s2104", "s2120", "s2122" };
+        string[] four = { "s4100", "s4102", "s4104", "s4122", "s482Big" };
+        string[] proper = { "s404", "s440", "s442", "s444", "s460", "s462", "s462Scotch", "s464", "s480", "s482", "s484" };
+        var hide = Method("HideLeadingWheels").Groups["b"].Value;
+        var firstLead = Axle(hide, "firstFrontAxle").Value;
+        if (pony.Contains(n)) L.Lead.Add(new Wheel(FrontBogie + firstLead.z, firstLead.y));
+        foreach (var (list, method) in new[] { (four, "ShowFourLeadingWheels"), (proper, "ShowProper4LeadingWheels") })
+        {
+            if (!list.Contains(n)) continue;
+            var b = Method(method).Groups["b"].Value;
+            var a1 = Axle(b, "firstFrontAxle") ?? firstLead;
+            var a2 = Axle(b, "secondFrontAxle");
+            float second = a2?.z ?? ProperSecond(method), secondY = a2?.y ?? .36f;
+            var explicitSecond = Regex.Matches(b, @"secondFrontAxle\.localPosition = new Vector3\(secondFrontAxle\.localPosition\.x, secondFrontAxle\.localPosition\.y, (?<z>-?[0-9.]+)f\)");
+            if (a2 == null && explicitSecond.Count > 0) second = F(explicitSecond[explicitSecond.Count - 1].Groups["z"].Value);
+            L.Lead.Add(new Wheel(FrontBogie + a1.z, a1.y));
+            L.Lead.Add(new Wheel(FrontBogie + second, secondY));
+        }
+        // Drivers.
+        string group; int[] wheels;
+        switch (n)
+        {
+            case "s440": case "s442": case "s444": case "s240": group = "Show4Drivers"; wheels = new[] { 2, 3 }; break;
+            case "s460": case "s462": case "s464": case "s260": case "s462Scotch": group = "Show6Drivers"; wheels = new[] { 2, 3, 4 }; break;
+            case "s280Big": case "s282Big": case "s284Big": case "s482Big": group = "Show8BigDrivers"; wheels = new[] { 1, 2, 3, 4 }; break;
+            case "s480": case "s482": case "s484": group = null; wheels = new[] { 2, 3, 4, 5 }; break;
+            case "s0100": case "s0102": case "s0104": case "s2100": case "s2102": case "s2104": case "s4100": case "s4102": case "s4104": group = null; wheels = new[] { 1, 2, 3, 4, 5 }; break;
+            case "s0120": case "s2120": case "s2122": case "s4122": group = "Show12SmallDrivers"; wheels = new[] { 1, 2, 3, 4, 5, 6 }; break;
+            case "s404": group = null; wheels = new int[0]; break;
+            default: group = null; wheels = new[] { 1, 2, 3, 4 }; break; // native 8-coupled
+        }
+        var (off, scale) = group != null ? Drive(group) : (0f, 1f);
+        float local2 = Native[1];
+        if (group == "Show4Drivers")
+        {
+            var m = Regex.Match(Method("Show4Drivers").Groups["b"].Value, @"secondRightDriveWheel\.localPosition = new Vector3\(0, 0\.71f, (?<z>[0-9.]+)f\)");
+            local2 = F(m.Groups["z"].Value);
+        }
+        if (group == "Show8BigDrivers")
+        {   // ApplyLargeDriverClearance: rescale to 1.11 holding the front driver.
+            float s2 = WheelRearrangerConstants.ReservoirClearDriverScale;
+            off += (scale - s2) * Native[0]; scale = s2;
+        }
+        if (n == "s462Scotch")
+        {   // ApplyScotchGliderGeometry rescales to ScotchDriverScale holding driver 2.
+            float s2 = WheelRearrangerConstants.ScotchDriverScale;
+            off = off + scale * Native[1] - s2 * Native[1]; scale = s2;
+        }
+        float pitch = 0f, rearward = 0f;
+        if (n == "s260" || n == "s240" || n == "s440")
+        {
+            pitch = Switch("RequestedDriverPitchM", n) is float p ? p : 0f;
+            rearward = Switch("RequestedDriverRearwardM", n);
+        }
+        foreach (int w in wheels)
+        {
+            float local = w == 2 ? local2 : Native[w - 1];
+            float z = off + scale * local - rearward;
+            if (w == 2) z += pitch;
+            if (w == 4 && n == "s260") z -= pitch; // three-driver pitch: driver 4 moves back
+            L.Drivers.Add(new Wheel(z, scale * Tread));
+        }
+        bool full = WheelRearrangerConstants.FullCasing(id);
+        if (wheels.Length > 0) { L.CylRear = full ? off + scale * CylNativeRear : CylNativeRear; L.CylFront = L.CylRear + CylLength; }
+        // Trailing trucks for every player option.
+        void Opt(string name, string method) => L.Trailing.Add((name, Trail(method)));
+        switch (n)
+        {
+            case "s442": Opt("vanilla", "ShowTwoTrailingWheelsFor4CoupledVanilla"); Opt("small", "ShowTwoTrailingWheelsFor4Coupled"); Opt("alternate", "ShowTwoTrailingWheelsFor4CoupledAlternate"); break;
+            case "s462": case "s462Scotch": case "s262": Opt("vanilla", "ShowTwoTrailingWheelsFor6CoupledVanilla"); Opt("small", "ShowTwoTrailingWheelsFor6Coupled"); break;
+            case "s082": case "s282": Opt("vanilla", "ShowTwoTrailingWheelsVanilla"); Opt("small", "ShowTwoTrailingWheels"); Opt("alternate", "ShowTwoTrailingWheelsAlternate"); break;
+            case "s482Big": case "s282Big": Opt("vanilla", "ShowTwoTrailingWheelsVanilla"); Opt("small", "ShowTwoTrailingWheels"); break;
+            case "s482": Opt("vanilla", "ShowTwoTrailingWheelsFor10CoupledVanilla"); Opt("small", "ShowTwoTrailingWheelsFor482"); break;
+            case "s0102": case "s2102": case "s4102": Opt("vanilla", "ShowTwoTrailingWheelsFor10CoupledVanilla"); Opt("small", "ShowTwoTrailingWheelsFor10Coupled"); break;
+            case "s2122": case "s4122": Opt("only", "ShowTwoTrailingWheelsFor12Coupled"); break;
+            case "s444": Opt("only", "ShowFourTrailingWheelsFor4Coupled"); break;
+            case "s404": case "s084": case "s284": Opt("only", "ShowFourTrailingWheels"); break;
+            case "s284Big": Opt("only", "ShowFourTrailingWheelsForBig8Coupled"); break;
+            case "s464": case "s484": case "s0104": case "s2104": case "s4104": Opt("only", "ShowFourTrailingWheelsFor10Coupled"); break;
+        }
+        return L;
+    }
+    static float ProperSecond(string method)
+    {
+        var m = Regex.Match(Method(method).Groups["b"].Value, @"secondFrontAxle\.localPosition = new Vector3\(secondFrontAxle\.localPosition\.x, secondFrontAxle\.localPosition\.y, (?<z>-?[0-9.]+)f\)");
+        if (!m.Success) throw new Exception("Fleet model cannot read the second lead axle in " + method);
+        return F(m.Groups["z"].Value);
+    }
+
+    // Bespoke layouts: positions logged by the game (3.0.7.5 Player.log, 18 Nov 2026).
+    static Layout Logged(int id)
+    {
+        var L = new Layout { Id = id, Source = "logged" };
+        void D(float r, params float[] z) { foreach (var v in z) L.Drivers.Add(new Wheel(v, r)); }
+        void T(params float[] z) { L.Trailing.Add(("only", z.Select(v => new Wheel(v, .36f)).ToList())); }
+        switch (id)
+        {
+            case 39: D(.495f, 1.65f); T(.60f, -.50f); L.Lead.Add(new Wheel(10.68f, .36f)); L.Lead.Add(new Wheel(9.58f, .36f)); break;
+            case 37: D(.535f, 1.33f); T(.34f); break;
+            case 50: D(.535f, 1.33f); T(.34f, -.66f); break;
+            case 45: D(.63f, -.22f); break;
+            case 41: D(.535f, -.32f); break;
+            case 42: D(.56f, -.29f); break;
+            case 43: D(.505f, -.35f); break;
+            case 46: D(.415f, .37f); T(-.50f); break;
+            case 38: D(.60f, 7.53f, 4.04f, .55f); T(-.50f); break;
+            case 40: D(.65f, 7.65f, 3.72f, -.21f); break;
+            case 47: D(.595f, 7.25f, 3.50f, -.26f); break;
+            default: L.Source = "unmodelled"; break; // 2-4-4-2, 4-4-4-4, 2-2-2, 2-6-2: runtime report only
+        }
+        return L;
+    }
+
+    internal static JObject Evaluate(Layout L)
+    {
+        var faults = new JArray();
+        float cab = CabFront - BodyPhysicsProfile.Delta(L.Id);
+        var row = new JObject { ["id"] = L.Id, ["name"] = WheelArrangement.WheelArrangementNames[L.Id], ["source"] = L.Source, ["cabFront"] = R3(cab) };
+        if (L.Source == "unmodelled") { row["faults"] = faults; return row; }
+        Wheel rear = L.Drivers.Count > 0 ? L.Drivers.OrderBy(w => w.Z).First() : null;
+        if (rear != null)
+        {
+            float gap = rear.Z - rear.R - cab;
+            row["driverCabGap"] = R3(gap);
+            if (gap < -.005f) faults.Add($"rear driver {R3(-gap)} m under the cab");
+            if (L.Trailing.Count == 0 && gap > MaxCabGap) faults.Add($"rear driver stops {R3(gap)} m short of the cab front");
+        }
+        foreach (var (opt, wheels) in L.Trailing)
+        {
+            var w = wheels.OrderByDescending(x => x.Z).ToList();
+            if (rear != null)
+            {
+                float tg = rear.Z - rear.R - (w[0].Z + w[0].R);
+                row["trailingGap_" + opt] = R3(tg);
+                if (tg < TrailingGap - .005f) faults.Add($"{opt} trailing truck {R3(tg)} m behind the drivers (needs {TrailingGap})");
+            }
+            float allowed = w.Count == 1 ? SingleAxleUnderCab : 0f;
+            if (w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
+            var last = w[w.Count - 1];
+            if (last.Z - last.R > cab + .005f) faults.Add($"{opt} trailing truck ends {R3(last.Z - last.R - cab)} m ahead of the cab front");
+        }
+        if (L.CylRear is float cr && L.Lead.Count > 0)
+        {
+            float centre = cr + CylLength * .5f;
+            if (L.Lead.Count == 1 && L.Lead[0].Z < centre - .005f) faults.Add($"pony axle {R3(centre - L.Lead[0].Z)} m behind the cylinder centre");
+            if (L.Lead.Count == 2)
+            {
+                float bogie = (L.Lead[0].Z + L.Lead[1].Z) * .5f;
+                row["bogieLag"] = R3(centre - bogie);
+                if (bogie < centre - BogieLag - .005f) faults.Add($"lead bogie {R3(centre - bogie)} m behind the cylinder centre");
+            }
+        }
+        row["faults"] = faults;
+        return row;
+    }
+    static float R3(float v) => (float)Math.Round(v, 3);
+
+    internal static JArray Run(string source)
+    {
+        src = source;
+        var rows = new JArray();
+        for (int id = 0; id < 51; id++)
+        {
+            bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39 || id == 44;
+            rows.Add(Evaluate(bespoke ? Logged(id) : Conventional(id)));
+        }
+        return rows;
+    }
+}
+
+// Values the model reads from compiled-out production files (kept in sync by
+// the validator script, which checks these literals in the source).
+internal static class WheelRearrangerConstants
+{
+    internal const float ReservoirClearDriverScale = 1.11f, ScotchDriverScale = 1.335f;
+    internal static bool FullCasing(int id) => id == 44 || id == 12 || id == 13 || id == 14 || id == 48 || id == 4 || id == 5 || id == 49 ||
+        id == 0 || id == 1 || id == 2 || id == 35 || id == 3 || id == 34 || (id >= 27 && id <= 30);
+}

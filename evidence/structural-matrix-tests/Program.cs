@@ -24,6 +24,17 @@ internal static class Program {
   BigBerkshireTruckGap(args[0]);
   ReadingTruckAtCabFront(args[0]);
   {
+   var dir=new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(args[0])));
+   while(dir!=null&&!File.Exists(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs")))dir=dir.Parent;
+   string all=string.Join("\n",Directory.GetFiles(Path.Combine(dir.FullName,"RearrangedS282"),"WheelRearranger*.cs").OrderBy(f=>f).Select(File.ReadAllText));
+   Check(all.Contains("ReservoirClearDriverScale = 1.11f")&&all.Contains("ScotchDriverScale = 1.335f"),"Fleet model scale constants match production");
+   var fleet=FleetRules.Run(all);
+   File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"fleet-rules.json"),fleet.ToString());
+   foreach(JObject row in fleet)foreach(var fault in (JArray)row["faults"])Console.WriteLine("FLEET "+row["id"]+" "+row["name"]+": "+fault);
+   if(Environment.GetEnvironmentVariable("FLEET_RULES_ENFORCE")=="1")
+    foreach(JObject row in fleet)Check(((JArray)row["faults"]).Count==0,"Fleet rule: "+row["name"]+" - "+string.Join("; ",(JArray)row["faults"]));
+  }
+  {
    // James: the 0-8-0 body was too long; the cab should start just behind the
    // last driver. Measured native (build/body-length-real-0.3.0/measurement):
    // rear driver axle z3.2000, tyre radius .7121, cab collision front z.9558.
