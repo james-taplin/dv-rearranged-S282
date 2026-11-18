@@ -40,12 +40,19 @@ internal static class Program {
    // gap. Show4Drivers scales the group 1.42 at z-3.935; driver 3 (native
    // z4.7495, unpitched main driver) then moves .36 m forward with the main-
    // rod spacing (RequestedDriverRearwardM -.36, shortened rods); body -1 m.
+   // 2-6-6-0 Mallet (James, same day): cab overlapping the rearmost driver by
+   // only 10 cm (negative target). MeasureBigMallet solves the scale so the
+   // last tyre's rear edge lands exactly on rearEdge = rear bogie z3.2 +
+   // TriplexOwnTrailingLimit -3.7 - MalletTrailingRadius .355 = -0.855
+   // (logged in game: last driver -0.22, 1.26 m drivers). Centre/radius are
+   // expressed as that edge plus an arbitrary radius.
    foreach(var (id,centre,radius,target) in new[]{(6,3.2f,.7121f,.28f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f,.3f),
-    (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f)})
+    (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f),
+    (45,3.2f-3.7f-.355f+.63f,.63f,-.1f)})
    {
     float gap=centre-radius-(cabFront-BodyPhysicsProfile.Delta(id));
     string name=WheelArrangement.WheelArrangementNames[id];
-    Check(gap>=0f,name+" cab front stays behind the rear driver tyre: gap "+gap);
+    if(target>=0f)Check(gap>=0f,name+" cab front stays behind the rear driver tyre: gap "+gap);
     Check(Math.Abs(gap-target)<=.03f,name+" cab front sits "+target+" m after the last driver: gap "+gap+" m");
    }
   }

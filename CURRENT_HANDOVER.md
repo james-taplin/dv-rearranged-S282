@@ -1,4 +1,16 @@
-## CURRENT — 18 November 2026: 2-4-0 drivers 0.36 m forward with shortened motion; body back to -1 m (committed, not installed)
+## CURRENT — 18 November 2026: 2-6-6-0 body +1.71 m, cab overlaps rear driver by 10 cm (committed, not installed)
+
+James's screenshot: move the 2-6-6-0's cab back until it overlaps the
+rearmost driver by only 10 cm. MeasureBigMallet places that tyre's rear edge
+at z-0.855 (rear bogie 3.2 - 3.7 - .355; matches the logged layout: last
+driver -0.22, 1.26 m drivers). At +0.5 m the cab front (z0.456) overlapped by
+1.31 m. Fix: delta +0.5 -> +1.71 m, cab front z-0.754. The StructuralMatrix
+cab check now allows negative (overlap) targets and covers id 45: it failed
+before (-1.311) and passes after. Native physics probe: 7,127 checks passed,
+boiler 20,277 L. Stage 3 build: 0 warnings, 0 errors. Rear overhang behind the
+last driver grows to about 2.2 m. Needs in-game acceptance.
+
+## PREVIOUS — 18 November 2026: 2-4-0 drivers 0.36 m forward with shortened motion; body back to -1 m (committed, not installed)
 
 James chose the shorter motion over the -0.5 m body. Measured native motion
 (drive-local): the crosshead node travels z8.489..9.157, its mesh reaches

@@ -58,6 +58,11 @@ Superseded the same day at James's request: the 2-4-0 is back at the approved
 (main-rod spacing -0.36, shortened main and radius rods), which gives the
 same 0.20 m cab gap.
 
+18 November 2026: the 2-6-6-0 Mallet moved from +0.5 m to +1.71 m, so the cab
+overlaps the rearmost driver by only 10 cm, as James asked. MeasureBigMallet
+puts that tyre's rear edge at z-0.855 (logged in game: last driver -0.22,
+1.26 m drivers); the cab front moves from z0.456 (1.31 m overlap) to z-0.754.
+
 | Body delta | IDs and arrangements |
 |---|---|
 | -2 m | 36: 2-2-2 Stirling Single prototype |
@@ -68,7 +73,8 @@ same 0.20 m cab gap.
 | 0 m | 7: 0-8-2; 10: 2-8-2 Mikado; 15: 4-8-0 Twelve-wheeler; 31: 2-4-4-2 articulated; 33: unpowered 4-0-4; 38: 2-2-2-2-2 triplex; 40: 0-2-2-2-0 triplex |
 | +0.32 m | 21: 2-10-0 Decapod |
 | +0.67 m | 28: 2-12-0 |
-| +0.5 m | 8: 0-8-4; 11: 2-8-4 Berkshire; 13: high-speed 2-8-2; 16: 4-8-2 Mountain; 18: 0-10-0 switcher; 45: 2-6-6-0 Mallet |
+| +0.5 m | 8: 0-8-4; 11: 2-8-4 Berkshire; 13: high-speed 2-8-2; 16: 4-8-2 Mountain; 18: 0-10-0 switcher |
+| +1.71 m | 45: 2-6-6-0 Mallet |
 | +1 m | 5: 4-6-4 Hudson; 14: high-speed 2-8-4; 17: 4-8-4 Northern; 19: 0-10-2 Union; 22: 2-10-2 Santa Fe; 24: 4-10-0 Mastodon; 32: 4-4-4-4 articulated; 37: 2-6-6-2 Mallet; 47: 2-4-4-4-0 triplex; 48: 4-8-2 Express |
 | +1.5 m | 20: 0-10-4; 23: 2-10-4 Texas; 25: 4-10-2 Southern Pacific; 26: 4-10-4; 42: 2-6-8-0 Great Northern |
 | +2 m | 27: 0-12-0; 29: 2-12-2; 30: 4-12-2 Union Pacific; 39: 4-14-4; 41: 0-8-8-0 Angus; 43: 2-8-8-8-2 Erie; 46: 2-10-10-2 Mallet; 50: 4-6-6-4 Little Boy |

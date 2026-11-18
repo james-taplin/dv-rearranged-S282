@@ -9,7 +9,7 @@ namespace RearrangedS282
         private static readonly float[] deltas = {
             -1f,-1f,-.5f,-1f,-.5f,1f,-1.25f,0f,.5f,-.5f,0f,.5f,-.7f,.5f,1f,0f, // 0..15
             .5f,1f,.5f,1f,1.5f,.32f,1f,1.5f,1f,1.5f,1.5f,2f,.67f,2f,2f,0f,  // 16..31
-            1f,0f,-1f,-1f,-2f,1f,0f,2f,0f,2f,1.5f,2f,-.5f,.5f,2f,1f,1f,-.5f,2f
+            1f,0f,-1f,-1f,-2f,1f,0f,2f,0f,2f,1.5f,2f,-.5f,1.71f,2f,1f,1f,-.5f,2f
         };
         internal static float Delta(int id)
         {
