@@ -27,6 +27,12 @@ REARRANGED S282 B99 FORK 3.0.7.5-indev - test notes (18 November 2026)
   and running-gear passes, and look for crosshead/guide clipping on the
   2-4-0 and 4-4-0 now that their drivers sit closer to the cylinders.
 
+Known visual limitation - Cruz loco smokebox on the 2-2-2:
+- The 2-2-2 narrows the boiler, but the Cruz loco smokebox front and door
+  keep their full diameter, so the front of the loco looks oversized. This is
+  expected, not a bug. Take care when combining the Cruz loco appearance with
+  the 2-2-2 to avoid this mismatch.
+
 Please run the full structural test again: all 142 body cases should now be
 reached. The 3.0.7.3 checklist in OWNERSHIP_STORAGE_MP_3_0_7_3.txt and the
 3.0.7.4 notes in CANDIDATE_3_0_7_4.txt still apply.
