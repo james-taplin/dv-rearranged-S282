@@ -1,0 +1,14 @@
+REARRANGED S282 B99 FORK 3.0.7.5-indev - test notes (18 November 2026)
+
+3.0.7.5-indev is 3.0.7.4-indev plus:
+- Structural body test: the 2-4-4-4-0 compact triplex now expects its rear
+  bar-frame slice once body conversion has lengthened it by 1.0 m. 3.0.7.4
+  stopped the body suite at case 86 (2-10-10-2 -> 2-4-4-4-0) on this rule.
+- Arrangement appearance fixes from James's screenshots: listed below when
+  they are added.
+
+Please run the full structural test again: all 142 body cases should now be
+reached. The 3.0.7.3 checklist in OWNERSHIP_STORAGE_MP_3_0_7_3.txt and the
+3.0.7.4 notes in CANDIDATE_3_0_7_4.txt still apply.
+
+Offline tests are not gameplay acceptance.
