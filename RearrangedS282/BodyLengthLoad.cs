@@ -18,6 +18,8 @@ namespace RearrangedS282
             internal readonly Dictionary<string,BodyLengthRecipe> Expected=new Dictionary<string,BodyLengthRecipe>(StringComparer.Ordinal);
             internal readonly Dictionary<string,BodyLengthRestoration> Ready=new Dictionary<string,BodyLengthRestoration>(StringComparer.Ordinal);
             internal readonly Dictionary<string,JObject> MassExpected=new Dictionary<string,JObject>(StringComparer.Ordinal);
+            // Saved couplerStateF/R of every car, for load-time coupling seating.
+            internal readonly Dictionary<string,(int? F,int? R)> CouplerStates=new Dictionary<string,(int? F,int? R)>(StringComparer.Ordinal);
             internal string Failure;
             internal bool WorldDeleted, ConnectionsStarted, Cleaning;
         }
@@ -44,6 +46,8 @@ namespace RearrangedS282
                 var data=token as JObject;
                 string guid=data?["carGuid"]?.Type==JTokenType.String?(string)data["carGuid"]:null;
                 if(data==null||string.IsNullOrEmpty(guid)||!seen.Add(guid))throw new Aborted("Physical-body save has missing or duplicate car identities.");
+                batch.CouplerStates[guid]=(data["couplerStateF"]?.Type==JTokenType.Integer?(int?)(int)data["couplerStateF"]:null,
+                    data["couplerStateR"]?.Type==JTokenType.Integer?(int?)(int)data["couplerStateR"]:null);
                 BodyBoilerPhysics.ValidatePayload(Arrangement(data));
                 BodyMassPhysics.ValidatePayload(Arrangement(data));
                 var recipe=BodyLengthRecipe.Read(Arrangement(data));
@@ -185,7 +189,17 @@ namespace RearrangedS282
             private static void Prefix()
             {
                 if(current==null)return;
-                VerifyAll(current);current.ConnectionsStarted=true;
+                bool first=!current.ConnectionsStarted;
+                VerifyAll(current);
+                // Once, while every car is still detached: seat each restored
+                // body's saved rear partner at the native coupled distance.
+                if(first)
+                {
+                    var batch=current;
+                    BodyLengthLoadSeating.SeatAll(batch.Ready.Values.Select(r=>r!=null?r.GetComponent<TrainCar>():null),
+                        (car,front)=>car!=null&&batch.CouplerStates.TryGetValue(car.CarGUID,out var s)?(front?s.F:s.R):null);
+                }
+                current.ConnectionsStarted=true;
             }
         }
     }

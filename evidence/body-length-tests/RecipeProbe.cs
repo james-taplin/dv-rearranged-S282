@@ -409,6 +409,7 @@ public static partial class BodyRecipeProbe
             yield return null;Mark("body complete "+id);
         }
         Mark("tender start");var tenderRun=RunTenderCases(template);while(tenderRun.MoveNext())yield return tenderRun.Current;Mark("tender complete");
+        Mark("seating start");var seatRun=RunLoadSeatingCases(template);while(seatRun.MoveNext())yield return seatRun.Current;Mark("seating complete");
         Mark("Cruz start");RunCruzCases(template,Directory.GetParent((string)config["managed"]).Parent.FullName);yield return null;Mark("Cruz complete");
         var physics=new JArray();Mark("fleet start");var fleetRun=RunFleetPhysicsCases(template,harmony,physics);
         while(fleetRun.MoveNext())yield return fleetRun.Current;Mark("fleet complete");

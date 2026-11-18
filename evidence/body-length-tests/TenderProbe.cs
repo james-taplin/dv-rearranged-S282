@@ -244,6 +244,72 @@ public static partial class BodyRecipeProbe
         UnityEngine.Object.DestroyImmediate(a.rigidCJ);a.coupledTo=b.coupledTo=null;
         UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);UnityEngine.Object.Destroy(tender.gameObject);UnityEngine.Object.Destroy(track.gameObject);
     }
+    // Load-time seating (18 Nov 2026): a save written at an older recipe length
+    // restores the loco at its new length while the tender spawns at its old
+    // saved place. BodyLengthLoadSeating must move the saved rear group along
+    // the track to the native 0.2 m tight joint distance before connections.
+    static float SeatGap(Coupler a,Coupler b)
+    {
+        var pa=a.transform.position-a.transform.forward*.1f;var pb=b.transform.position-b.transform.forward*.1f;
+        return Vector3.Dot(pb-pa,a.transform.forward);
+    }
+    static object Seat(TrainCar loco,Func<TrainCar,bool,int?> saved,params TrainCar[] cars)
+        =>Call(T("BodyLengthLoadSeating"),"Seat",null,loco,saved,new List<TrainCar>(cars));
+    static IEnumerator RunLoadSeatingCases(GameObject template)
+    {
+        var harmony=new Harmony("s282.body.seating.fixture");
+        harmony.Patch(typeof(TrainCar).GetMethod("ForceOptimizationState",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
+        int tight=(int)ChainCouplerInteraction.State.Attached_Tight;
+        Func<TrainCar,bool,int?> attached=(c,front)=>tight;
+        var track=Track();
+        // (arrangement, length the save was written at): Mogul and Scotch Glider
+        // grew (overlap), the 2-8-0 shrank (gap).
+        foreach(var (id,oldDelta) in new[]{(34,-1f),(49,-.5f),(9,-.5f)})
+        {
+            var loco=Rig(template);var recipe=Call("BodyLengthRecipe","Native",id);
+            Check(recipe!=null,"Seating recipe exists: "+id);
+            Call("BodyLengthRestoration","RestoreEarly",loco,recipe);
+            float delta=(float)Call("BodyPhysicsProfile","Delta",id);
+            var rear=loco.rearCoupler;Check(Vector3.Dot(rear.transform.forward,Vector3.back)>.99f,"Fixture loco faces +z");
+            float stale=.2f-(delta-oldDelta);
+            float jointZ=(rear.transform.position-rear.transform.forward*.1f).z;
+            var tender=Tender(track,jointZ-stale-4.9f);var wagon=Tender(track,jointZ-stale-4.9f-10.0f);
+            // Fixture couplers default to y0; put them at the real loco coupler height.
+            foreach(var c in new[]{tender.frontCoupler,tender.rearCoupler,wagon.frontCoupler,wagon.rearCoupler}){var p=c.transform.position;p.x=rear.transform.position.x;p.y=rear.transform.position.y;c.transform.position=p;}
+            Near(SeatGap(rear,tender.frontCoupler),stale,"Stale saved gap reproduced for "+id);
+            Near(SeatGap(tender.rearCoupler,wagon.frontCoupler),.2f,"Wagon saved tight behind the tender");
+            Check(Math.Abs(stale-.2f)>.5f,"Stale gap is far from native coupling for "+id);
+            var spans=tender.Bogies.Concat(wagon.Bogies).Select(b=>b.traveller.Span).ToArray();
+            // Not saved as coupled: nothing moves.
+            var untouched=Seat(loco,(c,front)=>c==loco?(int?)null:tight,loco,tender,wagon);
+            Check(!(bool)Get(untouched,"Moved"),"Uncoupled save leaves the rear car alone");
+            var result=Seat(loco,attached,loco,tender,wagon);
+            Check((bool)Get(result,"Moved")&&(int)Get(result,"Cars")==2,"Tender and wagon move as one saved group: "+id+" moved="+Get(result,"Moved")+" cars="+Get(result,"Cars")+" gap="+Get(result,"Gap")+" skipped="+Get(result,"Skipped"));
+            float shift=.2f-stale;Near((float)Get(result,"Shift"),shift,"Seating shift for "+id);
+            Near(SeatGap(rear,tender.frontCoupler),.2f,"Tender seated at native tight distance: "+id);
+            Near(SeatGap(tender.rearCoupler,wagon.frontCoupler),.2f,"Group spacing preserved: "+id);
+            var moved=tender.Bogies.Concat(wagon.Bogies).Select(b=>b.traveller.Span).ToArray();
+            for(int i=0;i<spans.Length;i++)Near((float)(spans[i]-moved[i]),shift,"Bogie moved along track by the shift: "+id);
+            // Re-running is a no-op once seated.
+            var again=Seat(loco,attached,loco,tender,wagon);
+            Check(!(bool)Get(again,"Moved")&&Get(again,"Skipped")==null,"Seated coupling is left alone: "+id);
+            UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);
+            UnityEngine.Object.Destroy(tender.gameObject);UnityEngine.Object.Destroy(wagon.gameObject);
+            yield return null;
+        }
+        {
+            // Track end: a fixture car near the track start cannot move; native
+            // restoration is left in place and the reason reported.
+            var head=Tender(track,-80f);var tail=Tender(track,-91.4f);
+            var before=tail.Bogies.Select(b=>b.traveller.Span).ToArray();
+            var result=Seat(head,attached,head,tail);
+            Check(!(bool)Get(result,"Moved")&&((string)Get(result,"Skipped")??"").Contains("track end"),"Track end refuses seating without moving");
+            Check(tail.Bogies.Select(b=>b.traveller.Span).SequenceEqual(before),"Refused seating leaves spans untouched");
+            UnityEngine.Object.Destroy(head.gameObject);UnityEngine.Object.Destroy(tail.gameObject);
+        }
+        UnityEngine.Object.Destroy(track.gameObject);harmony.UnpatchAll(harmony.Id);
+        yield return null;
+    }
     static bool injectRestorationFailure;
     static void InjectEmptyRestorationFailure(){if(injectRestorationFailure)throw new InvalidOperationException("");}
 }
