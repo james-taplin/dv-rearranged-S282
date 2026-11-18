@@ -17,7 +17,10 @@ build/candidate-3.0.7.5/install-backups/RearrangedS282 before 3.0.7.5-indev
 20261118-140730; 54 package files verified, settings preserved.
 Needs in-game acceptance: the full 142-case structural body run and a look at
 each of the 13 changed arrangements, in particular crosshead/guide clearance
-on the 2-4-0 and 4-4-0. The 2-2-2 smokebox front is still not diagnosed.
+on the 2-4-0 and 4-4-0. The 2-2-2 smokebox front not narrowing with the
+boiler is not a mod bug (James, 18 Nov 2026): it comes from the Cruz loco
+smokebox appearance, and James will warn players about the visual mismatch.
+No code change planned.
 
 ## PREVIOUS — 18 November 2026: 4-6-2 Pacific body +0.55 m, trailing truck just under the cab front (committed, not installed)
 
