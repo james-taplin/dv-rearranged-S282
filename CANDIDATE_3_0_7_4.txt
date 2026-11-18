@@ -1,0 +1,23 @@
+REARRANGED S282 B99 FORK 3.0.7.4-indev - test notes (17 November 2026)
+
+3.0.7.4-indev is the 3.0.7.3-indev build plus the recent 2.x fixes merged
+on 16 November 2026. Nothing else changed in the mod's code.
+
+New in 3.0.7.4:
+- Mountain 4-8-2 with alternate small wheels keeps its trailing axle.
+- Added steam pipes use the locomotive's chassis finish and follow repaints,
+  including after explosion recovery.
+- Loco Ownership: an optional manager is no longer created just by checking
+  it, and a failed load during world deletion cannot bring back destroyed
+  ownership records or old prices.
+- 4-14-4 -> 2-2-2 -> 4-14-4: rear oil cups present, no big-end error
+  (already handled in 3.x; confirm in game).
+
+Still untested in game from 3.0.7.3 (see OWNERSHIP_STORAGE_MP_3_0_7_3.txt):
+- Manual arrangement changes (3.0.7.2 refused every one on Gauge Glass).
+- Fitted cab gadgets and holes.
+- Loco Ownership purchase, reload, sale, rebuy and Request.
+- Demonstrator storage, save/load and recall.
+- Real multiplayer hosting, late join, conversion and reconnect.
+
+Offline tests are not gameplay acceptance.

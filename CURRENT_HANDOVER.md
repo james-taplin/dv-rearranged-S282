@@ -1,3 +1,39 @@
+## CURRENT — 18 November 2026, 10:16 UTC: 3.0.7.4-indev installed
+
+James authorized installing the 3.0.7.4-indev candidate. The installed mod is now
+3.0.7.4-indev: core 6DF60000...AAD0, bridge C32C552D...40AC. All 53 package files
+hash-verified; Settings.xml and 26 other non-package files unchanged (80 total).
+Previous 2.1.2 install (65 files) backed up and verified:
+`build/candidate-3.0.7.4/install-backups/RearrangedS282 before 3.0.7.4-indev 20261118-101603`.
+The 2.1.2 (4-14-4 fix) ZIP is also a rollback. An earlier 10:15 backup folder
+from a refused first attempt is an identical duplicate.
+The first attempt was refused before any file changed: Build.BodyLength.ps1's
+Compress-Archive under Windows PowerShell 5.1 wrote backslash entry names. The
+ZIP was repacked from the same staging folder with forward slashes; all 53
+member hashes are identical. New ZIP 7B0855DE...D38E (release + Desktop); receipts
+updated with a zipRepack note. Build.BodyLength.ps1 still uses Compress-Archive:
+fix it or repack before the next install.
+Receipt: build/candidate-3.0.7.4/final-build/install-receipt.json (also beside
+both ZIPs). No game launch, save use, push or publication. James to test using
+CANDIDATE_3_0_7_4.txt and OWNERSHIP_STORAGE_MP_3_0_7_3.txt.
+
+## PREVIOUS — 17 November 2026, 21:40 UTC: 3.0.7.4-indev candidate built
+
+James asked for a 3.x candidate. 3.0.7.4-indev = HEAD 259e114 (3.0.7.3 plus the
+16 Nov merged 2.x fixes) with only the version identity bumped in Info.json,
+both csproj files and Build.BodyLength.ps1, plus tester notes
+CANDIDATE_3_0_7_4.txt. These edits are uncommitted.
+Build: Stage 3, 0 warnings/errors. Core 6DF60000...AAD0, bridge C32C552D...40AC.
+ZIP `release/3.0.7.4-indev/merged-2x/REARRANGED S282 B99 FORK 3.0.7.4-indev.zip`
+(first 8E3336BA...A55C; repacked 7B0855DE...D38E, see above), copied to the Desktop 3.0.7.4-indev folder; 53 files.
+Fresh on candidate DLLs: LO lifecycle 1,044 in both orders, MP physical 103.
+Fresh on source: MP policy core 229/bridge 219, Mountain 40, 4-14-4 renderer 312.
+LO/MP-physical scripts pipe strings to Get-FileHash, which fails on Windows
+PowerShell 5.1 (no pwsh here); they were run through a scratchpad shim.
+Receipt: build/candidate-3.0.7.4/validation-receipt.json. The installed mod is
+still 2.1.2 (verified unchanged during the build). Not installed, committed,
+pushed or published; no game launch. Gameplay acceptance remains James's.
+
 ## CURRENT — 17 November 2026, 21:00 UTC: 2.1.2 with 4-14-4 fix installed
 
 James asked to roll the 4-14-4 fix into 2.1.2 and install it. Only the core
