@@ -1,4 +1,25 @@
-## CURRENT — 18 November 2026: 3.0.7.6-indev installed; load-time tender seating committed (468e1d1, not in a build)
+## CURRENT — 18 November 2026: far-from-origin collision check fixed (committed, not in a build)
+
+James's 3.0.7.6 structural run stopped at body case 104/142: 2-2-2-2-2 -> 2-6-6-2
+and its rollback were refused with "Native collision transform differs from its
+template: [colliders]/[collision]/front"; running gear 96/96 and body cases
+1-103 passed at the fleet-rule lengths. No code moved the box.
+BodyLengthRecipe.Validate compared the box pose through world space
+(root.worldToLocal * box.localToWorld) with a .0001 tolerance; at the loco's
+z~668 m the float round trip alone exceeds that. Measured in the Unity probe
+with the 3.0.7.6 DLL: an untouched box refused at 11 cm from the recorded pose
+(1.03e-4); untouched-box refusals 2/1,500 poses at ~0.7 km, 785/1,500 at
+~2.8 km, 1,208/1,500 at ~5.6 km. The same check guards save restore and every
+body conversion, so far-out players could see refused conversions/restores.
+Fix: compose local TRS up to the root (world fallback only if not a
+descendant); the error now reports the measured difference.
+New RecipeProbe case (runs in every mode): 4,501 world poses incl. the
+recorded one all validate; 1 mm moves, 0.1 deg rotation and a moved parent are
+still refused. Fixed core (Stage 3, 0 warnings/errors, built from e53d2c4 +
+this fix): full BodyRecipes 547,486; BodyRestore 1,946. Needs a 3.0.7.7 build
+with the 468e1d1 tender seating fix, then a full in-game structural rerun.
+
+## PREVIOUS — 18 November 2026: 3.0.7.6-indev installed; load-time tender seating committed (468e1d1, not in a build)
 
 Installed 3.0.7.6-indev at James's request (22:11 UTC): verified backup of
 105 files at build/candidate-3.0.7.6/install-backups/RearrangedS282 before

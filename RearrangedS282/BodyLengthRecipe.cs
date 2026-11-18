@@ -131,11 +131,28 @@ namespace RearrangedS282
                 var template=StockTemplate.transform.Find(plan.Path)?.GetComponent<BoxCollider>();
                 if(box==null||template==null||!Near(box.center,plan.OriginalCenter)||!Near(box.size,plan.OriginalSize))
                     throw new InvalidOperationException("Native collision baseline does not match recipe: "+plan.Path);
-                var actual=root.worldToLocalMatrix*box.transform.localToWorldMatrix;
-                var expected=StockTemplate.transform.worldToLocalMatrix*template.transform.localToWorldMatrix;
-                for(int i=0;i<16;i++)if(Mathf.Abs(actual[i]-expected[i])>.0001f)
-                    throw new InvalidOperationException("Native collision transform differs from its template: "+plan.Path);
+                // Compose local poses up to the root instead of passing through
+                // world space: far from the origin the world round trip alone
+                // drifts past .0001 (3.0.7.6 run at z~668 m, 1.03e-4 on an
+                // untouched box). Local composition stays exact for any pose.
+                var actual=RelativePose(root,box.transform);
+                var expected=RelativePose(StockTemplate.transform,template.transform);
+                float error=0f;for(int i=0;i<16;i++)error=Mathf.Max(error,Mathf.Abs(actual[i]-expected[i]));
+                if(error>.0001f)
+                    throw new InvalidOperationException("Native collision transform differs from its template: "+plan.Path+" (max element difference "+error.ToString("E2")+")");
             }
+        }
+        // The live collision group is reparented to the car by native Awake, so
+        // the chain differs from the prefab's; both compose to the same pose.
+        private static Matrix4x4 RelativePose(Transform root,Transform part)
+        {
+            var pose=Matrix4x4.identity;
+            for(var t=part;t!=root;t=t.parent)
+            {
+                if(t==null)return root.worldToLocalMatrix*part.localToWorldMatrix;
+                pose=Matrix4x4.TRS(t.localPosition,t.localRotation,t.localScale)*pose;
+            }
+            return pose;
         }
         internal static bool Near(Vector3 a,Vector3 b) => (a-b).sqrMagnitude<1e-8f;
     }

@@ -112,6 +112,61 @@ public static partial class BodyRecipeProbe
         visual.chain.SetParent(interior,true);visual.hoses.SetParent(interior,true);
         return car;
     }
+    // 3.0.7.6 structural run (18 Nov 2026): 2-2-2-2-2 -> 2-6-6-2 and its rollback
+    // were refused with "Native collision transform differs from its template:
+    // [colliders]/[collision]/front" while no code had moved the box. The loco
+    // stood at the recorded world pose below. Production must accept unchanged
+    // boxes at any world pose and still refuse a real box move or rotation.
+    internal static JObject farOriginEvidence;
+    static void RunFarFromOriginValidation(GameObject template)
+    {
+        var recipe=Call("BodyLengthRecipe","Native",38);
+        Check(recipe!=null,"2-2-2-2-2 body recipe is registered");
+        var car=Rig(template);var root=car.transform;
+        var box=root.Find("[collision]/front");Check(box!=null,"Live front collision box is under the car");
+        var stock=template.transform.Find("[colliders]/[collision]/front");
+        var expected=template.transform.worldToLocalMatrix*stock.localToWorldMatrix;
+        var recorded=new Vector3(157.846619f,113.307983f,667.684f);
+        var recordedRotation=new Quaternion(-0.000388974731f,-0.08492138f,-0.00185570435f,-0.9963859f);
+        var random=new System.Random(76);float Jitter(double scale)=>(float)((random.NextDouble()*2-1)*scale);
+        var bands=new JArray();
+        foreach(float scale in new[]{0f,1f,4f,8f})
+        {
+            int poses=0,worldFormulaOver=0;float worldFormulaMax=0f;
+            for(int i=0;i<(scale==0f?1:1500);i++)
+            {
+                var position=scale==0f?Vector3.zero:recorded*scale+new Vector3(Jitter(.5),Jitter(.05),Jitter(.5));
+                var rotation=scale==0f?Quaternion.identity:(recordedRotation*Quaternion.Euler(Jitter(.3),Jitter(180),Jitter(.3))).normalized;
+                if(i==0&&scale==1f){position=recorded;rotation=recordedRotation;}
+                root.SetPositionAndRotation(position,rotation);
+                var world=root.worldToLocalMatrix*box.localToWorldMatrix;float error=0f;
+                for(int e=0;e<16;e++)error=Math.Max(error,Math.Abs(world[e]-expected[e]));
+                worldFormulaMax=Math.Max(worldFormulaMax,error);if(error>.0001f)worldFormulaOver++;
+                Exception refused=null;try{Call(T("BodyLengthRecipe"),"Validate",recipe,root);}catch(Exception ex){refused=ex;}
+                Check(refused==null,"Unchanged collision boxes validate at world pose "+position.ToString("F3")+" "+rotation.eulerAngles.ToString("F2")+
+                    " (world-space formula error "+error.ToString("E2")+"): "+refused?.Message);
+                poses++;
+            }
+            bands.Add(new JObject{["distanceM"]=(recorded*scale).magnitude,["poses"]=poses,["worldFormulaMaxError"]=worldFormulaMax,["worldFormulaOverTolerance"]=worldFormulaOver});
+        }
+        root.SetPositionAndRotation(recorded,recordedRotation);
+        var position0=box.localPosition;var rotation0=box.localRotation;
+        foreach(var move in new Action[]{
+            ()=>box.localPosition=position0+Vector3.up*.001f,
+            ()=>box.localPosition=position0+Vector3.forward*.001f,
+            ()=>box.localRotation=rotation0*Quaternion.Euler(0f,.1f,0f),
+            ()=>box.parent.localPosition+=Vector3.forward*.001f})
+        {
+            var parent0=box.parent.localPosition;move();
+            Exception refused=null;try{Call(T("BodyLengthRecipe"),"Validate",recipe,root);}catch(Exception ex){refused=ex;}
+            Check(refused is InvalidOperationException&&refused.Message.Contains("differs from its template"),"A moved or rotated collision box is still refused: "+refused?.Message);
+            box.localPosition=position0;box.localRotation=rotation0;box.parent.localPosition=parent0;
+        }
+        Call(T("BodyLengthRecipe"),"Validate",recipe,root);checks++;
+        farOriginEvidence=new JObject{["recordedPose"]=new JArray(recorded.x,recorded.y,recorded.z),["bands"]=bands};
+        Mark("far-origin validation "+farOriginEvidence.ToString(Newtonsoft.Json.Formatting.None));
+        UnityEngine.Object.DestroyImmediate(car.gameObject);
+    }
     static Component Gear(TrainCar car,object owner,int id)
     {
         var runner=car.gameObject.AddComponent(T("WheelRearranger"));Set(runner,"loco",car);
@@ -212,6 +267,7 @@ public static partial class BodyRecipeProbe
         var harmony=new Harmony("s282.body.measured.recipes.fixture");
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
         var template=Template();Call("BodyLengthRecipe","RegisterNative",template);Mark("template ready");
+        RunFarFromOriginValidation(template);
         if((bool?)config["tenderOnly"]==true)
         {
             var tenders=RunTenderCases(template);while(tenders.MoveNext())yield return tenders.Current;
