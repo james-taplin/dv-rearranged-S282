@@ -1,4 +1,23 @@
-## CURRENT — 18 November 2026: fleet appearance rules applied to all modelled arrangements (committed, not built/installed)
+## CURRENT — 18 November 2026: 3.0.7.6-indev built and validated (not installed, pushed or published)
+
+James asked to build 3.0.7.6. Identity f018fe5 (Info.json, both projects,
+Build.BodyLength.ps1, CANDIDATE_3_0_7_6.txt) on top of the fleet-rule commits.
+Built from this checkout: every Build.BodyLength.ps1 input was clean and
+matched the commit; the 22 unrelated uncommitted files are not inputs.
+Stage 3: 0 warnings, 0 errors. Core 76EEBD2C...9D5E, bridge 785AA34B...BC20.
+ZIP release/3.0.7.6-indev/candidate/REARRANGED S282 B99 FORK 3.0.7.6-indev.zip,
+AD6860A0...9B2A, 55 entries, no backslash entries, no nested archives; copied
+to the Desktop 3.0.7.6-indev folder. Candidate validation: LO lifecycle 1,044
+in both orders, MP physical 103, MP bridge 219, structural matrix 5,687 with
+the fleet rules. On the same source: ConnectingRods 1,183,315, full
+BodyRecipes 542,931. The LO and MP-physical scripts' final piped
+Get-FileHash fails on Windows PowerShell 5.1, so their results were read
+from each probe's result.json. Receipt:
+build/candidate-3.0.7.6/final-f018fe5-receipt.json.
+Installed is still 3.0.7.5 (core C93344D4...034C, verified unchanged). No
+game launch. James decides on install; he tests in game.
+
+## PREVIOUS — 18 November 2026: fleet appearance rules applied to all modelled arrangements (committed, not built/installed)
 
 James reviewed the 29-shot 3.0.7.5 batch and set fleet rules: no drivers under
 the cab, and drivers stop near the cab front; trailing trucks at least 40 cm
