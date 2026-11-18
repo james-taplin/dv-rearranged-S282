@@ -1,0 +1,45 @@
+REARRANGED S282 B99 FORK 3.0.7.6-indev - test notes (18 November 2026)
+
+3.0.7.6-indev is 3.0.7.5-indev plus James's fleet appearance rules, applied
+to every arrangement:
+- No driver sits under the cab; drivers stop near the cab front.
+- Trailing trucks sit at least 40 cm behind the drivers. At most half a
+  single trailing axle (no deeper than the stock 2-8-2) or one axle of a
+  pair sits under the cab, and the truck reaches the cab front.
+- No leading truck sits behind the cylinders.
+
+What moved:
+- Trailing trucks moved back to the 40 cm minimum: 4-6-4, 4-8-4, x-10-4,
+  0-8-4, 2-8-4, 4-0-4, 4-4-4, 2-12-2, 4-12-2, x-10-2 and 4-8-2 Mountain
+  (vanilla wheel), 4-6-2 Scotch Glider, and the articulated 2-6-6-2,
+  4-6-6-4 Little Boy, 2-10-10-2, 2-2-2-2-2 and 4-14-4. On articulated
+  engines only the truck moves; engine sizes and pins are unchanged.
+- Leading bogie: its rear axle moves forward under the cylinders on the
+  4-6-0, 4-6-2, 4-6-4 and Scotch Glider.
+- 2-6-0 Mogul: drivers 0.30 m forward on shorter main and radius rods (as
+  on the 2-4-0 and 4-4-0).
+- Body lengths changed on about 25 arrangements, including the 4-4-2,
+  4-6-0, 4-6-2, 2-8-0, 4-8-0, 4-8-2 Mountain, 0-10-0, 4-10-0, 4-10-2,
+  0-12-0, 2-12-2, 4-12-2, 2-6-0, 4-8-2 Express, Scotch Glider and the
+  articulated 2-2-2-2-2, 0-2-2-2-0, 2-6-8-0, 2-6-6-0 and 2-4-4-4-0.
+- Replaced by the rules: the 2-6-6-0's 10 cm cab overlap is now a 19 cm
+  gap; the Reading and Pacific trailing axles move to fit the new limits.
+- Saved converted bodies still load: no arrangement that had a body recipe
+  lost it.
+
+Please check in game:
+- Each changed arrangement in the body and running-gear passes.
+- The shorter rods on the 2-6-0, 2-4-0 and 4-4-0.
+- These four, which the offline model does not cover: 2-4-4-2, 4-4-4-4,
+  2-2-2 Super Single and 2-6-2 Prairie.
+
+Not changed yet:
+- Wheel-size increases in place of body changes.
+- Articulated engines still meet the next engine's cylinders.
+- Tall lifting arm on the 2-4-0, 2-6-0 and 4-4-2.
+- 4-14-4 attached-tender body conversion refusal seen in the 3.0.7.5 log.
+
+The Cruz loco smokebox note in CANDIDATE_3_0_7_5.txt still applies. Run the
+full structural test again; the 3.0.7.5 and 3.0.7.4 notes still apply.
+
+Offline tests are not gameplay acceptance.
