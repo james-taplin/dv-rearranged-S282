@@ -1,4 +1,16 @@
-## CURRENT — 18 November 2026: 0-8-0 body shortened to -1.25 m (committed, not installed)
+## CURRENT — 18 November 2026: high-speed 2-8-0 body shortened to -0.7 m (committed, not installed)
+
+James's screenshot: the high-speed 2-8-0 needs the cab about 30 cm behind the
+rear driver. Its big rear driver ends up at z2.752 (radius .790; 1.11
+clearance scale with the front driver held), so at 0 m the cab front was
+1.01 m behind the tyre. Fix: delta 0 -> -0.7 m, leaving a 0.31 m gap. This
+arrangement now has a body recipe; before it had none. The StructuralMatrix
+cab-gap check now covers it: it failed before and passes after. Native
+physics probe: 7,127 checks passed, boiler 15,628 L. Stage 3 build: 0
+warnings, 0 errors. Hidden-part overlap on the native mesh is no worse than
+at stock length. Needs in-game acceptance.
+
+## PREVIOUS — 18 November 2026: 0-8-0 body shortened to -1.25 m (committed, not installed)
 
 James's screenshot: the 0-8-0 was a little long; he wants the cab just behind
 the last driver. At -0.5 m the cab front was 1.03 m behind the rear tyre

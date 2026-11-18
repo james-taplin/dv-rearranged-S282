@@ -26,10 +26,18 @@ internal static class Program {
    // last driver. Measured native (build/body-length-real-0.3.0/measurement):
    // rear driver axle z3.2000, tyre radius .7121, cab collision front z.9558.
    // Body delta moves the cab forward by -Delta; the drivers stay put.
-   const float rearDriverZ=3.2f,driverRadius=.7121f,cabFront=.9558f;
-   float gap=rearDriverZ-driverRadius-(cabFront-BodyPhysicsProfile.Delta(6));
-   Check(gap>=0f,"0-8-0 cab front stays behind the rear driver tyre: gap "+gap);
-   Check(gap<=.3f,"0-8-0 cab front sits just after the last driver: gap "+gap+" m");
+   // High-speed 2-8-0 (James, same day): cab about 30 cm behind the rear
+   // driver. Show8BigDrivers then ApplyLargeDriverClearance leave the drive
+   // group at scale 1.11 with the front driver retained (z-0.7958 offset),
+   // so the native z3.1960 rear wheel lands at z2.7518, radius .7905.
+   const float cabFront=.9558f,bigScale=1.11f,bigOffset=-1.5f+(1.198f-bigScale)*8.0019f;
+   foreach(var (id,centre,radius) in new[]{(6,3.2f,.7121f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f)})
+   {
+    float gap=centre-radius-(cabFront-BodyPhysicsProfile.Delta(id));
+    string name=WheelArrangement.WheelArrangementNames[id];
+    Check(gap>=0f,name+" cab front stays behind the rear driver tyre: gap "+gap);
+    Check(gap<=.32f,name+" cab front sits about 0.3 m after the last driver: gap "+gap+" m");
+   }
   }
   foreach(int id in Enumerable.Range(0,51))foreach(string label in new[]{"front","middle","rear"}){
    int geometryId=id==50?37:id;

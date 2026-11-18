@@ -15,7 +15,8 @@ native values and validation are in BODY_PHYSICS_3_0_3.md.
 ## Fleet map
 
 IDs are stable `WheelArrangementType` values. All 51 occur exactly once: 12
-shortened, 8 retaining their existing length, and 31 lengthened.
+shortened, 8 retaining their existing length, and 31 lengthened (13/7/31
+after the high-speed 2-8-0 change below).
 
 18 November 2026: the 4-6-4 Hudson moved from 0 m to +1 m. In game at 0 m
 its four-wheel trailing truck sat under the cab. It shares the 4-8-4
@@ -29,13 +30,21 @@ native rear driver z3.200 (r .712) and cab front z.956 give a 1.03 m gap at
 -0.5 m and 0.28 m at -1.25 m. -1.5 m was rejected: low firebox/ashpan
 geometry then enters the rear tyre by about 0.27 m.
 
+18 November 2026: the high-speed 2-8-0 moved from 0 m to -0.7 m, so the cab
+sits about 30 cm behind the rear driver as James asked. After
+Show8BigDrivers and the 1.11 reservoir-clearance scale, the rear driver is
+at z2.752 with radius .790, so the gap was 1.01 m and is now 0.31 m. The
+reservoirs are shortened lengthwise only, so their clearance above the
+drivers does not change.
+
 | Body delta | IDs and arrangements |
 |---|---|
 | -2 m | 36: 2-2-2 Stirling Single prototype |
 | -1.25 m | 6: 0-8-0 switcher |
+| -0.7 m | 12: high-speed 2-8-0 |
 | -1 m | 0: 4-4-0 American; 1: 4-4-2 Atlantic; 3: 4-6-0 Ten-wheeler; 34: 2-6-0 Mogul; 35: 2-4-0 |
 | -0.5 m | 2: 4-4-4 Reading; 4: 4-6-2 Pacific; 9: 2-8-0 Consolidation; 44: 2-6-2 Prairie; 49: 4-6-2 Scotch Glider |
-| 0 m | 7: 0-8-2; 10: 2-8-2 Mikado; 12: high-speed 2-8-0; 15: 4-8-0 Twelve-wheeler; 31: 2-4-4-2 articulated; 33: unpowered 4-0-4; 38: 2-2-2-2-2 triplex; 40: 0-2-2-2-0 triplex |
+| 0 m | 7: 0-8-2; 10: 2-8-2 Mikado; 15: 4-8-0 Twelve-wheeler; 31: 2-4-4-2 articulated; 33: unpowered 4-0-4; 38: 2-2-2-2-2 triplex; 40: 0-2-2-2-0 triplex |
 | +0.5 m | 8: 0-8-4; 11: 2-8-4 Berkshire; 13: high-speed 2-8-2; 16: 4-8-2 Mountain; 18: 0-10-0 switcher; 45: 2-6-6-0 Mallet |
 | +1 m | 5: 4-6-4 Hudson; 14: high-speed 2-8-4; 17: 4-8-4 Northern; 19: 0-10-2 Union; 21: 2-10-0 Decapod; 22: 2-10-2 Santa Fe; 24: 4-10-0 Mastodon; 32: 4-4-4-4 articulated; 37: 2-6-6-2 Mallet; 47: 2-4-4-4-0 triplex; 48: 4-8-2 Express |
 | +1.5 m | 20: 0-10-4; 23: 2-10-4 Texas; 25: 4-10-2 Southern Pacific; 26: 4-10-4; 42: 2-6-8-0 Great Northern |
