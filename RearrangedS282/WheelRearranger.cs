@@ -2757,11 +2757,13 @@ namespace RearrangedS282
 			thirdRearAxle.gameObject.SetActive(true);
 		}
 
+		// Truck moved 0.48 m forward (18 Nov 2026, James): 45 cm tyre to tyre
+		// behind the 1.11-scaled rear driver; wheelbase and frame offset kept.
 		private void ShowFourTrailingWheelsForBig8Coupled()
 		{
-			secondRearAxle.transform.localPosition = new Vector3(0, 0.36f, -2.52f);
-			thirdRearAxle.transform.localPosition = new Vector3(0, 0.36f, -3.7f);
-			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.4f, -0.5f);
+			secondRearAxle.transform.localPosition = new Vector3(0, 0.36f, -2.04f);
+			thirdRearAxle.transform.localPosition = new Vector3(0, 0.36f, -3.22f);
+			secondRearAxleSupport.transform.localPosition = new Vector3(0, 0.4f, -0.02f);
 			secondRearAxleSupport.transform.localScale = new Vector3(1, 1.7f, 1.3f);
 			secondRearAxle.gameObject.SetActive(true);
 			thirdRearAxle.gameObject.SetActive(true);

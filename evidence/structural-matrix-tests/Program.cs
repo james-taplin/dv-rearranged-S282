@@ -21,6 +21,7 @@ internal static class Program {
  static void Main(string[] args){
   Fleet303.Run(Check);
   TrailingTruckUnderFirebox(args[0]);
+  BigBerkshireTruckGap(args[0]);
   {
    // James: the 0-8-0 body was too long; the cab should start just behind the
    // last driver. Measured native (build/body-length-real-0.3.0/measurement):
@@ -128,11 +129,34 @@ internal static class Program {
  // stays put, so the truck's rear axle relative to the firebox is z+Delta. The
  // native 2-8-2 trailing axle (z -2.53) sits under the firebox; allow the rear
  // axle of the shared x-10-4 truck at most 0.2 m behind that seat.
- static void TrailingTruckUnderFirebox(string reportPath){
+ static string RearrangerSource(string reportPath){
   var dir=new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(reportPath)));
   while(dir!=null&&!File.Exists(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs")))dir=dir.Parent;
   Check(dir!=null,"Repository source located for trailing-truck geometry");
-  string source=File.ReadAllText(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs"));
+  return File.ReadAllText(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs"));
+ }
+ static float AxleZ(string body,string axle){
+  var m=System.Text.RegularExpressions.Regex.Match(body,axle+@"\.transform\.localPosition = new Vector3\([^,]+,[^,]+,\s*(?<z>-?[0-9.]+)f\)");
+  Check(m.Success,axle+" position found");
+  return float.Parse(m.Groups["z"].Value,System.Globalization.CultureInfo.InvariantCulture);
+ }
+ // James asked for the high-speed 2-8-4's trailing truck 45 cm behind the
+ // drivers (tyre to tyre). Measured native: rear bogie z3.2000, pony axle
+ // radius .3536 (cloned front axle). Rear big driver after Show8BigDrivers +
+ // 1.11 clearance scale: centre z2.7518, radius .7905 -> tyre rear z1.9613.
+ static void BigBerkshireTruckGap(string reportPath){
+  var body=System.Text.RegularExpressions.Regex.Match(RearrangerSource(reportPath),@"void ShowFourTrailingWheelsForBig8Coupled\(\)\s*\{(?<b>[^}]*)\}");
+  Check(body.Success,"High-speed 2-8-4 trailing-truck method found");
+  string b=body.Groups["b"].Value;
+  float front=AxleZ(b,"secondRearAxle"),rear=AxleZ(b,"thirdRearAxle"),frame=AxleZ(b,"secondRearAxleSupport");
+  const float bigScale=1.11f,offset=-1.5f+(1.198f-bigScale)*8.0019f,tyreRear=offset+bigScale*3.1960f-bigScale*.7121f;
+  float gap=tyreRear-(3.2f+front+.3536f);
+  Check(Math.Abs(gap-.45f)<=.02f,"High-speed 2-8-4 trailing truck sits 45 cm behind the drivers: gap "+gap+" m");
+  Check(Math.Abs(rear-front-(-1.18f))<.001f,"Trailing truck wheelbase unchanged (1.18 m)");
+  Check(Math.Abs(frame-front-2.02f)<.001f,"Trailing truck frame moves with its axles");
+ }
+ static void TrailingTruckUnderFirebox(string reportPath){
+  string source=RearrangerSource(reportPath);
   const string method="ShowFourTrailingWheelsFor10Coupled";
   var body=System.Text.RegularExpressions.Regex.Match(source,"void "+method+@"\(\)\s*\{(?<b>[^}]*)\}");
   Check(body.Success,"x-10-4 trailing-truck method found");

@@ -1,4 +1,15 @@
-## CURRENT — 18 November 2026: high-speed 2-8-0 body shortened to -0.7 m (committed, not installed)
+## CURRENT — 18 November 2026: high-speed 2-8-4 trailing truck 45 cm behind the drivers (committed, not installed)
+
+James asked for the high-speed 2-8-4's trailing truck 45 cm behind the
+drivers, tyre to tyre. It was 0.93 m: rear big driver tyre at z1.961; pony
+axle radius .354 on the rear bogie at z3.2. ShowFourTrailingWheelsForBig8Coupled
+(used only by s284Big) now places the axles at -2.04/-3.22 and the frame at
+-0.02, all 0.48 m forward; wheelbase and frame offset are unchanged. Gap
+0.448 m. The new StructuralMatrix check failed before and passes after.
+Stage 3 build: 0 warnings, 0 errors. The optional Delta trailing-truck visuals
+position themselves from the live axles. Needs in-game acceptance.
+
+## PREVIOUS — 18 November 2026: high-speed 2-8-0 body shortened to -0.7 m (committed, not installed)
 
 James's screenshot: the high-speed 2-8-0 needs the cab about 30 cm behind the
 rear driver. Its big rear driver ends up at z2.752 (radius .790; 1.11
