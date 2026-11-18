@@ -1,4 +1,19 @@
-## CURRENT — 18 November 2026: 2-6-6-0 body +1.71 m, cab overlaps rear driver by 10 cm (committed, not installed)
+## CURRENT — 18 November 2026: 4-4-0 drivers 0.36 m forward; rear driver no longer clips the cab (committed, not installed)
+
+James's screenshot: the 4-4-0's rear driver clipped the cab. It shares the
+2-4-0's Show4Drivers layout (scale 1.42 at z-3.935), with no pitch and no
+spacing: rear tyre at z1.798 against the -1 m cab front at z1.956 (0.16 m
+overlap). Fix: the same mechanism as the 2-4-0, main-rod spacing 0 -> -0.36 m
+(drivers forward, shorter main and radius rods; cylinders, guides, piston
+and crosshead fixed). Body unchanged at -1 m; cab gap now 0.20 m. The front
+driver tyre (z6.84) still clears the leading bogie's rear wheel (~z8.09).
+Validation: ConnectingRods failed before (0 vs -0.36) and passes after with
+1,183,315 checks (the 4-4-0 cases now exercise the retarget): main-pin YZ
+0.36 mm, radius-hinge 0.32 mm, crosshead hold 0, no new LOD escape.
+StructuralMatrix cab gap for id 0 passes, DriverLayouts 26,181, Stage 3 build
+0 warnings, 0 errors. Needs in-game acceptance.
+
+## PREVIOUS — 18 November 2026: 2-6-6-0 body +1.71 m, cab overlaps rear driver by 10 cm (committed, not installed)
 
 James's screenshot: move the 2-6-6-0's cab back until it overlaps the
 rearmost driver by only 10 cm. MeasureBigMallet places that tyre's rear edge

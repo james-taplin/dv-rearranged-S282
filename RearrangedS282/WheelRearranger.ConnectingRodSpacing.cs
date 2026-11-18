@@ -73,7 +73,9 @@ namespace RearrangedS282
                 // length, so the -1 m body keeps a 20 cm cab gap (was .14 rearward).
                 case WheelArrangementType.s240: return -.36f;
                 case WheelArrangementType.s262: return .12f;
-                case WheelArrangementType.s440: return 0f;
+                // 18 Nov 2026 (James): the 4-4-0's rear driver clipped its -1 m
+                // cab; same Show4Drivers layout and fix as the 2-4-0.
+                case WheelArrangementType.s440: return -.36f;
                 default: throw new ArgumentOutOfRangeException(nameof(id));
             }
         }

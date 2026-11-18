@@ -48,7 +48,10 @@ internal static class Program {
    // expressed as that edge plus an arbitrary radius.
    foreach(var (id,centre,radius,target) in new[]{(6,3.2f,.7121f,.28f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f,.3f),
     (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f),
-    (45,3.2f-3.7f-.355f+.63f,.63f,-.1f)})
+    (45,3.2f-3.7f-.355f+.63f,.63f,-.1f),
+    // 4-4-0 (James, same day): rear driver clipped the cab. Same Show4Drivers
+    // layout as the 2-4-0 (no pitch), now also .36 m forward on shorter rods.
+    (0,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f)})
    {
     float gap=centre-radius-(cabFront-BodyPhysicsProfile.Delta(id));
     string name=WheelArrangement.WheelArrangementNames[id];
