@@ -4,8 +4,28 @@ REARRANGED S282 B99 FORK 3.0.7.5-indev - test notes (18 November 2026)
 - Structural body test: the 2-4-4-4-0 compact triplex now expects its rear
   bar-frame slice once body conversion has lengthened it by 1.0 m. 3.0.7.4
   stopped the body suite at case 86 (2-10-10-2 -> 2-4-4-4-0) on this rule.
-- Arrangement appearance fixes from James's screenshots: listed below when
-  they are added.
+- Arrangement appearance fixes from James's screenshots (cab / driver /
+  trailing-truck clearances):
+  - 2-4-0: drivers 0.36 m forward on shortened main and radius rods; body
+    stays at -1 m and the cab clears the rear driver.
+  - 4-4-0: same driver move (0.36 m forward) so the rear driver clears the cab.
+  - 0-8-0 switcher: body -1.25 m (was -0.5 m); cab starts just behind the
+    last driver.
+  - High-speed 2-8-0: body -0.7 m (was 0); cab 30 cm behind the rear driver.
+  - High-speed 2-8-4: four-wheel trailing truck 0.48 m forward, 45 cm behind
+    the drivers.
+  - 2-10-0 Decapod: body +0.32 m (was +1.0 m); cab 30 cm behind the rear driver.
+  - 2-12-0: body +0.67 m (was +2.0 m); cab 30 cm behind the rear driver.
+  - 4-4-4 Reading: body +0.95 m (was -0.5 m); only the rear trailing axle sits
+    under the cab front.
+  - 4-6-2 Pacific: body +0.55 m (was -0.5 m); trailing truck just under the
+    cab front.
+  - 4-6-4 Hudson: body +1.0 m (was 0); trailing truck under the firebox.
+  - 2-6-6-0 Mallet: body +1.71 m (was +0.5 m); cab overlaps the rear driver
+    by only 10 cm.
+  None of these has been seen in game yet: please check each in the body
+  and running-gear passes, and look for crosshead/guide clipping on the
+  2-4-0 and 4-4-0 now that their drivers sit closer to the cylinders.
 
 Please run the full structural test again: all 142 body cases should now be
 reached. The 3.0.7.3 checklist in OWNERSHIP_STORAGE_MP_3_0_7_3.txt and the
