@@ -1,4 +1,21 @@
-## CURRENT — 18 November 2026: 4-4-0 drivers 0.36 m forward; rear driver no longer clips the cab (committed, not installed)
+## CURRENT — 18 November 2026: 4-4-4 Reading body +0.95 m, only the rear trailing axle under the cab front (committed, not installed)
+
+James's screenshot: on the 4-4-4 he wants only the rear trailing axle just under
+the front of the cab. The truck (ShowFourTrailingWheelsFor4Coupled: axles
+z1.15/-0.30, radius .442) cannot move forward: it is 0.21 m from the rear
+driver tyre (z1.798). Fix: body -0.5 -> +0.95 m (cab back by the 1.45 m
+truck wheelbase). The rear axle is now 0.31 m behind the cab front, the
+position the front axle had; the front wheel clears the cab. This is my
+interpretation of the request; adjust the delta if James meant a different
+spot.
+The new StructuralMatrix check reads the truck positions from source. It
+failed before (1.756 m) and passes after. Native physics probe: 7,127 checks
+passed, boiler 18,811 L, after making its repair-fill comparison relative
+(0.001 L absolute at about 14,000 L is one float step; it failed with
+identical printed values). Stage 3 build: 0 warnings, 0 errors. Needs
+in-game acceptance.
+
+## PREVIOUS — 18 November 2026: 4-4-0 drivers 0.36 m forward; rear driver no longer clips the cab (committed, not installed)
 
 James's screenshot: the 4-4-0's rear driver clipped the cab. It shares the
 2-4-0's Show4Drivers layout (scale 1.42 at z-3.935), with no pitch and no

@@ -22,6 +22,7 @@ internal static class Program {
   Fleet303.Run(Check);
   TrailingTruckUnderFirebox(args[0]);
   BigBerkshireTruckGap(args[0]);
+  ReadingTruckAtCabFront(args[0]);
   {
    // James: the 0-8-0 body was too long; the cab should start just behind the
    // last driver. Measured native (build/body-length-real-0.3.0/measurement):
@@ -163,6 +164,20 @@ internal static class Program {
  // drivers (tyre to tyre). Measured native: rear bogie z3.2000, pony axle
  // radius .3536 (cloned front axle). Rear big driver after Show8BigDrivers +
  // 1.11 clearance scale: centre z2.7518, radius .7905 -> tyre rear z1.9613.
+ // James: on the 4-4-4 Reading only the rear trailing axle should sit just
+ // under the front of the cab (the whole truck was under the cab). The truck
+ // cannot move forward (rear driver tyre z1.798 is 0.21 m from it), so the cab
+ // moves back by the truck wheelbase: the rear axle takes the place the front
+ // axle had (0.31 m behind the cab front) and the front wheel clears the cab.
+ static void ReadingTruckAtCabFront(string reportPath){
+  var body=System.Text.RegularExpressions.Regex.Match(RearrangerSource(reportPath),@"void ShowFourTrailingWheelsFor4Coupled\(\)\s*\{(?<b>[^}]*)\}");
+  Check(body.Success,"4-4-4 trailing-truck method found");
+  string b=body.Groups["b"].Value;
+  float front=3.2f+AxleZ(b,"secondRearAxle"),rear=3.2f+AxleZ(b,"thirdRearAxle"),radius=1.25f*.3536f;
+  float cab=.9558f-BodyPhysicsProfile.Delta(2);
+  Check(Math.Abs(cab-rear-.306f)<=.03f,"4-4-4 rear trailing axle sits just under the cab front: "+(cab-rear)+" m behind it");
+  Check(front-radius>cab,"4-4-4 front trailing wheel is clear ahead of the cab: rear edge "+(front-radius)+" vs cab "+cab);
+ }
  static void BigBerkshireTruckGap(string reportPath){
   var body=System.Text.RegularExpressions.Regex.Match(RearrangerSource(reportPath),@"void ShowFourTrailingWheelsForBig8Coupled\(\)\s*\{(?<b>[^}]*)\}");
   Check(body.Success,"High-speed 2-8-4 trailing-truck method found");

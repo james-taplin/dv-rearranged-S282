@@ -67,7 +67,7 @@ public static partial class BodyRecipeProbe
     }
     static void Refuse(Action action,string label)
     {bool refused=false;try{action();}catch(Exception){refused=true;}Check(refused,label);}
-    static readonly float[] FleetDelta={-1,-1,-.5f,-1,-.5f,1,-1.25f,0,.5f,-.5f,0,.5f,-.7f,.5f,1,0,.5f,1,.5f,1,1.5f,.32f,1,1.5f,1,1.5f,1.5f,2,.67f,2,2,0,1,0,-1,-1,-2,1,0,2,0,2,1.5f,2,-.5f,1.71f,2,1,1,-.5f,2};
+    static readonly float[] FleetDelta={-1,-1,.95f,-1,-.5f,1,-1.25f,0,.5f,-.5f,0,.5f,-.7f,.5f,1,0,.5f,1,.5f,1,1.5f,.32f,1,1.5f,1,1.5f,1.5f,2,.67f,2,2,0,1,0,-1,-1,-2,1,0,2,0,2,1.5f,2,-.5f,1.71f,2,1,1,-.5f,2};
     static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
@@ -102,7 +102,7 @@ public static partial class BodyRecipeProbe
                 Check(Math.Abs((float)Get(boiler,"totalVolume")-expected)<.01,"Derived native volume "+id);
                 Near(definition.length,8.8f+delta,"Per-instance definition matches live cache");
                 Near(definition.diameter,diameter,"Per-instance radial profile matches live cache");
-                Near(definition.spawnWaterLevel,13000f*expected/stockVolume,"Repair fill retains baseline fraction");
+                {float fill=13000f*expected/stockVolume;Check(Math.Abs(definition.spawnWaterLevel-fill)<=Math.Max(.001f,fill*1e-6f),"Repair fill retains baseline fraction: "+definition.spawnWaterLevel+" / "+fill);} // relative: ~14,000 L sits one float step (~0.001) from the old absolute limit
                 var save=boiler.GetSaveStateData();var loaded=new Boiler(definition);loaded.SetSaveStateData(save);
                 Check(Math.Abs(((WaterPressureVessel)Get(loaded,"vessel")).mass-after.mass)<.1f,"Native saved water reconstructs with target capacity");
                 Call(change.GetType(),"Rollback",change);
