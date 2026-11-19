@@ -41,3 +41,6 @@ James: both lead axles sat under the cylinder block; wanted them either side of 
 
 ## Commits
 See git log on this branch for "Widen the Hudson lead bogie".
+
+### 4-6-0 Ten-Wheeler (id 3), 19 Nov 2026 - same lead-bogie fix (committed)
+Same defect and numbers as the Hudson (same full-casing cylinders z9.24..10.65; axles 9.10/10.60). Rear axle now .95 local (z8.95), front 2.85 local (z10.85) via `ScaledLeadBogieFrontAxleZ`; straddle rule now covers ids 3 and 5 (failed before: rear .137, front -.054; passes after). Stage 3 0 warnings/0 errors; StructuralMatrix 5,687; DriverLayouts, ExpressMountain, RearDriverFollowers, StructuralReadiness pass. Also fixed the model's front-axle regex to handle several ids. Not game-tested. **Likely same defect on the 4-6-2 Pacific (id 4, rear axle 1.10, same casings) - not changed; awaiting a screenshot.**

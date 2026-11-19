@@ -111,7 +111,7 @@ internal static class FleetRules
                 second = F(scaled.Groups["v"].Value);
             // ApplyScaledLeadBogie also moves the front axle where a target is set (Hudson).
             float firstZ = a1.z;
-            var fm = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ\(int id\)\s*=> id == \(int\)WheelArrangementType\." + n + @" \? (?<v>-?[0-9.]+)f");
+            var fm = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ\(int id\)\s*=>[^;?]*?WheelArrangementType\." + n + @"\b[^;?]*\? (?<v>-?[0-9.]+)f");
             if (fm.Success) firstZ = F(fm.Groups["v"].Value);
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
@@ -262,9 +262,9 @@ internal static class FleetRules
                 float bogie = (L.Lead[0].Z + L.Lead[1].Z) * .5f;
                 row["bogieLag"] = R3(centre - bogie);
                 if (bogie < centre - BogieLag - .005f) faults.Add($"lead bogie {R3(centre - bogie)} m behind the cylinder centre");
-                // James 19 Nov 2026: the Hudson's bogie must straddle the cylinder block,
+                // James 19 Nov 2026: the Hudson's and Ten-Wheeler's bogie must straddle the cylinder block,
                 // one axle centre clear of each end (not both under it).
-                if (L.Id == 5)
+                if (L.Id == 5 || L.Id == 3)
                 {
                     float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), frontAxle = Math.Max(L.Lead[0].Z, L.Lead[1].Z);
                     row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (cr + CylLength));
