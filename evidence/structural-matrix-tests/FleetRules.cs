@@ -244,6 +244,23 @@ internal static class FleetRules
                     L.Source = "source";
                 }
                 break;
+            case 32:
+            {   // 4-4-4-4: front engine drivers z7.76/6.06; rear engine -ArticulatedEngineSeparation.
+                // Lead truck ShowFourLeadingWheels (rear axle moved to FourFourFourFourRearLeadAxleZ);
+                // trailing truck ShowFourTrailingWheelsFor10Coupled moved back FourFourFourFourTrailingBackM.
+                // Front cylinders z9.244..10.436: franklin_type_b_4444 mesh bounds (UnityPy, 19 Nov 2026).
+                float sep = F(Regex.Match(src, @"ArticulatedEngineSeparation = (?<v>[0-9.]+)f").Groups["v"].Value);
+                float backT = F(Regex.Match(src, @"FourFourFourFourTrailingBackM = (?<v>[0-9.]+)f").Groups["v"].Value);
+                float leadRear = F(Regex.Match(src, @"FourFourFourFourRearLeadAxleZ = (?<v>[0-9.]+)f").Groups["v"].Value);
+                D(Tread, 6.06f - sep);
+                string tb = Method("ShowFourTrailingWheelsFor10Coupled").Groups["b"].Value;
+                var t2 = Axle(tb, "secondRearAxle").Value; var t3 = Axle(tb, "thirdRearAxle").Value;
+                L.Trailing.Add(("only", new List<Wheel> { new Wheel(RearBogie + t2.z - backT, t2.y), new Wheel(RearBogie + t3.z - backT, t3.y) }));
+                L.Lead.Add(new Wheel(FrontBogie + 2.75f, .36f)); L.Lead.Add(new Wheel(FrontBogie + leadRear, .36f));
+                L.CylRear = 9.244f; L.CylFront = 10.436f;
+                L.Source = "source";
+                break;
+            }
             case 37: D(.535f, 1.33f); T(.34f); break;
             case 50:
             {   // Little Boy: logged 3.0.7.5 layout, then both engines (and the trucks hung off them)
@@ -303,6 +320,13 @@ internal static class FleetRules
             float ahead = L.Lead.Min(w => w.Z) - cf;
             row["leadAheadOfCylinders"] = R3(ahead);
             if (ahead < .41f - .005f) faults.Add($"lead truck rear axle only {R3(ahead)} m ahead of the cylinder front (needs .41)");
+        }
+        if (L.Id == 32 && L.CylRear is float cr32 && L.CylFront is float cf32 && L.Lead.Count == 2)
+        {   // James 19 Nov 2026: the 4-4-4-4's lead bogie straddles the front cylinders (axle centres clear of each end).
+            float rearAx = L.Lead.Min(w => w.Z), frontAx = L.Lead.Max(w => w.Z);
+            row["straddleRear"] = R3(cr32 - rearAx); row["straddleFront"] = R3(frontAx - cf32);
+            if (rearAx > cr32 - StraddleClear - .005f) faults.Add($"rear lead axle {R3(cr32 - rearAx)} m behind the cylinders (needs {StraddleClear})");
+            if (frontAx < cf32 + StraddleClear - .005f) faults.Add($"front lead axle {R3(frontAx - cf32)} m ahead of the cylinders (needs {StraddleClear})");
         }
         if (L.CylRear is float cr && L.Lead.Count > 0)
         {

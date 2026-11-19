@@ -35,6 +35,7 @@ namespace RearrangedS282
         private bool articulatedAssetsReady;
         // Franklin reverse-gear extension reaching back from the rear engine: only the triplexes need it.
         private Transform rearReverseExtension;
+        internal const float FourFourFourFourRearLeadAxleZ = 1.0f, FourFourFourFourTrailingBackM = .25f;
         private Action restoreArticulatedBrakeRenderers;
 
         internal Transform ArticulatedFrontFrame => articulatedFrontFrame;
@@ -262,9 +263,22 @@ namespace RearrangedS282
             bool fourLeading = id == 32;
             foreach (var asset in articulatedAssets) if (asset != null) asset.gameObject.SetActive(true);
             // James, 19 Nov 2026: the 2-4-4-2 does not use the rear reverse-gear extension.
-            if (id == (int)WheelArrangementType.s2442 && rearReverseExtension != null) rearReverseExtension.gameObject.SetActive(false);
+            if ((id == (int)WheelArrangementType.s2442 || id == (int)WheelArrangementType.s4444) && rearReverseExtension != null) rearReverseExtension.gameObject.SetActive(false);
             ResetBody(); ResetToFourCoupled(); HideLeadingWheels(); HideTrailingWheels();
-            if (fourLeading) { ShowFourLeadingWheels(); ShowFourTrailingWheelsFor10Coupled(); }
+            if (fourLeading)
+            {
+                ShowFourLeadingWheels(); ShowFourTrailingWheelsFor10Coupled();
+                // James, 19 Nov 2026: the lead truck's rear axle (z9.45) sat under the front cylinders
+                // (z9.244..10.436 in the 4-4-4-4 Franklin asset) and the trailing truck was 0.17 m behind
+                // the last driver. Rear lead axle to z9.00 (behind the cylinders, clear of the first
+                // driver); trailing truck back 0.25 m (0.42 m behind the drivers).
+                var leadShift = Vector3.forward * (FourFourFourFourRearLeadAxleZ - secondFrontAxle.localPosition.z);
+                secondFrontAxle.localPosition += leadShift;
+                secondFrontAxleSupport.localPosition += leadShift;
+                secondFrontAxleSupportLOD.localPosition += leadShift;
+                var trailBack = Vector3.back * FourFourFourFourTrailingBackM;
+                foreach (var part in new[] { secondRearAxle, thirdRearAxle, secondRearAxleSupport }) part.localPosition += trailBack;
+            }
             else { ShowTwoLeadingWheels(); ShowTwoTrailingWheelsFor12Coupled(); }
             driveAxle1.gameObject.SetActive(true); driveAxle2.gameObject.SetActive(true);
             driveAxle3.gameObject.SetActive(true); driveAxle4.gameObject.SetActive(true);
