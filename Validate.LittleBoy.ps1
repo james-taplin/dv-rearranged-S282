@@ -31,7 +31,7 @@ $constants=@('MalletScale','MalletEngineGap','MalletTrailingRadius','MalletTrail
  if(-not $match){throw "Missing Mallet constant $_"}
  "private const float $_ = $match;"
 }
-$methods=@((Extract $mallet 'private sealed class MalletLayout'),(Extract $mallet 'private MalletLayout MeasureMallet()'),
+$methods=@((Extract $mallet 'private sealed class MalletLayout'),(Extract $mallet 'private MalletLayout MeasureMallet(float engineBackM = 0f)'),
  (Extract $base 'private void ShowTwoLeadingWheels()'),(Extract $base 'private void ShowFourLeadingWheels()'),
  (Extract $base 'private void ShowFourTrailingWheelsFor10Coupled()'))
 $generated=Join-Path $OutputDirectory 'ActualNativeMethods.cs'

@@ -211,7 +211,17 @@ internal static class FleetRules
         {
             case 39: D(.495f, 1.65f); T(.60f, -.50f); L.Lead.Add(new Wheel(10.68f, .36f)); L.Lead.Add(new Wheel(9.58f, .36f)); break;
             case 37: D(.535f, 1.33f); T(.34f); break;
-            case 50: D(.535f, 1.33f); T(.34f, -.66f); break;
+            case 50:
+            {   // Little Boy: logged 3.0.7.5 layout, then both engines (and the trucks hung off them)
+                // move back by LittleBoyEngineBackM (source). Front-engine cylinders keep their
+                // native front face (z10.22) before that move; lead truck is ShowFourLeadingWheels.
+                var lb = Regex.Match(src, @"LittleBoyEngineBackM = (?<v>[0-9.]+)f");
+                float back = lb.Success ? F(lb.Groups["v"].Value) : 0f;
+                D(.535f, 1.33f - back); T(.34f - back, -.66f - back);
+                L.Lead.Add(new Wheel(FrontBogie + 2.75f, .36f)); L.Lead.Add(new Wheel(FrontBogie + 1.45f, .36f));
+                L.CylFront = 10.22f - back; L.CylRear = L.CylFront - .75f * CylLength;
+                break;
+            }
             case 45: D(.63f, -.22f); break;
             case 41: D(.535f, -.32f); break;
             case 42: D(.56f, -.29f); break;
@@ -264,6 +274,12 @@ internal static class FleetRules
                 if (bogie < centre - BogieLag - .005f) faults.Add($"lead bogie {R3(centre - bogie)} m behind the cylinder centre");
                 // James 19 Nov 2026: the Hudson's and Ten-Wheeler's bogie must straddle the cylinder block,
                 // one axle centre clear of each end (not both under it).
+                if (L.Id == 50)
+                {   // James 19 Nov 2026: the truck belongs ahead of the Little Boy's cylinders, not under them.
+                    float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z);
+                    row["leadAheadOfCylinders"] = R3(rearAxle - (cr + .75f * CylLength));
+                    if (rearAxle < cr + .75f * CylLength + StraddleClear - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cr - .75f * CylLength)} m ahead of the cylinders (needs {StraddleClear})");
+                }
                 if (L.Id == 5 || L.Id == 3)
                 {
                     float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), frontAxle = Math.Max(L.Lead[0].Z, L.Lead[1].Z);

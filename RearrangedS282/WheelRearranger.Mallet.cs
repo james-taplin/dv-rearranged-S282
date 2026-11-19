@@ -67,14 +67,14 @@ namespace RearrangedS282
 
         // All values are in the drivetrain parent's (body) frame, measured from the
         // prepared native geometry rather than hard-coded LMS coordinates.
-        private MalletLayout MeasureMallet()
+        private MalletLayout MeasureMallet(float engineBackM = 0f)
         {
             float cylinderFront = MeasureNativeCylinderFront();
             float d2 = secondLeftDriveWheel.localPosition.z, d3 = thirdLeftDriveWheel.localPosition.z;
             float s = MalletScale;
             var layout = new MalletLayout { Radius = s * secondLeftDriveWheel.localPosition.y,
                 FirstDriverShift = d2 + (d2 - d3) - firstLeftDriveWheel.localPosition.z };
-            layout.FrontOffset = cylinderFront * (1f - s);
+            layout.FrontOffset = cylinderFront * (1f - s) - engineBackM; // Little Boy: both engines, pin and trailing truck move back together
             layout.FrontLastDriver = layout.FrontOffset + s * d3;
             layout.RearCylinderFront = layout.FrontLastDriver - layout.Radius - MalletCylinderClearanceGap;
             layout.RearOffset = layout.RearCylinderFront - s * cylinderFront;
@@ -86,9 +86,9 @@ namespace RearrangedS282
             return layout;
         }
 
-        private void ApplyMalletGeometry()
+        private void ApplyMalletGeometry(float engineBackM = 0f)
         {
-            mallet = MeasureMallet();
+            mallet = MeasureMallet(engineBackM);
             EnsureMalletAssets();
             float s = MalletScale;
             ResetBody(); ResetToFourCoupled(); HideLeadingWheels(); HideTrailingWheels();

@@ -8,9 +8,16 @@ namespace RearrangedS282
         // The 4-6-6-4 shares the 2-6-6-2's measured 3+3 native engines and
         // articulation pin. Keep the complete native setup and its lifetime;
         // only the carrying trucks differ.
+        // James, 19 Nov 2026: the four-wheel leading truck (axles z9.45/10.75) sat
+        // under the front cylinders (z9.157..10.22) with the first driver hard
+        // against them. Both engines, the pin and the trailing truck move back
+        // together by this much (body Delta grows by the same amount so the cab
+        // gap is unchanged), leaving the truck ahead of the cylinders.
+        internal const float LittleBoyEngineBackM = .95f;
+
         private void ApplyLittleBoyGeometry()
         {
-            ApplyMalletGeometry();
+            ApplyMalletGeometry(LittleBoyEngineBackM);
             ShowFourLeadingWheels();
             ShowFourTrailingWheelsFor10Coupled();
 

@@ -47,7 +47,7 @@ namespace RearrangedS282
         private static Matrix4x4 EngineMap(float offset,float scale)=>new();
         // The production ID37 pipeline is independently covered by the retained
         // Walschaerts clearance receipt. This stub models its measured setup.
-        private void ApplyMalletGeometry(){nativeMalletCalls++;mallet=MeasureMallet();}
+        private void ApplyMalletGeometry(float engineBackM=0f){nativeMalletCalls++;mallet=MeasureMallet(engineBackM);}
         private void ApplyTriplexGeometry(bool a,bool b=false)=>throw new InvalidOperationException("Wrong geometry route");
         private void ApplyBigMalletGeometry(WheelArrangementType id)=>throw new InvalidOperationException("Wrong geometry route");
         private void ApplyArticulatedGeometry(int id)=>throw new InvalidOperationException("Wrong geometry route");
@@ -75,6 +75,8 @@ namespace RearrangedS282
             Check(nativeMalletCalls==1&&articulatedSimulation!=null,"Actual ID50 dispatcher did not select the native Mallet wrapper exactly once");
             Check(firstFrontAxle.gameObject.activeSelf&&secondFrontAxle.gameObject.activeSelf&&secondRearAxle.gameObject.activeSelf&&thirdRearAxle.gameObject.activeSelf,"Four-wheel carrying trucks not active");
             Check(firstFrontAxleSupport.gameObject.activeSelf&&secondFrontAxleSupport.gameObject.activeSelf&&secondRearAxleSupport.gameObject.activeSelf,"Native truck supports not active");
+            Near(mallet.FrontOffset,cylinder*(1f-MalletScale)-LittleBoyEngineBackM,"Both engines move back by LittleBoyEngineBackM (James, 19 Nov 2026)");
+            Check(LittleBoyEngineBackM>0f,"Little Boy engines are set back so the leading truck sits ahead of the cylinders");
             Near(lead1-lead2,1.3f,"Native front truck spacing");
             Near(trail1-trail2,1f,"Native rear truck spacing");
             Near(trail1,mallet.TrailingZ,"Rear leading carrying axle differs from native Mallet datum");
