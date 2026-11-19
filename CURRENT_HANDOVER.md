@@ -1,4 +1,37 @@
-## CURRENT — 19 November 2026: 3.0.7.8-indev built, validated and installed (not pushed or published)
+## CURRENT — 19 November 2026: 3.0.7.9-indev fixes the 3.0.7.8 structural failures; built, validated and installed (not pushed or published)
+
+James's 3.0.7.8 structural run (subject L-028, Road 41, about 700 m radius)
+failed:
+- 8 running-gear cases (4-10-0/2/4 and 4-8-2 Express, plain and powered
+  tender): "Measured steam route has no room for a round elbow". The 1.2 m
+  set-back (e55dd47, 6780e38) takes the cylinders off the original pipe
+  (z 9.34-9.65), onto the fallback branch cut at 1.72 m, with too little drop
+  for two elbows. Fixed in 4c2925f: SteamPipePresentation.DirectCut tries cuts
+  1.72/1.85/2.0/2.15/2.3 m and keeps the first that builds (1.72 first, so
+  existing fits are unchanged). Validate.SteamPipes gains six strict
+  set-back poses (chest 1.523/1.668 m at z 8.2); 3.0.7.8 code fails them with
+  the in-game message.
+- Body suite stopped at case 7, 2-2-2 -> 4-14-4: "This curve is too tight".
+  The 4-14-4 Delta rose to 3.05 (faa0530), so the tender moves 5.05 m; the
+  fixed 5 cm coupling-drift limit refused a near-straight curve. Fixed in
+  2dc73be: BodyLengthTender.CouplingDriftLimit = max(5 cm, 2 cm/m), and the
+  refusal reports drift, move and limit. TenderProbe curved-track cases with
+  the pair on the arc: R700 5.05 m 7.5 cm (now converts), R700 3.05 m 4.1 cm,
+  R2000 2.6 cm; R150 5.05 m (34.9 cm) and R150 1 m (5.6 cm) refuse.
+Identity 5ac13f8; notes CANDIDATE_3_0_7_9.txt. Built from the snapshot
+worktree at 5ac13f8; core 2F15283B...63A5, bridge 397924A5...2339; package
+release/3.0.7.9-indev/final-5ac13f8, SHA EC23A155...7471. Validation
+(build/candidate-3.0.7.9/final-5ac13f8-receipt.json): steam pipes 1,570,599 +
+actor 11,834; structural matrix 5,687; BodyRecipes 547,662; BodyRestore 1,946;
+LO lifecycle 1,044 both orders; MP physical 103; MP policy 229/219;
+connecting rods 1,183,315.
+Installed with a verified backup of 3.0.7.8 (108 files) at
+build/candidate-3.0.7.9/install-backups/RearrangedS282 before 3.0.7.9-indev
+20261119-214226; 58 package files verified; settings preserved.
+Needs in game: full structural rerun (96 + 142) and a look at the steam pipe
+on the four set-back arrangements (higher cut shows less original pipe).
+
+## PREVIOUS — 19 November 2026: 3.0.7.8-indev built, validated and installed (not pushed or published)
 
 3.0.7.8 combines the three fleet repair sessions on 3.0.7.7: 0.3.0-dev at
 d142535 (lengths and small-driver commits, which shared this checkout) plus
