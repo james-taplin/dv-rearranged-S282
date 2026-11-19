@@ -132,5 +132,15 @@ FourteenSpacing, FourteenRendererState (312), BodyDimensions pass.
 registered" (RunFarFromOriginValidation); not investigated, not obviously related (id 38, not 39).
 Not game-tested.
 
+### 4-12-2 Union Pacific (id 30): same fix (19 Nov 2026)
+Model: rear lead axle was .462 m *behind* the cylinder front (bogie under the cylinders). `UnionPacificSetbackM = .9`
+(in `WheelRearranger.ExpressSetback.cs`, shared with the Express): drive groups, calipers 1-6, first shoes,
+sparks 1-6, cylinders (keeps the layout's -.11 lift), crosshead brackets and trailing truck move back; bogie
+stays; axle now .438 ahead (rule .41). **`Delta[30]` 1.25 -> 2.15** (lengths session: note). FleetRules
+enforces it for id 30 (failed at -.462 before). Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts,
+ExpressMountain, RearDriverFollowers, StructuralReadiness, BodyDimensions, FourteenSpacing pass.
+Not game-checked; same unverified caveat as the Express (absolutely-positioned fittings may be left behind).
+The 4-10-x layouts (24-26) show the same pattern in the model (-.77 m) but James has not flagged them.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

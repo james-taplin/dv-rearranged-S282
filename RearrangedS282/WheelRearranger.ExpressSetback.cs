@@ -16,7 +16,14 @@ namespace RearrangedS282
         // forward .2 m (ScaledLeadBogie*AxleZ) so its rear wheel clears the cylinders.
         internal const float ExpressSetbackM = 1.2f;
 
-        internal static float ExpressSetback(int id) => id == (int)WheelArrangementType.s482Big ? ExpressSetbackM : 0f;
+        // 4-12-2 Union Pacific (James, 19 Nov 2026): same defect, lead truck rear axle
+        // under the cylinders (.46 m behind their front face). The mechanism and
+        // trailing truck move back together; the bogie stays, so its rear axle ends
+        // .44 m ahead of the cylinders. BodyPhysicsProfile.Delta[30] grows to match.
+        internal const float UnionPacificSetbackM = .9f;
+
+        internal static float ExpressSetback(int id) => id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
+            : id == (int)WheelArrangementType.s4122 ? UnionPacificSetbackM : 0f;
 
         // Follows ApplyScotchGliderGeometry's pattern for objects outside the
         // drivetrain hierarchy, but as a pure translation.
@@ -24,10 +31,14 @@ namespace RearrangedS282
         {
             float back = ExpressSetback(id);
             if (back == 0f) return;
+            bool twelve = id == (int)WheelArrangementType.s4122;
             var fittings = new[] { leftFirstBrakeCaliper, leftSecondBrakeCaliper, leftThirdBrakeCaliper, leftFourthBrakeCaliper,
                 rightFirstBrakeCaliper, rightSecondBrakeCaliper, rightThirdBrakeCaliper, rightFourthBrakeCaliper,
                 leftFirstBrakeShoe, rightFirstBrakeShoe,
                 spark1L, spark1R, spark2L, spark2R, spark3L, spark3R, spark4L, spark4R };
+            if (twelve)
+                fittings = fittings.Concat(new[] { leftFifthBrakeCaliper, rightFifthBrakeCaliper, leftSixthBrakeCaliper, rightSixthBrakeCaliper,
+                    spark5L, spark5R, spark6L, spark6R }).ToArray();
             if (fittings.Any(t => t == null))
                 throw new InvalidOperationException("Express setback is missing a native brake or spark anchor.");
             Vector3 before = driveR.position;
@@ -35,7 +46,7 @@ namespace RearrangedS282
                 drive.localPosition += Vector3.back * back;
             Vector3 world = driveR.position - before;
             foreach (var part in fittings) part.position += world;
-            splitS282A.MoveCylinders(new Vector3(0f, .145f, -back));
+            splitS282A.MoveCylinders(new Vector3(0f, twelve ? -.11f : .145f, -back)); // the layout's own cylinder lift
             lfCrossheadBracket.localPosition += Vector3.back * back;
             rfCrossheadBracket.localPosition += Vector3.back * back;
             // The trailing truck keeps its distance from the rear driver.
