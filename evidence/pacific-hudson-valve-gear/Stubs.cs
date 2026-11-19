@@ -114,6 +114,7 @@ namespace RearrangedS282
     internal sealed class DriveRetarget { internal float Shift; }
     internal partial class WheelRearranger
     {
+        private void ShortenCrossheadGuides() { }
         internal Transform transform,driveL,driveR,lCrosshead,rCrosshead,lLiftingArmSupport,rLiftingArmSupport,reachRodSupport;
         internal int gearCalls;
         private void ShowValveGear(){gearCalls++;reachRodSupport.gameObject.SetActive(true);}

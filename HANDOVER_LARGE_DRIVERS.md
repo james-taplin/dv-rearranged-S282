@@ -139,3 +139,30 @@ All 14 modelled arrangements above pass the model today. Margins that matter:
   model. No commits.
 
 - 2026-11-19: James reports 4-4-0 (id 0): a large grey hanging part clips the lead bogie's rear wheel (screenshot). Working hypothesis: `s282a_crosshead_guide` (native z7.07..8.92, y0.11..1.59; Show4Drivers places it at (0,.3,-1) scale z1.25) against the bogie rear axle z8.30. Awaiting confirmation of which part and the intended fix.
+
+## 19 Nov 2026: crosshead guide rear plate through the front driver (4-4-0, also 4-4-2, 4-4-4, 2-4-0, 2-6-0)
+
+James's screenshot (4-4-0, magenta mark): a tall thin dark plate hangs through the front driver. It is the
+rear end plate (0.14 m thick, y 0.1..1.6, native z7.07..7.21) of `s282a_crosshead_guide_l/r`.
+`ApplyPacificHudsonValveGear` maps the guides to the pre-spacing drive frame
+(`z = off + scale * zNative`; guide z7.07..8.92 -> 6.10..8.73 on the 4-coupled, scale 1.42), but the rod
+spacing (-0.36) then carries the drivers forward: front tyre front z6.84 against the plate at 6.10..6.30. The
+fleet model puts the plate inside the front driver on ids 0, 1, 2 (Atlantic/Reading drivers 6.48), 34 Mogul
+(plate 7.00, tyre front 7.41) and 35 2-4-0 (6.10 vs 7.04). 4-6-x, the big-8 group, 12-coupled and the Scotch
+Glider clear (plate sits in the gap between drivers or ahead of the front driver); Prairie unmodelled.
+
+Fix (`WheelRearranger.GuideClearance.cs`, `ShortenCrossheadGuides`, called from `ApplyPacificHudsonValveGear`):
+hold the guide's front end at the cylinder and scale its z so the rear plate sits 0.05 m ahead of the
+front driver tyre; floor 1.4 m guide length; guides already clear are untouched. Resulting guide rear/length:
+4-4-0 6.89/1.85; 4-4-2 and 4-4-4 6.53/2.21; Mogul 7.46/1.92; 2-4-0 7.09/1.65 (native 1.85 x scale).
+Nothing else moved. Not game-tested: check the crosshead's rear stroke stays inside the shortened guide
+on the 2-4-0 and 4-4-0 (shortest at 1.65/1.85 m against a ~1.0 m stroke), and that the plate no longer
+touches the wheel on all five.
+
+Validation: `FleetRules.cs` gains a guide-plate-vs-front-driver check plus a minimum-length check. It failed
+before the fix (4-4-0 6.104 inside tyre front 6.837; Mogul; 2-4-0; 4-4-2; 4-4-4) and passes after
+(StructuralMatrix 5,687). Stage 3 core build 0 warnings 0 errors. PacificHudsonValveGear 15,717;
+DriverLayouts 26,181; ConnectingRods 1,183,315; ScotchGlider 96; RearDriverFollowers 126;
+CylinderCasings 697,522; ExpressMountain 40. Could not run here (missing untracked payloads or unrelated
+compile errors, same as before): ScotchLinkages, ScotchRods, Quartering. No version bump, package or install.
+Lengths session: no `BodyPhysicsProfile.Delta` change needed.

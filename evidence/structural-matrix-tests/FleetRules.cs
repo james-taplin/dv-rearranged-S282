@@ -23,11 +23,13 @@ internal static class FleetRules
         internal List<Wheel> Lead = new(), Drivers = new();
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
+        internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
     static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
     // Single trailing axle: no deeper under the cab than the stock 2-8-2 (0.286 m).
+    const float GuideRearZ = 7.07f, GuideFrontZ = 8.92f, GuidePlate = .14f, GuideDriverClearance = .05f, MinGuideLength = 1.4f;
     internal const float TrailingGap = .40f, MaxCabGap = .35f, BogieLag = .25f, StraddleClear = .15f, SingleAxleUnderCab = .30f;
 
     static string src;
@@ -146,6 +148,7 @@ internal static class FleetRules
             float s2 = WheelRearrangerConstants.ScotchDriverScale;
             off = off + scale * Native[1] - s2 * Native[1]; scale = s2;
         }
+        L.Off = off; L.Scale = scale; L.GuideMapped = group != null;
         float pitch = 0f, rearward = 0f;
         if (n == "s260" || n == "s240" || n == "s440")
         {
@@ -252,6 +255,24 @@ internal static class FleetRules
             if (w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
             var last = w[w.Count - 1];
             if (last.Z - last.R > cab + .005f) faults.Add($"{opt} trailing truck ends {R3(last.Z - last.R - cab)} m ahead of the cab front");
+        }
+        if (L.GuideMapped && L.Drivers.Count > 0 && L.Source == "source")
+        {   // The native crosshead guide has a 0.14 m rear plate at z7.07 (front z8.92). The Hudson
+            // mapping carries it to Off + Scale * z, so on the 4-coupled layouts, whose drivers sit
+            // ahead of it, the plate lands inside the front driver. ShortenCrossheadGuides holds the
+            // guide's front end and pulls its rear end forward to clear the front tyre.
+            float rearPlate = L.Off + L.Scale * GuideRearZ, frontEnd = L.Off + L.Scale * GuideFrontZ, plate = L.Scale * GuidePlate;
+            var fd = L.Drivers.OrderByDescending(w => w.Z).First();
+            float limit = fd.Z + fd.R + GuideDriverClearance;
+            if (src.Contains("ShortenCrossheadGuides") && rearPlate < limit && rearPlate + plate > fd.Z - fd.R)
+            {
+                float newRear = Math.Min(limit, frontEnd - MinGuideLength);
+                plate *= (frontEnd - newRear) / (frontEnd - rearPlate); rearPlate = newRear;
+            }
+            row["guideRear"] = R3(rearPlate); row["guideLength"] = R3(frontEnd - rearPlate);
+            if (rearPlate < limit - .005f && rearPlate + plate > fd.Z - fd.R + .005f)
+                faults.Add($"crosshead guide rear plate z{R3(rearPlate)} is inside the front driver (tyre front z{R3(fd.Z + fd.R)}; needs {GuideDriverClearance} m clear)");
+            if (frontEnd - rearPlate < MinGuideLength - .005f) faults.Add($"crosshead guide only {R3(frontEnd - rearPlate)} m long (minimum {MinGuideLength})");
         }
         if (L.CylRear is float cr && L.Lead.Count > 0)
         {

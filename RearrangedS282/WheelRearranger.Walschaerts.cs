@@ -111,6 +111,7 @@ namespace RearrangedS282
             // crosshead against its guide even when optional valve gear is hidden.
             lCrosshead.localScale = pacificHudsonCrossheadLScale;
             rCrosshead.localScale = pacificHudsonCrossheadRScale;
+            ShortenCrossheadGuides();
             if (!showGear) return;
             ShowValveGear();
             lLiftingArmSupport.gameObject.SetActive(true);
@@ -144,6 +145,8 @@ namespace RearrangedS282
             private readonly bool positionOnly;
             private bool shearLogged;
             internal bool DriverSide => path.Contains("lifting_arm_support");
+            internal bool IsGuide => path.Contains("crosshead_guide");
+            internal Transform Transform => part;
             internal PacificHudsonPart(Transform part, Transform nativeDrive, string path, bool positionOnly)
             {
                 this.part = part; this.path = path; this.positionOnly = positionOnly;
