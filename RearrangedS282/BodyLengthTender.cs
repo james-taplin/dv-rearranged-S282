@@ -111,6 +111,13 @@ namespace RearrangedS282
             var oldMid=(bogies[0].Rail+bogies[1].Rail)*.5f;var mid=(positions[0]+positions[1])*.5f;
             return new Plan{Shift=shift,Position=mid+turn*(root.Position-oldMid),Rotation=turn*root.Rotation,Rail=positions,Turn=turn};
         }
+        // A rigid body-length change extends the loco's coupling straight back
+        // while the tender follows the rails, so even a gentle curve leaves a
+        // drift that grows with the move: a 5 m move on a ~700 m radius measured
+        // just over 5 cm (3.0.7.8, 2-2-2 -> 4-14-4). Keep the original 5 cm for
+        // short moves; allow 2 cm per metre (about 1.1 degrees) on longer ones.
+        internal float MaximumDriftM{get;private set;}
+        internal static float CouplingDriftLimit(float shift)=>Mathf.Max(.05f,.02f*Mathf.Abs(shift));
         private void Prepare(float shift)
         {
             if(plans.ContainsKey(shift))return;
@@ -118,7 +125,7 @@ namespace RearrangedS282
             for(int sample=0;sample<=steps;sample++)CheckSpace(At(shift*sample/steps));
             // Native couplings can remain Limited after adaptation; the tender
             // strengthener may instead lock them. Preserve either form. Refuse a curve where an
-            // along-track move cannot retain their attachment within 5 cm.
+            // along-track move cannot retain their attachment (CouplingDriftLimit).
             foreach(var joint in joints)
             {
                 var j=joint.Joint;
@@ -128,8 +135,11 @@ namespace RearrangedS282
                 Vector3 local=j.GetComponent<Rigidbody>()==loco.rb?joint.Connected:joint.Anchor;
                 var old=tender.transform.TransformPoint(local);
                 var moved=plan.Position+plan.Rotation*(Quaternion.Inverse(root.Rotation)*(old-root.Position));
-                if((moved-old-loco.transform.TransformVector(Vector3.forward*shift)).magnitude>.05f)
-                    throw new InvalidOperationException("This curve is too tight for an attached body-length conversion; use a straighter clear section.");
+                float drift=(moved-old-loco.transform.TransformVector(Vector3.forward*shift)).magnitude,limit=CouplingDriftLimit(shift);
+                MaximumDriftM=Mathf.Max(MaximumDriftM,drift);
+                if(drift>limit)
+                    throw new InvalidOperationException("This curve is too tight for an attached body-length conversion; use a straighter clear section. "+
+                        "(coupling drift "+(drift*100f).ToString("F1")+" cm over a "+Mathf.Abs(shift).ToString("F2")+" m tender move; limit "+(limit*100f).ToString("F1")+" cm)");
             }
             plans.Add(shift,plan);
         }

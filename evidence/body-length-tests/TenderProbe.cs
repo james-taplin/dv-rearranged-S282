@@ -105,6 +105,58 @@ public static partial class BodyRecipeProbe
             yield return null;
         }
         UnityEngine.Object.Destroy(track.gameObject);
+        var curves=RunCurveDriftCases(template);while(curves.MoveNext())yield return curves.Current;
+    }
+    // Track straight ahead of zc, then an arc of the given radius behind it.
+    // zc=5.6 is the loco centre of mass, so the whole pair is on the curve.
+    static RailTrack CurvedTrack(float radius,float zc)
+    {
+        var go=new GameObject("[native tender curve fixture track]");go.SetActive(false);var track=go.AddComponent<RailTrack>();
+        var points=new EquiPointSet{span=200,points=Enumerable.Range(0,201).Select(i=>{
+            float u=i-100f;Vector3 p,f;
+            if(u>=zc){p=new Vector3(0,0,u);f=Vector3.forward;}
+            else{float a=(zc-u)/radius;p=new Vector3(radius*(1f-Mathf.Cos(a)),0,zc-radius*Mathf.Sin(a));f=new Vector3(-Mathf.Sin(a),0,Mathf.Cos(a));}
+            return new EquiPointSet.Point(new Vector3d(p.x,p.y,p.z),f,Vector3.up,i){span=i,spanToNextPoint=1};}).ToArray()};
+        typeof(RailTrack).GetField("pointSet",F).SetValue(track,points);RailTrack.pointSets[track]=points;return track;
+    }
+    // 3.0.7.8: 2-2-2 -> 4-14-4 moved the tender 5.05 m on a ~700 m curve and
+    // was refused at the old fixed 5 cm. Long moves on gentle curves must
+    // convert; genuinely tight curves must still refuse.
+    static IEnumerator RunCurveDriftCases(GameObject template)
+    {
+        Near((float)Call("BodyLengthTender","CouplingDriftLimit",1f),.05f,"Short tender moves keep the original 5 cm drift limit");
+        Near((float)Call("BodyLengthTender","CouplingDriftLimit",-5.05f),.101f,"Long tender moves allow 2 cm per metre");
+        int accepted=0,refused=0;
+        foreach(var c in new[]{(r:700f,d:5.05f,ok:true),(r:700f,d:3.05f,ok:true),(r:2000f,d:5.05f,ok:true),(r:150f,d:5.05f,ok:false),(r:150f,d:1f,ok:false)})
+        {
+            var track=CurvedTrack(c.r,5.6f);var loco=Rig(template);Brakes(loco);var tender=Tender(track,-7.135f);
+            var bogies=tender.Bogies;var front=bogies.Single(b=>b.isFrontBogie);var rear=bogies.Single(b=>!b.isFrontBogie);
+            Vector3 fp=(Vector3)front.traveller.worldPosition,rp=(Vector3)rear.traveller.worldPosition;
+            tender.transform.SetPositionAndRotation((fp+rp)*.5f,Quaternion.LookRotation(fp-rp));
+            front.transform.position=fp;rear.transform.position=rp;tender.rb.position=tender.transform.position;tender.rb.rotation=tender.transform.rotation;
+            var a=loco.rearCoupler;var b=tender.frontCoupler;a.coupledTo=b;b.coupledTo=a;
+            a.state=ChainCouplerInteraction.State.Attached_Tight;
+            a.hoseAndCock.connectedTo=b.hoseAndCock;b.hoseAndCock.connectedTo=a.hoseAndCock;
+            typeof(Coupler).GetMethod("CreateRigidJoint",F).Invoke(a,null);var joint=a.rigidCJ;
+            Physics.SyncTransforms();
+            string label="R"+c.r+" m, "+c.d+" m move";
+            object scope=null;string error=null;
+            try{scope=Call("BodyLengthTender","Begin",loco,c.d);}catch(Exception e){error=(e.InnerException??e).Message;}
+            if(scope!=null)
+            {
+                float drift=(float)scope.GetType().GetProperty("MaximumDriftM",F).GetValue(scope);
+                Mark("curve drift "+label+": "+drift.ToString("F4")+" m");
+                Check(drift>0f&&drift<=(float)Call("BodyLengthTender","CouplingDriftLimit",c.d),"Accepted drift within limit: "+label);
+                if(c.r==700f&&c.d==5.05f)Check(drift>.05f,"Fixture reproduces the 3.0.7.8 refusal under the old 5 cm limit ("+drift+" m)");
+                Call(T("BodyLengthTender"),"Rollback",scope);((IDisposable)scope).Dispose();accepted++;
+            }
+            else{Mark("curve refused "+label+": "+error);Check(error!=null&&error.StartsWith("This curve is too tight")&&error.Contains("coupling drift"),"Curve refusal names the measured drift: "+label+": "+error);refused++;}
+            Check((scope!=null)==c.ok,(c.ok?"Gentle curve converts: ":"Tight curve still refuses: ")+label+(error!=null?": "+error:""));
+            a.coupledTo=b.coupledTo=null;a.hoseAndCock.connectedTo=b.hoseAndCock.connectedTo=null;
+            UnityEngine.Object.DestroyImmediate(joint);UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);UnityEngine.Object.Destroy(tender.gameObject);UnityEngine.Object.Destroy(track.gameObject);
+            yield return null;
+        }
+        Check(accepted==3&&refused==2,"Curve drift cases ran");
     }
     static void CheckTenderReadiness(TrainCar loco,TrainCar tender,float delta)
     {
