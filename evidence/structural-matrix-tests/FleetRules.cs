@@ -141,6 +141,13 @@ internal static class FleetRules
             float s2 = WheelRearrangerConstants.ReservoirClearDriverScale;
             off += (scale - s2) * Native[0]; scale = s2;
         }
+        float expressBack = 0f;
+        if (n == "s482Big")
+        {   // ExpressSetbackM: mechanism, cylinders and trailing truck move back together.
+            var eb = Regex.Match(src, @"ExpressSetbackM = (?<v>[0-9.]+)f");
+            expressBack = eb.Success ? F(eb.Groups["v"].Value) : 0f;
+            off -= expressBack;
+        }
         if (n == "s462Scotch")
         {   // ApplyScotchGliderGeometry rescales to ScotchDriverScale holding driver 2.
             float s2 = WheelRearrangerConstants.ScotchDriverScale;
@@ -178,6 +185,8 @@ internal static class FleetRules
             case "s284Big": Opt("only", "ShowFourTrailingWheelsForBig8Coupled"); break;
             case "s464": case "s484": case "s0104": case "s2104": case "s4104": Opt("only", "ShowFourTrailingWheelsFor10Coupled"); break;
         }
+        if (expressBack != 0f)
+            foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z -= expressBack;
         if (n == "s462Scotch")
         {   // ApplyScotchGliderGeometry moves whichever truck option is shown.
             var m = Regex.Match(src, @"ScotchTrailingShiftM = (?<v>-?[0-9.]+)f;");
@@ -274,11 +283,11 @@ internal static class FleetRules
                 if (bogie < centre - BogieLag - .005f) faults.Add($"lead bogie {R3(centre - bogie)} m behind the cylinder centre");
                 // James 19 Nov 2026: the Hudson's and Ten-Wheeler's bogie must straddle the cylinder block,
                 // one axle centre clear of each end (not both under it).
-                if (L.Id == 50)
+                if (L.Id == 50 || L.Id == 48)
                 {   // James 19 Nov 2026: the truck belongs ahead of the Little Boy's cylinders, not under them.
-                    float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z);
-                    row["leadAheadOfCylinders"] = R3(rearAxle - (cr + .75f * CylLength));
-                    if (rearAxle < cr + .75f * CylLength + .41f - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cr - .75f * CylLength)} m ahead of the cylinders (needs .41: wheel clear)");
+                    float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), cylFront = L.Id == 50 ? cr + .75f * CylLength : cr + CylLength;
+                    row["leadAheadOfCylinders"] = R3(rearAxle - cylFront);
+                    if (rearAxle < cylFront + .41f - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cylFront)} m ahead of the cylinders (needs .41: wheel clear)");
                 }
                 if (L.Id == 5 || L.Id == 3)
                 {
