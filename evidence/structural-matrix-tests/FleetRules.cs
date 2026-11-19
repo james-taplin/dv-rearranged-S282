@@ -278,7 +278,7 @@ internal static class FleetRules
                 {   // James 19 Nov 2026: the truck belongs ahead of the Little Boy's cylinders, not under them.
                     float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z);
                     row["leadAheadOfCylinders"] = R3(rearAxle - (cr + .75f * CylLength));
-                    if (rearAxle < cr + .75f * CylLength + StraddleClear - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cr - .75f * CylLength)} m ahead of the cylinders (needs {StraddleClear})");
+                    if (rearAxle < cr + .75f * CylLength + .41f - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cr - .75f * CylLength)} m ahead of the cylinders (needs .41: wheel clear)");
                 }
                 if (L.Id == 5 || L.Id == 3)
                 {

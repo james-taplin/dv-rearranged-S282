@@ -12,8 +12,8 @@ namespace RearrangedS282
         // under the front cylinders (z9.157..10.22) with the first driver hard
         // against them. Both engines, the pin and the trailing truck move back
         // together by this much (body Delta grows by the same amount so the cab
-        // gap is unchanged), leaving the truck ahead of the cylinders.
-        internal const float LittleBoyEngineBackM = .95f;
+        // gap is unchanged), leaving the truck wheel clear of the cylinders (rear axle .41 m ahead of their front face).
+        internal const float LittleBoyEngineBackM = 1.2f;
 
         private void ApplyLittleBoyGeometry()
         {
