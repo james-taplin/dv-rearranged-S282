@@ -166,3 +166,25 @@ DriverLayouts 26,181; ConnectingRods 1,183,315; ScotchGlider 96; RearDriverFollo
 CylinderCasings 697,522; ExpressMountain 40. Could not run here (missing untracked payloads or unrelated
 compile errors, same as before): ScotchLinkages, ScotchRods, Quartering. No version bump, package or install.
 Lengths session: no `BodyPhysicsProfile.Delta` change needed.
+
+## 19 Nov 2026: Prairie trailing wheel and cylinder set-back
+
+James (screenshot of the 2-6-2): move the trailing wheel forward until it sits under the cab front, keep the
+drivers, and shorten the front rods and guides about 20 cm to free the lead truck.
+
+- Trailing wheel: new `WheelRearranger.PrairieTrailing.cs` (`PrairieTrailingForwardM` 1.10, applied to whichever
+  truck option is visible, same pattern as the Scotch Glider). Axle moves from z0.10 to z1.20 (cab front 1.456),
+  gap behind the rear driver 0.51 m (vanilla) / 0.60 m (small), so the 0.40 m rule holds. The wheel previously sat
+  1.356 m behind the cab front, which the fleet rule (single axle at most 0.30 m under the cab) rejected.
+- Rods/guides/cylinders: `PrairieCylinderForward` -0.10 to -0.30. Drivers are untouched; the retarget shortens the
+  main and radius rods by 0.20 m and the cylinders, casings and guides (mapped through the same drive frame) sit 0.20 m
+  further back, so the cylinder block is 8.94..10.35 and the pony axle (10.55) is about 0.20 m clear of its front.
+- Validator: `FleetRules.cs` now models the Prairie (id 44 moved from the logged list to the conventional model:
+  Show6 datum, 1.11 rescale holding driver 2, +0.80 forward, pitch .22, rearward .12, cylinder datum, trailing shift).
+  Before the change it faulted: trailing truck front axle 1.356 m under the cab (both options). After: no faults
+  (driver-cab gap 0.783; trailing gap 0.508/0.598). StructuralMatrix 5,687, ConnectingRods 1,183,315,
+  PacificHudsonValveGear 15,717, DriverLayouts 26,181, CylinderCasings 697,522, Stage 3 build 0 warnings 0 errors.
+  PrairieCylinders and PrairieMotion fail to compile in this worktree on missing stubs unrelated to this change
+  (workingBoreScales etc.); not run.
+- Not game-tested. Check in game: crosshead stays in its guide (guide rear is clamped by the same
+  `ShortenCrossheadGuides` rule), rods read correctly 20 cm shorter, pony clear of the cylinder casing.

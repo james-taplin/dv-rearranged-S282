@@ -7,7 +7,7 @@ namespace RearrangedS282
     {
         // 1.13.6: translate the complete 1.13.5 mechanism rearward 0.70 m.
         // Both offsets change equally, retaining its wheel size and rod span.
-        private const float PrairieDriverForward = .8f, PrairieCylinderForward = -.1f;
+        private const float PrairieDriverForward = .8f, PrairieCylinderForward = -.3f;
 
         // Reuse the existing native-clock retarget: move the drivers as a group,
         // move the cylinder side less, and shorten only the rods spanning them.

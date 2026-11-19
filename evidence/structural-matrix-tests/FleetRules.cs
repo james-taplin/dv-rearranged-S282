@@ -85,6 +85,13 @@ internal static class FleetRules
         return F(m.Groups["v"].Value);
     }
 
+    static float Const(string name)
+    {
+        var m = Regex.Match(src, @"\b" + name + @"\s*=\s*(?<v>-?[0-9.]+)f");
+        if (!m.Success) throw new Exception("Fleet model cannot read " + name);
+        return F(m.Groups["v"].Value);
+    }
+
     static Layout Conventional(int id)
     {
         var t = (WheelArrangementType)id; string n = t.ToString();
@@ -123,7 +130,7 @@ internal static class FleetRules
         switch (n)
         {
             case "s440": case "s442": case "s444": case "s240": group = "Show4Drivers"; wheels = new[] { 2, 3 }; break;
-            case "s460": case "s462": case "s464": case "s260": case "s462Scotch": group = "Show6Drivers"; wheels = new[] { 2, 3, 4 }; break;
+            case "s460": case "s462": case "s464": case "s260": case "s262": case "s462Scotch": group = "Show6Drivers"; wheels = new[] { 2, 3, 4 }; break;
             case "s280Big": case "s282Big": case "s284Big": case "s482Big": group = "Show8BigDrivers"; wheels = new[] { 1, 2, 3, 4 }; break;
             case "s480": case "s482": case "s484": group = null; wheels = new[] { 2, 3, 4, 5 }; break;
             case "s0100": case "s0102": case "s0104": case "s2100": case "s2102": case "s2104": case "s4100": case "s4102": case "s4104": group = null; wheels = new[] { 1, 2, 3, 4, 5 }; break;
@@ -148,9 +155,18 @@ internal static class FleetRules
             float s2 = WheelRearrangerConstants.ScotchDriverScale;
             off = off + scale * Native[1] - s2 * Native[1]; scale = s2;
         }
-        L.Off = off; L.Scale = scale; L.GuideMapped = group != null;
+        float prairieCyl = 0f;
+        if (n == "s262")
+        {   // ApplyLargeDriverClearance (scale 1.11 holding driver 2) then ApplyPrairieForwardSpacing
+            // (drivers +PrairieDriverForward). The cylinders keep their Show6 datum, moved by PrairieCylinderForward.
+            float s2 = WheelRearrangerConstants.ReservoirClearDriverScale;
+            L.Off = off; L.Scale = scale; prairieCyl = Const("PrairieCylinderForward");
+            off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
+        }
+        else { L.Off = off; L.Scale = scale; }
+        L.GuideMapped = group != null && n != "s262";
         float pitch = 0f, rearward = 0f;
-        if (n == "s260" || n == "s240" || n == "s440")
+        if (n == "s260" || n == "s240" || n == "s440" || n == "s262")
         {
             pitch = Switch("RequestedDriverPitchM", n) is float p ? p : 0f;
             rearward = Switch("RequestedDriverRearwardM", n);
@@ -160,11 +176,11 @@ internal static class FleetRules
             float local = w == 2 ? local2 : Native[w - 1];
             float z = off + scale * local - rearward;
             if (w == 2) z += pitch;
-            if (w == 4 && n == "s260") z -= pitch; // three-driver pitch: driver 4 moves back
+            if (w == 4 && (n == "s260" || n == "s262")) z -= pitch; // three-driver pitch: driver 4 moves back
             L.Drivers.Add(new Wheel(z, scale * Tread));
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
-        if (wheels.Length > 0) { L.CylRear = full ? off + scale * CylNativeRear : CylNativeRear; L.CylFront = L.CylRear + CylLength; }
+        if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear + prairieCyl : CylNativeRear; L.CylFront = L.CylRear + CylLength; }
         // Trailing trucks for every player option.
         void Opt(string name, string method) => L.Trailing.Add((name, Trail(method)));
         switch (n)
@@ -180,6 +196,10 @@ internal static class FleetRules
             case "s404": case "s084": case "s284": Opt("only", "ShowFourTrailingWheels"); break;
             case "s284Big": Opt("only", "ShowFourTrailingWheelsForBig8Coupled"); break;
             case "s464": case "s484": case "s0104": case "s2104": case "s4104": Opt("only", "ShowFourTrailingWheelsFor10Coupled"); break;
+        }
+        if (n == "s262")
+        {   // ApplyPrairieTrailingTruck moves whichever truck option is shown.
+            foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z += Const("PrairieTrailingForwardM");
         }
         if (n == "s462Scotch")
         {   // ApplyScotchGliderGeometry moves whichever truck option is shown.
@@ -305,7 +325,7 @@ internal static class FleetRules
         var rows = new JArray();
         for (int id = 0; id < 51; id++)
         {
-            bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39 || id == 44;
+            bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39;
             rows.Add(Evaluate(bespoke ? Logged(id) : Conventional(id)));
         }
         return rows;
