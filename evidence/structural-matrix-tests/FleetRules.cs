@@ -231,6 +231,18 @@ internal static class FleetRules
                 L.CylFront = 10.22f - back; L.CylRear = L.CylFront - .6918f * CylLength; L.LeadAheadOfCylinders = true;
                 break;
             }
+            case 31:
+                // 2-4-4-2: rear engine's last driver is native wheel 2 (z6.3026) moved back by
+                // ArticulatedEngineSeparation 4.65; single truck ShowTwoTrailingWheelsFor12Coupled at
+                // rear bogie z3.2 + (-3.38). Read from source so a change is seen.
+                {
+                    var sep = Regex.Match(src, @"ArticulatedEngineSeparation = (?<v>[0-9.]+)f");
+                    var tr = Axle(Method("ShowTwoTrailingWheelsFor12Coupled").Groups["b"].Value, "secondRearAxle").Value;
+                    D(Tread, Native[1] - F(sep.Groups["v"].Value));
+                    L.Trailing.Add(("only", new List<Wheel> { new Wheel(RearBogie + tr.z, tr.y) }));
+                    L.Source = "source";
+                }
+                break;
             case 37: D(.535f, 1.33f); T(.34f); break;
             case 50:
             {   // Little Boy: logged 3.0.7.5 layout, then both engines (and the trucks hung off them)

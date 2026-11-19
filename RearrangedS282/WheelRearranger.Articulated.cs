@@ -33,6 +33,8 @@ namespace RearrangedS282
         private Transform rearGuideL, rearGuideR;
         private Transform[] frontFranklin, frontFranklin4444, rearFranklin, rearBranches, rearBranches4444, rearReverse, rearReverse4444;
         private bool articulatedAssetsReady;
+        // Franklin reverse-gear extension reaching back from the rear engine: only the triplexes need it.
+        private Transform rearReverseExtension;
         private Action restoreArticulatedBrakeRenderers;
 
         internal Transform ArticulatedFrontFrame => articulatedFrontFrame;
@@ -97,7 +99,7 @@ namespace RearrangedS282
                 rearBranches4444 = AddPair(AssetBundleLoader.BranchPipe4444, articulatedRearL, articulatedRearR, material);
                 rearReverse = AddPair(AssetBundleLoader.FranklinBReverseGear, articulatedRearL, articulatedRearR, material);
                 rearReverse4444 = AddPair(AssetBundleLoader.FranklinBReverseGear4444, articulatedRearL, articulatedRearR, material);
-                AddAsset(AssetBundleLoader.FranklinBReverseGearRear, articulatedRearR, material);
+                rearReverseExtension = AddAsset(AssetBundleLoader.FranklinBReverseGearRear, articulatedRearR, material);
                 rearGuideL = CloneRearPart(lfCrossheadBracket, "[Rearranged rear crosshead guide L]");
                 rearGuideR = CloneRearPart(rfCrossheadBracket, "[Rearranged rear crosshead guide R]");
                 rearGuideL.GetComponent<MeshFilter>().sharedMesh = articulatedGuideL;
@@ -259,6 +261,8 @@ namespace RearrangedS282
             EnsureArticulatedAssets();
             bool fourLeading = id == 32;
             foreach (var asset in articulatedAssets) if (asset != null) asset.gameObject.SetActive(true);
+            // James, 19 Nov 2026: the 2-4-4-2 does not use the rear reverse-gear extension.
+            if (id == (int)WheelArrangementType.s2442 && rearReverseExtension != null) rearReverseExtension.gameObject.SetActive(false);
             ResetBody(); ResetToFourCoupled(); HideLeadingWheels(); HideTrailingWheels();
             if (fourLeading) { ShowFourLeadingWheels(); ShowFourTrailingWheelsFor10Coupled(); }
             else { ShowTwoLeadingWheels(); ShowTwoTrailingWheelsFor12Coupled(); }
