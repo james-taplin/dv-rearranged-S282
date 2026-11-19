@@ -142,7 +142,7 @@ namespace RearrangedS282
                     }
                     else
                     {
-                        float cut = c.ForwardBranch ? 2.02f : 1.72f;
+                        float cut = c.ForwardBranch ? 2.02f : DirectCut(source, c);
                         NativeNeck(source, cut, false, out d.Start, out d.Direction, out d.Radius);
                         d.Style = c.ForwardBranch ? "original-profile offset casting" : "original-profile round elbows";
                         d.Pipe = NewDuct("matched rigid steam branch", source);
@@ -180,7 +180,34 @@ namespace RearrangedS282
             RefreshBounds(); initialized = true;
         }
 
-        private Mesh NativeNeck(NativePipe source, float cut, bool cap, out Vector3 joint, out Vector3 direction, out float radius)
+        // The 1.72 m cut suits cylinders seated near their native place. A
+        // cylinder set well back (4-10-x and 4-8-2 Express, 1.2 m) leaves too
+        // little drop below that cut for two round elbows at the retained bore,
+        // so cut higher on the original pipe, keeping the first cut that fits.
+        internal static readonly float[] DirectCuts = { 1.72f, 1.85f, 2.0f, 2.15f, 2.3f };
+        private static float DirectCut(NativePipe source, Cylinder c)
+        {
+            var socket = c.Previous.MultiplyPoint3x4(c.Socket);
+            var up = Unit(c.Previous.MultiplyVector(c.Up));
+            float radius = Radius(c);
+            foreach (float cut in DirectCuts)
+            {
+                try
+                {
+                    NeckSection(source, cut, out var joint, out var direction, out float nativeRadius);
+                    var b = new SteamDuctMesh.Builder(Template);
+                    var start = FeedStart(b, joint, direction, nativeRadius, radius);
+                    Rounded(b, DirectRoute(start, joint, direction, socket, up), radius);
+                    return cut;
+                }
+                catch (InvalidOperationException) { }
+                catch (ArgumentException) { }
+            }
+            return DirectCuts[0]; // Tick reports the measured failure as before.
+        }
+        private static Vector3[] DirectRoute(Vector3 start, Vector3 joint, Vector3 direction, Vector3 socket, Vector3 up) =>
+            new[] { start, joint + direction * .14f, socket + up * .18f, socket };
+        private static void NeckSection(NativePipe source, float cut, out Vector3 joint, out Vector3 direction, out float radius)
         {
             Vector3 Section(float y, out float sectionRadius)
             {
@@ -205,6 +232,10 @@ namespace RearrangedS282
                 var centre = joint; var axis = direction;
                 radius = measured.Points.Max(p => Vector3.Cross(p - centre, axis).magnitude);
             }
+        }
+        private Mesh NativeNeck(NativePipe source, float cut, bool cap, out Vector3 joint, out Vector3 direction, out float radius)
+        {
+            NeckSection(source, cut, out joint, out direction, out radius);
             var vertices = new List<Vector3>(); var uv = new List<Vector2>(); var triangles = new List<int>();
             var originalUv = source.Source.uv; bool hasUv = originalUv.Length == source.Vertices.Length;
             var faces = source.Source.triangles;
@@ -410,9 +441,7 @@ namespace RearrangedS282
                 {
                     var start = FeedStart(b, d.Start, d.Direction, d.Radius, radius);
                     var up = Unit(c.Previous.MultiplyVector(c.Up));
-                    var first = d.Start + d.Direction * .14f;
-                    var last = socket + up * .18f;
-                    Rounded(b, new[] { start, first, last, socket }, radius);
+                    Rounded(b, DirectRoute(start, d.Start, d.Direction, socket, up), radius);
                     EndGap(b, start, socket);
                     b.Collar(socket + up * .018f, up, radius);
                 }

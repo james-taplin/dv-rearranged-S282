@@ -171,9 +171,14 @@ internal static class ActorProgram
             Check(owned.All(m=>m.destroyed),"Owned mesh leaked");Check(Dummiesman.OBJLoader.Assets.Values.All(m=>!m.destroyed),"Destroyed shared authored asset");
         }
         int rigidCases = 0;
-        foreach(float height in new[]{.9f,1.3f,1.6f,1.9f,2.2f,2.3f})
-        foreach(float z in new[]{7.2f,8.6f,9.4f})foreach(float scale in new[]{.55f,.8f,1f})
+        // 3.0.7.8 set the 4-10-x (chest unchanged) and 4-8-2 Express (+.145 m)
+        // cylinders 1.2 m back from the native 9.4 m; at the 1.72 m cut both
+        // were refused. These poses must now fit, not merely reject cleanly.
+        int setBackCases = 0;
+        foreach(float height in new[]{.9f,1.3f,1.523f,1.6f,1.668f,1.9f,2.2f,2.3f})
+        foreach(float z in new[]{7.2f,8.2f,8.6f,9.4f})foreach(float scale in new[]{.55f,.8f,1f})
         {
+            bool setBack=z==8.2f&&(height==1.523f||height==1.668f);
             var car=new GameObject("rigid stress").AddComponent<TrainCar>();var body=car.transform.Add("body");var lod=body.gameObject.AddComponent<LODGroup>();
             var old=new[]{new LOD(.5f,new Renderer[]{body.Add("native renderer").gameObject.AddComponent<MeshRenderer>()}),new LOD(.001f,Array.Empty<Renderer>())}; lod.SetLODs(old);lod.size=19;
             var native=parts.EnumerateArray().Where(p=>p.GetProperty("name").GetString().StartsWith("native-lod0-pipe-")).Select(p=>{
@@ -183,7 +188,7 @@ internal static class ActorProgram
             var nodes=new[]{1,-1}.Select(side=>{var t=body.Add("cylinder");t.localPosition=new(side*1.09f,height,z);return new SteamPipePresentation.Cylinder{Part=t,Socket=Vector3.zero,Side=side,Scale=scale,Car=car};}).ToArray();
             foreach(var node in nodes)RigidCasing(node,native);
             var go=body.Add("rigid branch").gameObject;var actor=go.AddComponent<SteamPipePresentation>();
-            try{actor.Initialize(body,car,nodes,native,false);}catch(Exception e){if(RejectedGeometry(e,actor,go,lod,old))continue;throw new Exception($"Rigid stress Y{height},Z{z},scale{scale}: {e.Message}",e);}
+            try{actor.Initialize(body,car,nodes,native,false);}catch(Exception e){if(!setBack&&RejectedGeometry(e,actor,go,lod,old))continue;throw new Exception($"Rigid stress Y{height},Z{z},scale{scale}: {e.Message}",e);}
             foreach(var f in go.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.Contains("original boiler fitting")))
             {
                 var v = f.sharedMesh.vertices; float cut=v.Min(p=>p.y);
@@ -193,8 +198,9 @@ internal static class ActorProgram
             Streams(go);
             Check(actor.MinimumShaftDiameterM>=.16255f,"Rigid minOD violated");Check(actor.ColliderCount==0,"Rigid collider");
             if(scale==.8f&&((height==.9f&&z==7.2f)||(height==2.3f&&z==9.4f)))Preview(height<1?"rigid low long":"rigid high short",body,go,actor);
-            actor.Release();Check(ReferenceEquals(lod.GetLODs(),old),"RigidLOD arrays leaked");rigidCases++;
+            actor.Release();Check(ReferenceEquals(lod.GetLODs(),old),"RigidLOD arrays leaked");rigidCases++;if(setBack)setBackCases++;
         }
+        Check(setBackCases==6,"Set-back cylinder poses did not all fit");
         Check(reachableSyntheticCases>=20&&rigidCases>=20,"Too few reachable synthetic lifecycle cases; catalogue validation cannot be substituted by rejection");
         // Keep two live presentations sharing the same authored assets. A
         // second locomotive must not reshape or dispose the first one's work.
@@ -231,7 +237,7 @@ internal static class ActorProgram
         Check(sharedNative.All(m=>!m.destroyed),"Destroyed shared native evidence source");
         Check(Dummiesman.OBJLoader.Assets.All(p=>p.Value.uv.SequenceEqual(assetUV[p.Key])),"Pipe finish modified a shared authored asset UV stream");
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(args[2]),"preview-meshes.json"), JsonSerializer.Serialize(previews));
-        var report=new{passed=true,rigidCases,reachableSyntheticCases,rejectedSyntheticCases,checks,liveInstanceIsolationCases=2,maximumEndpointGapM=maxGap,scope="Managed presentation lifecycle with actual native casing/pipe geometry and native LOD stand-ins. Synthetic poses with insufficient elbow room must reject cleanly; they are not counted as successful presentations. Actual44 catalogue ports are validated strictly by ClearanceProgram. Reachable articulated socket heights0.9–1.523m; high rigid native-casing seating retained. Former arbitrary1.9/2.2m compound point sockets are outside current catalogue. No Unity player/physics/visual clearance validation"};
+        var report=new{passed=true,rigidCases,setBackCases,reachableSyntheticCases,rejectedSyntheticCases,checks,liveInstanceIsolationCases=2,maximumEndpointGapM=maxGap,scope="Managed presentation lifecycle with actual native casing/pipe geometry and native LOD stand-ins. Synthetic poses with insufficient elbow room must reject cleanly; they are not counted as successful presentations. Actual44 catalogue ports are validated strictly by ClearanceProgram. Reachable articulated socket heights0.9–1.523m; high rigid native-casing seating retained. Former arbitrary1.9/2.2m compound point sockets are outside current catalogue. No Unity player/physics/visual clearance validation"};
         File.WriteAllText(args[2],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(report));
     }
 }
