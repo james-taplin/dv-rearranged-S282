@@ -2020,11 +2020,18 @@ namespace RearrangedS282
 			{
 				case WheelArrangementType.s460: return 1.10f;
 				case WheelArrangementType.s462: return 1.10f;
-				case WheelArrangementType.s464: return 1.10f;
+				case WheelArrangementType.s464: return .95f;
 				case WheelArrangementType.s462Scotch: return 1.32f;
 				default: return float.NaN;
 			}
 		}
+
+		// 4-6-4 Hudson (James, 19 Nov 2026): the bogie axles sat under the cylinder
+		// block (casings z9.24..10.65: rear axle z9.10, front axle z10.60). Widen the
+		// wheelbase so one axle straddles each end: rear axle to z8.95, front axle
+		// to z10.85. Drivers, cab and trailing truck do not move.
+		internal static float ScaledLeadBogieFrontAxleZ(int id)
+			=> id == (int)WheelArrangementType.s464 ? 2.85f : float.NaN;
 
 		private void ApplyScaledLeadBogie(int id)
 		{
@@ -2034,6 +2041,12 @@ namespace RearrangedS282
 			secondFrontAxle.localPosition += shift;
 			secondFrontAxleSupport.localPosition += shift;
 			secondFrontAxleSupportLOD.localPosition += shift;
+			float front = ScaledLeadBogieFrontAxleZ(id);
+			if (float.IsNaN(front)) return;
+			var frontShift = Vector3.forward * (front - firstFrontAxle.localPosition.z);
+			firstFrontAxle.localPosition += frontShift;
+			firstFrontAxleSupport.localPosition += frontShift;
+			firstFrontAxleSupportLOD.localPosition += frontShift;
 		}
 
 		//------ HIDE/SHOW VALVE GEAR ------

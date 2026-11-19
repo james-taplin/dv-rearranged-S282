@@ -1,0 +1,43 @@
+# HANDOVER — body lengths (3.x fleet), branch 0.3.0-dev
+
+Session scope: body lengths across the Rearranged S282 3.x fleet. Orientation only so far: **no code changed, nothing committed** (19 Nov 2026). Driver-group geometry belongs to the large-/small-driver sessions; needs there are noted below.
+
+## How lengths work
+- `BodyPhysicsProfile.Delta(id)` (RearrangedS282/BodyPhysicsProfile.cs) is the per-arrangement body length change in metres (+ = longer). Saved recipes are keyed on it, so a previously non-zero entry must never become 0 (`NeedsBody` = Delta!=0 or PilotOffset!=0; Program.cs checks every shipped recipe is retained, ids 10,15,31,33,38,40 excepted).
+- The cab moves, the drivers do not: **cab front z = 0.9558 − Delta** (car z, front +). Native datums: rear bogie z3.2, front bogie z8.0, tread radius .7121, drivers 8.0019/6.3026/4.7495/3.1960, LMS cylinders z8.803..10.22.
+- Trailing trucks are placed relative to the rear driver, not the cab: conventional engines via per-method axle constants in `WheelRearranger*.cs` (`ShowTwoTrailingWheels*`, `ShowFourTrailingWheels*`; Scotch Glider shifted by `ScotchTrailingShiftM` −.12); Mallet/Triplex/Little Boy `TrailingZ = RearLastDriver − Radius − MalletTrailingRadius(.355) − MalletTrailingGap(.41)` (Mallet.cs, BigMallet.cs, Triplex.cs); 4-14-4 `FourteenTrailingLimit` z −3.905 from the rear bogie. Lead bogie pulled forward by `ApplyScaledLeadBogie` on 4-6-0/4-6-2/4-6-4/Scotch.
+- Offline model: `evidence/structural-matrix-tests/FleetRules.cs` rebuilds each layout in car z (conventional: regex-reads constants out of `WheelRearranger*.cs`; articulated/bespoke ids 37-43,45-47,50,39: positions logged by the game in 3.0.7.5 Player.log, shifted by later source changes). `Program.cs` calls `FleetRules.Run`, writes `fleet-rules.json`, and **fails** on any fault. `Validate.StructuralMatrix.ps1` runs it (5,687 checks, passes at HEAD). Constants: TrailingGap .40, MaxCabGap .35 (only when no trailing truck), BogieLag .25, SingleAxleUnderCab .30.
+- Program.cs also has a hand-written table of "cab sits N m after last driver" targets (ids 6,12,21,28,35,45,0).
+
+## Not covered by the model (`source=unmodelled`, no faults ever reported)
+| id | arrangement | Delta | cab front | note |
+|---|---|---|---|---|
+| 31 | 2-4-4-2 | 0 | .956 | stock cab; ledger pattern B/F (engine contact); Delta 0 now, so any length change needs a recipe not currently shipped |
+| 32 | 4-4-4-4 | 1 | −.044 | ledger B/F |
+| 36 | 2-2-2 Super Single | −2 | 2.956 | bespoke (Stirling); long empty frame likely |
+| 44 | 2-6-2 Prairie | −.5 | 1.456 | ledger "H?" stray-wheel check; model has no layout (FullCasing includes 44) |
+Also 33 (4-0-4 "Drivers not found") is modelled but has no drivers, so rear-driver/cab checks are skipped. Needed: logged positions (Player.log layout dump) or measured constants for these four, then add them to `Logged()`.
+
+## Outliers visible in the numbers (from fleet-rules.json, driverCabGap = rear driver rear edge to cab front)
+- **Delta hitting 2.0:** ids 39,40,41,42,43,45,46,47,50 are all exactly 2f (and 38 is 1.6). Looks like a ceiling rather than a solved value; check whether the recipe limits Delta to 2 and whether these actually want more or less. 40,41,42,43,45,47 end with rear-driver-to-cab gap .18–.19 only because the cap/targets happen to fit.
+- **Trailing truck far behind drivers with a big cab gap:** 2-8-2 / 0-8-2 (stock, Delta 0) trailing gap 1.17–1.45; 2-8-4 / 0-8-4 / High-speed 2-8-4 cab gap ≈2.0 with truck at .40–.44 (truck fine, but check the empty frame look); 4-6-6-4 (50) cab gap 1.84; 4-14-4 (39) 2.2; 2-10-10-2 (46) 1.0. These are inside the rules (the rule only bounds the truck, not the empty frame between truck and drivers) but are candidate "stretched" looks.
+- **Passing only by margin:** trailing gaps at .398–.409 (4-8-2 small .398; 2-2-2-2-2 .400; many .405-.409) — no slack against the .40 rule.
+- **Lead bogie lag:** 4-10-x (24-26) −.589, 4-12-2 −.897, 4-8-2 Express −.416, i.e. well ahead of cylinder centre (fine under the rule, a long reach).
+- **2-4-0 / 4-4-0 / 2-6-0** model clean (dcg .20/.20/.21) but the ledger still lists lifting-arm height (E) and pony-to-driver gap (G): outside the length model.
+- **Ledger items the model doesn't test:** articulated engine-to-engine contact (B, MalletEngineGap .10 vs accepted .15), 0-8-4 and 4-6-6-4 trailing-truck overhang (D: model says truck ends at/ahead of cab front; re-check in-game), S060 wheelset clipping.
+- **Driver-group needs (not mine):** none yet.
+
+## Next
+Wait for James's screenshots/instructions here. Planned approach per outlier: smallest evidenced change; extend FleetRules/Program.cs with a check that fails first; Stage 3 build (0 warnings/errors) plus the affected validators; never zero a non-zero Delta; commit only my own files to this branch (no push, version bump, package, install).
+
+## Work log
+### 4-6-4 Hudson (id 5), 19 Nov 2026 - lead bogie widened (committed)
+James: both lead axles sat under the cylinder block; wanted them either side of it, with trailing truck, rear driver and cab unchanged.
+- Cylinders z9.24..10.65 (model). Lead axles were 9.10 / 10.60; now **8.95 / 10.85** (clear of the block by .29 rear, .20 front). Body Delta (1.0 for id 5, unchanged), drivers, cab and trailing truck untouched (trailing gap .569, cab gap 1.143 as before).
+- Change: `ScaledLeadBogieRearAxleZ(s464)` 1.10 -> .95; new `ScaledLeadBogieFrontAxleZ` (s464 only, 2.85 local) applied in `ApplyScaledLeadBogie` with the front axle support frame + LOD. Only the Hudson is affected (4-6-0/4-6-2/Scotch keep their values).
+- Model/validator: FleetRules reads the front target; new Hudson-only straddle rule (StraddleClear .15 each end). Failed before (rear .137, front -.054), passes after.
+- Validated: Stage 3 build 0 warnings/0 errors (built to scratchpad); StructuralMatrix 5,687; DriverLayouts, ExpressMountain, ScotchGlider/Linkages/Rods, RearDriverFollowers, StructuralReadiness pass. BodyRecipes: native probe failed to launch here (not investigated; no Delta changed).
+- Not verified: visual fit vs the pilot (front wheel edge now ~11.3 m, ~.25 m nearer the pilot than before) - in-game check. Same straddle issue may exist on other 4-x layouts; not touched.
+
+## Commits
+See git log on this branch for "Widen the Hudson lead bogie".

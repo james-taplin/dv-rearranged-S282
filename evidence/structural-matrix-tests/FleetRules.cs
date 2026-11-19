@@ -28,7 +28,7 @@ internal static class FleetRules
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
     static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
     // Single trailing axle: no deeper under the cab than the stock 2-8-2 (0.286 m).
-    internal const float TrailingGap = .40f, MaxCabGap = .35f, BogieLag = .25f, SingleAxleUnderCab = .30f;
+    internal const float TrailingGap = .40f, MaxCabGap = .35f, BogieLag = .25f, StraddleClear = .15f, SingleAxleUnderCab = .30f;
 
     static string src;
     static Match Method(string name)
@@ -109,7 +109,11 @@ internal static class FleetRules
                 scaled.Index > src.IndexOf("float ScaledLeadBogieRearAxleZ(int id)", StringComparison.Ordinal) &&
                 scaled.Index < src.IndexOf("private void ApplyScaledLeadBogie", StringComparison.Ordinal))
                 second = F(scaled.Groups["v"].Value);
-            L.Lead.Add(new Wheel(FrontBogie + a1.z, a1.y));
+            // ApplyScaledLeadBogie also moves the front axle where a target is set (Hudson).
+            float firstZ = a1.z;
+            var fm = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ\(int id\)\s*=> id == \(int\)WheelArrangementType\." + n + @" \? (?<v>-?[0-9.]+)f");
+            if (fm.Success) firstZ = F(fm.Groups["v"].Value);
+            L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
         }
         // Drivers.
@@ -258,6 +262,15 @@ internal static class FleetRules
                 float bogie = (L.Lead[0].Z + L.Lead[1].Z) * .5f;
                 row["bogieLag"] = R3(centre - bogie);
                 if (bogie < centre - BogieLag - .005f) faults.Add($"lead bogie {R3(centre - bogie)} m behind the cylinder centre");
+                // James 19 Nov 2026: the Hudson's bogie must straddle the cylinder block,
+                // one axle centre clear of each end (not both under it).
+                if (L.Id == 5)
+                {
+                    float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), frontAxle = Math.Max(L.Lead[0].Z, L.Lead[1].Z);
+                    row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (cr + CylLength));
+                    if (rearAxle > cr - StraddleClear - .005f) faults.Add($"rear lead axle {R3(cr - rearAxle)} m behind the cylinders (needs {StraddleClear})");
+                    if (frontAxle < cr + CylLength + StraddleClear - .005f) faults.Add($"front lead axle {R3(frontAxle - cr - CylLength)} m ahead of the cylinders (needs {StraddleClear})");
+                }
             }
         }
         row["faults"] = faults;
