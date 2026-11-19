@@ -1,4 +1,28 @@
-## CURRENT — 19 November 2026: 3.0.7.7 review fixes to load seating (committed, not in a build)
+## CURRENT — 19 November 2026: 3.0.7.8-indev built, validated and installed (not pushed or published)
+
+3.0.7.8 combines the three fleet repair sessions on 3.0.7.7: 0.3.0-dev at
+d142535 (lengths and small-driver commits, which shared this checkout) plus
+branch large-drivers d8635b4, merged on branch fleet-repair-integration
+(worktree ../rearranged-s282-integration) as 295d798. The two conflicts
+(WheelRearranger.Conventional.cs, FleetRules.cs) were resolved by keeping both
+sides. Identity b9a0cd2; tester notes CANDIDATE_3_0_7_8.txt.
+Stage 3 0 warnings/0 errors; core 64F28797...2D88. Package
+release/3.0.7.8-indev/final-b9a0cd2, SHA 0721FA5D...0E4D; Desktop copy in
+REARRANGED S282 3.0.7.8-indev. Validation (build/candidate-3.0.7.8/
+final-b9a0cd2-receipt.json): structural matrix 5,687; full BodyRecipes 547,648;
+BodyRestore 1,946; LO lifecycle 1,044 in both orders; MP physical 103; MP
+policy core 229 / bridge 219; connecting rods 1,183,315.
+The native recipe probe's approved delta table (PhysicsProbe.FleetDelta) was
+stale after the sessions' Delta changes (24-26, 30-32, 39, 48, 50) and refused
+id 24; updated in 13f2214 (evidence only).
+Installed with a verified backup of 3.0.7.7 (107 files) at
+build/candidate-3.0.7.8/install-backups/RearrangedS282 before 3.0.7.8-indev
+20261119-210203; 57 package files verified; settings preserved.
+Branches are not yet merged back: 0.3.0-dev and large-drivers are unchanged;
+fleet-repair-integration holds the combined line.
+Needs in-game acceptance of the repaired arrangements listed in the notes.
+
+## PREVIOUS — 19 November 2026: 3.0.7.7 review fixes to load seating (committed, not in a build)
 
 A read-only review of 3.0.7.7 raised six points; each was checked against source:
 1. Local collision-pose check assumes prefab [colliders] is identity: true for
