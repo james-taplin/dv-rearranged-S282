@@ -6,8 +6,12 @@ REARRANGED S282 B99 FORK 3.0.7.7-indev - test notes (18 November 2026)
   A save records which body a loco uses, not its length, so a loco whose
   arrangement changed length (for example in 3.0.7.6's fleet rules) loaded
   at its new length with its tender still at the old place. The tender is
-  now moved along the track to the normal coupling distance. Older saves
-  should load with their tenders correctly coupled; please check one.
+  now moved along the track to the normal coupling distance. This applies
+  to locos saved with a body-length change (3.0.3-indev or later); please
+  check one. A loco saved in an arrangement that had no length change at
+  the time (for example the 2-2-2-2-2 before 3.0.7.6) has no saved body: it
+  loads at the stock length with its tender at the normal gap, and gets
+  the new length when you convert it again.
 
 - Body conversions and saved-loco restores are no longer refused far from
   the map origin. The check that a loco's collision boxes still match the

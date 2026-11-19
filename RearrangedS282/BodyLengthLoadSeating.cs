@@ -52,7 +52,7 @@ namespace RearrangedS282
                     else if (result.Skipped != null)
                         Main.Logger.Warning($"Saved coupling behind {loco.ID} left to native restoration: {result.Skipped}");
                 }
-                catch (Exception ex) { Main.Logger.LogException("Saved coupling seating failed for " + loco.ID + "; native restoration continues", ex); }
+                catch (Exception ex) { Main.Logger.LogException("Saved coupling seating failed for " + loco.ID + "; the group was returned to its saved place and native restoration continues", ex); }
             }
         }
 
@@ -81,7 +81,19 @@ namespace RearrangedS282
             var moving = new HashSet<TrainCar>(group) { loco };
             foreach (var plan in plans)
                 if (Blocked(plan, moving)) { result.Skipped = "the track behind is occupied"; return result; }
-            foreach (var plan in plans) Apply(plan);
+            // All-or-nothing: if a move throws part-way, put every car already
+            // touched (including the failing one) back at its saved place, so
+            // native restoration sees the group exactly as it was loaded.
+            var applied = new List<CarPlan>();
+            try { foreach (var plan in plans) { applied.Add(plan); Apply(plan); } }
+            catch
+            {
+                for (int i = applied.Count - 1; i >= 0; i--)
+                    try { Revert(applied[i]); }
+                    catch (Exception ex) { Main.Logger.LogException("Saved coupling seating could not return " + applied[i].Car.ID + " to its saved place", ex); }
+                Physics.SyncTransforms();
+                throw;
+            }
             Physics.SyncTransforms();
             result.Moved = true; result.Shift = shift; result.Cars = group.Count;
             return result;
@@ -132,12 +144,12 @@ namespace RearrangedS282
 
         private sealed class BogiePlan
         {
-            internal Bogie Bogie; internal RailTrack Track; internal double Span; internal int Direction;
+            internal Bogie Bogie; internal RailTrack Track; internal double Span, OldSpan; internal int Direction;
             internal Vector3 OldRail, NewRail, OldPosition; internal Quaternion OldRotation;
         }
         private sealed class CarPlan
         {
-            internal TrainCar Car; internal BogiePlan[] Bogies; internal Vector3 Position; internal Quaternion Rotation, Turn;
+            internal TrainCar Car; internal BogiePlan[] Bogies; internal Vector3 Position, OldPosition; internal Quaternion Rotation, OldRotation, Turn;
         }
 
         private static CarPlan PlanCar(TrainCar car, Vector3 outward, float shift, out string why)
@@ -151,16 +163,21 @@ namespace RearrangedS282
                 var b = bogies[i];
                 if (b == null || b.track == null || b.traveller == null || b.HasDerailed) { why = car.ID + " bogie is not on track"; return null; }
                 var points = b.traveller.pointSet; double span = b.traveller.Span;
-                var probe = new PointSetTraveller(points); probe.MoveToSpan(Math.Min(points.span, span + .05d));
+                // Probe 5 cm along the span to learn which span direction is
+                // outward; within 5 cm of the track end, probe backwards instead
+                // and invert. (A clamped forward probe stays ahead, so the earlier
+                // unconditional flip near the end inverted a correct sign.)
+                bool backwards = span + .05d > points.span;
+                var probe = new PointSetTraveller(points); probe.MoveToSpan(backwards ? Math.Max(0d, span - .05d) : span + .05d);
                 var here = new PointSetTraveller(points); here.MoveToSpan(span);
                 int sign = Vector3.Dot((Vector3)(probe.worldPosition - here.worldPosition), outward) >= 0f ? 1 : -1;
-                if (span + .05d > points.span) sign = -sign; // probed backwards at the very end
+                if (backwards) sign = -sign;
                 double target = span + sign * shift;
                 float localZ = car.transform.InverseTransformPoint(b.transform.position).z;
                 float overhang = Mathf.Max(car.Bounds.max.z - localZ, localZ - car.Bounds.min.z) + .25f;
                 if (target - overhang < 0d || target + overhang > points.span) { why = car.ID + " would cross a track end or junction"; return null; }
                 var moved = new PointSetTraveller(points); moved.MoveToSpan(target);
-                plans[i] = new BogiePlan { Bogie = b, Track = b.track, Span = target, Direction = (int)b.TrackDirectionSign,
+                plans[i] = new BogiePlan { Bogie = b, Track = b.track, Span = target, OldSpan = span, Direction = (int)b.TrackDirectionSign,
                     OldRail = (Vector3)here.worldPosition + WorldMover.currentMove, NewRail = (Vector3)moved.worldPosition + WorldMover.currentMove,
                     OldPosition = b.transform.position, OldRotation = b.transform.rotation };
             }
@@ -171,6 +188,7 @@ namespace RearrangedS282
             var turn = Quaternion.LookRotation(newDir) * Quaternion.Inverse(Quaternion.LookRotation(oldDir));
             var oldMid = (plans[0].OldRail + plans[1].OldRail) * .5f; var newMid = (plans[0].NewRail + plans[1].NewRail) * .5f;
             return new CarPlan { Car = car, Bogies = plans, Turn = turn,
+                OldPosition = car.transform.position, OldRotation = car.transform.rotation,
                 Position = newMid + turn * (car.transform.position - oldMid), Rotation = turn * car.transform.rotation };
         }
 
@@ -201,6 +219,19 @@ namespace RearrangedS282
                 var position = b.NewRail + plan.Turn * (b.OldPosition - b.OldRail); var rotation = plan.Turn * b.OldRotation;
                 b.Bogie.transform.SetPositionAndRotation(position, rotation);
                 if (b.Bogie.rb != null) { b.Bogie.rb.position = position; b.Bogie.rb.rotation = rotation; b.Bogie.rb.velocity = Vector3.zero; b.Bogie.rb.angularVelocity = Vector3.zero; }
+            }
+        }
+
+        private static void Revert(CarPlan plan)
+        {
+            var car = plan.Car;
+            car.transform.SetPositionAndRotation(plan.OldPosition, plan.OldRotation);
+            if (car.rb != null) { car.rb.position = plan.OldPosition; car.rb.rotation = plan.OldRotation; car.rb.velocity = Vector3.zero; car.rb.angularVelocity = Vector3.zero; }
+            foreach (var b in plan.Bogies)
+            {
+                b.Bogie.SetTrack(b.Track, b.OldSpan, b.Direction);
+                b.Bogie.transform.SetPositionAndRotation(b.OldPosition, b.OldRotation);
+                if (b.Bogie.rb != null) { b.Bogie.rb.position = b.OldPosition; b.Bogie.rb.rotation = b.OldRotation; b.Bogie.rb.velocity = Vector3.zero; b.Bogie.rb.angularVelocity = Vector3.zero; }
             }
         }
     }

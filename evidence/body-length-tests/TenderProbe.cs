@@ -307,9 +307,45 @@ public static partial class BodyRecipeProbe
             Check(tail.Bogies.Select(b=>b.traveller.Span).SequenceEqual(before),"Refused seating leaves spans untouched");
             UnityEngine.Object.Destroy(head.gameObject);UnityEngine.Object.Destroy(tail.gameObject);
         }
+        {
+            // Atomic apply (review, 19 Nov 2026): a native SetTrack failure on the
+            // second car, after the first has moved, returns the whole group to
+            // its saved place instead of leaving it half-moved.
+            var loco=Rig(template);var recipe=Call("BodyLengthRecipe","Native",34);
+            Call("BodyLengthRestoration","RestoreEarly",loco,recipe);
+            float delta=(float)Call("BodyPhysicsProfile","Delta",34);float stale=.2f-(delta+1f);
+            var rear=loco.rearCoupler;float jointZ=(rear.transform.position-rear.transform.forward*.1f).z;
+            var tender=Tender(track,jointZ-stale-4.9f);var wagon=Tender(track,jointZ-stale-4.9f-10.0f);
+            foreach(var c in new[]{tender.frontCoupler,tender.rearCoupler,wagon.frontCoupler,wagon.rearCoupler}){var p=c.transform.position;p.x=rear.transform.position.x;p.y=rear.transform.position.y;c.transform.position=p;}
+            var cars=new[]{tender,wagon};
+            var spans=cars.SelectMany(t=>t.Bogies).Select(b=>b.traveller.Span).ToArray();
+            var poses=cars.Select(t=>(t.transform.position,t.transform.rotation)).ToArray();
+            var bogiePoses=cars.SelectMany(t=>t.Bogies).Select(b=>(b.transform.position,b.transform.rotation)).ToArray();
+            var setTrack=typeof(Bogie).GetMethods(F).Single(m=>m.Name=="SetTrack"&&m.GetParameters().Length==3);
+            harmony.Patch(setTrack,prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(FailThirdSetTrack),F)));
+            setTrackCalls=0;failSetTrack=true;Exception thrown=null;
+            try{Seat(loco,attached,loco,tender,wagon);}catch(Exception ex){thrown=ex;}
+            failSetTrack=false;harmony.Unpatch(setTrack,HarmonyPatchType.Prefix,harmony.Id);
+            Check(thrown!=null&&thrown.Message.Contains("Injected SetTrack failure"),"Injected mid-group failure reaches the caller: "+thrown?.Message);
+            Check(setTrackCalls>=3,"Failure came after the first car had moved: "+setTrackCalls+" SetTrack calls");
+            var after=cars.SelectMany(t=>t.Bogies).Select(b=>b.traveller.Span).ToArray();
+            for(int i=0;i<spans.Length;i++)Near((float)(after[i]-spans[i]),0f,"Bogie span returned after failed seating");
+            for(int i=0;i<cars.Length;i++)Check((cars[i].transform.position-poses[i].Item1).sqrMagnitude<1e-8f&&Quaternion.Angle(cars[i].transform.rotation,poses[i].Item2)<.01f,"Car returned to its saved pose after failed seating");
+            var bogiesAfter=cars.SelectMany(t=>t.Bogies).ToArray();
+            for(int i=0;i<bogiesAfter.Length;i++)Check((bogiesAfter[i].transform.position-bogiePoses[i].Item1).sqrMagnitude<1e-8f,"Bogie returned to its saved pose after failed seating");
+            Near(SeatGap(rear,tender.frontCoupler),stale,"Stale gap left for native restoration after failed seating");
+            var retry=Seat(loco,attached,loco,tender,wagon);
+            Check((bool)Get(retry,"Moved"),"Seating succeeds once the failure is gone");
+            Near(SeatGap(rear,tender.frontCoupler),.2f,"Tender seated after retry");
+            UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);
+            UnityEngine.Object.Destroy(tender.gameObject);UnityEngine.Object.Destroy(wagon.gameObject);
+            yield return null;
+        }
         UnityEngine.Object.Destroy(track.gameObject);harmony.UnpatchAll(harmony.Id);
         yield return null;
     }
+    static bool failSetTrack;static int setTrackCalls;
+    static void FailThirdSetTrack(){if(!failSetTrack)return;if(++setTrackCalls==3)throw new InvalidOperationException("Injected SetTrack failure on the second car");}
     static bool injectRestorationFailure;
     static void InjectEmptyRestorationFailure(){if(injectRestorationFailure)throw new InvalidOperationException("");}
 }

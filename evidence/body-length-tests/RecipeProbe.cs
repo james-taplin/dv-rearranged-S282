@@ -122,6 +122,14 @@ public static partial class BodyRecipeProbe
     {
         var recipe=Call("BodyLengthRecipe","Native",38);
         Check(recipe!=null,"2-2-2-2-2 body recipe is registered");
+        // Local composition relies on native Awake's reparenting of [collision]
+        // preserving its pose; the measured prefab has both groups at identity.
+        foreach(string group in new[]{"[colliders]","[colliders]/[collision]"})
+        {
+            var g=template.transform.Find(group);
+            Check(g!=null&&g.localPosition==Vector3.zero&&g.localRotation==Quaternion.identity&&g.localScale==Vector3.one,
+                "Measured prefab "+group+" has the identity local pose: "+(g==null?"missing":g.localPosition+" "+g.localRotation+" "+g.localScale));
+        }
         var car=Rig(template);var root=car.transform;
         var box=root.Find("[collision]/front");Check(box!=null,"Live front collision box is under the car");
         var stock=template.transform.Find("[colliders]/[collision]/front");

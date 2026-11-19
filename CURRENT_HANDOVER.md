@@ -1,4 +1,29 @@
-## CURRENT — 18 November 2026: 3.0.7.7-indev built, validated and installed (not pushed or published)
+## CURRENT — 19 November 2026: 3.0.7.7 review fixes to load seating (committed, not in a build)
+
+A read-only review of 3.0.7.7 raised six points; each was checked against source:
+1. Local collision-pose check assumes prefab [colliders] is identity: true for
+   the measured native prefab ([colliders] and [collision] identity in
+   native.json). RecipeProbe now asserts it. No production change.
+2. BodyLengthLoadSeating near-track-end sign flip inverted a correct sign
+   (clamped forward probe). Now probes backwards within 5 cm of the end and
+   inverts. Previously masked by the overhang refusal.
+3. Apply was not atomic. Seat now reverts every touched car and bogie (pose,
+   rigidbody, SetTrack to the saved span) on any failure, then rethrows; the
+   SeatAll log says the group was returned. New TenderProbe case injects a
+   SetTrack failure on the second car: the 3.0.7.7 DLL fails it (tender left
+   0.95 m off its saved span); the fixed core passes, and a retry seats.
+4. Two partner candidates in range: accepted; skip-not-guess retained.
+5. Seating needs a saved body payload: confirmed. CANDIDATE_3_0_7_7.txt now
+   says saves from 3.0.3+ are re-seated, and a loco saved with no length change
+   loads at stock length until converted again. (The installed 3.0.7.7 package
+   carries the earlier wording.)
+6. Coverage gaps remain in-game checks; no two-body-loco chain test yet.
+Fixed core (Stage 3, 0 warnings/errors): full BodyRecipes 547,503 (run alone:
+parallel probe runs collide on a shared .obj), BodyRestore 1,946, LO lifecycle
+1,044. The seating cases run only in full BodyRecipes mode, not -TenderOnly.
+Needs a 3.0.7.8 build to reach players.
+
+## PREVIOUS — 18 November 2026: 3.0.7.7-indev built, validated and installed (not pushed or published)
 
 Identity e044c14 (Info.json, both projects, Build.BodyLength.ps1,
 CANDIDATE_3_0_7_7.txt) on 3.0.7.6 plus load-time tender seating (468e1d1) and
