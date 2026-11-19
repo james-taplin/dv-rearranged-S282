@@ -1,0 +1,29 @@
+REARRANGED S282 B99 FORK 3.0.7.9-indev - test notes (19 November 2026)
+
+3.0.7.9-indev is 3.0.7.8-indev plus fixes for the two problems that
+stopped the 3.0.7.8 structural run:
+
+- 4-10-0, 4-10-2, 4-10-4 and 4-8-2 Express convert again. 3.0.7.8 set
+  their cylinders 1.2 m back, and the outside steam pipe could no longer
+  bend round from the smokebox to them, so every conversion was refused
+  with "Measured steam route has no room for a round elbow". The pipe now
+  leaves the original pipe higher up when it needs the room. Other
+  arrangements keep exactly the pipe they had. Please look at these four:
+  the pipe runs further back than before and should look reasonable.
+
+- Long body-length changes with the tender attached are no longer refused
+  on gentle curves. The 4-14-4 got longer in 3.0.7.8, so converting from a
+  2-2-2 moves the tender about 5 m. On near-straight track (about 700 m
+  radius) that was refused as "This curve is too tight". The allowed
+  coupling drift now grows with how far the tender moves; short moves keep
+  the old limit, and tight curves are still refused. The refusal message
+  now gives the measured drift and the limit.
+
+Please:
+- Run the full structural test again: all 96 running-gear and 142 body
+  cases should complete.
+- Look at the steam pipe on the 4-10-0 / 4-10-2 / 4-10-4 and 4-8-2 Express.
+
+The 3.0.7.8 notes (CANDIDATE_3_0_7_8.txt) still apply.
+
+Offline tests are not gameplay acceptance.
