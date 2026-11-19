@@ -22,7 +22,15 @@ namespace RearrangedS282
         // .44 m ahead of the cylinders. BodyPhysicsProfile.Delta[30] grows to match.
         internal const float UnionPacificSetbackM = .9f;
 
-        internal static float ExpressSetback(int id) => id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
+        // 4-10-0 / 4-10-2 / 4-10-4 (James, 19 Nov 2026, on the 4-10-4): the same native-scale
+        // ten-coupled mechanism with the bogie rear axle .77 m behind the cylinder front.
+        // Set back 1.2 m (axle .43 m ahead). Delta[24..26] grow by the same amount.
+        internal const float FourTenSetbackM = 1.2f;
+
+        internal static bool IsFourTen(int id) => id == (int)WheelArrangementType.s4100 || id == (int)WheelArrangementType.s4102 ||
+            id == (int)WheelArrangementType.s4104;
+
+        internal static float ExpressSetback(int id) => IsFourTen(id) ? FourTenSetbackM : id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
             : id == (int)WheelArrangementType.s4122 ? UnionPacificSetbackM : 0f;
 
         // Follows ApplyScotchGliderGeometry's pattern for objects outside the
@@ -31,14 +39,15 @@ namespace RearrangedS282
         {
             float back = ExpressSetback(id);
             if (back == 0f) return;
-            bool twelve = id == (int)WheelArrangementType.s4122;
+            bool twelve = id == (int)WheelArrangementType.s4122, ten = IsFourTen(id);
             var fittings = new[] { leftFirstBrakeCaliper, leftSecondBrakeCaliper, leftThirdBrakeCaliper, leftFourthBrakeCaliper,
                 rightFirstBrakeCaliper, rightSecondBrakeCaliper, rightThirdBrakeCaliper, rightFourthBrakeCaliper,
                 leftFirstBrakeShoe, rightFirstBrakeShoe,
                 spark1L, spark1R, spark2L, spark2R, spark3L, spark3R, spark4L, spark4R };
+            if (ten || twelve)
+                fittings = fittings.Concat(new[] { leftFifthBrakeCaliper, rightFifthBrakeCaliper, spark5L, spark5R }).ToArray();
             if (twelve)
-                fittings = fittings.Concat(new[] { leftFifthBrakeCaliper, rightFifthBrakeCaliper, leftSixthBrakeCaliper, rightSixthBrakeCaliper,
-                    spark5L, spark5R, spark6L, spark6R }).ToArray();
+                fittings = fittings.Concat(new[] { leftSixthBrakeCaliper, rightSixthBrakeCaliper, spark6L, spark6R }).ToArray();
             if (fittings.Any(t => t == null))
                 throw new InvalidOperationException("Express setback is missing a native brake or spark anchor.");
             Vector3 before = driveR.position;
@@ -46,11 +55,11 @@ namespace RearrangedS282
                 drive.localPosition += Vector3.back * back;
             Vector3 world = driveR.position - before;
             foreach (var part in fittings) part.position += world;
-            splitS282A.MoveCylinders(new Vector3(0f, twelve ? -.11f : .145f, -back)); // the layout's own cylinder lift
+            splitS282A.MoveCylinders(new Vector3(0f, twelve ? -.11f : ten ? 0f : .145f, -back)); // the layout's own cylinder lift
             lfCrossheadBracket.localPosition += Vector3.back * back;
             rfCrossheadBracket.localPosition += Vector3.back * back;
             // The trailing truck keeps its distance from the rear driver.
-            foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport })
+            foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport, thirdRearAxle })
                 if (part.gameObject.activeSelf) part.localPosition += Vector3.back * back;
         }
     }

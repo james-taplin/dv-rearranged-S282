@@ -143,9 +143,9 @@ internal static class FleetRules
             off += (scale - s2) * Native[0]; scale = s2;
         }
         float expressBack = 0f;
-        if (n == "s482Big" || n == "s4122")
+        if (n == "s482Big" || n == "s4122" || n == "s4100" || n == "s4102" || n == "s4104")
         {   // ExpressSetbackM / UnionPacificSetbackM: mechanism, cylinders and trailing truck move back together.
-            var eb = Regex.Match(src, (n == "s4122" ? "UnionPacificSetbackM" : "ExpressSetbackM") + @" = (?<v>[0-9.]+)f");
+            var eb = Regex.Match(src, (n == "s4122" ? "UnionPacificSetbackM" : n == "s482Big" ? "ExpressSetbackM" : "FourTenSetbackM") + @" = (?<v>[0-9.]+)f");
             expressBack = eb.Success ? F(eb.Groups["v"].Value) : 0f;
             off -= expressBack;
         }
@@ -169,8 +169,8 @@ internal static class FleetRules
             L.Drivers.Add(new Wheel(z, scale * Tread));
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
-        if (wheels.Length > 0) { L.CylRear = full ? off + scale * CylNativeRear : CylNativeRear; L.CylFront = L.CylRear + CylLength; }
-        L.LeadAheadOfCylinders = id == 30; // 4-12-2: James, 19 Nov 2026
+        if (wheels.Length > 0) { L.CylRear = full ? off + scale * CylNativeRear : CylNativeRear - expressBack; L.CylFront = L.CylRear + CylLength; }
+        L.LeadAheadOfCylinders = id == 30 || id == 24 || id == 25 || id == 26; // 4-12-2 and 4-10-x: James, 19 Nov 2026
         // Trailing trucks for every player option.
         void Opt(string name, string method) => L.Trailing.Add((name, Trail(method)));
         switch (n)

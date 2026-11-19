@@ -142,5 +142,14 @@ ExpressMountain, RearDriverFollowers, StructuralReadiness, BodyDimensions, Fourt
 Not game-checked; same unverified caveat as the Express (absolutely-positioned fittings may be left behind).
 The 4-10-x layouts (24-26) show the same pattern in the model (-.77 m) but James has not flagged them.
 
+### 4-10-4 (id 26) and its family 4-10-0 / 4-10-2 (24, 25): same fix (19 Nov 2026)
+James's screenshot of the 4-10-4: lead bogie rear axle under the cylinders (model -.77 m). The three 4-10-x share
+the mechanism, so all get `FourTenSetbackM = 1.2` (`WheelRearranger.ExpressSetback.cs`): drive groups, calipers 1-5,
+first shoes, sparks 1-5, cylinders (no lift on ten-coupled), crossheads and the trailing truck (now including
+`thirdRearAxle`, for the four-wheel truck) move back; bogie stays; axle .43 m ahead (rule .41).
+**Delta[24..26] .32/1/1.5 -> 1.52/2.2/2.7** (lengths session: note). FleetRules enforces .41 for 24, 25, 26 (-.77 before).
+Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts, ExpressMountain, RearDriverFollowers, StructuralReadiness,
+BodyDimensions pass. Not game-checked; fifth-driver shoes and any absolutely placed fittings are assumed to follow the drive.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.
