@@ -23,6 +23,7 @@ internal static class FleetRules
         internal List<Wheel> Lead = new(), Drivers = new();
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
+        internal bool LeadAheadOfCylinders;
     }
 
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
@@ -211,14 +212,25 @@ internal static class FleetRules
         // 0.1 m MalletEngineGap; the 4-14-4 limit moved from -3.7).
         var gap = Regex.Match(src, @"MalletTrailingGap = (?<v>[0-9.]+)f");
         float malletShift = gap.Success ? -(F(gap.Groups["v"].Value) - .1f) : 0f;
-        var limit = Regex.Match(src, @"FourteenTrailingLimit = new Vector3\(0f, \.36f, (?<v>-?[0-9.]+)f\)");
-        float fourteenShift = limit.Success ? F(limit.Groups["v"].Value) + 3.7f : 0f;
+        var limit = Regex.Match(src, @"FourteenTrailingLimit = new Vector3\(0f, \.36f, (?<v>-?[0-9.]+)f(?<back> - FourteenEngineBackM)?\)");
+        var engineBack = Regex.Match(src, @"FourteenEngineBackM = (?<v>[0-9.]+)f");
+        float fourteenShift = limit.Success ? F(limit.Groups["v"].Value) + 3.7f - (limit.Groups["back"].Success && engineBack.Success ? F(engineBack.Groups["v"].Value) : 0f) : 0f;
         float tShift = id == 39 ? fourteenShift : malletShift;
         void D(float r, params float[] z) { foreach (var v in z) L.Drivers.Add(new Wheel(v, r)); }
         void T(params float[] z) { L.Trailing.Add(("only", z.Select(v => new Wheel(v + tShift, .36f)).ToList())); }
         switch (id)
         {
-            case 39: D(.495f, 1.65f); T(.60f, -.50f); L.Lead.Add(new Wheel(10.68f, .36f)); L.Lead.Add(new Wheel(9.58f, .36f)); break;
+            case 39:
+            {   // 4-14-4: logged 3.0.7.5 layout; the engine (cylinders, drivers) and trailing truck then
+                // move back by FourteenEngineBackM (source) while the leading truck stays put. The
+                // trailing truck follows through FourteenTrailingLimit (fourteenShift).
+                var eb = Regex.Match(src, @"FourteenEngineBackM = (?<v>[0-9.]+)f");
+                float back = eb.Success ? F(eb.Groups["v"].Value) : 0f;
+                D(.495f, 1.65f - back); T(.60f, -.50f);
+                L.Lead.Add(new Wheel(10.68f, .36f)); L.Lead.Add(new Wheel(9.58f, .36f));
+                L.CylFront = 10.22f - back; L.CylRear = L.CylFront - .6918f * CylLength; L.LeadAheadOfCylinders = true;
+                break;
+            }
             case 37: D(.535f, 1.33f); T(.34f); break;
             case 50:
             {   // Little Boy: logged 3.0.7.5 layout, then both engines (and the trucks hung off them)
@@ -228,7 +240,7 @@ internal static class FleetRules
                 float back = lb.Success ? F(lb.Groups["v"].Value) : 0f;
                 D(.535f, 1.33f - back); T(.34f - back, -.66f - back);
                 L.Lead.Add(new Wheel(FrontBogie + 2.75f, .36f)); L.Lead.Add(new Wheel(FrontBogie + 1.45f, .36f));
-                L.CylFront = 10.22f - back; L.CylRear = L.CylFront - .75f * CylLength;
+                L.CylFront = 10.22f - back; L.CylRear = L.CylFront - .75f * CylLength; L.LeadAheadOfCylinders = true;
                 break;
             }
             case 45: D(.63f, -.22f); break;
@@ -271,6 +283,12 @@ internal static class FleetRules
             if (w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
             var last = w[w.Count - 1];
             if (last.Z - last.R > cab + .005f) faults.Add($"{opt} trailing truck ends {R3(last.Z - last.R - cab)} m ahead of the cab front");
+        }
+        if (L.LeadAheadOfCylinders && L.CylFront is float cf && L.Lead.Count == 2)
+        {   // James, 19 Nov 2026: the rear lead axle sits 0.41 m ahead of the cylinder front.
+            float ahead = L.Lead.Min(w => w.Z) - cf;
+            row["leadAheadOfCylinders"] = R3(ahead);
+            if (ahead < .41f - .005f) faults.Add($"lead truck rear axle only {R3(ahead)} m ahead of the cylinder front (needs .41)");
         }
         if (L.CylRear is float cr && L.Lead.Count > 0)
         {

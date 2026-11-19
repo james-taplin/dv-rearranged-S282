@@ -11,7 +11,7 @@ namespace RearrangedS282
             // FleetRules.cs. No previously non-zero entry may become 0 (saved recipes).
             -1f,.15f,.95f,.10f,.56f,1f,-1.25f,0f,.5f,-1.23f,0f,.5f,-.7f,.5f,1f,.27f, // 0..15
             .7f,1f,.32f,1f,1.5f,.32f,1f,1.5f,.32f,1f,1.5f,.67f,.67f,1.25f,1.25f,0f,  // 16..31
-            1f,0f,-.05f,-1f,-2f,1f,1.6f,2f,2f,2f,2f,2f,-.5f,2f,2f,2f,1.66f,.70f,3.2f
+            1f,0f,-.05f,-1f,-2f,1f,1.6f,3.05f,2f,2f,2f,2f,-.5f,2f,2f,2f,1.66f,.70f,3.2f
         };
         internal static float Delta(int id)
         {

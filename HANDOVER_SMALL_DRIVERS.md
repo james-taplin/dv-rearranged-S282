@@ -1,0 +1,136 @@
+# Small-driver layouts: handover (Rearranged S282 3.x, 0.3.0-dev)
+
+**Scope:** arrangements at native scale or smaller (scale <= 1). Orientation only so far:
+no code changed, nothing built, nothing committed. Waiting for James's screenshots.
+Baseline: HEAD e27a88c (3.0.7.7-indev + load-seating fix). This worktree is on `0.3.0-dev`; I have
+not created or switched a branch. A `small-drivers` branch must be created from a clean index
+before the first commit, unless James names one.
+
+## Rules in force (James, 18 Nov 2026)
+Rear truck >= 0.40 m behind the drivers ahead; no leading truck behind the cylinders; no drivers
+under the cab (half a single axle, or one of two trailing trucks, may sit under it; drivers stop
+at the cab front, model `MaxCabGap` .35); fix with rod/gear adjustment, body length, driver scale
+and placement; where drivers sit too far ahead of the cab, enlarge the wheels slightly rather than
+shorten the body further. `BodyPhysicsProfile.Delta` belongs to the lengths session.
+
+## Source of the numbers
+`Validate.StructuralMatrix.ps1` ran clean (5,687 checks). `fleet-rules.json` (in
+`build/runtime-trial-1.23.1/structural-matrix/`) reports **zero faults on every modelled
+arrangement**. Values are car z (front +), metres. Native datums: rear bogie z 3.2, front bogie
+8.0, driver radius .7121, native drive z 8.0019 / 6.3026 / 4.7495 / 3.1960 (5th/6th 1.65 / .1),
+cab front .9558, native cylinders z 8.803..10.22. `cabFront` = .9558 - Delta(id).
+"Cab gap" = rear driver tread edge minus cab front.
+
+## Conventional, scale 1 (native drive group, no offset)
+Rear driver z 3.196 (8-coupled) or 1.65 (10-coupled); radius .7121; cylinders 8.803..10.22.
+
+| Id | Arrangement | cabFront | cab gap | trailing gap (options) | lead bogie lag* |
+|----|-------------|----------|---------|------------------------|-----------------|
+| 6 | 0-8-0 | 2.206 | .278 | - | - |
+| 7 | 0-8-2 | .956 | 1.528 | 1.284 / 1.454 / 1.174 | - |
+| 8 | 0-8-4 | .456 | 2.028 | .404 | - |
+| 9 | 2-8-0 | 2.186 | .298 | - | pony |
+| 10 | 2-8-2 (stock) | .956 | 1.528 | 1.284 / 1.454 / 1.174 | pony |
+| 11 | 2-8-4 | .456 | 2.028 | .404 | pony |
+| 15 | 4-8-0 | .686 | .252 | - | +.061 |
+| 16 | 4-8-2 | .256 | .682 | .408 / .398 | +.061 |
+| 17 | 4-8-4 | -.044 | .982 | .408 | +.061 |
+| 18 | 0-10-0 | .636 | .302 | - | - |
+| 19 | 0-10-2 | -.044 | .982 | .408 / .478 | - |
+| 20 | 0-10-4 | -.544 | 1.482 | .408 | - |
+| 21 | 2-10-0 | .636 | .302 | - | pony |
+| 22 | 2-10-2 | -.044 | .982 | .408 / .478 | pony |
+| 23 | 2-10-4 | -.544 | 1.482 | .408 | pony |
+| 24 | 4-10-0 | .636 | .302 | - | -.589 |
+| 25 | 4-10-2 | -.044 | .982 | .408 / .478 | -.589 |
+| 26 | 4-10-4 | -.544 | 1.482 | .408 | -.589 |
+
+*Lag = cylinder centre minus bogie centre; the model only rejects lag above +.25. Negative means
+the bogie sits ahead of the cylinder centre.
+
+## Conventional, 12 small (`Show12SmallDrivers`: offset 1.1, scale .84, radius .598)
+Drivers z = 1.1 + .84 x {8.0019, 6.3026, 4.7495, 3.196, 1.65, .1} = 7.82 / 6.39 / 5.09 / 3.78 /
+2.49 / 1.18. Full casing, so cylinders 8.494..9.911.
+
+| Id | Arrangement | cabFront | cab gap | trailing gap | lead lag |
+|----|-------------|----------|---------|--------------|----------|
+| 27 | 0-12-0 | .286 | .300 | - | - |
+| 28 | 2-12-0 | .286 | .300 | - | pony |
+| 29 | 2-12-2 | -.294 | .880 | .406 | pony |
+| 30 | 4-12-2 | -.294 | .880 | .406 | -.897 |
+
+## Articulated and bespoke (3.0.7.5 Player.log positions, shifted by later constants)
+Constants: MalletScale .75 (driver radius .534), MalletEngineGap .1, MalletCylinderClearanceGap .15
+(applied to the Mallet front-engine last driver to rear cylinder), MalletTrailingGap .41,
+MalletTrailingRadius .355, TriplexEngineGap .08, TrucklessEngineGap .25, FourteenTruckSpacing 1.1,
+FourteenTrailingLimit z -3.905.
+
+| Id | Arrangement | cabFront | cab gap | trailing gap | notes |
+|----|-------------|----------|---------|--------------|-------|
+| 37 | 2-6-6-2 Mallet | -.044 | .839 | .405 | gap accepted by James |
+| 46 | 2-10-10-2 Mallet | -1.044 | .999 | .405 | ledger B: engines touch |
+| 38 | 2-2-2-2-2 Triplex | -.644 | .594 | .400 | ledger B, F |
+| 40 | 0-2-2-2-0 Triplex | -1.044 | .184 | - | ledger B, F |
+| 47 | 2-4-4-4-0 Triplex | -1.044 | .189 | - | ledger B, F |
+| 41 | 0-8-8-0 Angus | -1.044 | .189 | - | |
+| 42 | 2-6-8-0 Gt. Northern | -1.044 | .194 | - | |
+| 43 | 2-8-8-8-2 Erie Triplex | -1.044 | .189 | - | |
+| 45 | 2-6-6-0 Mallet | -1.044 | .194 | - | |
+| 50 | 4-6-6-4 Little Boy | -1.044 | 1.839 | .405 | ledger B, D |
+| 39 | 4-14-4 | -1.044 | 2.199 | .400 | trucks fill the gap |
+
+## Outliers already visible in the numbers
+1. **Large cab gaps filled only by trailing trucks** (4-14-4 2.20, 0-8-4 and 2-8-4 2.03, Little Boy
+   1.84, 0-10-4 and 2-10-4 1.48). They pass the model because trailing trucks exist, but ledger
+   fault D (empty overhang between the truck and the cab) is the visible symptom. These are mostly
+   body-length (Delta) questions, so a lengths-session matter; the model has no "overhang" check.
+2. **Engine contact (ledger B)** on 2-10-10-2, the Triplexes, Little Boy and the 2-4-4-2 / 4-4-4-4.
+   The model has no engine-to-engine clearance check. The accepted 2-6-6-2 uses
+   MalletCylinderClearanceGap .15; the others use MalletEngineGap .1 or TriplexEngineGap .08, so
+   the smallest candidate change is applying .15 to them (needs measuring first).
+3. **4-10-x (-.589) and 4-12-2 (-.897) lead bogie far ahead of the cylinder centre.** Allowed by
+   the rule (only "behind" fails) and the ledger shows them clean. Leave unless James flags them.
+4. **Cab gaps .18-.19 on 40/41/42/43/45/47** are inside the .35 limit but the rear driver is close
+   to the cab front. Tight, not a fault.
+
+## Not covered by the offline model
+2-4-4-2 (31), 4-4-4-4 (32), 2-2-2 Stirling (36), 2-6-2 Prairie (44): `FleetRules.Logged` returns
+"unmodelled" for these; only runtime/Player.log values exist.
+- 31/32 (`WheelRearranger.Articulated.cs`): native-scale engines (driveL scale 1). cabFront .956 /
+  -.044. Ledger B (front engine's 2nd driver touches the rear cylinder block) and F.
+- 36 Stirling (`StirlingLayout.cs`): driver radius is (3.2596 - .0001) / 2 = 1.63 m (boiler crown
+  height), so this is a large-driver layout, not a small one; it may belong to the large-driver
+  session. Driver z 5.526, carrying wheels .355 at z 10.20 and 3.10, cylinder z 9.4 length 1.05,
+  cabFront 2.956.
+- 44 Prairie (`WheelRearranger.PrairieSpacing.cs`): cabFront 1.456. Ledger clean; ledger check H
+  (possible stray wheel behind the pony) still open.
+
+## Validators to extend (none touched yet)
+- `evidence/structural-matrix-tests/FleetRules.cs` (via `Validate.StructuralMatrix.ps1`): add
+  engine-to-cylinder clearance for the articulated rows, an "overhang" check for trailing trucks
+  short of the cab (ledger D), and rows for 31, 32, 36, 44.
+- `evidence/driver-layout-tests`, `evidence/fourteen-spacing-tests`, `Validate.LittleBoy.ps1`,
+  `Validate.CompactTriplex.ps1` for the matching geometry.
+- Pre-existing failures to ignore (CURRENT_HANDOVER.md): ScotchDispatch, BodyTransitionChecks,
+  RendererLifetime, AllStandard, FrontCouplingMounts (C# 5 Add-Type), and the validators that
+  need runtime-trial DLLs.
+
+## Fix log
+### 4-14-4 (id 39): engine set back so the lead truck sits ahead of the cylinders (19 Nov 2026)
+James's screenshot: the lead bogie's rear axle (z 9.58) sat under the cylinders (9.24..10.22). He chose
+"cylinders behind the bogie". `FourteenEngineBackM = 1.05` (WheelRearranger.FourteenCoupled.cs) moves the
+whole engine (cylinders, drivers, brakes, colliders, particle holders) and the trailing truck
+(`FourteenTrailingLimit` now -3.905 - 1.05) back; the lead truck stays; rear lead axle is now
+.41 m ahead of the cylinder front (Little Boy rule). Scale unchanged.
+**Delta change (lengths session please note): `BodyPhysicsProfile` deltas[39] 2 -> 3.05**, so the cab gap
+is unchanged. Saved 4-14-4 locos restore at the new length (load seating moves the tender).
+Validators: FleetRules.cs gains `LeadAheadOfCylinders` (>= .41) for ids 39 and 50 (39 was -.64 before,
+.41 now) and models the 4-14-4 cylinders; fourteen-spacing fixture updated for the move and checks
+the .41 clearance. Stage 3 build 0 warnings / 0 errors; StructuralMatrix 5,687 (no faults);
+FourteenSpacing, FourteenRendererState (312), BodyDimensions pass.
+**Not passing:** `Validate.BodyRecipes.ps1` native probe stopped at "2-2-2-2-2 body recipe is
+registered" (RunFarFromOriginValidation); not investigated, not obviously related (id 38, not 39).
+Not game-tested.
+
+## Status
+Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

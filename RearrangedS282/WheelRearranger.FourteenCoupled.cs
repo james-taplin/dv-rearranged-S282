@@ -26,9 +26,14 @@ namespace RearrangedS282
         // 1.13.1: a further 0.25 m behind 1.13.0, leaving about 0.20 m
         // tyre-to-tyre clearance to the unchanged leading trailing-truck axle.
         private const float FourteenDriverShift = .50f;
+        // James, 19 Nov 2026: the whole engine (cylinders, drivers) and the trailing
+        // truck sit this much further back, so the leading truck's rear axle is
+        // .41 m ahead of the cylinder front instead of under the cylinders. The
+        // body Delta grows by the same amount, keeping the cab gap unchanged.
+        private const float FourteenEngineBackM = 1.05f;
         // Fleet rule: trailing truck 0.205 m back from -3.7 so its front wheel sits
-        // 40 cm behind the last driver (was 0.195 m); driver spacing unchanged.
-        private static readonly Vector3 FourteenTrailingLimit = new Vector3(0f, .36f, -3.905f);
+        // 40 cm behind the last driver (was 0.195 m), then back with the engine.
+        private static readonly Vector3 FourteenTrailingLimit = new Vector3(0f, .36f, -3.905f - FourteenEngineBackM);
         private static readonly string[] FourteenParticleHolders = { "LocoS282A_Particles/CylCockSteam",
             "LocoS282A_Particles/CylCockWaterDrip", "LocoS282A_Particles/CylinderCrack" };
 
@@ -62,10 +67,12 @@ namespace RearrangedS282
                 / (cylinderFront - layout.DriverZ[6] + radius);
             if (!(s > .4f && s < 1f)) throw new InvalidOperationException("4-14-4 drivers do not fit the S282 frame (scale " + s + ").");
             layout.Scale = s; layout.Radius = s * radius;
-            layout.Offset = cylinderFront * (1f - s);
+            float forwardOffset = cylinderFront * (1f - s);
+            layout.Offset = forwardOffset - FourteenEngineBackM;
             layout.DriveOffset = layout.Offset - FourteenDriverShift;
-            // Leading truck where it was before the drivers moved back.
-            layout.Lead2 = layout.Offset + s * layout.DriverZ[0] + layout.Radius + MalletTrailingRadius + FourteenLeadingGap;
+            // Leading truck stays where the native-front engine put it; the engine
+            // moves back from it (FourteenEngineBackM).
+            layout.Lead2 = forwardOffset + s * layout.DriverZ[0] + layout.Radius + MalletTrailingRadius + FourteenLeadingGap;
             layout.Lead1 = layout.Lead2 + FourteenTruckSpacing;
             for (int i = 0; i < 7; i++) layout.Drivers[i] = layout.DriveOffset + s * layout.DriverZ[i];
             layout.Trail2 = body.InverseTransformPoint(rearBogie.TransformPoint(FourteenTrailingLimit)).z;

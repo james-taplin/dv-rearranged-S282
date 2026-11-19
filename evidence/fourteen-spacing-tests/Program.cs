@@ -103,14 +103,16 @@ namespace SpacingFixture
                 oldRig.root.localRotation=newRig.root.localRotation=Quaternion.AngleAxis(37,Vector3.up);
                 oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.AngleAxis(yaw,Vector3.up);
                 var old=oldRig.Capture();var now=newRig.Capture();
-                Near(now.Scale,old.Scale,"Driver scale retained");Near(now.Radius,old.Radius,"Driver radius retained");Near(now.Offset,old.Offset,"Cylinder mapping retained");
-                Near(now.Lead1,old.Lead1,"Leading truck front axle retained");Near(now.Lead2,old.Lead2,"Leading truck rear axle retained");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=.205f*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves 0.205 m back");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves 0.205 m back");
-                for(int i=0;i<7;i++){Near(now.Drivers[i],old.Drivers[i]-.25f,"Driver "+i+" moves back 0.25 m");if(i>0)Near(now.Drivers[i-1]-now.Drivers[i],old.Drivers[i-1]-old.Drivers[i],"Driver pitch retained");}
+                Near(now.Scale,old.Scale,"Driver scale retained");Near(now.Radius,old.Radius,"Driver radius retained");Near(now.Offset,old.Offset-1.05f,"Cylinder mapping moves back with the engine (1.05 m, James 19 Nov 2026)");
+                Near(now.Lead1,old.Lead1,"Leading truck front axle retained");Near(now.Lead2,old.Lead2,"Leading truck rear axle retained");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=(.205f+1.05f)*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves back with the engine");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves back with the engine");
+                for(int i=0;i<7;i++){Near(now.Drivers[i],old.Drivers[i]-.25f-1.05f,"Driver "+i+" moves back 0.25 m plus the 1.05 m engine move");if(i>0)Near(now.Drivers[i-1]-now.Drivers[i],old.Drivers[i-1]-old.Drivers[i],"Driver pitch retained");}
                 float rearGap=now.Drivers[6]-now.Radius-(now.Trail1+.355f);Check(rearGap>.18f,"Rear tyre clearance remains conservative");
             }
             oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.identity;
             var baseline=oldRig.Capture();var candidate=newRig.Capture();
-            Near(candidate.Lead2-.355f-(candidate.Drivers[0]+candidate.Radius),.55f,"Leading tyre gap 0.55 m");
+            Near(candidate.Lead2-.355f-(candidate.Drivers[0]+candidate.Radius),.55f+1.05f,"Leading tyre gap 0.55 m plus the 1.05 m engine move");
+            float cylinderFront=data.GetProperty("cylinderFront").GetSingle();
+            Check(candidate.Lead2-(candidate.Offset+candidate.Scale*cylinderFront)>=.41f-.005f,"Leading truck rear axle is at least .41 m ahead of the cylinder front (James, 19 Nov 2026)");
             Near(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f),.405f,"Trailing tyre gap 0.405 m (fleet rule, was 0.20)");
             var update=typeof(DriveRetarget).GetMethod("LateUpdate",BindingFlags.NonPublic|BindingFlags.Instance);
             float worstEndpoint=0,maxNewBreathing=0;
@@ -118,6 +120,7 @@ namespace SpacingFixture
             {
                 var old=new AnimatedRig(data,anim,baseline,left);var now=new AnimatedRig(data,anim,candidate,left);
                 old.root.localPosition=now.root.localPosition=new(250,6,-410);old.root.localRotation=now.root.localRotation=Quaternion.AngleAxis(-71,Vector3.up);
+                var engineBack=now.root.TransformVector(Vector3.forward*-1.05f);
                 var originalVertices=now.originals.ToDictionary(x=>x.Key,x=>x.Value.vertices.ToArray());
                 var oldRetarget=DriveRetarget.Bind(old.drive,old.shift/baseline.Scale,DriveRetarget.NativeWalschaertsRole,old.root);
                 var newRetarget=DriveRetarget.Bind(now.drive,now.shift/candidate.Scale,DriveRetarget.NativeWalschaertsRole,now.root);
@@ -130,12 +133,12 @@ namespace SpacingFixture
                     foreach(string path in now.originals.Keys)
                     {
                         var source=now.drive.Find(path);var proxy=now.Proxy(path);var oldProxy=old.Proxy(path);
-                        if(!now.lengths.TryGetValue(path,out float pin))Near(proxy.position,oldProxy.position,"Cylinder-side rendered pivot stays fixed");
+                        if(!now.lengths.TryGetValue(path,out float pin))Near(proxy.position,oldProxy.position+engineBack,"Cylinder-side rendered pivot stays fixed relative to the engine");
                         else
                         {
                             float newLength=pin+newRetarget.Shift,oldLength=pin+oldRetarget.Shift;
                             var end=proxy.TransformPoint(new Vector3(0,0,newLength));var oldEnd=oldProxy.TransformPoint(new Vector3(0,0,oldLength));
-                            worstEndpoint=Math.Max(worstEndpoint,(end-oldEnd).magnitude);Near(end,oldEnd,"Rod cylinder-side endpoint retained across added shift");
+                            worstEndpoint=Math.Max(worstEndpoint,(end-(oldEnd+engineBack)).magnitude);Near(end,oldEnd+engineBack,"Rod cylinder-side endpoint retained across added shift");
                             Near(proxy.position,source.position,"Rod driving pin stays on native animated pivot");
                             maxNewBreathing=Math.Max(maxNewBreathing,Math.Abs(proxy.localScale.z-1f));
                         }

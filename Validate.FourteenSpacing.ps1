@@ -29,10 +29,10 @@ if(-not $map){throw 'Missing actual EngineMap helper'}
 $generated=''
 foreach($case in @(@('Baseline',$baseline),@('Candidate',$source))) {
  $which=$case[0];$text=$case[1]
- $constants=@('FourteenTruckSpacing','FourteenDriverShift','FourteenTrailingLimit') | ForEach-Object {
+ $constants=@('FourteenTruckSpacing','FourteenDriverShift','FourteenEngineBackM','FourteenTrailingLimit') | ForEach-Object {
   $pattern='private (?:const float|static readonly Vector3) '+$_+'\s*=.*?;'
   $match=[regex]::Match($text,$pattern).Value
-  if(-not $match){throw "Missing actual source constant $_"};$match
+  if(-not $match -and $_ -eq 'FourteenEngineBackM' -and $which -eq 'Baseline'){return};if(-not $match){throw "Missing actual source constant $_"};$match
  }
  $layout=Extract $text 'private sealed class FourteenLayout'
  $measure=Extract $text 'private FourteenLayout Measure4144()'
