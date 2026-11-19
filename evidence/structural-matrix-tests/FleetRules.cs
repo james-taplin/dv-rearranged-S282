@@ -24,11 +24,13 @@ internal static class FleetRules
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
         internal bool LeadAheadOfCylinders;
+        internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
     static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
     // Single trailing axle: no deeper under the cab than the stock 2-8-2 (0.286 m).
+    const float GuideRearZ = 7.07f, GuideFrontZ = 8.92f, GuidePlate = .14f, GuideDriverClearance = .05f, MinGuideLength = 1.4f;
     internal const float TrailingGap = .40f, MaxCabGap = .35f, BogieLag = .25f, StraddleClear = .15f, SingleAxleUnderCab = .30f;
 
     static string src;
@@ -84,6 +86,13 @@ internal static class FleetRules
         return F(m.Groups["v"].Value);
     }
 
+    static float Const(string name)
+    {
+        var m = Regex.Match(src, @"\b" + name + @"\s*=\s*(?<v>-?[0-9.]+)f");
+        if (!m.Success) throw new Exception("Fleet model cannot read " + name);
+        return F(m.Groups["v"].Value);
+    }
+
     static Layout Conventional(int id)
     {
         var t = (WheelArrangementType)id; string n = t.ToString();
@@ -122,7 +131,7 @@ internal static class FleetRules
         switch (n)
         {
             case "s440": case "s442": case "s444": case "s240": group = "Show4Drivers"; wheels = new[] { 2, 3 }; break;
-            case "s460": case "s462": case "s464": case "s260": case "s462Scotch": group = "Show6Drivers"; wheels = new[] { 2, 3, 4 }; break;
+            case "s460": case "s462": case "s464": case "s260": case "s262": case "s462Scotch": group = "Show6Drivers"; wheels = new[] { 2, 3, 4 }; break;
             case "s280Big": case "s282Big": case "s284Big": case "s482Big": group = "Show8BigDrivers"; wheels = new[] { 1, 2, 3, 4 }; break;
             case "s480": case "s482": case "s484": group = null; wheels = new[] { 2, 3, 4, 5 }; break;
             case "s0100": case "s0102": case "s0104": case "s2100": case "s2102": case "s2104": case "s4100": case "s4102": case "s4104": group = null; wheels = new[] { 1, 2, 3, 4, 5 }; break;
@@ -154,8 +163,18 @@ internal static class FleetRules
             float s2 = WheelRearrangerConstants.ScotchDriverScale;
             off = off + scale * Native[1] - s2 * Native[1]; scale = s2;
         }
+        float prairieCyl = 0f;
+        if (n == "s262")
+        {   // ApplyLargeDriverClearance (scale 1.11 holding driver 2) then ApplyPrairieForwardSpacing
+            // (drivers +PrairieDriverForward). The cylinders keep their Show6 datum, moved by PrairieCylinderForward.
+            float s2 = WheelRearrangerConstants.ReservoirClearDriverScale;
+            L.Off = off; L.Scale = scale; prairieCyl = Const("PrairieCylinderForward");
+            off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
+        }
+        else { L.Off = off; L.Scale = scale; }
+        L.GuideMapped = group != null && n != "s262";
         float pitch = 0f, rearward = 0f;
-        if (n == "s260" || n == "s240" || n == "s440")
+        if (n == "s260" || n == "s240" || n == "s440" || n == "s262")
         {
             pitch = Switch("RequestedDriverPitchM", n) is float p ? p : 0f;
             rearward = Switch("RequestedDriverRearwardM", n);
@@ -165,11 +184,11 @@ internal static class FleetRules
             float local = w == 2 ? local2 : Native[w - 1];
             float z = off + scale * local - rearward;
             if (w == 2) z += pitch;
-            if (w == 4 && n == "s260") z -= pitch; // three-driver pitch: driver 4 moves back
+            if (w == 4 && (n == "s260" || n == "s262")) z -= pitch; // three-driver pitch: driver 4 moves back
             L.Drivers.Add(new Wheel(z, scale * Tread));
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
-        if (wheels.Length > 0) { L.CylRear = full ? off + scale * CylNativeRear : CylNativeRear - expressBack; L.CylFront = L.CylRear + CylLength; }
+        if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear + prairieCyl : CylNativeRear - expressBack; L.CylFront = L.CylRear + CylLength; }
         L.LeadAheadOfCylinders = id == 30 || id == 24 || id == 25 || id == 26; // 4-12-2 and 4-10-x: James, 19 Nov 2026
         // Trailing trucks for every player option.
         void Opt(string name, string method) => L.Trailing.Add((name, Trail(method)));
@@ -189,6 +208,10 @@ internal static class FleetRules
         }
         if (expressBack != 0f)
             foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z -= expressBack;
+        if (n == "s262")
+        {   // ApplyPrairieTrailingTruck moves whichever truck option is shown.
+            foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z += Const("PrairieTrailingForwardM");
+        }
         if (n == "s462Scotch")
         {   // ApplyScotchGliderGeometry moves whichever truck option is shown.
             var m = Regex.Match(src, @"ScotchTrailingShiftM = (?<v>-?[0-9.]+)f;");
@@ -328,6 +351,24 @@ internal static class FleetRules
             if (rearAx > cr32 - StraddleClear - .005f) faults.Add($"rear lead axle {R3(cr32 - rearAx)} m behind the cylinders (needs {StraddleClear})");
             if (frontAx < cf32 + StraddleClear - .005f) faults.Add($"front lead axle {R3(frontAx - cf32)} m ahead of the cylinders (needs {StraddleClear})");
         }
+        if (L.GuideMapped && L.Drivers.Count > 0 && L.Source == "source")
+        {   // The native crosshead guide has a 0.14 m rear plate at z7.07 (front z8.92). The Hudson
+            // mapping carries it to Off + Scale * z, so on the 4-coupled layouts, whose drivers sit
+            // ahead of it, the plate lands inside the front driver. ShortenCrossheadGuides holds the
+            // guide's front end and pulls its rear end forward to clear the front tyre.
+            float rearPlate = L.Off + L.Scale * GuideRearZ, frontEnd = L.Off + L.Scale * GuideFrontZ, plate = L.Scale * GuidePlate;
+            var fd = L.Drivers.OrderByDescending(w => w.Z).First();
+            float limit = fd.Z + fd.R + GuideDriverClearance;
+            if (src.Contains("ShortenCrossheadGuides") && rearPlate < limit && rearPlate + plate > fd.Z - fd.R)
+            {
+                float newRear = Math.Min(limit, frontEnd - MinGuideLength);
+                plate *= (frontEnd - newRear) / (frontEnd - rearPlate); rearPlate = newRear;
+            }
+            row["guideRear"] = R3(rearPlate); row["guideLength"] = R3(frontEnd - rearPlate);
+            if (rearPlate < limit - .005f && rearPlate + plate > fd.Z - fd.R + .005f)
+                faults.Add($"crosshead guide rear plate z{R3(rearPlate)} is inside the front driver (tyre front z{R3(fd.Z + fd.R)}; needs {GuideDriverClearance} m clear)");
+            if (frontEnd - rearPlate < MinGuideLength - .005f) faults.Add($"crosshead guide only {R3(frontEnd - rearPlate)} m long (minimum {MinGuideLength})");
+        }
         if (L.CylRear is float cr && L.Lead.Count > 0)
         {
             float centre = cr + CylLength * .5f;
@@ -365,7 +406,7 @@ internal static class FleetRules
         var rows = new JArray();
         for (int id = 0; id < 51; id++)
         {
-            bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39 || id == 44;
+            bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39;
             rows.Add(Evaluate(bespoke ? Logged(id) : Conventional(id)));
         }
         return rows;
