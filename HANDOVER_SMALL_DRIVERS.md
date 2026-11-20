@@ -238,5 +238,22 @@ BodyLength, ConnectingRods pass. Not game-tested; only the cab mesh and wheel fl
 in the 1.07 m pass). Stage 3 0/0; StructuralMatrix 5,687; ArticulatedGeometry/Effects, BodyDimensions, StructuralReadiness,
 DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
 
+### 4-14-4 rework (id 39), 20 Nov 2026 (James's list)
+- **Trailing truck back so the cab front sits between its axles:** `FourteenTrailingLimit` -5.6766 -> -6.5642 (axles z -2.264 / -3.364, cab
+  front -2.814 midway; gap behind the drivers is now 1.29 m). Drivers, Delta[39] (3.77) and all other wheels unchanged.
+- **Cylinders back at the stock position:** `FourteenCylinderAdvanceM` 1.55 -> 1.05 (= the 1.05 m engine back-move), so the cylinder front face
+  is z10.22 again (was 10.72) and the drivers have not moved; rods retarget by .5 + 1.05 m (was .5 + 1.55).
+- **Main rod drives the middle (fourth) axle:** `DriveRetarget.Bind` gained `mainRodPivotShift` (default 0, so other callers are unchanged): the
+  main rod's wheel end is moved 1.5535 drive-units rearward onto axle 4's pin (native crank phase is identical on every axle), its crosshead end
+  stays, the mesh is lengthened by the same amount, the oil cup follows. **Not done: the valve gear's own crank/eccentric parts still hang off the
+  native third axle**, because they are animated children of the same drive; moving them means moving the whole drive group and re-registering
+  the side rods (the native 4-axle side rod is animated absolutely). Needs the valve-gear session or a decision.
+- **Lead truck:** front axle 20 mm back (10.885 -> 10.865); rear axle moved to 8.747, .41 m behind the cylinders' rear face (9.157), so the
+  bogie spans 2.12 m and the front axle is .645 m ahead of the cylinders.
+- Validators: FleetRules (cab midway between the trailing axles, cylinders at stock, rear lead axle .41 behind the cylinders; the 4-14-4's new
+  rules failed on the old layout); fourteen-spacing fixture rewritten for the new layout and the main-rod pivot (1,437 checks). Stage 3 0/0;
+  StructuralMatrix 5,687; FourteenRendererState, CylinderCasings, RodRemesher, ConnectingRods, StructuralReadiness, BodyDimensions,
+  DeltaCompatibility, BodyLength, ArticulatedGeometry pass. Not game-tested.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

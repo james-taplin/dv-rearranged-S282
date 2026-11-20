@@ -25,8 +25,13 @@ namespace RearrangedS282
         // James, 20 Nov 2026: the leading truck straddles the cylinder block. The cylinders (with
         // guides and crossheads) are drawn this far forward on longer rods, the drivers stay, and the
         // truck wheelbase widens to clear both ends by 0.15 m or more.
-        private const float FourteenCylinderAdvanceM = 1.55f;
+        private const float FourteenCylinderAdvanceM = 1.05f; // = FourteenEngineBackM: the cylinders are back at the stock position (James, 20 Nov 2026)
         private const float FourteenLeadSpacing = 1.39f;
+        // James, 20 Nov 2026: lead truck 20 mm further back; its rear axle sits behind the (stock-position) cylinders,
+        // its centre this far behind their rear face (native cylinder rear z8.803).
+        private const float FourteenLeadBackM = .02f;
+        private const float FourteenLeadBehindCylinderM = .41f;
+        private const float NativeCylinderRearZ = 8.803f;
         // Drivers (and everything that turns with them) sit this far behind the
         // cylinders' native-scaled position; the crosshead side stays with the
         // cylinders and the main and radius rods are lengthened (DriveRetarget).
@@ -41,7 +46,7 @@ namespace RearrangedS282
         private const float FourteenEngineBackM = 1.05f;
         // Fleet rule: trailing truck 0.205 m back from -3.7 so its front wheel sits
         // 40 cm behind the last driver (was 0.195 m), then back with the engine.
-        private static readonly Vector3 FourteenTrailingLimit = new Vector3(0f, .36f, -5.6766f);
+        private static readonly Vector3 FourteenTrailingLimit = new Vector3(0f, .36f, -6.5642f);
         private static readonly string[] FourteenParticleHolders = { "LocoS282A_Particles/CylCockSteam",
             "LocoS282A_Particles/CylCockWaterDrip", "LocoS282A_Particles/CylinderCrack" };
 
@@ -80,7 +85,8 @@ namespace RearrangedS282
             // Leading truck stays where the native-front engine put it; the engine
             // moves back from it (FourteenEngineBackM).
             layout.Lead2 = forwardOffset + s * layout.DriverZ[0] + layout.Radius + MalletTrailingRadius + FourteenLeadingGap;
-            layout.Lead1 = layout.Lead2 + FourteenLeadSpacing;
+            layout.Lead1 = layout.Lead2 + FourteenLeadSpacing - FourteenLeadBackM;
+            layout.Lead2 = layout.Offset + s * NativeCylinderRearZ - FourteenLeadBehindCylinderM;
             for (int i = 0; i < 7; i++) layout.Drivers[i] = layout.DriveOffset + s * layout.DriverZ[i];
             layout.Trail2 = body.InverseTransformPoint(rearBogie.TransformPoint(FourteenTrailingLimit)).z;
             layout.Trail1 = layout.Trail2 + FourteenTruckSpacing;
@@ -173,7 +179,9 @@ namespace RearrangedS282
             // Crosshead side back to the cylinders; main and radius rods lengthened.
             foreach (var drive in new[] { driveL, driveR })
             {
-                DriveRetarget.Bind(drive, (FourteenDriverShift + FourteenCylinderAdvanceM) / s, DriveRetarget.NativeWalschaertsRole, transform);
+                // The main rod drives the middle (fourth) axle: its wheel end moves back to that axle's pin.
+                DriveRetarget.Bind(drive, (FourteenDriverShift + FourteenCylinderAdvanceM) / s, DriveRetarget.NativeWalschaertsRole, transform,
+                    layout.DriverZ[3] - layout.DriverZ[2]);
                 // Retargeting shifts rendered crossheads, not their animated
                 // source transforms. The native oil cup uses a separate,
                 // non-animated child provider: keep it on the visible crosshead.

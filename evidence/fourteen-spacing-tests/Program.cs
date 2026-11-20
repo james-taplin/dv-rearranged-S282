@@ -103,8 +103,8 @@ namespace SpacingFixture
                 oldRig.root.localRotation=newRig.root.localRotation=Quaternion.AngleAxis(37,Vector3.up);
                 oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.AngleAxis(yaw,Vector3.up);
                 var old=oldRig.Capture();var now=newRig.Capture();
-                float cylF=data.GetProperty("cylinderFront").GetSingle();Near(now.Scale,.75f,"Drivers are 1.07 m (scale .75, James 20 Nov 2026)");Near(now.Radius,old.Radius*now.Scale/old.Scale,"Driver radius follows the scale");Near(now.Offset,cylF*(1f-now.Scale)-1.05f+1.55f,"Cylinder mapping: back with the engine (1.05 m) then 1.55 m forward on longer rods (James, 20 Nov 2026)");
-                Near(now.Lead1-now.Lead2,1.39f,"Leading truck wheelbase 1.39 m so the bogie straddles the longer cylinders (James, 20 Nov 2026)");Near(now.Lead2,cylF*(1f-now.Scale)+(now.Drivers[0]-now.DriveOffset)+now.Radius+.355f+.05f,"Leading truck rear axle keeps its native-front place against the first driver");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=(.205f+1.05f+.7216f)*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves back with the engine");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves back with the engine");
+                float cylF=data.GetProperty("cylinderFront").GetSingle();Near(now.Scale,.75f,"Drivers are 1.07 m (scale .75, James 20 Nov 2026)");Near(now.Radius,old.Radius*now.Scale/old.Scale,"Driver radius follows the scale");Near(now.Offset,cylF*(1f-now.Scale),"Cylinders at the stock position: back with the engine (1.05 m) then 1.05 m forward on longer rods (James, 20 Nov 2026)");
+                Near(now.Lead1,cylF*(1f-now.Scale)+(now.Drivers[0]-now.DriveOffset)+now.Radius+.355f+.05f+1.39f-.02f,"Leading truck front axle: its 1.39 m wheelbase position, moved back 20 mm (James, 20 Nov 2026)");Near(now.Lead2,now.Offset+now.Scale*8.803f-.41f,"Leading truck rear axle .41 m behind the cylinders rear face (James, 20 Nov 2026)");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=(.205f+1.05f+.7216f+.8876f)*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves back with the engine");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves back with the engine");
                 float nativeSixth=(old.Drivers[6]-old.DriveOffset)/old.Scale;Near(now.Drivers[6],cylF*(1f-now.Scale)-1.05f-.5f+now.Scale*nativeSixth,"Last driver: engine back 1.05 m, shifted .5 m, at scale .75");for(int i=1;i<7;i++)Near(now.Drivers[i-1]-now.Drivers[i],(old.Drivers[i-1]-old.Drivers[i])*now.Scale/old.Scale,"Driver pitch scales");
                 float rearGap=now.Drivers[6]-now.Radius-(now.Trail1+.355f);Check(rearGap>.18f,"Rear tyre clearance remains conservative");
             }
@@ -112,21 +112,22 @@ namespace SpacingFixture
             var baselineAtOldScale=oldRig.Capture();var candidate=newRig.Capture();
             // Retarget comparison at the candidate scale: the historical layout with the same drivers, its cylinders .5 m behind
             // the candidate (1.05 m back, 1.55 m advance) and its original .25 m shift. Scale changes are checked above.
-            var baseline=new Snapshot{Scale=candidate.Scale,Radius=candidate.Radius,Offset=candidate.Offset-.5f,DriveOffset=candidate.Offset-.5f-.25f};
-            Near(candidate.Lead2-.355f-(candidate.Drivers[0]+candidate.Radius),.55f+1.05f,"Leading tyre gap 0.55 m plus the 1.05 m engine move");
+            var baseline=new Snapshot{Scale=candidate.Scale,Radius=candidate.Radius,Offset=candidate.Offset,DriveOffset=candidate.Offset-.25f};
+            Check(candidate.Lead2-.355f-(candidate.Drivers[0]+candidate.Radius)>.15f,"Leading truck rear axle stays clear of the first driver");
             float cylinderFront=data.GetProperty("cylinderFront").GetSingle();
-            float cylinderRear=candidate.Offset+candidate.Scale*(cylinderFront-1.417f);float cylinderEnd=candidate.Offset+candidate.Scale*cylinderFront;Check(cylinderRear-candidate.Lead2>=.15f-.005f,"Leading truck rear axle is at least .15 m behind the cylinder rear face (straddle, James 20 Nov 2026)");Check(candidate.Lead1-cylinderEnd>=.15f-.005f,"Leading truck front axle is at least .15 m ahead of the cylinder front (straddle, James 20 Nov 2026)");
-            Near(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f),.405f,"Trailing tyre gap 0.405 m (fleet rule, was 0.20)",1e-4f);
+            float cylinderRear=candidate.Offset+candidate.Scale*(cylinderFront-1.417f);float cylinderEnd=candidate.Offset+candidate.Scale*cylinderFront;Near(cylinderRear-candidate.Lead2,.41f,"Leading truck rear axle .41 m behind the cylinder rear face (James, 20 Nov 2026)",5e-4f);Check(candidate.Lead1-cylinderEnd>=.15f-.005f,"Leading truck front axle is at least .15 m ahead of the cylinder front (straddle, James 20 Nov 2026)");
+            Check(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f)>.4f,"Trailing tyre gap stays over the .40 m fleet rule");
+            Near((candidate.Trail1+candidate.Trail2)*.5f,.9558f-3.77f,"Cab front (Delta[39] 3.77) midway between the trailing axles (James, 20 Nov 2026)",1e-3f);
             var update=typeof(DriveRetarget).GetMethod("LateUpdate",BindingFlags.NonPublic|BindingFlags.Instance);
             float worstEndpoint=0,maxNewBreathing=0;
             foreach(bool left in new[]{false,true})
             {
                 var old=new AnimatedRig(data,anim,baseline,left);var now=new AnimatedRig(data,anim,candidate,left);
                 old.root.localPosition=now.root.localPosition=new(250,6,-410);old.root.localRotation=now.root.localRotation=Quaternion.AngleAxis(-71,Vector3.up);
-                var engineBack=now.root.TransformVector(Vector3.forward*(-1.05f+1.55f));
+                var engineBack=now.root.TransformVector(Vector3.forward*(-1.05f+1.05f));
                 var originalVertices=now.originals.ToDictionary(x=>x.Key,x=>x.Value.vertices.ToArray());
                 var oldRetarget=DriveRetarget.Bind(old.drive,old.shift/baseline.Scale,DriveRetarget.NativeWalschaertsRole,old.root);
-                var newRetarget=DriveRetarget.Bind(now.drive,now.shift/candidate.Scale,DriveRetarget.NativeWalschaertsRole,now.root);
+                var newRetarget=DriveRetarget.Bind(now.drive,now.shift/candidate.Scale,DriveRetarget.NativeWalschaertsRole,now.root,-1.5535f); // main rod drives the middle (fourth) axle
                 var cup=now.drive.Find("s282_mech_push_rod/Oiling1");var cupLocal=cup.localPosition;
                 Candidate.WheelRearranger.MoveCup(now.drive,now.root.TransformVector(Vector3.forward*now.shift));
                 Check(now.lod.GetLODs()[0].renderers.All(r=>r.name.StartsWith("[Rearranged retarget]")),"LOD uses retargeted renderers");
@@ -140,9 +141,13 @@ namespace SpacingFixture
                         else
                         {
                             float newLength=pin+newRetarget.Shift,oldLength=pin+oldRetarget.Shift;
-                            var end=proxy.TransformPoint(new Vector3(0,0,newLength));var oldEnd=oldProxy.TransformPoint(new Vector3(0,0,oldLength));
-                            worstEndpoint=Math.Max(worstEndpoint,(end-(oldEnd+engineBack)).magnitude);Near(end,oldEnd+engineBack,"Rod cylinder-side endpoint retained across added shift");
-                            Near(proxy.position,source.position,"Rod driving pin stays on native animated pivot");
+                            bool mainRod=path.StartsWith("s282_mech_wheels_connect/s282_mech_push_rod_to_connect");
+                            // Main rod: wheel end 1.5535 m (drive units) rearward, on the fourth axle's pin; crosshead end unchanged.
+                            var pivotWorld=mainRod?now.drive.TransformVector(new Vector3(0,0,-1.5535f)):Vector3.zero;
+                            var farWorld=source.TransformPoint(new Vector3(0,0,pin))+now.drive.TransformVector(new Vector3(0,0,newRetarget.Shift));
+                            var end=mainRod?proxy.TransformPoint(new Vector3(0,0,proxy.InverseTransformPoint(farWorld).z)):proxy.TransformPoint(new Vector3(0,0,newLength));var oldEnd=oldProxy.TransformPoint(new Vector3(0,0,oldLength));
+                            worstEndpoint=Math.Max(worstEndpoint,(end-(oldEnd+engineBack)).magnitude);Near(end,oldEnd+engineBack,"Rod cylinder-side endpoint retained across added shift: "+path);
+                            Near(proxy.position,source.position+pivotWorld,mainRod?"Main rod wheel end moves to the fourth axle's pin":"Rod driving pin stays on native animated pivot");
                             maxNewBreathing=Math.Max(maxNewBreathing,Math.Abs(proxy.localScale.z-1f));
                         }
                     }

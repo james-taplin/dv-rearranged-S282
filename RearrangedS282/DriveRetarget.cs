@@ -35,6 +35,7 @@ namespace RearrangedS282
             internal Transform Proxy;
             internal MeshRenderer ProxyRenderer;
             internal float PinLength;           // mesh-local pivot-to-far-pin distance along +z (stretch)
+            internal float PivotShift;          // drive-local z move of the rod's wheel end (main rod only)
             internal float MeshLength;          // far pin distance the proxy mesh is built for
             internal Vector3[] NativeVertices, WorkVertices;
             internal float[] NativePins, PresentedPins;
@@ -54,7 +55,7 @@ namespace RearrangedS282
         private readonly List<(LODGroup group, LOD[] lods, Vector3 reference, float size)> lodBackups
             = new List<(LODGroup, LOD[], Vector3, float)>();
         private Transform drive;
-        private float shift;
+        private float shift, mainRodPivotShift;
         private bool precisionRods;
         private Func<Mesh, Mesh> readableSource;
         private bool endpointBounds;
@@ -71,8 +72,11 @@ namespace RearrangedS282
         }
 
         // shift: drive-local metres along +z applied to the cylinder side.
-        internal static DriveRetarget Bind(Transform drive, float shift, Func<string, Role?> classify, Transform lodSearchRoot)
-            => BindCore(drive, shift, classify, lodSearchRoot, false, null);
+        // mainRodPivotShift (drive-local metres along z, negative = rearward): moves the main rod's wheel end that far
+        // along the drive, so it drives another axle than the native third; the crosshead end stays where it is.
+        internal static DriveRetarget Bind(Transform drive, float shift, Func<string, Role?> classify, Transform lodSearchRoot,
+            float mainRodPivotShift = 0f)
+            => BindCore(drive, shift, classify, lodSearchRoot, false, null, mainRodPivotShift);
 
         // Verified native pin distances at both LODs. Existing arrangements keep
         // their original presentation path; only the new spacing trial opts in.
@@ -146,13 +150,13 @@ namespace RearrangedS282
         }
 
         private static DriveRetarget BindCore(Transform drive, float shift, Func<string, Role?> classify,
-            Transform lodSearchRoot, bool precisionRods, Func<Mesh, Mesh> readableSource)
+            Transform lodSearchRoot, bool precisionRods, Func<Mesh, Mesh> readableSource, float mainRodPivotShift = 0f)
         {
             Unbind(drive);
             if (Mathf.Abs(shift) < 1e-4f) return null;
             var retarget = drive.gameObject.AddComponent<DriveRetarget>();
             retarget.drive = drive; retarget.shift = shift;
-            retarget.precisionRods = precisionRods; retarget.readableSource = readableSource;
+            retarget.precisionRods = precisionRods; retarget.readableSource = readableSource; retarget.mainRodPivotShift = mainRodPivotShift;
             try
             {
                 foreach (var renderer in drive.GetComponentsInChildren<MeshRenderer>(true))
@@ -227,6 +231,8 @@ namespace RearrangedS282
                 else
                 {
                     var b = mesh.bounds;
+                    if (mainRodPivotShift != 0f && RelativePath(drive, renderer.transform) == "s282_mech_wheels_connect/s282_mech_push_rod_to_connect")
+                        entry.PivotShift = mainRodPivotShift;
                     // Preserve the existing presentation on older arrangements.
                     entry.PinLength = b.max.z + Mathf.Min(0f, b.min.z);
                     if (!(entry.PinLength > .05f)) throw new InvalidOperationException("Rod " + renderer.name + " has no measurable length.");
@@ -236,10 +242,10 @@ namespace RearrangedS282
                     {
                         var vertices = readable.vertices;
                         float half = entry.PinLength * .5f;
-                        for (int i = 0; i < vertices.Length; i++) if (vertices[i].z > half) vertices[i].z += shift;
+                        for (int i = 0; i < vertices.Length; i++) if (vertices[i].z > half) vertices[i].z += shift - entry.PivotShift;
                         readable.vertices = vertices; readable.RecalculateBounds();
                         readable.name = mesh.name + " (retargeted)";
-                        entry.EditedMesh = readable; entry.MeshLength = entry.PinLength + shift;
+                        entry.EditedMesh = readable; entry.MeshLength = entry.PinLength + shift - entry.PivotShift;
                         if (!(entry.MeshLength > .05f)) throw new InvalidOperationException("Rod " + renderer.name + " would be too short.");
                     }
                 }
@@ -383,11 +389,13 @@ namespace RearrangedS282
                     e.Proxy.localPosition = local; e.Proxy.localRotation = Quaternion.identity; e.Proxy.localScale = Vector3.one;
                     continue;
                 }
-                // Far pin where the native animation puts it, plus the shift.
-                var target = new Vector3(0f, 0f, e.PinLength) + local;
+                // Far pin where the native animation puts it, plus the shift. A moved wheel end (main rod on
+                // another axle) shifts the pivot and so lengthens the span by the same amount.
+                var pivot = e.PivotShift != 0f ? e.Source.InverseTransformVector(drive.TransformVector(0f, 0f, e.PivotShift)) : Vector3.zero;
+                var target = new Vector3(0f, 0f, e.PinLength) + local - pivot;
                 float length = target.magnitude;
                 if (!(length > 1e-3f)) continue;
-                e.Proxy.localPosition = Vector3.zero;
+                e.Proxy.localPosition = pivot;
                 e.Proxy.localRotation = Quaternion.FromToRotation(Vector3.forward, target / length);
                 if (e.PreserveBosses)
                 {

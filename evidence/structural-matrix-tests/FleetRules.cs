@@ -23,7 +23,7 @@ internal static class FleetRules
         internal List<Wheel> Lead = new(), Drivers = new();
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
-        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CabCornerClearance;
+        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CabCornerClearance, CylinderAtStock;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
@@ -277,13 +277,15 @@ internal static class FleetRules
                 // - FourteenDriverShift + s x (native sixth driver - one pitch = -1.45).
                 float fs = Const("FourteenScale"), fz = 10.22f * (1f - fs) - back - Const("FourteenDriverShift") + fs * -1.45f;
                 D(.7121f * fs, fz); T(.60f, -.50f);
-                // 20 Nov 2026: cylinders advance FourteenCylinderAdvanceM on longer rods and the bogie widens
-                // (FourteenLeadSpacing; the log has 1.1 m) so the truck straddles the block.
+                // 20 Nov 2026: the cylinders advance FourteenCylinderAdvanceM on longer rods (= the engine back-move, so
+                // they are at the stock z10.22). The lead truck: front axle where the 1.39 m wheelbase put it, moved back
+                // FourteenLeadBackM; rear axle FourteenLeadBehindCylinderM behind the cylinders' rear face.
                 float adv = Const("FourteenCylinderAdvanceM"), spacing = Const("FourteenLeadSpacing");
-                // Lead2 = native-front offset + first driver + tread + .355 + .05 (Measure4144), so it follows the scale.
-                float lead2 = 10.22f * (1f - fs) + fs * Native[0] + .7121f * fs + .355f + .05f;
-                L.Lead.Add(new Wheel(lead2 + spacing, .36f)); L.Lead.Add(new Wheel(lead2, .36f));
+                float lead2Old = 10.22f * (1f - fs) + fs * Native[0] + .7121f * fs + .355f + .05f; // Measure4144's former rear axle
                 L.CylFront = 10.22f - back + adv; L.CylRear = L.CylFront - fs * CylLength;
+                L.Lead.Add(new Wheel(lead2Old + spacing - Const("FourteenLeadBackM"), .36f));
+                L.Lead.Add(new Wheel(L.CylRear.Value - Const("FourteenLeadBehindCylinderM"), .36f));
+                L.CabBetweenTrailingAxles = true; L.CylinderAtStock = true;
                 break;
             }
             case 31:
@@ -474,6 +476,12 @@ internal static class FleetRules
                         float lg = rearAxle - .36f - (fdr.Z + fdr.R);
                         row["leadToDriverGap"] = R3(lg);
                         if (lg < .15f - .005f) faults.Add($"rear lead wheel only {R3(lg)} m ahead of the front driver tyre (needs .15)");
+                    }
+                    if (L.CylinderAtStock && L.CylFront is float cfs)
+                    {   // James, 20 Nov 2026: 4-14-4 cylinders at the stock face (z10.22), lead truck rear axle .41 m behind their rear face.
+                        row["cylFrontVsStock"] = R3(cfs - 10.22f);
+                        if (Math.Abs(cfs - 10.22f) > .005f) faults.Add($"cylinders {R3(cfs - 10.22f)} m from the stock position");
+                        if (cr - rearAxle < .41f - .005f) faults.Add($"rear lead axle only {R3(cr - rearAxle)} m behind the cylinders (needs .41)");
                     }
                     row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (L.CylFront ?? cr + CylLength));
                     if (rearAxle > cr - StraddleClear - .005f) faults.Add($"rear lead axle {R3(cr - rearAxle)} m behind the cylinders (needs {StraddleClear})");
