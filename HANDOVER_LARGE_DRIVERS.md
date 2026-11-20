@@ -188,3 +188,32 @@ drivers, and shorten the front rods and guides about 20 cm to free the lead truc
   (workingBoreScales etc.); not run.
 - Not game-tested. Check in game: crosshead stays in its guide (guide rear is clamped by the same
   `ShortenCrossheadGuides` rule), rods read correctly 20 cm shorter, pony clear of the cylinder casing.
+
+## 20 Nov 2026: 4-10-x and 4-14-4 lead bogie straddles the cylinders
+
+James: stretch the rods, put the cylinders further forward, and move the last lead axle back so the
+bogie straddles them (the third axle is the driven one on these, so the main rod is long enough).
+Commits c7b270c (4-10-x) and 120f944 (4-14-4), both on `3.X.X-dev`.
+
+- 4-10-0/4-10-2/4-10-4 (`WheelRearranger.FourTenAdvance.cs`, called at the end of `ApplyExpressSetback`):
+  the 1.2 m setback is unchanged (drivers, trailing truck, Delta). Cylinders, guides and crossheads are then
+  moved `FourTenCylinderAdvanceM` .9 m forward and the drives get the 4-14-4's `DriveRetarget.Bind`
+  (+.9 m, rods longer, oil cup follows). The bogie's rear axle moves to local z .30 (car z8.30, was 9.45);
+  front axle stays at z10.75. Model: cylinders 8.50..9.92; rear lead axle 0.20 m behind the rear face, front axle
+  0.83 m ahead of the front face, rear lead wheel 0.43 m ahead of the front driver tyre.
+- 4-14-4 (`WheelRearranger.FourteenCoupled.cs`): `FourteenCylinderAdvanceM` 1.55 moves the cylinder-side map
+  (`layout.Offset`) forward while `DriveOffset` is unchanged, so drivers do not move; retarget shift and oil cup
+  use driver shift + advance (2.05 m of added rod in all). `FourteenLeadSpacing` 1.3 (was the 1.1 shared with the
+  trailing truck) widens the bogie: 0.16 m clear at both ends of the cylinder block (z9.74..10.72, axles 9.58 and
+  10.88). The front axle is 0.03 m beyond the 10.85 the Hudson bogie uses: check it against the pilot.
+- Validators: `FleetRules.cs` replaces the 19 Nov "truck ahead of the cylinders" rule on ids 24-26 and 39 with
+  straddle clearance (0.15 m each end) and, for 24-26, a 0.15 m lead-wheel-to-front-driver gap. It failed before
+  (4-10-x rear lead axle 1.85 m behind the cylinders; 4-14-4 1.39 m) and passes after (StructuralMatrix 5,687).
+  `evidence/fourteen-spacing-tests/Program.cs` had the old .41 m check swapped for straddle checks and shifted
+  expectations (1,454 checks pass, rod endpoint error 3.4e-5 m). Stage 3 build 0 warnings 0 errors; ExpressMountain 40,
+  PacificHudsonValveGear 15,717, CylinderCasings 697,522, FourteenRendererState 312.
+- Not covered offline: no validator runs the 4-10-x path (`ApplyFourTenCylinderAdvance`) through Unity, so the
+  rod stretch on a ten-coupled drive, the guide/crosshead mapping and the casings at the new position are unchecked.
+  Not game-tested. Look at: rod and crosshead against the guide on the 4-10-x (rods about .9 m longer) and 4-14-4
+  (about 2 m longer than native), cylinder front against the pilot/smokebox, front lead axle against the pilot.
+- 4-12-2 Union Pacific and the 4-8-2 Express still have the truck ahead of the cylinders; not asked.
