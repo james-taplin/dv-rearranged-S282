@@ -1,4 +1,30 @@
-## CURRENT — 19 November 2026: 3.0.7.9-indev fixes the 3.0.7.8 structural failures; built, validated and installed (not pushed or published)
+## CURRENT — 20 November 2026: coupler chain reset blocked saving; fixed and committed (not built, installed, pushed or published)
+
+James, on 3.0.7.9: after switching L-028 to 0-8-0 and driving a short way,
+every save failed ("Committed native body surface/mount changed:
+ChainCoupler"); a save at 10:54, right after the switch, had worked. Cause:
+DV's ChainCouplerFixPositionBug restores a chain's Awake localPosition on
+every OnEnable, and ChainCouplerVisibilityOptimizer cycles chains out of
+view beyond 50 m. Any body-length or pilot-moved chain snapped back, and
+SaveApplied's AssertCommitted threw, aborting the whole world save. 2.x has
+no body checks, so it cannot block saving there, but its 0-x-x pilot chain
+can snap back visually.
+bf0fee2: NativeChainReset keeps DV's stored point on our mount positions;
+pilot moves keep all four mounts while a body is committed; chain/hose
+mounts are healed (logged) before save, conversion and contact regeneration;
+saving logs instead of aborting on committed-geometry drift (payload is only
+the recipe identity); identity mismatch still refuses.
+b1f6ae6: -TransitionsOnly had been failing on every core (240 s limit,
+stale LMS stub); now 600 s and the probe keeps inner stacks. Full mode never
+ran transitions or contact frames; include -TransitionsOnly and
+-ContactFramesOnly in future validation sets.
+Validated on 5ac13f8 + these files (not on the large-drivers/lengths commits
+since 5ac13f8): transitions 6,154 (3.0.7.9 core fails at 19), contact frames
+5,537, BodyRecipes 547,662, BodyRestore 1,946, LO 1,044 both orders, MP
+physical 103. Far-from-origin (50ab46d, 3.0.7.7) has not recurred in the
+19-20 Nov logs. Next build must revalidate the combined head.
+
+## PREVIOUS — 19 November 2026: 3.0.7.9-indev fixes the 3.0.7.8 structural failures; built, validated and installed (not pushed or published)
 
 James's 3.0.7.8 structural run (subject L-028, Road 41, about 700 m radius)
 failed:
