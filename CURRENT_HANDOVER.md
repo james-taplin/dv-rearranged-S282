@@ -1,3 +1,18 @@
+## CURRENT — 20 November 2026: 2-10-10-2 stock-body structural failure fixed (committed; not built for release, installed, pushed or published)
+
+James's 3.0.8.1 structural run (22:53, subject L-015): 94/96 running gear, 142/142 body. Only failure: 2-10-10-2 (46),
+both tender modes, running-gear stage on the stock body: "S282 frame does not span its measured articulation pin",
+local pin z -2.231 against bar frame -1.670..6.477 (561 mm behind). Cause: 10bab5e removed the .6 m FrontExtra.
+With a body conversion the frame spans the pin (passed 4 times in the body stage and by hand at 22:54).
+Fix: ArticulatedFrameClipper.AllowedFrameEndGap(id) — 47 keeps .10 m, 46 gets .60 m; the front engine then owns the
+whole bar frame and the firebox subframe stays boiler-fixed, as on the compact triplex. Other ids unchanged.
+ArticulatedGeometry 4,003 (new reproduction: old .10 m rule refuses the reported pin); Stage 3 0/0; StructuralMatrix 5,687.
+Needs in game: 2-10-10-2 without body conversion (curves: front bar-frame end swing) and a structural rerun.
+Same session's manual refusals (23:22, 23:24) were track-position refusals in BodyLengthTender (tender across two
+track pieces; insufficient room in its piece), not this fault; a fresh spawn on the same track refuses too. Not changed:
+refusal messages do not name the track or shortfall; BodyLengthPresentation.OnDestroy threw NRE in
+BodyLengthNativePlacement.Refresh when the converted loco was deleted (23:23). Logs: build/structural-failure-20261120-2325.
+
 ## CURRENT — 20 November 2026: 3.0.8.1-indev built, validated and installed (not pushed or published)
 
 Built at James's request by the small-drivers session (not the usual build session). 3.0.8.1 = 3.0.8.0 + the small-driver

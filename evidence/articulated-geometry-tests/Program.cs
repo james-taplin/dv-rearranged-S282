@@ -69,6 +69,17 @@ internal static class Program
         Check(!ArticulatedFrameClipper.EndsJustAheadOfPin(bar,new Vector3(0,0,-2f),forward,.10f),"Large out-of-frame pin still rejected");
         Check(!ArticulatedFrameClipper.EndsJustAheadOfPin(bar,Vector3.zero,forward,.10f),"A genuinely spanning bar still requires a split");
         Check(!ArticulatedFrameClipper.EndsJustAheadOfPin(bar,pin,forward*-1f,.10f),"Wrong-side gap rejected");
+        // 3.0.8.1 structural run, 20 Nov 2026: 2-10-10-2 (46) on the stock body
+        // refused at local pin (0.002, 0.002, -2.231), 561 mm behind the bar end.
+        var tenTenPin=new Vector3(.002f,.002f,-2.231f);
+        Check(ArticulatedFrameClipper.Clip(bar,tenTenPin,forward,false).GetTriangles(0).Length==0,"Reproduce empty rear bar at reported 2-10-10-2 pin");
+        Check(!ArticulatedFrameClipper.EndsJustAheadOfPin(bar,tenTenPin,forward,.10f),"Old 0.10 m allowance refuses the 2-10-10-2 pin");
+        Check(ArticulatedFrameClipper.EndsJustAheadOfPin(bar,tenTenPin,forward,ArticulatedFrameClipper.AllowedFrameEndGap(46)),"2-10-10-2 stock-body frame-end gap accepted");
+        Check(ArticulatedFrameClipper.EndsJustAheadOfPin(bar,pin,forward,ArticulatedFrameClipper.AllowedFrameEndGap(47)),"Compact-triplex allowance unchanged");
+        Check(!ArticulatedFrameClipper.EndsJustAheadOfPin(bar,tenTenPin,forward,ArticulatedFrameClipper.AllowedFrameEndGap(47)),"Compact-triplex allowance does not cover the 2-10-10-2 gap");
+        Check(!ArticulatedFrameClipper.EndsJustAheadOfPin(bar,new Vector3(0,0,-2.40f),forward,ArticulatedFrameClipper.AllowedFrameEndGap(46)),"2-10-10-2 pin 0.73 m behind still rejected");
+        foreach(int other in new[]{31,32,37,38,40,41,42,43,45,50})
+            Check(ArticulatedFrameClipper.AllowedFrameEndGap(other)==0f,"No frame-end allowance for articulated id "+other);
         Partition(bar,new Vector3(0,0,2.0367f),forward,"Compact triplex first frame cut");
         var square=Make(new[]{new Vector3(-1,0,-1),new Vector3(1,0,-1),new Vector3(1,0,1),new Vector3(-1,0,1)},new[]{0,2,1},new[]{0,3,2});
         square.normals=Enumerable.Repeat(new Vector3(0,1,0),4).ToArray();

@@ -478,14 +478,15 @@ namespace RearrangedS282
                                 split=ArticulatedFrameClipper.Clip(remaining,point,normal,true);
                                 var rest=ArticulatedFrameClipper.Clip(remaining,point,normal,false);
                                 articulatedMeshes.Add(split); articulatedMeshes.Add(rest);
-                                // The compact six-axle triplex's second hinge is
-                                // about 5 cm behind the native bar-frame end. The
-                                // rear engine therefore has no bar-frame slice;
-                                // the separate firebox subframe remains in place.
+                                // Some hinges sit behind the native bar-frame end
+                                // (ArticulatedFrameClipper.AllowedFrameEndGap). The
+                                // rear engine then has no bar-frame slice; the
+                                // separate firebox subframe remains in place.
                                 // Keep the measured hinge and wheel positions.
-                                bool shortRearEnd = id == ArticulatedSimulation.SixAxleTriplexId &&
+                                float frameEndGap = ArticulatedFrameClipper.AllowedFrameEndGap(id);
+                                bool shortRearEnd = frameEndGap > 0f &&
                                     piece == pins.Count - 1 && split.triangles.Length != 0 && rest.triangles.Length == 0 &&
-                                    ArticulatedFrameClipper.EndsJustAheadOfPin(remaining, point, normal, .10f);
+                                    ArticulatedFrameClipper.EndsJustAheadOfPin(remaining, point, normal, frameEndGap);
                                 if(split.triangles.Length==0 || rest.triangles.Length==0 && !shortRearEnd)
                                     throw new InvalidOperationException("S282 frame does not span its measured articulation pin: "+name+
                                         " (local pin "+point.ToString("F3")+", mesh bounds "+mesh.bounds.min.ToString("F3")+".."+mesh.bounds.max.ToString("F3")+")");
@@ -744,6 +745,14 @@ namespace RearrangedS282
     // subdivision. The hidden joint cut is uncapped; collision remains native.
     internal static class ArticulatedFrameClipper
     {
+        // How far a hinge may sit behind the native bar-frame end (z -1.67) before
+        // the split is refused. 47, compact six-axle triplex: its second hinge is
+        // 51 mm behind (runtime 1.23.0). 46, 2-10-10-2 without a body conversion:
+        // 561 mm behind since 10bab5e put its front cylinders back at the stock face
+        // (3.0.8.1 structural run, 20 Nov 2026); a lengthened body spans the pin.
+        // Ids are literal so this class stays testable on its own.
+        internal static float AllowedFrameEndGap(int id) => id == 47 ? .10f : id == 46 ? .60f : 0f;
+
         // A visual bar may finish just before a hinge. This does not move the
         // native articulation or create a synthetic length of chassis.
         internal static bool EndsJustAheadOfPin(Mesh source, Vector3 point, Vector3 normal, float maximumGap)
