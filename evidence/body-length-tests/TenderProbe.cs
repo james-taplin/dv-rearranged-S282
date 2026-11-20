@@ -212,9 +212,18 @@ public static partial class BodyRecipeProbe
         var cpmType=loaderType.GetField("cpm",F).FieldType;
         harmony.Patch(AccessTools.Constructor(cpmType),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
         harmony.Patch(cpmType.GetMethod("ReloadAllGadgetMeshTransforms",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
+        // BodyLengthPresentation.RefreshGadgetContacts also reloads LMS gadget
+        // meshes; the fixture has no LMS customization data for it.
+        harmony.Patch(cpmType.GetMethod("ReloadAllGadgetMeshes",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
         Set(loader,"cpm",loco.gameObject.AddComponent(cpmType));Set(runner,"splitS282A",loader);
         var original=tender.rb.position;
         var frontChain=loco.frontCoupler.visualCoupler.chain;var frontHose=loco.frontCoupler.visualCoupler.hoses;
+        // DV's ChainCouplerFixPositionBug stores the Awake localPosition and
+        // restores it in every OnEnable (visibility optimizer cycles). Native
+        // Awake does not run on the inactive fixture, so seed its stored point.
+        var chainReset=frontChain.gameObject.AddComponent<ChainCouplerFixPositionBug>();
+        var resetPoint=typeof(ChainCouplerFixPositionBug).GetField("initialLocalPosition",F);resetPoint.SetValue(chainReset,frontChain.localPosition);
+        var resetOnEnable=typeof(ChainCouplerFixPositionBug).GetMethod("OnEnable",F);bool checkedSaveHeal=false;
         var originalChain=frontChain.position;var originalHose=frontHose.position;bool checkedDiagnostic=false;
         // No presentation suspension before BeforeArrangement: use the actual
         // production ordering, including a frame boundary between conversions.
@@ -248,6 +257,22 @@ public static partial class BodyRecipeProbe
                 {
                     var owner=loco.GetComponent(T("BodyLengthRestoration"));Call(owner.GetType(),"AssertCommitted",owner);
                     Near(loco.FrontCouplerAnchor.localPosition.z,12.225f+(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0),"Committed front anchor after actual preparation "+id);
+                    var committedChain=frontChain.localPosition;
+                    Check(((Vector3)resetPoint.GetValue(chainReset)-committedChain).sqrMagnitude<1e-8f,"Native chain reset point follows the committed mount "+id);
+                    resetOnEnable.Invoke(chainReset,null);
+                    Check((frontChain.localPosition-committedChain).sqrMagnitude<1e-8f,"Native chain OnEnable keeps the committed mount "+id);
+                    if(id==6&&!checkedSaveHeal)
+                    {
+                        // 3.0.7.9, 0-8-0 L-028: a reset chain made every save throw
+                        // "Committed native body surface/mount changed: ChainCoupler".
+                        frontChain.localPosition=committedChain+Vector3.forward*.47f;
+                        var saved=(Newtonsoft.Json.Linq.JToken)Call("BodyLengthRestoration","SaveApplied",loco,new Newtonsoft.Json.Linq.JObject{["arrangement"]=id});
+                        string member=(string)T("BodyLengthRecipe").GetField("SaveMember",F).GetValue(null);
+                        Check(saved?[member]!=null&&(int)saved["arrangement"]==6,"Save keeps the 0-8-0 body payload after a moved chain");
+                        Check((frontChain.localPosition-committedChain).sqrMagnitude<1e-8f,"Save put the moved chain back at its committed place");
+                        Check(((Vector3)resetPoint.GetValue(chainReset)-committedChain).sqrMagnitude<1e-8f,"Save re-follows the native chain reset point");
+                        Call(owner.GetType(),"AssertCommitted",owner);checkedSaveHeal=true;
+                    }
                     if(id==20&&!checkedDiagnostic){
                         var committed=loco.FrontCouplerAnchor.localPosition;loco.FrontCouplerAnchor.localPosition=committed+Vector3.forward*.47f;
                         string error=null;try{Call(owner.GetType(),"AssertCommitted",owner);}catch(InvalidOperationException ex){error=ex.Message;}
@@ -256,6 +281,7 @@ public static partial class BodyRecipeProbe
                         Call(owner.GetType(),"AssertCommitted",owner);checkedDiagnostic=true;
                     }
                 }
+                if(id==6)Check(checkedSaveHeal,"0-8-0 save heal case ran");
                 var pilot=Vector3.forward*(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0);
                 Check((frontChain.position-originalChain-pilot).sqrMagnitude<1e-8f,"Repeated chain mount follows pilot without drift "+id);
                 Check((frontHose.position-originalHose-pilot).sqrMagnitude<1e-8f,"Repeated hose mount follows pilot without drift "+id);

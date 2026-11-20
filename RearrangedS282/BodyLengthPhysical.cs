@@ -15,6 +15,7 @@ namespace RearrangedS282
         private readonly List<Func<Action>> snapshots=new List<Func<Action>>();
         private readonly List<Mesh> meshes=new List<Mesh>();
         private readonly List<(MeshCollider Collider,Mesh Source,Mesh Target)> bindings=new List<(MeshCollider,Mesh,Mesh)>();
+        private readonly List<(Transform Mount,Vector3 Target,string Label)> mounts=new List<(Transform,Vector3,string)>();
         internal readonly HashSet<Transform> Owned=new HashSet<Transform>();
         private void Plan<T>(Transform owner,Func<T> read,Action<T> write,T target,Func<T,T,bool> equal)
         {
@@ -33,6 +34,24 @@ namespace RearrangedS282
                     throw ContactError(binding.Collider,"restore","Borrowed source mesh was not restored");
         }
         internal void Assert(){foreach(var action in assert)action();}
+        // Coupler chain/hose mounts are visual only and native code can move
+        // them (OnEnable reset, mesh splitter pilot moves). Put any moved mount
+        // back at its committed place and report what moved.
+        internal List<string> HealMounts()
+        {
+            var healed=new List<string>();
+            foreach(var m in mounts)
+            {
+                if(m.Mount==null)continue;
+                if(!BodyLengthRecipe.Near(m.Mount.localPosition,m.Target))
+                {
+                    healed.Add(m.Label+" off by "+(m.Mount.localPosition-m.Target).ToString("F3")+" m");
+                    m.Mount.localPosition=m.Target;
+                }
+                NativeChainReset.Follow(m.Mount);
+            }
+            return healed;
+        }
         public void Dispose()
         {
             foreach(var binding in bindings)
@@ -62,7 +81,7 @@ namespace RearrangedS282
         internal static void Preflight(TrainCar car)
         {
             var owner=car?.GetComponent<BodyLengthRestoration>();
-            if(owner?.Committed==true)owner.AssertCommitted();
+            if(owner?.Committed==true){owner.HealVisualMounts("converting");owner.AssertCommitted();}
             RequiredContacts(car,owner?.Committed!=true,"preflight");
         }
         private static Dictionary<MeshCollider,string> RequiredContacts(TrainCar car,bool stock,string phase)
@@ -110,18 +129,20 @@ namespace RearrangedS282
         private void PrepareNative(TrainCar car,BodyLengthLayout layout)
         {
             var required=RequiredContacts(car,true,"prepare");
-            void Move(Transform t,float delta)
+            void Move(Transform t,float delta,string label=null)
             {
                 if(t==null)throw new InvalidOperationException("Native rear body mount is missing.");
                 var target=t.localPosition+t.parent.InverseTransformVector(NativeBodyFrame(car,t).TransformVector(Vector3.forward*delta));
-                Plan(t,()=>t.localPosition,v=>t.localPosition=v,target,BodyLengthRecipe.Near);
+                // Every write also moves DV's OnEnable reset point (NativeChainReset).
+                Plan(t,()=>t.localPosition,v=>{t.localPosition=v;NativeChainReset.Follow(t);},target,BodyLengthRecipe.Near);
+                if(label!=null)mounts.Add((t,target,label)); // coupler mounts only; other parts stay strict
             }
             var rearVisual=car.rearCoupler?.visualCoupler;
-            if(rearVisual?.chain!=null)Move(rearVisual.chain,layout.RearShift);
-            if(rearVisual?.hoses!=null)Move(rearVisual.hoses,layout.RearShift);
+            if(rearVisual?.chain!=null)Move(rearVisual.chain,layout.RearShift,"rear chain");
+            if(rearVisual?.hoses!=null)Move(rearVisual.hoses,layout.RearShift,"rear hoses");
             var frontVisual=car.frontCoupler?.visualCoupler;
-            if(frontVisual?.chain!=null)Move(frontVisual.chain,layout.PilotOffset);
-            if(frontVisual?.hoses!=null)Move(frontVisual.hoses,layout.PilotOffset);
+            if(frontVisual?.chain!=null)Move(frontVisual.chain,layout.PilotOffset,"front chain");
+            if(frontVisual?.hoses!=null)Move(frontVisual.hoses,layout.PilotOffset,"front hoses");
 
             int meshCount=0;
             var resized=new Dictionary<(Mesh Source,Matrix4x4 Frame,string Part),Mesh>();

@@ -80,7 +80,7 @@ namespace RearrangedS282
         internal Action RegeneratingContacts()
         {
             if(applied?.Layout==null)return null;
-            AssertCommitted();nativePhysical?.Restore();
+            HealVisualMounts("regenerating body contacts");AssertCommitted();nativePhysical?.Restore();
             return ()=>
             {
                 var previous=nativePhysical;
@@ -98,10 +98,14 @@ namespace RearrangedS282
             {var box=BodyLengthLayout.Resolve(car.transform,plan.Path).GetComponent<BoxCollider>();box.center=plan.Center;box.size=plan.Size;}
             nativePhysical?.Apply();
         }
-        internal void AssertCommitted()
+        private void RequireIdentity()
         {
             if(car==null||!ReferenceEquals(car.logicCar,logic)||car.CarGUID!=guid||applied==null)
                 throw new InvalidOperationException("Saved physical body identity is not committed.");
+        }
+        internal void AssertCommitted()
+        {
+            RequireIdentity();
             RequireVector("front anchor",applied.OriginalFront+Vector3.forward*(applied.Layout?.PilotOffset??0f),car.FrontCouplerAnchor.localPosition);
             RequireVector("rear anchor",applied.OriginalRear-Vector3.forward*applied.DeltaM,car.RearCouplerAnchor.localPosition);
             RequireScalar("coupling distance",dimensions.OriginalAnchorDistanceM+applied.DeltaM+(applied.Layout?.PilotOffset??0f),car.InterCouplerDistance);
@@ -135,6 +139,28 @@ namespace RearrangedS282
             owner.applied.Presentation(car);
             owner.AssertCommitted();owner.PresentationComplete=true;
         }
+        internal void HealVisualMounts(string phase)
+        {
+            var healed=nativePhysical?.HealMounts();
+            if(healed!=null&&healed.Count>0)
+                Main.Logger.Warning("Body-length coupler mounts on "+car.ID+" had moved and were put back before "+phase+": "+string.Join("; ",healed)+".");
+        }
+        // A save stores only the recipe identity (key, revision, arrangement);
+        // load rebuilds the body from the recipe. Geometry drift therefore can
+        // never be written, and one moved visual mount must not abort the whole
+        // world save (3.0.7.9, L-028). Identity still refuses: the payload would
+        // describe the wrong car.
+        private void PrepareForSave()
+        {
+            RequireIdentity();
+            HealVisualMounts("saving");
+            try{AssertCommitted();}
+            catch(InvalidOperationException ex)
+            {
+                Main.Logger.Warning("Saving "+car.ID+" with its "+applied.Key+" body recipe although a committed check failed: "+ex.Message+
+                    " The save stores only the recipe; the body is rebuilt from it on load.");
+            }
+        }
         internal static JToken SaveApplied(TrainCar car,JToken source)
         {
             var owner=car?.GetComponent<BodyLengthRestoration>();
@@ -144,7 +170,7 @@ namespace RearrangedS282
                 if(!owner.stockRestored)return source;
                 var stock=(JObject)source.DeepClone();stock.Remove(BodyLengthRecipe.SaveMember);return stock;
             }
-            owner.AssertCommitted();
+            owner.PrepareForSave();
             var data=(JObject)source.DeepClone();
             data["arrangement"]=owner.applied.Arrangement;data[BodyLengthRecipe.SaveMember]=owner.applied.Save();
             return data;

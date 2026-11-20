@@ -512,7 +512,7 @@ namespace RearrangedS282
                 {
                     if (mount == null) continue;
                     var position = mount.localPosition;
-                    restore.Add(() => { if (mount != null && !BodyLengthRestoration.Owns(car,mount)) mount.localPosition = position; });
+                    restore.Add(() => { if (mount != null && !BodyLengthRestoration.Owns(car,mount)) { mount.localPosition = position; NativeChainReset.Follow(mount); } });
                 }
             }
             public void Restore() { foreach (var action in restore) action(); }

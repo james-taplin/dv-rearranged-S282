@@ -51,7 +51,10 @@ namespace RearrangedS282
             // and its future mount-spawn offsets; don't translate contacts twice.
             var layout=BodyLayout;
             var front=loco?.FrontCouplerAnchor;
-            var mounts=new[]{loco?.frontCoupler?.visualCoupler?.chain,loco?.frontCoupler?.visualCoupler?.hoses};
+            // LMS finds its mounts by name under the interior, where the front and
+            // rear chains share "ChainCoupler"; with a committed body no mount may move.
+            var mounts=new[]{loco?.frontCoupler?.visualCoupler?.chain,loco?.frontCoupler?.visualCoupler?.hoses,
+                loco?.rearCoupler?.visualCoupler?.chain,loco?.rearCoupler?.visualCoupler?.hoses};
             var position=front!=null?front.localPosition:Vector3.zero;
             var poses=mounts.Select(t=>t!=null?t.localPosition:Vector3.zero).ToArray();
             splitS282A.MovePilot(offset);
@@ -60,6 +63,8 @@ namespace RearrangedS282
                 front.localPosition=position;
                 for(int i=0;i<mounts.Length;i++)if(mounts[i]!=null)mounts[i].localPosition=poses[i];
             }
+            // Keep DV's OnEnable reset point on the mounts' current places.
+            foreach(var mount in mounts)NativeChainReset.Follow(mount);
 #else
             splitS282A.MovePilot(offset);
 #endif
