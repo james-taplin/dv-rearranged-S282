@@ -217,3 +217,30 @@ Commits c7b270c (4-10-x) and 120f944 (4-14-4), both on `3.X.X-dev`.
   Not game-tested. Look at: rod and crosshead against the guide on the 4-10-x (rods about .9 m longer) and 4-14-4
   (about 2 m longer than native), cylinder front against the pilot/smokebox, front lead axle against the pilot.
 - 4-12-2 Union Pacific and the 4-8-2 Express still have the truck ahead of the cylinders; not asked.
+
+### Same change for the 4-12-2 and 4-8-2 Express (20 Nov 2026, later)
+
+James: "4-12-2 and the 4-8-2 Express change those too". `WheelRearranger.FourTenAdvance.cs` is now generic
+(`CylinderAdvance(id)`, `LeadRearAxleLocalZ(id)`, `ApplyCylinderAdvance`, called at the end of `ApplyExpressSetback`).
+
+| arrangement | advance | cylinders | rear lead axle | front lead axle | rear lead wheel to front tyre |
+|-------------|---------|-----------|----------------|-----------------|-------------------------------|
+| 4-10-x (24-26) | 0.9 | 8.50..9.92 | z8.30 (0.20 behind) | z10.75 (0.83 ahead) | 0.43 |
+| 4-12-2 UP (30) | 0.8 | 8.40..9.81 | z8.20 (0.195 behind) | z10.75 (0.94 ahead) | 0.32 |
+| 4-8-2 Express (48) | 0.8 | 8.58..9.99 | z8.35 (0.225 behind) | z10.95 (0.96 ahead) | 0.31 |
+| 4-14-4 (39) | 1.55 | 9.74..10.72 | z9.58 (0.16 behind) | z10.88 (0.16 ahead) | n/a |
+
+- **Guide plate (new, applies to all but the 4-14-4):** the native guide's 0.14 m rear plate sits in the gap between
+  the first two drivers. Moving the cylinders forward alone would have carried it into the front tyre (the same
+  defect as the 4-4-0), so the guide is stretched rearward by the advance and its rear end stays where it was.
+  Mapped groups (Express, 4-12-2): `ShortenCrossheadGuides` first calls `StretchGuidesRearward` using
+  `guideAdvanceM` (reset to 0 at the top of `ApplyExpressSetback`). 4-10-x has no Pacific/Hudson mapping, so
+  `ApplyCylinderAdvance` stretches the native `s282a_crosshead_guide_l/r` by name. Guide lengths become 2.35 m
+  (4-12-2) and 2.85 m (Express), about 2.75 m on the 4-10-x. The 4-14-4's static guides are not in its
+  `MapMalletPart` list, so I left them alone: check them in game.
+- The model rows now carry `cylRear`, `cylFront`, `frontDriverZ` and `leadZ`. `FleetRules.cs` also reads the
+  Express's true front axle (z10.95, which the nested ternary used to hide).
+- Failed before / passes after (StructuralMatrix 5,687): 4-12-2 rear lead axle 1.855 m and Express 1.875 m behind
+  the cylinders.
+- Assumption to check in game: `MoveCylinders` carries the guide, casing and cocks with the cylinders (the 4-10-x
+  guide stretch assumes it does).

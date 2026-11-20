@@ -1,4 +1,7 @@
 #if B99_ALL_STANDARD
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace RearrangedS282
@@ -13,8 +16,52 @@ namespace RearrangedS282
         // A plate already clear of the front driver, or sitting behind it in the
         // gap to the next one, is left untouched.
         internal const float GuideDriverClearanceM = .05f, MinGuideLengthM = 1.4f, GuideRearPlateM = .14f;
+        // James, 20 Nov 2026: where the cylinders were drawn forward (ApplyCylinderAdvance) the guide
+        // is stretched rearward by the same amount, so its rear plate stays where it was, in the gap
+        // between the first two drivers, instead of moving into the front tyre.
+        private float guideAdvanceM;
+
+        private void StretchGuidesRearward(IEnumerable<Transform> guides, float advance)
+        {
+            foreach (var guide in guides)
+            {
+                var mesh = guide != null ? guide.GetComponent<MeshFilter>()?.sharedMesh : null;
+                if (mesh == null) continue;
+                var frontPoint = new Vector3(0f, 0f, mesh.bounds.max.z);
+                float rear = transform.InverseTransformPoint(guide.TransformPoint(new Vector3(0f, 0f, mesh.bounds.min.z))).z;
+                float front = transform.InverseTransformPoint(guide.TransformPoint(frontPoint)).z;
+                float length = front - rear;
+                if (!(length > .01f)) continue;
+                var before = guide.TransformPoint(frontPoint);
+                var scale = guide.localScale; scale.z *= (length + advance) / length; guide.localScale = scale;
+                guide.position += before - guide.TransformPoint(frontPoint);
+                Main.Logger.Log("Crosshead guide " + guide.name + " lengthened from " + length.ToString("F2") + " to " +
+                    (length + advance).ToString("F2") + " m, rear plate held with the cylinders drawn forward.");
+            }
+        }
+
+        private IEnumerable<Transform> NativeCrossheadGuides()
+        {
+            foreach (string lod in new[] { "Static_LOD0", "Static_LOD1" })
+            {
+                var container = transform.Find("LocoS282A_Body/" + lod);
+                if (container == null) continue;
+                foreach (Transform split in container)
+                {
+                    if (!split.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) continue;
+                    foreach (string side in new[] { "l", "r" })
+                    {
+                        var guide = split.Find("s282a_crosshead_guide_" + side);
+                        if (guide != null) yield return guide;
+                    }
+                }
+            }
+        }
+
         private void ShortenCrossheadGuides()
         {
+            if (guideAdvanceM != 0f)
+                StretchGuidesRearward(pacificHudsonParts.Where(p => p.IsGuide).Select(p => p.Transform), guideAdvanceM);
             bool found = false; float frontZ = float.NegativeInfinity;
             foreach (var wheel in new[] { firstRightDriveWheel, secondRightDriveWheel, thirdRightDriveWheel, fourthRightDriveWheel })
             {

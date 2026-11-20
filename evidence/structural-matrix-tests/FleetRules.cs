@@ -123,6 +123,7 @@ internal static class FleetRules
             float firstZ = a1.z;
             var fm = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ\(int id\)\s*=>[^;?]*?WheelArrangementType\." + n + @"\b[^;?]*\? (?<v>-?[0-9.]+)f");
             if (fm.Success) firstZ = F(fm.Groups["v"].Value);
+            if (n == "s482Big") { var f2 = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ[\s\S]*?WheelArrangementType\.s482Big \? (?<v>-?[0-9.]+)f"); if (f2.Success) firstZ = F(f2.Groups["v"].Value); }
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
         }
@@ -172,6 +173,7 @@ internal static class FleetRules
             off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
         }
         else { L.Off = off; L.Scale = scale; }
+        if (id == 30 || id == 48) L.Off += Const(id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
         L.GuideMapped = group != null && n != "s262";
         float pitch = 0f, rearward = 0f;
         if (n == "s260" || n == "s240" || n == "s440" || n == "s262")
@@ -190,8 +192,9 @@ internal static class FleetRules
         bool full = WheelRearrangerConstants.FullCasing(id);
         if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear + prairieCyl : CylNativeRear - expressBack + (id >= 24 && id <= 26 ? Const("FourTenCylinderAdvanceM") : 0f); L.CylFront = L.CylRear + CylLength; }
         // 4-10-x: the 19 Nov "truck ahead of the cylinders" rule became "straddle them" on 20 Nov (FourTenAdvance).
-        if (id >= 24 && id <= 26 && L.Lead.Count == 2) L.Lead.OrderBy(w => w.Z).First().Z = FrontBogie + Const("FourTenLeadRearAxleLocalZ");
-        L.LeadAheadOfCylinders = id == 30; // 4-12-2: James, 19 Nov 2026
+        string leadKey = id >= 24 && id <= 26 ? "FourTen" : id == 30 ? "UnionPacific" : id == 48 ? "Express" : null;
+        if (leadKey != null && L.Lead.Count == 2) L.Lead.OrderBy(w => w.Z).First().Z = FrontBogie + Const(leadKey + "LeadRearAxleLocalZ");
+        // 4-12-2 and 4-8-2 Express: the 19 Nov "truck ahead of the cylinders" rule became "straddle them" on 20 Nov.
         // Trailing trucks for every player option.
         void Opt(string name, string method) => L.Trailing.Add((name, Trail(method)));
         switch (n)
@@ -349,6 +352,9 @@ internal static class FleetRules
             if (last.Z - last.R > cab + .005f) faults.Add($"{opt} trailing truck ends {R3(last.Z - last.R - cab)} m ahead of the cab front");
         }
         if (L.CylFront is float cf0 && L.Lead.Count == 2) row["leadRearAxleVsCylFront"] = R3(L.Lead.Min(w => w.Z) - cf0);
+        if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
+        if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
+        if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
         if (L.LeadAheadOfCylinders && L.CylFront is float cf && L.Lead.Count == 2)
         {   // James, 19 Nov 2026: the rear lead axle sits 0.41 m ahead of the cylinder front.
             float ahead = L.Lead.Min(w => w.Z) - cf;
@@ -368,6 +374,12 @@ internal static class FleetRules
             // ahead of it, the plate lands inside the front driver. ShortenCrossheadGuides holds the
             // guide's front end and pulls its rear end forward to clear the front tyre.
             float rearPlate = L.Off + L.Scale * GuideRearZ, frontEnd = L.Off + L.Scale * GuideFrontZ, plate = L.Scale * GuidePlate;
+            if (id30or48(L.Id))
+            {   // ApplyCylinderAdvance: the guide is stretched rearward so its rear plate stays put.
+                float adv = Const(L.Id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
+                float oldLength = frontEnd - rearPlate;
+                rearPlate -= adv; plate *= (frontEnd - rearPlate) / oldLength;
+            }
             var fd = L.Drivers.OrderByDescending(w => w.Z).First();
             float limit = fd.Z + fd.R + GuideDriverClearance;
             if (src.Contains("ShortenCrossheadGuides") && rearPlate < limit && rearPlate + plate > fd.Z - fd.R)
@@ -391,13 +403,13 @@ internal static class FleetRules
                 if (bogie < centre - BogieLag - .005f) faults.Add($"lead bogie {R3(centre - bogie)} m behind the cylinder centre");
                 // James 19 Nov 2026: the Hudson's and Ten-Wheeler's bogie must straddle the cylinder block,
                 // one axle centre clear of each end (not both under it).
-                if (L.Id == 50 || L.Id == 48)
+                if (L.Id == 50)
                 {   // James 19 Nov 2026: the truck belongs ahead of the Little Boy's cylinders, not under them.
                     float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), cylFront = L.Id == 50 ? cr + .75f * CylLength : cr + CylLength;
                     row["leadAheadOfCylinders"] = R3(rearAxle - cylFront);
                     if (rearAxle < cylFront + .41f - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cylFront)} m ahead of the cylinders (needs .41: wheel clear)");
                 }
-                if (L.Id == 5 || L.Id == 3 || L.Id == 39 || (L.Id >= 24 && L.Id <= 26))
+                if (L.Id == 5 || L.Id == 3 || L.Id == 39 || L.Id == 30 || L.Id == 48 || (L.Id >= 24 && L.Id <= 26))
                 {
                     float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), frontAxle = Math.Max(L.Lead[0].Z, L.Lead[1].Z);
                     if (L.Drivers.Count > 0 && L.Id != 39)
@@ -416,6 +428,7 @@ internal static class FleetRules
         row["faults"] = faults;
         return row;
     }
+    static bool id30or48(int id) => id == 30 || id == 48;
     static float R3(float v) => (float)Math.Round(v, 3);
 
     internal static JArray Run(string source)

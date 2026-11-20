@@ -37,6 +37,7 @@ namespace RearrangedS282
         // drivetrain hierarchy, but as a pure translation.
         private void ApplyExpressSetback(int id)
         {
+            guideAdvanceM = 0f;
             float back = ExpressSetback(id);
             if (back == 0f) return;
             bool twelve = id == (int)WheelArrangementType.s4122, ten = IsFourTen(id);
@@ -61,7 +62,7 @@ namespace RearrangedS282
             // The trailing truck keeps its distance from the rear driver.
             foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport, thirdRearAxle })
                 if (part.gameObject.activeSelf) part.localPosition += Vector3.back * back;
-            if (ten) ApplyFourTenCylinderAdvance();
+            ApplyCylinderAdvance(id);
         }
     }
 }
