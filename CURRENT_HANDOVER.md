@@ -1,3 +1,21 @@
+## CURRENT — 20 November 2026: 3.0.8.1-indev built, validated and installed (not pushed or published)
+
+Built at James's request by the small-drivers session (not the usual build session). 3.0.8.1 = 3.0.8.0 + the small-driver
+ledger commits 794753e..ebc5d84 (see HANDOVER_SMALL_DRIVERS.md: high-speed 2-8-x 1.82 m drivers; 1.2 m drivers on the
+2-6-6-2, Little Boy, 2-6-8-0, 0-8-8-0 and 2-10-10-2 with new cab placements; 4-14-4 rework; 4-12-2 and 0-12-0 native cylinders;
+4-10-x static cylinders back to native), the probe FleetDelta mirror (fe9d93e) and identity a91c4f5; notes CANDIDATE_3_0_8_1.txt.
+Built from the snapshot worktree s282-3081 at a91c4f5 (Stage 3, 0 warnings, 0 errors); core ECCA7691...8EDE, bridge 1156635F...60DC; package
+release/3.0.8.1-indev/final-a91c4f5, SHA A32CF37F...76C5, 60 files; Desktop copy in REARRANGED S282 3.0.8.1-indev. Validation
+(build/candidate-3.0.8.1/final-a91c4f5-receipt.json): steam pipes 1,570,599 + actor 11,834; structural matrix 5,687; FourteenSpacing 1,437
+and LittleBoy pass; connecting rods 1,183,315; MP policy 229/219; MP physical 103; LO 1,044 both orders (read from result.json: the
+known Get-FileHash pipe exit); BodyRestore 1,946; BodyRecipes 547,662; transitions 6,154; contact frames 5,537. The snapshot needed
+build/body-length-physical-0.3.0 copied in for the native probes (first runs failed on that, reruns passed). Not run: the 4-12-2
+driver-size change (dropped).
+Installed with a verified backup of 3.0.8.0 (110 files) at build/candidate-3.0.8.1/install-backups/RearrangedS282 before
+3.0.8.1-indev 20261120-222535; 60 package files verified; settings preserved; installed DLL hashes match the build.
+Needs in game: every arrangement in CANDIDATE_3_0_8_1.txt (rods, guides, pipes); the 4-14-4 main rod on axle 4 (valve gear still on axle 3);
+the high-speed 2-8-x rods at ~3 m; a structural run.
+
 ## CURRENT — 20 November 2026: 3.0.8.0-indev built, validated and installed (not pushed or published)
 
 3.0.8.0 = 3.0.7.9 + fleet repair session commits a0093cb..e3c462d (4-8-4
