@@ -211,6 +211,7 @@ namespace RearrangedS282
                             if (id == (int)WheelArrangementType.s462Scotch) ApplyScotchGliderGeometry();
                             ApplyScaledLeadBogie(id);
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
+                            ApplyHighSpeedDriverScale(id, sim.drivingForce.wheelRadius);
                             ApplyExpressSetback(id);
                             if (id == (int)WheelArrangementType.s262) { ApplyPrairieForwardSpacing(false); ApplyPrairieTrailingTruck(); }
                             ApplyDriverLayout(id);

@@ -28,10 +28,11 @@ for w in r['wheels']:
  profile=pr[np.clip(np.round(p[:,0]*1000).astype(int),0,len(pr)-1)]
  profiles[i]=np.maximum(profiles.get(i,np.zeros_like(profile)),profile)
 
-def gap(s,kind,anchor=True):
+def gap(s,kind,anchor=True,back=0.):
  front=2 if kind=='prairie' else 1; old=1.2879 if kind=='prairie' else 1.198
  offset=-2.1+prairieForward if kind=='prairie' else -1.5
  if anchor:offset+=(old-s)*wheels[front]['position'][2]
+ offset-=back
  tank=p.copy();tank[:,2]-=.1 if kind=='prairie' else 0
  out=np.inf
  for i in range(front,5):
@@ -48,5 +49,11 @@ if __name__=='__main__':
   before,after=gap(old,kind),gap(scale,kind)
   assert before<0 and after>.018,(kind,before,after)
   rows.append(dict(layout=kind,oldScale=old,newScale=scale,oldMinimumGapM=before,newMinimumGapM=after,diameterM=2*(.9144 if kind=='prairie' else .8509)*scale/old,reductionPercent=100*(1-scale/old)))
- report=dict(passed=True,sampledReservoirPoints=len(p),reservoirLODs=2,wheelLODs=2,rows=rows,limitations='Actual native reservoir triangles and wheel meshes with full rotational envelopes, 12 mm tank-face sampling and 1 mm conservative radial profile bins. No game rendering, suspension or live transforms. Prairie translated 0.70 m rearward from 1.13.5; high-speed positions unchanged; native layout tank offset included.')
+ # James, 20 Nov 2026: the high-speed engines take 1.2765 drivers (15% bigger) with the group set back.
+ hs=Path('RearrangedS282/WheelRearranger.HighSpeedDrivers.cs').read_text()
+ hsScale=float(re.search(r'HighSpeedDriverScale = ([.0-9]+)f',hs).group(1));hsBack=float(re.search(r'HighSpeedSetbackM = ([.0-9]+)f',hs).group(1))
+ held,moved=gap(hsScale,'highspeed'),gap(hsScale,'highspeed',back=hsBack)
+ assert held<0 and moved>.018,('highspeed15',held,moved)
+ rows.append(dict(layout='highspeed-15pc',scale=hsScale,setbackM=hsBack,gapWithoutSetbackM=held,gapWithSetbackM=moved,diameterM=2*.7121*hsScale))
+ report=dict(passed=True,sampledReservoirPoints=len(p),reservoirLODs=2,wheelLODs=2,rows=rows,limitations='Actual native reservoir triangles and wheel meshes with full rotational envelopes, 12 mm tank-face sampling and 1 mm conservative radial profile bins. No game rendering, suspension or live transforms. Prairie translated 0.70 m rearward from 1.13.5; the 1.11 high-speed row is the layout before 20 Nov 2026; native layout tank offset included.')
  out=Path('build/prairie-rearward-1.13.6');out.mkdir(parents=True,exist_ok=True);(out/'geometry.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))

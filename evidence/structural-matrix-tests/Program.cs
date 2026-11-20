@@ -46,6 +46,8 @@ internal static class Program {
    // group at scale 1.11 with the front driver retained (z-0.7958 offset),
    // so the native z3.1960 rear wheel lands at z2.7518, radius .7905.
    const float cabFront=.9558f,bigScale=1.11f,bigOffset=-1.5f+(1.198f-bigScale)*8.0019f;
+   // High-speed 2-8-0 (James, 20 Nov 2026): 1.2765 drivers (15% bigger), group set back 1.75 m (HighSpeedSetbackM).
+   const float hsScale=1.2765f,hsBack=1.75f;
    // 2-10-0 Decapod (James, same day): cab 30 cm behind the rear driver; its
    // fifth driver is the cloned fourth wheel at drive-group z1.65 (scale 1).
    // 2-12-0 (James, same day): same 30 cm gap. Show12SmallDrivers scales the
@@ -60,7 +62,7 @@ internal static class Program {
    // TriplexOwnTrailingLimit -3.7 - MalletTrailingRadius .355 = -0.855
    // (logged in game: last driver -0.22, 1.26 m drivers). Centre/radius are
    // expressed as that edge plus an arbitrary radius.
-   foreach(var (id,centre,radius,target) in new[]{(6,3.2f,.7121f,.28f),(12,bigOffset+bigScale*3.1960f,bigScale*.7121f,.3f),
+   foreach(var (id,centre,radius,target) in new[]{(6,3.2f,.7121f,.28f),(12,-1.5f+(1.198f-hsScale)*8.0019f-hsBack+hsScale*3.1960f,hsScale*.7121f,.3f),
     (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f),
     (45,3.2f-3.7f-.355f+.63f,.63f,.19f),
     // 4-4-0 (James, same day): rear driver clipped the cab. Same Show4Drivers

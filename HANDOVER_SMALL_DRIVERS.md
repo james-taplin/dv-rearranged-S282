@@ -179,5 +179,25 @@ and the wrapper hash, both superseded by the setback work); not touched.
   StructuralMatrix 5,687; FourteenSpacing 1,436; FourteenRendererState, ArticulatedGeometry/Effects, LittleBoy, BodyDimensions,
   BodyLength, StructuralReadiness, ConnectingRods pass. Not game-tested; 46 is now 5.2 m longer than stock.
 
+### High-speed 2-8-0 / 2-8-2 / 2-8-4 (ids 12, 13, 14): drivers 15% bigger (20 Nov 2026)
+Scale 1.11 -> 1.2765 (1.58 -> 1.82 m). The 1.11 limit came from the air tanks (z6.94..8.95, y1.61..2.20) above drivers
+1 and 2. With the front driver held the native tank/wheel meshes (evidence/wheel-clearance-tests/measure.py) give a
+-0.22 m gap, so James chose "drivers back, longer body": `HighSpeedSetbackM = 1.75` moves the whole driver group back
+(measured gap +0.052 m, floor .02) while the cylinders keep their place (existing ExpressSetback translation, then a
+cylinder advance of the same amount on longer rods). Front driver z 8.086 -> 6.336; the trailing truck follows the rear
+driver edge, `HighSpeedTrailingSetbackM = 2.669` (setback plus the bigger wheels' own shift of that edge). Calipers 1-4 are
+carried with their wheels through the rescale, sparks are re-mapped. New file WheelRearranger.HighSpeedDrivers.cs (rescale
+runs right after ApplyLargeDriverClearance, leaving that method and its provenance text untouched); ExpressSetback and
+CylinderAdvance (FourTenAdvance.cs, large-drivers session's file, one-line change) know the three ids. The Express (48) and
+Prairie keep 1.11.
+**Delta[12..14] -0.7 / 0.5 / 1.0 -> 1.969 / 3.169 / 3.669** (+2.669; lengths session: note). Cab and trailing gaps unchanged
+(.305; 1.505 with .761/.931; 2.005 with .441).
+Validators: FleetRules models the new scale/setback/advance; the structural-matrix 2-8-0 cab-gap table (Program.cs) updated
+(it failed at 2.97 m with the old delta); measure.py gains a high-speed row that fails without the setback (-0.22) and
+passes with it. Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts, ExpressMountain, RearDriverFollowers,
+StructuralReadiness, BodyDimensions, ConnectingRods, DeltaCompatibility, BodyLength pass.
+**Not game-verified**: main rods now run about 3 m (retarget shift 1.37 in drive units); guide stretch and the Pacific/Hudson
+valve gear follow the Express path but are untested at this advance. Check all three in game.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

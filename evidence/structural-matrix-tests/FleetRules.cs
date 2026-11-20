@@ -161,7 +161,14 @@ internal static class FleetRules
             float s2 = WheelRearrangerConstants.ReservoirClearDriverScale;
             off += (scale - s2) * Native[0]; scale = s2;
         }
+        bool highSpeed = n == "s280Big" || n == "s282Big" || n == "s284Big";
+        if (highSpeed)
+        {   // ApplyHighSpeedDriverScale: from 1.11 to HighSpeedDriverScale, still holding the front driver.
+            float s3 = Const("HighSpeedDriverScale");
+            off += (scale - s3) * Native[0]; scale = s3;
+        }
         float expressBack = 0f;
+        if (highSpeed) { expressBack = Const("HighSpeedSetbackM"); off -= expressBack; }
         if (n == "s482Big" || n == "s4122" || n == "s4100" || n == "s4102" || n == "s4104")
         {   // ExpressSetbackM / UnionPacificSetbackM: mechanism, cylinders and trailing truck move back together.
             var eb = Regex.Match(src, (n == "s4122" ? "UnionPacificSetbackM" : n == "s482Big" ? "ExpressSetbackM" : "FourTenSetbackM") + @" = (?<v>[0-9.]+)f");
@@ -183,6 +190,7 @@ internal static class FleetRules
         }
         else { L.Off = off; L.Scale = scale; }
         if (id == 30 || id == 48) L.Off += Const(id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
+        if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
         L.GuideMapped = group != null && n != "s262";
         float pitch = 0f, rearward = 0f;
         if (n == "s260" || n == "s240" || n == "s440" || n == "s262")
@@ -220,8 +228,9 @@ internal static class FleetRules
             case "s284Big": Opt("only", "ShowFourTrailingWheelsForBig8Coupled"); break;
             case "s464": case "s484": case "s0104": case "s2104": case "s4104": Opt("only", "ShowFourTrailingWheelsFor10Coupled"); break;
         }
-        if (expressBack != 0f)
-            foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z -= expressBack;
+        float trailBack = highSpeed ? Const("HighSpeedTrailingSetbackM") : expressBack;
+        if (trailBack != 0f)
+            foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z -= trailBack;
         if (n == "s262")
         {   // ApplyPrairieTrailingTruck moves whichever truck option is shown.
             foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z += Const("PrairieTrailingForwardM");

@@ -30,7 +30,7 @@ namespace RearrangedS282
         internal static bool IsFourTen(int id) => id == (int)WheelArrangementType.s4100 || id == (int)WheelArrangementType.s4102 ||
             id == (int)WheelArrangementType.s4104;
 
-        internal static float ExpressSetback(int id) => IsFourTen(id) ? FourTenSetbackM : id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
+        internal static float ExpressSetback(int id) => IsHighSpeed(id) ? HighSpeedSetbackM : IsFourTen(id) ? FourTenSetbackM : id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
             : id == (int)WheelArrangementType.s4122 ? UnionPacificSetbackM : 0f;
 
         // Follows ApplyScotchGliderGeometry's pattern for objects outside the
@@ -60,8 +60,10 @@ namespace RearrangedS282
             lfCrossheadBracket.localPosition += Vector3.back * back;
             rfCrossheadBracket.localPosition += Vector3.back * back;
             // The trailing truck keeps its distance from the rear driver.
+            // (High-speed: the rear driver's edge also moves with the bigger wheels, see HighSpeedTrailingSetbackM.)
+            float truckBack = IsHighSpeed(id) ? HighSpeedTrailingSetbackM : back;
             foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport, thirdRearAxle })
-                if (part.gameObject.activeSelf) part.localPosition += Vector3.back * back;
+                if (part.gameObject.activeSelf) part.localPosition += Vector3.back * truckBack;
             ApplyCylinderAdvance(id);
         }
     }

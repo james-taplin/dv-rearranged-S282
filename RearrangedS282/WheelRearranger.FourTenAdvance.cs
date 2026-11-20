@@ -19,7 +19,7 @@ namespace RearrangedS282
         internal const float UnionPacificLeadRearAxleLocalZ = .2f;
         internal const float ExpressLeadRearAxleLocalZ = .35f;
 
-        private static float CylinderAdvance(int id) => IsFourTen(id) ? FourTenCylinderAdvanceM
+        private static float CylinderAdvance(int id) => IsHighSpeed(id) ? HighSpeedSetbackM : IsFourTen(id) ? FourTenCylinderAdvanceM
             : id == (int)WheelArrangementType.s4122 ? UnionPacificCylinderAdvanceM
             : id == (int)WheelArrangementType.s482Big ? ExpressCylinderAdvanceM : 0f;
 
