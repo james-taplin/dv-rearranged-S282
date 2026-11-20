@@ -199,5 +199,16 @@ StructuralReadiness, BodyDimensions, ConnectingRods, DeltaCompatibility, BodyLen
 **Not game-verified**: main rods now run about 3 m (retarget shift 1.37 in drive units); guide stretch and the Pacific/Hudson
 valve gear follow the Express path but are untested at this advance. Check all three in game.
 
+### 4-6-6-4 Little Boy (id 50): 1.2 m drivers, cab between the trailing axles (20 Nov 2026)
+`LittleBoyDriverScale = .8426` (1.2 m; was `MalletScale` .75 = 1.07 m): `MeasureMallet` / `ApplyMalletGeometry` take a scale
+(`MalletLayout.Scale`), so the 2-6-6-2 stays at .75. The front cylinder face still sits at 10.22 - `LittleBoyEngineBackM`
+(1.2), so the lead bogie keeps its .43 m to the cylinders. The engines shorten behind that: rear driver z .13 -> -.95,
+trailing axles -2.31 / -3.31. **Delta[50] 3.2 -> 3.769** puts the cab front (-2.813) on the midpoint of the two trailing
+axles (the rear axle is then under the cab, the front axle ahead of it). Validators: FleetRules models the new scale and a
+new cab-between-trailing-axles rule for id 50 (failed by .57 m before); Validate.LittleBoy/little-boy-tests follow the
+new `MeasureMallet` signature and check scale and 1.2 m. Stage 3 0/0; StructuralMatrix 5,687; LittleBoy, Articulated
+Geometry/Effects, BodyDimensions, StructuralReadiness, DeltaCompatibility, BodyLength, ConnectingRods, FourteenSpacing
+pass. Not game-tested.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

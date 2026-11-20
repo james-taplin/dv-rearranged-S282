@@ -14,10 +14,15 @@ namespace RearrangedS282
         // together by this much (body Delta grows by the same amount so the cab
         // gap is unchanged), leaving the truck wheel clear of the cylinders (rear axle .41 m ahead of their front face).
         internal const float LittleBoyEngineBackM = 1.2f;
+        // James, 20 Nov 2026: 1.2 m drivers (.6 m radius), smaller than the 2-6-6-2's .75. The
+        // front cylinder face stays put (FrontOffset keeps cylinderFront - LittleBoyEngineBackM), so the
+        // lead truck keeps its .43 m to the cylinders; the engines shorten behind it, and Delta[50]
+        // puts the cab front midway between the two trailing axles.
+        internal const float LittleBoyDriverScale = .8426f;
 
         private void ApplyLittleBoyGeometry()
         {
-            ApplyMalletGeometry(LittleBoyEngineBackM);
+            ApplyMalletGeometry(LittleBoyEngineBackM, LittleBoyDriverScale);
             ShowFourLeadingWheels();
             ShowFourTrailingWheelsFor10Coupled();
 

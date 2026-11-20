@@ -47,7 +47,7 @@ namespace RearrangedS282
         private static Matrix4x4 EngineMap(float offset,float scale)=>new();
         // The production ID37 pipeline is independently covered by the retained
         // Walschaerts clearance receipt. This stub models its measured setup.
-        private void ApplyMalletGeometry(float engineBackM=0f){nativeMalletCalls++;mallet=MeasureMallet(engineBackM);}
+        private void ApplyMalletGeometry(float engineBackM=0f,float scale=MalletScale){nativeMalletCalls++;mallet=MeasureMallet(engineBackM,scale);}
         private void ApplyTriplexGeometry(bool a,bool b=false)=>throw new InvalidOperationException("Wrong geometry route");
         private void ApplyBigMalletGeometry(WheelArrangementType id)=>throw new InvalidOperationException("Wrong geometry route");
         private void ApplyArticulatedGeometry(int id)=>throw new InvalidOperationException("Wrong geometry route");
@@ -67,15 +67,16 @@ namespace RearrangedS282
             DispatchActual(50);
             float lead1=frontZ+firstFrontAxle.localPosition.z,lead2=frontZ+secondFrontAxle.localPosition.z;
             float trail1=rearZ+secondRearAxle.localPosition.z,trail2=rearZ+thirdRearAxle.localPosition.z;
-            float frontDriver=mallet.FrontOffset+MalletScale*(d2+(d2-d3));
-            float rearDriver=mallet.RearOffset+MalletScale*d3;
-            float radius=.712f*MalletScale;
+            float frontDriver=mallet.FrontOffset+LittleBoyDriverScale*(d2+(d2-d3));
+            float rearDriver=mallet.RearOffset+LittleBoyDriverScale*d3;
+            float radius=.712f*LittleBoyDriverScale; // 1.2 m drivers (James, 20 Nov 2026)
             void Check(bool condition,string message){if(!condition)throw new InvalidOperationException(message);}
             void Near(float actual,float expected,string message){Check(Math.Abs(actual-expected)<.0001f,message+": "+actual+" vs "+expected);}
             Check(nativeMalletCalls==1&&articulatedSimulation!=null,"Actual ID50 dispatcher did not select the native Mallet wrapper exactly once");
             Check(firstFrontAxle.gameObject.activeSelf&&secondFrontAxle.gameObject.activeSelf&&secondRearAxle.gameObject.activeSelf&&thirdRearAxle.gameObject.activeSelf,"Four-wheel carrying trucks not active");
             Check(firstFrontAxleSupport.gameObject.activeSelf&&secondFrontAxleSupport.gameObject.activeSelf&&secondRearAxleSupport.gameObject.activeSelf,"Native truck supports not active");
-            Near(mallet.FrontOffset,cylinder*(1f-MalletScale)-LittleBoyEngineBackM,"Both engines move back by LittleBoyEngineBackM (James, 19 Nov 2026)");
+            Near(mallet.FrontOffset,cylinder*(1f-LittleBoyDriverScale)-LittleBoyEngineBackM,"Both engines move back by LittleBoyEngineBackM (James, 19 Nov 2026)");
+            Near(mallet.Scale,LittleBoyDriverScale,"Little Boy engines use LittleBoyDriverScale");Check(Math.Abs(2f*.7121f*mallet.Scale-1.2f)<.002f,"Little Boy drivers are 1.2 m (James, 20 Nov 2026)");
             Check(LittleBoyEngineBackM>0f,"Little Boy engines are set back so the leading truck sits ahead of the cylinders");
             Near(lead1-lead2,1.3f,"Native front truck spacing");
             Near(trail1-trail2,1f,"Native rear truck spacing");

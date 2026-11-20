@@ -43,9 +43,9 @@ namespace RearrangedS282
 
         private sealed class MalletLayout
         {
-            internal float FrontOffset, RearOffset, FrontLastDriver, RearCylinderFront, RearLastDriver, Radius, PinZ, TrailingZ, FirstDriverShift;
-            internal Matrix4x4 Front => EngineMap(FrontOffset, MalletScale);
-            internal Matrix4x4 Rear => EngineMap(RearOffset, MalletScale);
+            internal float Scale, FrontOffset, RearOffset, FrontLastDriver, RearCylinderFront, RearLastDriver, Radius, PinZ, TrailingZ, FirstDriverShift;
+            internal Matrix4x4 Front => EngineMap(FrontOffset, Scale);
+            internal Matrix4x4 Rear => EngineMap(RearOffset, Scale);
         }
 
         // Body-frame mapping of one engine: native drive coordinates scaled in
@@ -67,12 +67,12 @@ namespace RearrangedS282
 
         // All values are in the drivetrain parent's (body) frame, measured from the
         // prepared native geometry rather than hard-coded LMS coordinates.
-        private MalletLayout MeasureMallet(float engineBackM = 0f)
+        private MalletLayout MeasureMallet(float engineBackM = 0f, float scale = MalletScale)
         {
             float cylinderFront = MeasureNativeCylinderFront();
             float d2 = secondLeftDriveWheel.localPosition.z, d3 = thirdLeftDriveWheel.localPosition.z;
-            float s = MalletScale;
-            var layout = new MalletLayout { Radius = s * secondLeftDriveWheel.localPosition.y,
+            float s = scale;
+            var layout = new MalletLayout { Scale = s, Radius = s * secondLeftDriveWheel.localPosition.y,
                 FirstDriverShift = d2 + (d2 - d3) - firstLeftDriveWheel.localPosition.z };
             layout.FrontOffset = cylinderFront * (1f - s) - engineBackM; // Little Boy: both engines, pin and trailing truck move back together
             layout.FrontLastDriver = layout.FrontOffset + s * d3;
@@ -86,11 +86,11 @@ namespace RearrangedS282
             return layout;
         }
 
-        private void ApplyMalletGeometry(float engineBackM = 0f)
+        private void ApplyMalletGeometry(float engineBackM = 0f, float scale = MalletScale)
         {
-            mallet = MeasureMallet(engineBackM);
+            mallet = MeasureMallet(engineBackM, scale);
             EnsureMalletAssets();
-            float s = MalletScale;
+            float s = mallet.Scale;
             ResetBody(); ResetToFourCoupled(); HideLeadingWheels(); HideTrailingWheels();
             ShowTwoLeadingWheels();
             ShowTwoTrailingWheelsFor12Coupled();

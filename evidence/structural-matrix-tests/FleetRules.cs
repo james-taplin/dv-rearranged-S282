@@ -23,7 +23,7 @@ internal static class FleetRules
         internal List<Wheel> Lead = new(), Drivers = new();
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
-        internal bool LeadAheadOfCylinders;
+        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
@@ -322,9 +322,16 @@ internal static class FleetRules
                 // native front face (z10.22) before that move; lead truck is ShowFourLeadingWheels.
                 var lb = Regex.Match(src, @"LittleBoyEngineBackM = (?<v>[0-9.]+)f");
                 float back = lb.Success ? F(lb.Groups["v"].Value) : 0f;
-                D(.535f, 1.33f - back); T(.34f - back, -.66f - back);
+                // 20 Nov 2026: 1.2 m drivers (LittleBoyDriverScale). Same derivation as MeasureMallet: front cylinder face
+                // fixed at 10.22 - back, rear cylinder .15 m behind the front engine's last driver, trailing truck
+                // 0.41 m behind the rear engine's last tyre; the pair of axles is 1.0 m apart.
+                float ls = Const("LittleBoyDriverScale"), lr = Tread * ls;
+                float lFO = 10.22f * (1f - ls) - back, lFL = lFO + ls * Native[2], lRCF = lFL - lr - .15f, lRO = lRCF - ls * 10.22f, lRL = lRO + ls * Native[2];
+                float tz = lRL - lr - .355f - .41f;
+                D(lr, lRL); T(tz - tShift, tz - 1f - tShift);
+                L.CabBetweenTrailingAxles = true;
                 L.Lead.Add(new Wheel(FrontBogie + 2.75f, .36f)); L.Lead.Add(new Wheel(FrontBogie + 1.45f, .36f));
-                L.CylFront = 10.22f - back; L.CylRear = L.CylFront - .75f * CylLength; L.LeadAheadOfCylinders = true;
+                L.CylFront = 10.22f - back; L.CylRear = L.CylFront - ls * CylLength; L.LeadAheadOfCylinders = true;
                 break;
             }
             case 45: D(.63f, -.22f); break;
@@ -382,6 +389,12 @@ internal static class FleetRules
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
+        if (L.CabBetweenTrailingAxles && L.Trailing.Count == 1 && L.Trailing[0].Wheels.Count == 2)
+        {   // James, 20 Nov 2026: the Little Boy cab front sits midway between its two trailing axles.
+            var axles = L.Trailing[0].Wheels; float mid = (axles[0].Z + axles[1].Z) * .5f;
+            row["cabVsTrailingMid"] = R3(cab - mid);
+            if (Math.Abs(cab - mid) > .05f) faults.Add($"cab front {R3(cab - mid)} m from the midpoint of the trailing axles (needs within .05)");
+        }
         if (L.LeadAheadOfCylinders && L.CylFront is float cf && L.Lead.Count == 2)
         {   // James, 19 Nov 2026: the rear lead axle sits 0.41 m ahead of the cylinder front.
             float ahead = L.Lead.Min(w => w.Z) - cf;
@@ -432,7 +445,7 @@ internal static class FleetRules
                 // one axle centre clear of each end (not both under it).
                 if (L.Id == 50)
                 {   // James 19 Nov 2026: the truck belongs ahead of the Little Boy's cylinders, not under them.
-                    float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), cylFront = L.Id == 50 ? cr + .75f * CylLength : cr + CylLength;
+                    float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), cylFront = L.Id == 50 ? L.CylFront.Value : cr + CylLength; // Little Boy: actual front face (cylinders scale with LittleBoyDriverScale)
                     row["leadAheadOfCylinders"] = R3(rearAxle - cylFront);
                     if (rearAxle < cylFront + .41f - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cylFront)} m ahead of the cylinders (needs .41: wheel clear)");
                 }
