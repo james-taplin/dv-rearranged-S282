@@ -20,7 +20,7 @@ namespace RearrangedS282
         // under the cylinders (.46 m behind their front face). The mechanism and
         // trailing truck move back together; the bogie stays, so its rear axle ends
         // .44 m ahead of the cylinders. BodyPhysicsProfile.Delta[30] grows to match.
-        internal const float UnionPacificSetbackM = .8f;
+        internal const float UnionPacificSetbackM = .4915f; // .8 less the .3085 m to the native cylinder face (z10.22), James 20 Nov 2026
         // James, 20 Nov 2026: the cylinders go back to the 2-12-2's (stock 12-small) position and the drivers with them,
         // i.e. the mechanism moves .8 (= UnionPacificCylinderAdvanceM, so the cylinders net 0) while the trailing truck
         // keeps its earlier .9 m setback; the lead axles and the body Delta do not change.

@@ -271,5 +271,14 @@ trailing truck where it was; the lead axles (8.2 / 10.75) and Delta[30] 2.15 are
 is what was meant). FleetRules checks the cylinders against the 12-small base. Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts,
 ExpressMountain, RearDriverFollowers, StructuralReadiness, BodyDimensions, DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
 
+### 4-12-2 Union Pacific (id 30): cylinders to the native face (20 Nov 2026, supersedes the 12-small position above)
+James meant native: cylinders z8.803..10.22 (+.3085 m on the 12-small position). `UnionPacificSetbackM` .8 -> .4915 (advance stays .8) so
+the cylinders net +.3085 and the drivers go forward with them (front driver z 7.33). That put the rear lead wheel 9 cm into the first driver
+tyre, so (James chose) only the lead truck's rear axle moves: `UnionPacificLeadRearAxleLocalZ` .2 -> .45 (z8.45; clearance to the front driver
+tyre .162, to the cylinder rear face .353). Front lead axle (10.75), trailing truck (`UnionPacificTrailingSetbackM` .9) and Delta[30] 2.15
+unchanged; rear driver to cab .88 -> 1.29, trailing gap .41 -> .81. FleetRules checks the native cylinder position (and the existing lead-wheel
+clearance rule keeps the 15 cm). Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts, ExpressMountain, RearDriverFollowers, StructuralReadiness,
+BodyDimensions, DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

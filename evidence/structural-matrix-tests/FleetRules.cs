@@ -192,7 +192,7 @@ internal static class FleetRules
             off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
         }
         else { L.Off = off; L.Scale = scale; }
-        if (id == 30) L.ExpectCylRear = baseOffForCyl + baseScaleForCyl * CylNativeRear; // James, 20 Nov 2026: 4-12-2 cylinders where the 2-12-2 has them
+        if (id == 30) L.ExpectCylRear = CylNativeRear; // James, 20 Nov 2026: 4-12-2 cylinders at the native face (z8.803..10.22)
         if (id == 30 || id == 48) L.Off += Const(id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
         if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
         L.GuideMapped = group != null && n != "s262";
@@ -411,7 +411,7 @@ internal static class FleetRules
         if (L.ExpectCylRear is float ecr && L.CylRear is float acr)
         {
             row["cylRearVsStock12"] = R3(acr - ecr);
-            if (Math.Abs(acr - ecr) > .005f) faults.Add($"cylinders {R3(acr - ecr)} m from the stock 12-small position");
+            if (Math.Abs(acr - ecr) > .005f) faults.Add($"cylinders {R3(acr - ecr)} m from the native position");
         }
         if (L.ExpectDriverDiameter > 0f && rear != null)
         {   // James, 20 Nov 2026: driver diameter as set (tread radius 2x), within 2 mm.
