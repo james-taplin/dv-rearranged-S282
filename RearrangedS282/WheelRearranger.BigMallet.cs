@@ -37,10 +37,13 @@ namespace RearrangedS282
         // The 2-6-8-0 Great Northern follows (James, 20 Nov 2026): 1.2 m drivers, cab front corner 20 mm
         // clear of the rearmost driver's rear upper flange (Delta[42] set from that).
         internal const float GreatNorthernDriverScale = .8426f;
+        // The 0-8-8-0 Angus likewise takes 1.2 m drivers (James, 20 Nov 2026); its front cylinders keep their .6 m advance.
+        internal const float AngusDriverScale = .8426f;
         private static bool UsesFixedDriverScale(WheelArrangementType kind) =>
             kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680;
         private static float FixedDriverScale(WheelArrangementType kind) =>
-            kind == WheelArrangementType.s210102 ? TenTenDriverScale : kind == WheelArrangementType.s2680 ? GreatNorthernDriverScale : BigMalletDriverScale;
+            kind == WheelArrangementType.s210102 ? TenTenDriverScale : kind == WheelArrangementType.s2680 ? GreatNorthernDriverScale
+            : kind == WheelArrangementType.s08880 ? AngusDriverScale : BigMalletDriverScale;
 
         private static MalletSpec SpecFor(WheelArrangementType kind)
         {

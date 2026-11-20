@@ -232,5 +232,11 @@ Stage 3 0/0; StructuralMatrix 5,687; ArticulatedGeometry/Effects, BodyDimensions
 BodyLength, ConnectingRods pass. Not game-tested; only the cab mesh and wheel flange were measured, not the cab's other fittings
 (steps, sand boxes, rod/hanger clearance under the floor).
 
+### 0-8-8-0 Angus (id 41): 1.2 m drivers (20 Nov 2026)
+`AngusDriverScale = .8426` (was `BigMalletDriverScale` .75); the front cylinders keep their .6 m advance. Rear driver z -.35 ->
+-1.72. **Delta[41] 2.0 -> 3.461**, which restores the original .19 m rear-driver-to-cab gap (model .188; it was .160 at the 2.0 left
+in the 1.07 m pass). Stage 3 0/0; StructuralMatrix 5,687; ArticulatedGeometry/Effects, BodyDimensions, StructuralReadiness,
+DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

@@ -335,7 +335,7 @@ internal static class FleetRules
                 break;
             }
             case 45: D(.63f, -.22f); break;
-            case 41: D(.7121f * Const("BigMalletDriverScale"), BigRear(4, 4, .6f, false)); break;
+            case 41: D(.7121f * Const("AngusDriverScale"), BigRear(4, 4, .6f, false, "AngusDriverScale")); break; // 1.2 m drivers
             case 42:
             {   // 1.2 m drivers (GreatNorthernDriverScale); cab front corner 20 mm from the rearmost driver's flange.
                 float gs = Const("GreatNorthernDriverScale");
