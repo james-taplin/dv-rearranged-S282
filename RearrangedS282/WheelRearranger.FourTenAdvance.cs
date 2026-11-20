@@ -32,7 +32,11 @@ namespace RearrangedS282
             guideAdvanceM = advance;
             if (advance != 0f)
             {
-                splitS282A.MoveCylinders(new Vector3(0f, 0f, advance));
+                // MoveCylinders SETS the cylinders' offset (LocoMeshSplitter: set_localPosition, no get), so this call
+                // also replaced ExpressSetback's -back. For the 4-10-x (no casing, static cylinders) the advance drew
+                // them .9 m ahead of native while their piston rod sat at the crosshead: James, 20 Nov 2026: cylinders
+                // at the native position (offset 0), nothing else moved.
+                splitS282A.MoveCylinders(new Vector3(0f, 0f, IsFourTen(id) ? 0f : advance));
                 // 4-10-x has no Pacific/Hudson mapping to carry the guide, so stretch the native guide here.
                 if (IsFourTen(id)) StretchGuidesRearward(NativeCrossheadGuides().ToList(), advance);
                 lfCrossheadBracket.localPosition += Vector3.forward * advance;

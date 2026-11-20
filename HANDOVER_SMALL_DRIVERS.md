@@ -288,5 +288,17 @@ front when there is no trailing truck" is relaxed to .62 for this loco in FleetR
 would be the rule's own remedy). The 2-12-0 (28) is untouched. Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts, ExpressMountain,
 RearDriverFollowers, StructuralReadiness, BodyDimensions, DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
 
+### 4-10-0 / 4-10-2 / 4-10-4: static cylinders to the native position (20 Nov 2026)
+James's screenshots: the piston rod is too long for the cylinders on all three. Finding (LocoMeshSplitter.dll IL, `S282AMeshLoader.MoveCylinders`):
+it only calls `set_localPosition` (never `get_localPosition`), so it SETS the cylinders' offset. `ExpressSetback`'s `MoveCylinders(.., -back)` was
+therefore replaced by `ApplyCylinderAdvance`'s `MoveCylinders(0, 0, +advance)`: on the 4-10-x (no casing: the static cylinder is what you see) the
+cylinders sat .9 m ahead of native while the retargeted crosshead/piston rod sits at -.3. Fix: for `IsFourTen` that call sets offset 0, i.e. the native
+position (z8.803..10.22); drivers, crossheads, guides, lead bogie, trailing truck and every Delta untouched. FleetRules now models the native
+cylinders (straddle .50 behind / .53 ahead of the lead axles) and fails if the source stops setting them to 0 (the earlier model had assumed the
+moves added up, -.3). The 4-12-2, Express and 0-12-0 draw their cylinders from the drive-frame casing, so the static offset does not show on them
+(their y lift from `MoveCylinders` is overwritten too, harmlessly). Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts, ExpressMountain,
+RearDriverFollowers, StructuralReadiness, BodyDimensions, DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested: if the piston still
+looks long, the next suspect is the crosshead assembly's retarget shift (.9) against the cylinder at 0.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

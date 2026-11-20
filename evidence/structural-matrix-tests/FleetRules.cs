@@ -193,6 +193,8 @@ internal static class FleetRules
             off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
         }
         else { L.Off = off; L.Scale = scale; }
+        if (id >= 24 && id <= 26 && !Regex.IsMatch(src, @"MoveCylinders\(new Vector3\(0f, 0f, IsFourTen\(id\) \? 0f : advance\)\)"))
+            throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
         if (id == 30) L.ExpectCylRear = CylNativeRear; // James, 20 Nov 2026: 4-12-2 cylinders at the native face (z8.803..10.22)
         if (id == 30 || id == 48) L.Off += Const(id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
         if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
@@ -212,7 +214,7 @@ internal static class FleetRules
             L.Drivers.Add(new Wheel(z, scale * Tread));
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
-        if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear + prairieCyl : CylNativeRear - expressBack + (id >= 24 && id <= 26 ? Const("FourTenCylinderAdvanceM") : 0f); L.CylFront = L.CylRear + CylLength; }
+        if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear + prairieCyl : CylNativeRear - (id >= 24 && id <= 26 ? 0f : expressBack); L.CylFront = L.CylRear + CylLength; }
         // 4-10-x: the 19 Nov "truck ahead of the cylinders" rule became "straddle them" on 20 Nov (FourTenAdvance).
         string leadKey = id >= 24 && id <= 26 ? "FourTen" : id == 30 ? "UnionPacific" : id == 48 ? "Express" : null;
         if (leadKey != null && L.Lead.Count == 2) L.Lead.OrderBy(w => w.Z).First().Z = FrontBogie + Const(leadKey + "LeadRearAxleLocalZ");
