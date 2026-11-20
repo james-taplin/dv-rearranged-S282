@@ -255,5 +255,13 @@ DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
   StructuralMatrix 5,687; FourteenRendererState, CylinderCasings, RodRemesher, ConnectingRods, StructuralReadiness, BodyDimensions,
   DeltaCompatibility, BodyLength, ArticulatedGeometry pass. Not game-tested.
 
+### 2-6-6-2 Mallet (id 37): 1.2 m drivers (20 Nov 2026)
+`Mallet262DriverScale = .8426` (was `MalletScale` .75), passed from the dispatcher to `ApplyMalletGeometry(0f, scale)`; `MalletScale`
+stays .75 as the default (the 2-6-6-0's rear-engine statics are mapped with it). Front cylinder face unchanged (z10.22), engines
+shorten behind it: rear driver z 1.33 -> .25, trailing axle .03 -> -1.11. **Delta[37] 1.0 -> 2.145** keeps the .84 m driver-to-cab gap and
+the trailing axle's place against the cab. FleetRules models the new scale and checks the 1.2 m diameter (failed at 1.07 before).
+Stage 3 0/0; StructuralMatrix 5,687; ArticulatedGeometry/Effects/Simulation, BodyDimensions, StructuralReadiness, DeltaCompatibility,
+BodyLength, ConnectingRods, LittleBoy, FourteenSpacing pass. Not game-tested.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

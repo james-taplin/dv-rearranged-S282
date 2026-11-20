@@ -32,7 +32,7 @@ $ensure=Extract $mallet 'private void EnsureMalletAssets()'
 if($ensure -notmatch 'malletRearL != null && malletRearR != null\)\s*\{\s*RemapMalletRearStatics\(\);\s*return;'){throw 'EnsureMalletAssets reuses cached rear clones without re-mapping them to the current layout'}
 $remap=Extract $mallet 'private void RemapMalletRearStatics()'
 if($remap -notmatch 'MapMalletPart\(clone, mallet\.Rear\)'){throw 'Rear clone remap does not use the current mallet.Rear layout'}
-$constants=@('MalletScale','MalletEngineGap','MalletTrailingRadius','MalletTrailingGap','MalletCylinderClearanceGap') | ForEach-Object {
+$constants=@('MalletScale','Mallet262DriverScale','MalletEngineGap','MalletTrailingRadius','MalletTrailingGap','MalletCylinderClearanceGap') | ForEach-Object {
  $match=[regex]::Match($mallet,'\b'+$_+'\s*=\s*([^,;]+)').Groups[1].Value
  if(-not $match){throw "Missing Mallet constant $_"}
  "private const float $_ = $match;"

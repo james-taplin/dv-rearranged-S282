@@ -19,6 +19,9 @@ namespace RearrangedS282
         // both engines (rear cylinders between them) and the trailing truck fit the
         // S282 frame. Front cylinders keep their native front face.
         internal const float MalletScale = .75f;
+        // James, 20 Nov 2026: the 2-6-6-2 takes 1.2 m drivers (scale .8426). MalletScale stays .75 as the default,
+        // which also maps the shared rear-engine statics of the three-driver big Mallets (2-6-6-0).
+        internal const float Mallet262DriverScale = .8426f;
         // MalletTrailingGap: fleet rule (James, 18 Nov 2026), trailing wheels at least
         // 40 cm behind the last driver. Only the trailing truck moves; engine
         // scales, pins and the engine-to-cylinder gap keep MalletEngineGap.

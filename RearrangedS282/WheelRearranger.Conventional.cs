@@ -191,7 +191,7 @@ namespace RearrangedS282
                     if (WheelArrangement.IsArticulatedId(id))
                     {
                         articulatedSimulation = ArticulatedSimulation.Ensure(loco);
-                        if (id == (int)WheelArrangementType.s2662) ApplyMalletGeometry();
+                        if (id == (int)WheelArrangementType.s2662) ApplyMalletGeometry(0f, Mallet262DriverScale);
                         else if (id == (int)WheelArrangementType.s4664LittleBoy) ApplyLittleBoyGeometry();
                         else if (id == (int)WheelArrangementType.s22222) ApplyTriplexGeometry(true);
                         else if (id == (int)WheelArrangementType.s02220) ApplyTriplexGeometry(false);

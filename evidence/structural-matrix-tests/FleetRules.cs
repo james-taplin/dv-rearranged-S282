@@ -24,6 +24,7 @@ internal static class FleetRules
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CabCornerClearance, CylinderAtStock;
+        internal float ExpectDriverDiameter;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
@@ -317,7 +318,12 @@ internal static class FleetRules
                 L.Source = "source";
                 break;
             }
-            case 37: D(.535f, 1.33f); T(.34f); break;
+            case 37:
+            {   // 1.2 m drivers (Mallet262DriverScale): MeasureMallet at that scale, front cylinder face at the native z10.22.
+                float ms = Const("Mallet262DriverScale"), mr = Tread * ms;
+                float mFO = 10.22f * (1f - ms), mFL = mFO + ms * Native[2], mRCF = mFL - mr - .15f, mRO = mRCF - ms * 10.22f, mRL = mRO + ms * Native[2];
+                D(mr, mRL); T(mRL - mr - .355f - .41f - tShift); L.ExpectDriverDiameter = 1.2f; break;
+            }
             case 50:
             {   // Little Boy: logged 3.0.7.5 layout, then both engines (and the trucks hung off them)
                 // move back by LittleBoyEngineBackM (source). Front-engine cylinders keep their
@@ -399,6 +405,11 @@ internal static class FleetRules
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
+        if (L.ExpectDriverDiameter > 0f && rear != null)
+        {   // James, 20 Nov 2026: driver diameter as set (tread radius 2x), within 2 mm.
+            row["driverDiameter"] = R3(2f * rear.R);
+            if (Math.Abs(2f * rear.R - L.ExpectDriverDiameter) > .002f) faults.Add($"drivers are {R3(2f * rear.R)} m, not {L.ExpectDriverDiameter}");
+        }
         if (L.CabCornerClearance && rear != null)
         {   // James, 20 Nov 2026: the cab's lower front corner (mesh z .8447 vs the .9558 collision face, floor y 1.256) sits
             // 20 mm from the rearmost driver's rear upper flange (native flange radius .7586 vs tread .7121).
