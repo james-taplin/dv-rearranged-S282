@@ -210,5 +210,16 @@ new `MeasureMallet` signature and check scale and 1.2 m. Stage 3 0/0; Structural
 Geometry/Effects, BodyDimensions, StructuralReadiness, DeltaCompatibility, BodyLength, ConnectingRods, FourteenSpacing
 pass. Not game-tested.
 
+### 2-10-10-2 (id 46): 1.2 m drivers, stock front cylinders, cab at the trailing wheel (20 Nov 2026)
+`TenTenDriverScale = .8426` (1.2 m, was `BigMalletDriverScale` .75) in WheelRearranger.BigMallet.cs; the 0-8-8-0 keeps .75.
+`FrontExtra` .6 -> 0 for this arrangement, so the front cylinder face is back at the stock z10.22 (it was .6 forward); the
+lead truck is untouched. Rear engine last driver z -.37 -> -4.92; the trailing axle follows at the usual .405 m gap
+(z -6.29). **Delta[46] 5.16 -> 6.883** puts the cab front (-5.927) at the front of the trailing wheel (axle + .36), so the
+wheel is wholly under the cab; that is .06 m beyond the usual .30 single-axle allowance, which James chose
+(FleetRules lets id 46 meet the cab exactly, and fails if the wheel front is off the cab front by more than 2 cm: it was
+off before). Stage 3 0/0; StructuralMatrix 5,687; ArticulatedGeometry/Effects, BodyDimensions, StructuralReadiness,
+DeltaCompatibility, BodyLength, ConnectingRods, LittleBoy, FourteenSpacing pass. Not game-tested: the body is now 6.9 m
+longer than stock.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

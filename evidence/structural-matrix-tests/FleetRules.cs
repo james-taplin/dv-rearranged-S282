@@ -23,7 +23,7 @@ internal static class FleetRules
         internal List<Wheel> Lead = new(), Drivers = new();
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
-        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles;
+        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
@@ -88,9 +88,9 @@ internal static class FleetRules
 
     // Rear-engine last-driver z of a BigMallet layout at BigMalletDriverScale, from the native datums
     // (MeasureBigMallet): front cylinder face fixed at 10.22 + extra, 0.1 m engine gap.
-    static float BigRear(int front, int rear, float extra, bool trailing)
+    static float BigRear(int front, int rear, float extra, bool trailing, string scaleName = "BigMalletDriverScale")
     {
-        float s = Const("BigMalletDriverScale"), r = Tread * s;
+        float s = Const(scaleName), r = Tread * s;
         float FO = 10.22f + extra - s * 10.22f, FL = FO + s * Native[front - 1];
         float RCF = FL - r - .1f, RO = RCF - s * 10.22f;
         return RO + s * Native[rear - 1];
@@ -339,8 +339,10 @@ internal static class FleetRules
             case 42: D(.56f, -.29f); break;
             case 43: D(.505f, -.35f); break;
             case 46:
-            {   // 1.07 m drivers (BigMalletDriverScale): the rear engine and trailing truck follow the longer engines.
-                float bs = Const("BigMalletDriverScale"), rz = BigRear(5, 5, .6f, true);
+            {   // 1.2 m drivers (TenTenDriverScale), front cylinders at the stock face (no FrontExtra), rear engine and
+                // trailing truck following; the cab front meets the front of the trailing wheel (James, 20 Nov 2026).
+                float bs = Const("TenTenDriverScale"), rz = BigRear(5, 5, 0f, true, "TenTenDriverScale");
+                L.WheelFrontAtCab = true;
                 D(.7121f * bs, rz); T(rz - .7121f * bs - .355f - .41f - tShift); break;
             }
             case 38: D(.60f, 7.53f, 4.04f, .55f); T(-.50f); break;
@@ -374,7 +376,8 @@ internal static class FleetRules
                 row["trailingGap_" + opt] = R3(tg);
                 if (tg < TrailingGap - .005f) faults.Add($"{opt} trailing truck {R3(tg)} m behind the drivers (needs {TrailingGap})");
             }
-            float allowed = w.Count == 1 ? SingleAxleUnderCab : 0f;
+            float allowed = w.Count == 1 ? (L.WheelFrontAtCab ? w[0].R + .005f : SingleAxleUnderCab) : 0f;
+            if (L.WheelFrontAtCab) { row["trailingWheelFrontVsCab"] = R3(w[0].Z + w[0].R - cab); if (Math.Abs(w[0].Z + w[0].R - cab) > .02f) faults.Add($"trailing wheel front {R3(w[0].Z + w[0].R - cab)} m from the cab front (needs to meet it)"); }
             if (w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
             var last = w[w.Count - 1];
             // James 20 Nov 2026: the 4-8-4 Northern's cab front sits above its second (rear) trailing axle.

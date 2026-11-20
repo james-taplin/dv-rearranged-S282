@@ -31,8 +31,13 @@ namespace RearrangedS282
         // (scale .75) instead of the largest scale that fits; the 2-10-10-2's body Delta grows with
         // its engines (the 0-8-8-0's is left as is). The 2-6-8-0, 2-8-8-8-2 and 2-6-6-0 keep their fitted scales.
         internal const float BigMalletDriverScale = .75f;
+        // James, 20 Nov 2026: the 2-10-10-2 then goes to 1.2 m drivers (scale .8426), with its front cylinders
+        // back at the stock position (no FrontExtra) and the cab front at the front of its trailing wheel.
+        internal const float TenTenDriverScale = .8426f;
         private static bool UsesFixedDriverScale(WheelArrangementType kind) =>
             kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s210102;
+        private static float FixedDriverScale(WheelArrangementType kind) =>
+            kind == WheelArrangementType.s210102 ? TenTenDriverScale : BigMalletDriverScale;
 
         private static MalletSpec SpecFor(WheelArrangementType kind)
         {
@@ -42,7 +47,7 @@ namespace RearrangedS282
                 case WheelArrangementType.s2680: return new MalletSpec { Front = 3, Rear = 4, Leading = true, Name = "2-6-8-0" };
                 case WheelArrangementType.s28882: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Name = "2-8-8-8-2 (loco 2-8-8-0)" };
                 case WheelArrangementType.s2660: return new MalletSpec { Front = 3, Rear = 3, Leading = true, Name = "2-6-6-0" };
-                case WheelArrangementType.s210102: return new MalletSpec { Front = 5, Rear = 5, Leading = true, Trailing = true, FrontExtra = .6f, Name = "2-10-10-2" };
+                case WheelArrangementType.s210102: return new MalletSpec { Front = 5, Rear = 5, Leading = true, Trailing = true, Name = "2-10-10-2" };
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
@@ -96,7 +101,7 @@ namespace RearrangedS282
             // Where the last driver's rear edge may reach: in front of the trailing
             // wheel, or (no trailing truck) where the 2-2-2-2-2's trailing wheel ends.
             float rearEdge = spec.Trailing ? trailingLimit + MalletTrailingRadius + MalletEngineGap : trailingLimit - MalletTrailingRadius;
-            float s = UsesFixedDriverScale(kind) ? BigMalletDriverScale
+            float s = UsesFixedDriverScale(kind) ? FixedDriverScale(kind)
                 : (front - rearEdge - MalletEngineGap) / ((cylinderFront - frontLast) + (cylinderFront - rearLast) + 2f * radius);
             if (!(s > .4f && s < 1f)) throw new InvalidOperationException($"{spec.Name} engines do not fit the S282 frame (scale {s}).");
             var layout = new BigMalletLayout { Kind = kind, Spec = spec, Scale = s, Radius = s * radius,
