@@ -1,0 +1,46 @@
+REARRANGED S282 B99 FORK 3.0.8.1-indev - test notes (20 November 2026)
+
+3.0.8.1-indev is 3.0.8.0-indev plus the small-driver ledger pass:
+
+Bigger drivers (and longer or shorter bodies to keep the cab where it was)
+- 2-6-6-2 Mallet, 4-6-6-4 Little Boy, 2-6-8-0 Great Northern, 0-8-8-0
+  Angus, 2-10-10-2 Mallet: 1.2 m drivers.
+- 4-14-4: 1.07 m drivers (3.0.8.0 already had them; the body and trucks
+  moved again, see below).
+- High-speed 2-8-0 / 2-8-2 / 2-8-4: drivers 15% bigger (1.82 m). The driver
+  group sits 1.75 m further back to clear the air tanks, on much longer main
+  rods, and the bodies are longer.
+
+Arrangement-specific placement
+- Little Boy: cab front midway between the two trailing axles; the lead
+  bogie keeps its place against the front cylinders.
+- 2-10-10-2: front cylinders back at their stock place; the cab front is at
+  the front of the trailing wheel (that wheel is entirely under the cab).
+- 2-6-8-0: the cab front corner sits 20 mm from the rear driver's upper rear
+  flange (the rear driver's back half is under the cab floor).
+- 4-14-4: cylinders back at their stock place; trailing truck astride the cab
+  front; lead truck 20 mm back with its rear axle behind the cylinders; the
+  main rod drives the middle (fourth) axle. The valve gear still hangs off
+  the third axle.
+- 4-12-2 Union Pacific: cylinders at their stock place with the drivers moved
+  forward with them; the lead truck's rear axle moved forward to clear. The
+  body length did not change.
+- 0-12-0: cylinders at their stock place with the whole running gear; the
+  body length did not change, so the rear driver sits further from the cab.
+- 4-10-0 / 4-10-2 / 4-10-4: the cylinders are at their stock place (they
+  were drawn too far forward, which made the piston look too long).
+
+Several bodies changed length again. Saved locos in those arrangements load
+at the new length and their tenders are seated by the 3.0.7.7 load seating.
+
+Please look at:
+- The arrangements above, from the side and from the front, including the
+  rods, crossheads, guides and steam pipes. The main rod on the 4-14-4 and the
+  rods on the high-speed 2-8-x are the least certain.
+- The 2-6-8-0 cab corner and the 2-10-10-2 trailing wheel (both go under the
+  cab on purpose).
+- A structural run if you have time.
+
+The 3.0.8.0 notes (CANDIDATE_3_0_8_0.txt) still apply.
+
+Offline tests are not gameplay acceptance.
