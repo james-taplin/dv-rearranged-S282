@@ -103,8 +103,8 @@ namespace SpacingFixture
                 oldRig.root.localRotation=newRig.root.localRotation=Quaternion.AngleAxis(37,Vector3.up);
                 oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.AngleAxis(yaw,Vector3.up);
                 var old=oldRig.Capture();var now=newRig.Capture();
-                Near(now.Scale,old.Scale,"Driver scale retained");Near(now.Radius,old.Radius,"Driver radius retained");Near(now.Offset,old.Offset-1.05f,"Cylinder mapping moves back with the engine (1.05 m, James 19 Nov 2026)");
-                Near(now.Lead1,old.Lead1,"Leading truck front axle retained");Near(now.Lead2,old.Lead2,"Leading truck rear axle retained");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=(.205f+1.05f)*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves back with the engine");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves back with the engine");
+                Near(now.Scale,old.Scale,"Driver scale retained");Near(now.Radius,old.Radius,"Driver radius retained");Near(now.Offset,old.Offset-1.05f+1.55f,"Cylinder mapping: back with the engine (1.05 m) then 1.55 m forward on longer rods (James, 20 Nov 2026)");
+                Near(now.Lead1,old.Lead1+.2f,"Leading truck front axle 0.20 m further forward so the bogie can straddle the cylinders (James, 20 Nov 2026)");Near(now.Lead2,old.Lead2,"Leading truck rear axle retained");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=(.205f+1.05f)*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves back with the engine");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves back with the engine");
                 for(int i=0;i<7;i++){Near(now.Drivers[i],old.Drivers[i]-.25f-1.05f,"Driver "+i+" moves back 0.25 m plus the 1.05 m engine move");if(i>0)Near(now.Drivers[i-1]-now.Drivers[i],old.Drivers[i-1]-old.Drivers[i],"Driver pitch retained");}
                 float rearGap=now.Drivers[6]-now.Radius-(now.Trail1+.355f);Check(rearGap>.18f,"Rear tyre clearance remains conservative");
             }
@@ -112,7 +112,7 @@ namespace SpacingFixture
             var baseline=oldRig.Capture();var candidate=newRig.Capture();
             Near(candidate.Lead2-.355f-(candidate.Drivers[0]+candidate.Radius),.55f+1.05f,"Leading tyre gap 0.55 m plus the 1.05 m engine move");
             float cylinderFront=data.GetProperty("cylinderFront").GetSingle();
-            Check(candidate.Lead2-(candidate.Offset+candidate.Scale*cylinderFront)>=.41f-.005f,"Leading truck rear axle is at least .41 m ahead of the cylinder front (James, 19 Nov 2026)");
+            float cylinderRear=candidate.Offset+candidate.Scale*(cylinderFront-1.417f);float cylinderEnd=candidate.Offset+candidate.Scale*cylinderFront;Check(cylinderRear-candidate.Lead2>=.15f-.005f,"Leading truck rear axle is at least .15 m behind the cylinder rear face (straddle, James 20 Nov 2026)");Check(candidate.Lead1-cylinderEnd>=.15f-.005f,"Leading truck front axle is at least .15 m ahead of the cylinder front (straddle, James 20 Nov 2026)");
             Near(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f),.405f,"Trailing tyre gap 0.405 m (fleet rule, was 0.20)");
             var update=typeof(DriveRetarget).GetMethod("LateUpdate",BindingFlags.NonPublic|BindingFlags.Instance);
             float worstEndpoint=0,maxNewBreathing=0;
@@ -120,7 +120,7 @@ namespace SpacingFixture
             {
                 var old=new AnimatedRig(data,anim,baseline,left);var now=new AnimatedRig(data,anim,candidate,left);
                 old.root.localPosition=now.root.localPosition=new(250,6,-410);old.root.localRotation=now.root.localRotation=Quaternion.AngleAxis(-71,Vector3.up);
-                var engineBack=now.root.TransformVector(Vector3.forward*-1.05f);
+                var engineBack=now.root.TransformVector(Vector3.forward*(-1.05f+1.55f));
                 var originalVertices=now.originals.ToDictionary(x=>x.Key,x=>x.Value.vertices.ToArray());
                 var oldRetarget=DriveRetarget.Bind(old.drive,old.shift/baseline.Scale,DriveRetarget.NativeWalschaertsRole,old.root);
                 var newRetarget=DriveRetarget.Bind(now.drive,now.shift/candidate.Scale,DriveRetarget.NativeWalschaertsRole,now.root);

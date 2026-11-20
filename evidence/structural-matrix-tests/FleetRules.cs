@@ -253,8 +253,11 @@ internal static class FleetRules
                 var eb = Regex.Match(src, @"FourteenEngineBackM = (?<v>[0-9.]+)f");
                 float back = eb.Success ? F(eb.Groups["v"].Value) : 0f;
                 D(.495f, 1.65f - back); T(.60f, -.50f);
-                L.Lead.Add(new Wheel(10.68f, .36f)); L.Lead.Add(new Wheel(9.58f, .36f));
-                L.CylFront = 10.22f - back; L.CylRear = L.CylFront - .6918f * CylLength; L.LeadAheadOfCylinders = true;
+                // 20 Nov 2026: cylinders advance FourteenCylinderAdvanceM on longer rods and the bogie widens
+                // (FourteenLeadSpacing; the log has 1.1 m) so the truck straddles the block.
+                float adv = Const("FourteenCylinderAdvanceM"), spacing = Const("FourteenLeadSpacing");
+                L.Lead.Add(new Wheel(10.68f + (spacing - 1.1f), .36f)); L.Lead.Add(new Wheel(9.58f, .36f));
+                L.CylFront = 10.22f - back + adv; L.CylRear = L.CylFront - .6918f * CylLength;
                 break;
             }
             case 31:
@@ -394,19 +397,19 @@ internal static class FleetRules
                     row["leadAheadOfCylinders"] = R3(rearAxle - cylFront);
                     if (rearAxle < cylFront + .41f - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cylFront)} m ahead of the cylinders (needs .41: wheel clear)");
                 }
-                if (L.Id == 5 || L.Id == 3 || (L.Id >= 24 && L.Id <= 26))
+                if (L.Id == 5 || L.Id == 3 || L.Id == 39 || (L.Id >= 24 && L.Id <= 26))
                 {
                     float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), frontAxle = Math.Max(L.Lead[0].Z, L.Lead[1].Z);
-                    if (L.Drivers.Count > 0)
+                    if (L.Drivers.Count > 0 && L.Id != 39)
                     {   // The straddling bogie's rear wheel (r .36) must also clear the front driver tyre.
                         var fdr = L.Drivers.OrderByDescending(w => w.Z).First();
                         float lg = rearAxle - .36f - (fdr.Z + fdr.R);
                         row["leadToDriverGap"] = R3(lg);
                         if (lg < .15f - .005f) faults.Add($"rear lead wheel only {R3(lg)} m ahead of the front driver tyre (needs .15)");
                     }
-                    row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (cr + CylLength));
+                    row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (L.CylFront ?? cr + CylLength));
                     if (rearAxle > cr - StraddleClear - .005f) faults.Add($"rear lead axle {R3(cr - rearAxle)} m behind the cylinders (needs {StraddleClear})");
-                    if (frontAxle < cr + CylLength + StraddleClear - .005f) faults.Add($"front lead axle {R3(frontAxle - cr - CylLength)} m ahead of the cylinders (needs {StraddleClear})");
+                    if (frontAxle < (L.CylFront ?? cr + CylLength) + StraddleClear - .005f) faults.Add($"front lead axle {R3(frontAxle - (L.CylFront ?? cr + CylLength))} m ahead of the cylinders (needs {StraddleClear})");
                 }
             }
         }

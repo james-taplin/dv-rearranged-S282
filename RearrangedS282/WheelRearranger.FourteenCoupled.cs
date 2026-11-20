@@ -19,6 +19,11 @@ namespace RearrangedS282
     internal partial class WheelRearranger
     {
         private const float FourteenTruckSpacing = 1.1f, FourteenLeadingGap = .05f;
+        // James, 20 Nov 2026: the leading truck straddles the cylinder block. The cylinders (with
+        // guides and crossheads) are drawn this far forward on longer rods, the drivers stay, and the
+        // truck wheelbase widens to clear both ends by 0.15 m or more.
+        private const float FourteenCylinderAdvanceM = 1.55f;
+        private const float FourteenLeadSpacing = 1.3f;
         // Drivers (and everything that turns with them) sit this far behind the
         // cylinders' native-scaled position; the crosshead side stays with the
         // cylinders and the main and radius rods are lengthened (DriveRetarget).
@@ -68,12 +73,12 @@ namespace RearrangedS282
             if (!(s > .4f && s < 1f)) throw new InvalidOperationException("4-14-4 drivers do not fit the S282 frame (scale " + s + ").");
             layout.Scale = s; layout.Radius = s * radius;
             float forwardOffset = cylinderFront * (1f - s);
-            layout.Offset = forwardOffset - FourteenEngineBackM;
-            layout.DriveOffset = layout.Offset - FourteenDriverShift;
+            layout.Offset = forwardOffset - FourteenEngineBackM + FourteenCylinderAdvanceM;
+            layout.DriveOffset = layout.Offset - FourteenDriverShift - FourteenCylinderAdvanceM;
             // Leading truck stays where the native-front engine put it; the engine
             // moves back from it (FourteenEngineBackM).
             layout.Lead2 = forwardOffset + s * layout.DriverZ[0] + layout.Radius + MalletTrailingRadius + FourteenLeadingGap;
-            layout.Lead1 = layout.Lead2 + FourteenTruckSpacing;
+            layout.Lead1 = layout.Lead2 + FourteenLeadSpacing;
             for (int i = 0; i < 7; i++) layout.Drivers[i] = layout.DriveOffset + s * layout.DriverZ[i];
             layout.Trail2 = body.InverseTransformPoint(rearBogie.TransformPoint(FourteenTrailingLimit)).z;
             layout.Trail1 = layout.Trail2 + FourteenTruckSpacing;
@@ -166,12 +171,12 @@ namespace RearrangedS282
             // Crosshead side back to the cylinders; main and radius rods lengthened.
             foreach (var drive in new[] { driveL, driveR })
             {
-                DriveRetarget.Bind(drive, FourteenDriverShift / s, DriveRetarget.NativeWalschaertsRole, transform);
+                DriveRetarget.Bind(drive, (FourteenDriverShift + FourteenCylinderAdvanceM) / s, DriveRetarget.NativeWalschaertsRole, transform);
                 // Retargeting shifts rendered crossheads, not their animated
                 // source transforms. The native oil cup uses a separate,
                 // non-animated child provider: keep it on the visible crosshead.
                 // Its captured native pose is restored on every switch/pool.
-                Move4144CrossheadCup(drive, body.TransformVector(Vector3.forward * FourteenDriverShift));
+                Move4144CrossheadCup(drive, body.TransformVector(Vector3.forward * (FourteenDriverShift + FourteenCylinderAdvanceM)));
             }
             float leadingGap = layout.Lead2 - MalletTrailingRadius - (layout.Drivers[0] + layout.Radius);
             float trailingGap = layout.Drivers[6] - layout.Radius - (layout.Trail1 + MalletTrailingRadius);
