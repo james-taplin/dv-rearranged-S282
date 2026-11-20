@@ -1,4 +1,27 @@
-## CURRENT — 20 November 2026: coupler chain reset blocked saving; fixed and committed (not built, installed, pushed or published)
+## CURRENT — 20 November 2026: 3.0.8.0-indev built, validated and installed (not pushed or published)
+
+3.0.8.0 = 3.0.7.9 + fleet repair session commits a0093cb..e3c462d (4-8-4
+length; 4-10-x, 4-12-2, 4-8-2 Express and 4-14-4 cylinders drawn forward so
+the lead bogie straddles them; Mallet rear statics re-mapped; 1.07 m drivers
+and longer bodies for 4-14-4 / 0-8-8-0 / 2-10-10-2) + the coupler chain save
+fix (bf0fee2). All sessions' work was already on 3.X.X-dev; no other branch
+was ahead. Identity 7ff68d2; notes CANDIDATE_3_0_8_0.txt.
+Built from the snapshot worktree at 7ff68d2; core 5C6DD65B...08DB; package
+release/3.0.8.0-indev/final-7ff68d2, SHA 6F2CD361...E49B. Validation
+(build/candidate-3.0.8.0/final-7ff68d2-receipt.json): steam pipes 1,570,599 +
+actor 11,834; structural matrix 5,687; FourteenSpacing and LittleBoy pass;
+connecting rods 1,183,315; MP policy 229/219; MP physical 103; LO 1,044 both
+orders; BodyRestore 1,946; BodyRecipes 547,662; transitions 6,154; contact
+frames 5,537. The first recipes/transitions runs failed on the stale probe
+FleetDelta mirror (Delta 17/39/46); synced in the evidence commit after
+7ff68d2, then both passed.
+Installed with a verified backup of 3.0.7.9 (109 files) at
+build/candidate-3.0.8.0/install-backups/RearrangedS282 before 3.0.8.0-indev
+20261120-193023; 59 package files verified; settings preserved.
+Needs in game: 0-8-0 drive away/back and save; the listed layouts and their
+steam pipes; a full structural run.
+
+## PREVIOUS — 20 November 2026: coupler chain reset blocked saving; fixed and committed (not built, installed, pushed or published)
 
 James, on 3.0.7.9: after switching L-028 to 0-8-0 and driving a short way,
 every save failed ("Committed native body surface/mount changed:
