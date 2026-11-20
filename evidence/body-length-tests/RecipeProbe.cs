@@ -26,7 +26,7 @@ public static partial class BodyRecipeProbe
     static void Set(object o,string name,object value)
     {var field=o.GetType().GetField(name,F);if(field!=null)field.SetValue(o,value);else o.GetType().GetProperty(name,F).GetSetMethod(true).Invoke(o,new[]{value});}
     static object Call(Type type,string name,object instance,params object[] args)
-    {try{return type.GetMethods(F).Single(m=>m.Name==name&&m.IsStatic==(instance==null)&&m.GetParameters().Length==args.Length).Invoke(instance,args);}catch(TargetInvocationException ex){throw ex.InnerException;}}
+    {try{return type.GetMethods(F).Single(m=>m.Name==name&&m.IsStatic==(instance==null)&&m.GetParameters().Length==args.Length).Invoke(instance,args);}catch(TargetInvocationException ex){System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();throw;}}
     static object Call(string type,string name,params object[] args)=>Call(T(type),name,null,args);
     static void Check(bool value,string label){if(!value){Mark("FAILED "+label);throw new Exception(label);}checks++;}
     static void Near(float a,float b,string label)=>Check(Math.Abs(a-b)<.001f,label+": "+a+" / "+b);
