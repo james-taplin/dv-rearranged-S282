@@ -151,5 +151,19 @@ first shoes, sparks 1-5, cylinders (no lift on ten-coupled), crossheads and the 
 Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts, ExpressMountain, RearDriverFollowers, StructuralReadiness,
 BodyDimensions pass. Not game-checked; fifth-driver shoes and any absolutely placed fittings are assumed to follow the drive.
 
+### 4-6-6-4 Little Boy (id 50): rear-engine cylinders misplaced (20 Nov 2026)
+James's screenshot: the second engine's cylinders sit over the front engine's third driver (about 1.2 m too far forward;
+the rear drivers were right). Cause: `EnsureMalletAssets` clones the rear engine's static parts (cylinders, crossheads,
+calipers, springs) once and maps them with the layout current at creation (`mallet.Rear`), then reuses them for every
+later 2-6-6-2 / Little Boy / 3-driver-rear BigMallet switch. After the 1.2 m setback the two layouts differ, so whichever
+arrangement was chosen first left the other's clones at its own place (the rear drive clones were repositioned each time,
+the statics were not). Fix: `RemapMalletRearStatics()` re-derives each clone from its stock-pose source with the current
+`mallet.Rear` whenever the cache is reused (WheelRearranger.Mallet.cs). The same stale-clone problem existed in reverse
+for the 2-6-6-2 if a Little Boy was chosen first. Stage 3 0/0; LittleBoy, ArticulatedGeometry, StructuralReadiness pass;
+`Validate.LittleBoy.ps1` gains a source check that fails without the remap (offline stubs cannot run the Unity transform
+math, so this is structural, not geometric). **Not game-verified**: please switch 2-6-6-2 -> 4-6-6-4 -> 2-6-6-2.
+`Validate.LittleBoyLinkages.ps1` already fails at HEAD before this change (its provenance script pins Mallet.cs to 46a9a72
+and the wrapper hash, both superseded by the setback work); not touched.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

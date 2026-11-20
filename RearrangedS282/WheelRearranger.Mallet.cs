@@ -174,7 +174,10 @@ namespace RearrangedS282
         // preparedGeometry.Restore and before any front-engine edits.
         private void EnsureMalletAssets()
         {
-            if (malletRearL != null && malletRearR != null) return;
+            // The rear engine's static clones are mapped through the current layout
+            // (mallet.Rear), which differs between the 2-6-6-2 and the set-back Little
+            // Boy: a clone mapped for one layout sat 1.2 m off for the other.
+            if (malletRearL != null && malletRearR != null) { RemapMalletRearStatics(); return; }
             var created = new List<Transform>();
             try
             {
@@ -199,6 +202,25 @@ namespace RearrangedS282
                 foreach (var t in created.Where(t => t != null)) { t.gameObject.SetActive(false); Object.Destroy(t.gameObject); }
                 malletAssets.Clear(); malletRearL = malletRearR = null;
                 throw;
+            }
+        }
+
+        // Re-derives every static rear clone from its (stock-pose) source with the
+        // current layout, exactly as it was first created. Sources are at their
+        // prepared pose here: this runs where the clones are created.
+        private void RemapMalletRearStatics()
+        {
+            var sources = MalletStaticParts();
+            if (sources.Length != malletAssets.Count)
+                throw new InvalidOperationException("Mallet rear clones do not match the native static parts.");
+            for (int i = 0; i < sources.Length; i++)
+            {
+                var source = sources[i]; var clone = malletAssets[i];
+                clone.SetParent(source.parent, false);
+                clone.localPosition = source.localPosition; clone.localRotation = source.localRotation; clone.localScale = source.localScale;
+                PreShiftMalletPart(clone);
+                MapMalletPart(clone, mallet.Rear);
+                clone.SetParent(articulatedRearRoot, true);
             }
         }
 

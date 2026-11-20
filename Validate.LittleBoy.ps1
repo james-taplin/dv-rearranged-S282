@@ -26,6 +26,12 @@ $newPath=Join-Path $PSScriptRoot 'RearrangedS282\WheelRearranger.LittleBoy.cs'
 $dispatchPath=Join-Path $PSScriptRoot 'RearrangedS282\WheelRearranger.Conventional.cs'
 $cataloguePath=Join-Path $PSScriptRoot 'RearrangedS282\WheelArrangement.cs'
 $mallet=Get-Content $malletPath -Raw;$base=Get-Content $basePath -Raw
+# James, 19 Nov 2026: the Little Boy sets its engines back, so cached rear-engine static clones
+# mapped for another layout must be re-mapped when reused (they sat 1.2 m off on the 4-6-6-4).
+$ensure=Extract $mallet 'private void EnsureMalletAssets()'
+if($ensure -notmatch 'malletRearL != null && malletRearR != null\)\s*\{\s*RemapMalletRearStatics\(\);\s*return;'){throw 'EnsureMalletAssets reuses cached rear clones without re-mapping them to the current layout'}
+$remap=Extract $mallet 'private void RemapMalletRearStatics()'
+if($remap -notmatch 'MapMalletPart\(clone, mallet\.Rear\)'){throw 'Rear clone remap does not use the current mallet.Rear layout'}
 $constants=@('MalletScale','MalletEngineGap','MalletTrailingRadius','MalletTrailingGap','MalletCylinderClearanceGap') | ForEach-Object {
  $match=[regex]::Match($mallet,'\b'+$_+'\s*=\s*([^,;]+)').Groups[1].Value
  if(-not $match){throw "Missing Mallet constant $_"}
