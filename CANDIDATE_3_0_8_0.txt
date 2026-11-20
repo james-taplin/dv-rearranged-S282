@@ -1,0 +1,39 @@
+REARRANGED S282 B99 FORK 3.0.8.0-indev - test notes (20 November 2026)
+
+3.0.8.0-indev is 3.0.7.9-indev plus:
+
+Saving
+- A moved coupler chain no longer blocks saving. The game puts a coupler
+  chain back at its stock place whenever it switches the chain on again
+  (out of view, then back), so after converting to a 0-8-0 and driving a
+  short way every save failed with "Committed native body surface/mount
+  changed: ChainCoupler". Moved chains and hoses now stay where the mod put
+  them, and anything that does move is put back (and logged) before saving
+  or converting. Other body checks now log a warning instead of stopping
+  the save; a body belonging to a different loco is still refused.
+- This should also stop chains on lengthened bodies and on 0-8-0 /
+  0-10-x / 0-12-0 pilots visibly jumping back after you look away.
+
+Layout changes from the fleet repair sessions
+- 4-10-0 / 4-10-2 / 4-10-4, 4-12-2 Union Pacific, 4-8-2 Express and
+  4-14-4: the cylinders are drawn forward on longer rods so the lead bogie
+  straddles them (the 4-14-4 bogie is also wider). The crosshead guides
+  stretch to match.
+- 4-14-4, 0-8-8-0 and 2-10-10-2: 1.07 m drivers; the 4-14-4 and 2-10-10-2
+  bodies are longer.
+- 4-8-4 Northern: longer, so the cab front sits over the second trailing
+  axle.
+- Mallets: a set-back Little Boy and a 2-6-6-2 no longer leave each
+  other's rear cylinders in the wrong place.
+
+Several bodies changed length again. Saved locos in those arrangements load
+at the new length and their tenders are seated by the 3.0.7.7 load seating.
+
+Please:
+- Convert to a 0-8-0, drive away and back, and save.
+- Look at the arrangements listed above, including their steam pipes.
+- Run the full structural test if you have time.
+
+The 3.0.7.9 notes (CANDIDATE_3_0_7_9.txt) still apply.
+
+Offline tests are not gameplay acceptance.

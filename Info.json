@@ -1,7 +1,7 @@
 {
   "Id": "RearrangedS282",
-  "Version": "3.0.7.9-indev",
-  "DisplayName": "REARRANGED S282 B99 FORK 3.0.7.9-indev",
+  "Version": "3.0.8.0-indev",
+  "DisplayName": "REARRANGED S282 B99 FORK 3.0.8.0-indev",
   "MultiplayerCompatibility": "All",
   "Author": "SatiricRug (original); JimTaplin (B99 port)",
   "EntryMethod": "RearrangedS282.Main.Load",
