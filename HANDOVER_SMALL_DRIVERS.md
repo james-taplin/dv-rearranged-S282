@@ -280,5 +280,13 @@ unchanged; rear driver to cab .88 -> 1.29, trailing gap .41 -> .81. FleetRules c
 clearance rule keeps the 15 cm). Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts, ExpressMountain, RearDriverFollowers, StructuralReadiness,
 BodyDimensions, DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
 
+### 0-12-0 (id 27): cylinders at the native face, running gear with them (20 Nov 2026)
+`ZeroTwelveForwardM = .3085` (ExpressSetback.cs): `ExpressSetback(0-12-0)` is -.3085, so the whole mechanism (drive group, brake gear, sparks,
+cylinders, crossheads) translates forward with no cylinder advance and no retarget; cylinders now z8.803..10.22, front driver z8.13.
+Body Delta .67 unchanged, so the rear driver sits .609 m from the cab (was .30): the fleet rule "rear driver within .35 m of the cab
+front when there is no trailing truck" is relaxed to .62 for this loco in FleetRules (James: no length change; a slightly larger wheel
+would be the rule's own remedy). The 2-12-0 (28) is untouched. Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts, ExpressMountain,
+RearDriverFollowers, StructuralReadiness, BodyDimensions, DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

@@ -25,7 +25,7 @@ internal static class FleetRules
         internal float? CylRear, CylFront;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CabCornerClearance, CylinderAtStock;
         internal float ExpectDriverDiameter;
-        internal float? ExpectCylRear;
+        internal float? ExpectCylRear, ShortGapAllowed;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
@@ -172,6 +172,7 @@ internal static class FleetRules
         }
         float expressBack = 0f;
         if (highSpeed) { expressBack = Const("HighSpeedSetbackM"); off -= expressBack; }
+        if (n == "s0120") { expressBack = -Const("ZeroTwelveForwardM"); off -= expressBack; L.ExpectCylRear = CylNativeRear; L.ShortGapAllowed = .62f; }
         if (n == "s482Big" || n == "s4122" || n == "s4100" || n == "s4102" || n == "s4104")
         {   // ExpressSetbackM / UnionPacificSetbackM: mechanism, cylinders and trailing truck move back together.
             var eb = Regex.Match(src, (n == "s4122" ? "UnionPacificSetbackM" : n == "s482Big" ? "ExpressSetbackM" : "FourTenSetbackM") + @" = (?<v>[0-9.]+)f");
@@ -381,7 +382,7 @@ internal static class FleetRules
             row["driverCabGap"] = R3(gap);
             // The Great Northern (CabCornerClearance) deliberately tucks its 1.2 m rear driver under the cab floor (James, 20 Nov 2026).
             if (gap < -.005f && !L.CabCornerClearance) faults.Add($"rear driver {R3(-gap)} m under the cab");
-            if (L.Trailing.Count == 0 && gap > MaxCabGap) faults.Add($"rear driver stops {R3(gap)} m short of the cab front");
+            if (L.Trailing.Count == 0 && gap > (L.ShortGapAllowed ?? MaxCabGap)) faults.Add($"rear driver stops {R3(gap)} m short of the cab front");
         }
         foreach (var (opt, wheels) in L.Trailing)
         {

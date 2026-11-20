@@ -26,6 +26,10 @@ namespace RearrangedS282
         // keeps its earlier .9 m setback; the lead axles and the body Delta do not change.
         internal const float UnionPacificTrailingSetbackM = .9f;
 
+        // 0-12-0 (James, 20 Nov 2026): cylinders at the native face (z8.803..10.22), the running gear with them, body
+        // length unchanged. The 12-small layout puts them .3085 m behind that; the whole mechanism translates forward.
+        internal const float ZeroTwelveForwardM = .3085f;
+
         // 4-10-0 / 4-10-2 / 4-10-4 (James, 19 Nov 2026, on the 4-10-4): the same native-scale
         // ten-coupled mechanism with the bogie rear axle .77 m behind the cylinder front.
         // Set back 1.2 m (axle .43 m ahead). Delta[24..26] grow by the same amount.
@@ -34,7 +38,7 @@ namespace RearrangedS282
         internal static bool IsFourTen(int id) => id == (int)WheelArrangementType.s4100 || id == (int)WheelArrangementType.s4102 ||
             id == (int)WheelArrangementType.s4104;
 
-        internal static float ExpressSetback(int id) => IsHighSpeed(id) ? HighSpeedSetbackM : IsFourTen(id) ? FourTenSetbackM : id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
+        internal static float ExpressSetback(int id) => id == (int)WheelArrangementType.s0120 ? -ZeroTwelveForwardM : IsHighSpeed(id) ? HighSpeedSetbackM : IsFourTen(id) ? FourTenSetbackM : id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
             : id == (int)WheelArrangementType.s4122 ? UnionPacificSetbackM : 0f;
 
         // Follows ApplyScotchGliderGeometry's pattern for objects outside the
@@ -44,7 +48,7 @@ namespace RearrangedS282
             guideAdvanceM = 0f;
             float back = ExpressSetback(id);
             if (back == 0f) return;
-            bool twelve = id == (int)WheelArrangementType.s4122, ten = IsFourTen(id);
+            bool twelve = id == (int)WheelArrangementType.s4122 || id == (int)WheelArrangementType.s0120, ten = IsFourTen(id);
             var fittings = new[] { leftFirstBrakeCaliper, leftSecondBrakeCaliper, leftThirdBrakeCaliper, leftFourthBrakeCaliper,
                 rightFirstBrakeCaliper, rightSecondBrakeCaliper, rightThirdBrakeCaliper, rightFourthBrakeCaliper,
                 leftFirstBrakeShoe, rightFirstBrakeShoe,
