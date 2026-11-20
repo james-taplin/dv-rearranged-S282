@@ -61,6 +61,7 @@ namespace RearrangedS282
             // The trailing truck keeps its distance from the rear driver.
             foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport, thirdRearAxle })
                 if (part.gameObject.activeSelf) part.localPosition += Vector3.back * back;
+            if (ten) ApplyFourTenCylinderAdvance();
         }
     }
 }
