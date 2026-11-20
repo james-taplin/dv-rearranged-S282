@@ -23,7 +23,7 @@ internal static class FleetRules
         internal List<Wheel> Lead = new(), Drivers = new();
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
-        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab;
+        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CabCornerClearance;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
@@ -336,7 +336,11 @@ internal static class FleetRules
             }
             case 45: D(.63f, -.22f); break;
             case 41: D(.7121f * Const("BigMalletDriverScale"), BigRear(4, 4, .6f, false)); break;
-            case 42: D(.56f, -.29f); break;
+            case 42:
+            {   // 1.2 m drivers (GreatNorthernDriverScale); cab front corner 20 mm from the rearmost driver's flange.
+                float gs = Const("GreatNorthernDriverScale");
+                D(.7121f * gs, BigRear(3, 4, 0f, false, "GreatNorthernDriverScale")); L.CabCornerClearance = true; break;
+            }
             case 43: D(.505f, -.35f); break;
             case 46:
             {   // 1.2 m drivers (TenTenDriverScale), front cylinders at the stock face (no FrontExtra), rear engine and
@@ -364,7 +368,8 @@ internal static class FleetRules
         {
             float gap = rear.Z - rear.R - cab;
             row["driverCabGap"] = R3(gap);
-            if (gap < -.005f) faults.Add($"rear driver {R3(-gap)} m under the cab");
+            // The Great Northern (CabCornerClearance) deliberately tucks its 1.2 m rear driver under the cab floor (James, 20 Nov 2026).
+            if (gap < -.005f && !L.CabCornerClearance) faults.Add($"rear driver {R3(-gap)} m under the cab");
             if (L.Trailing.Count == 0 && gap > MaxCabGap) faults.Add($"rear driver stops {R3(gap)} m short of the cab front");
         }
         foreach (var (opt, wheels) in L.Trailing)
@@ -392,6 +397,14 @@ internal static class FleetRules
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
+        if (L.CabCornerClearance && rear != null)
+        {   // James, 20 Nov 2026: the cab's lower front corner (mesh z .8447 vs the .9558 collision face, floor y 1.256) sits
+            // 20 mm from the rearmost driver's rear upper flange (native flange radius .7586 vs tread .7121).
+            float flange = rear.R * .7586f / .7121f, dy = 1.256f - rear.R, dz = (cab - .1111f) - rear.Z;
+            float clearance = (float)Math.Sqrt(dy * dy + dz * dz) - flange;
+            row["cabCornerClearance"] = R3(clearance);
+            if (dz > 0f || Math.Abs(clearance - .02f) > .003f) faults.Add($"cab corner {R3(clearance)} m from the rear driver flange (needs .020, behind the axle)");
+        }
         if (L.CabBetweenTrailingAxles && L.Trailing.Count == 1 && L.Trailing[0].Wheels.Count == 2)
         {   // James, 20 Nov 2026: the Little Boy cab front sits midway between its two trailing axles.
             var axles = L.Trailing[0].Wheels; float mid = (axles[0].Z + axles[1].Z) * .5f;

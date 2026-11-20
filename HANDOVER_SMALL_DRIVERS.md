@@ -221,5 +221,16 @@ off before). Stage 3 0/0; StructuralMatrix 5,687; ArticulatedGeometry/Effects, B
 DeltaCompatibility, BodyLength, ConnectingRods, LittleBoy, FourteenSpacing pass. Not game-tested: the body is now 6.9 m
 longer than stock.
 
+### 2-6-8-0 Great Northern (id 42): 1.2 m drivers, cab corner 20 mm from the rear driver (20 Nov 2026)
+`GreatNorthernDriverScale = .8426` (was the fitted .789); front cylinders and lead truck unchanged (no FrontExtra on this
+spec). Rear driver z -.29 -> -1.008. **Delta[42] 2.0 -> 1.918.** Cab geometry from the native LMS mesh: the cab's lower front
+corner is at z .8447 (the .9558 in the model is the collision face, .111 further forward), floor y 1.256. The rear driver's
+top flange (native radius .7586 vs tread .7121) at 1.2 m reaches y 1.239, so the corner sits 65 mm behind the axle line,
+20.0 mm from the flange: the wheel's rear half is tucked under the cab floor. That is deliberately outside the usual "no
+driver under the cab" rule (FleetRules exempts id 42 and checks the 20 mm corner clearance instead; it failed before).
+Stage 3 0/0; StructuralMatrix 5,687; ArticulatedGeometry/Effects, BodyDimensions, StructuralReadiness, DeltaCompatibility,
+BodyLength, ConnectingRods pass. Not game-tested; only the cab mesh and wheel flange were measured, not the cab's other fittings
+(steps, sand boxes, rod/hanger clearance under the floor).
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.
