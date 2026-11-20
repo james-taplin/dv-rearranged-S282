@@ -25,6 +25,7 @@ internal static class FleetRules
         internal float? CylRear, CylFront;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CabCornerClearance, CylinderAtStock;
         internal float ExpectDriverDiameter;
+        internal float? ExpectCylRear;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
@@ -151,6 +152,7 @@ internal static class FleetRules
             default: group = null; wheels = new[] { 1, 2, 3, 4 }; break; // native 8-coupled
         }
         var (off, scale) = group != null ? Drive(group) : (0f, 1f);
+        float baseOffForCyl = off, baseScaleForCyl = scale;
         float local2 = Native[1];
         if (group == "Show4Drivers")
         {
@@ -190,6 +192,7 @@ internal static class FleetRules
             off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
         }
         else { L.Off = off; L.Scale = scale; }
+        if (id == 30) L.ExpectCylRear = baseOffForCyl + baseScaleForCyl * CylNativeRear; // James, 20 Nov 2026: 4-12-2 cylinders where the 2-12-2 has them
         if (id == 30 || id == 48) L.Off += Const(id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
         if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
         L.GuideMapped = group != null && n != "s262";
@@ -229,7 +232,7 @@ internal static class FleetRules
             case "s284Big": Opt("only", "ShowFourTrailingWheelsForBig8Coupled"); break;
             case "s464": case "s484": case "s0104": case "s2104": case "s4104": Opt("only", "ShowFourTrailingWheelsFor10Coupled"); break;
         }
-        float trailBack = highSpeed ? Const("HighSpeedTrailingSetbackM") : expressBack;
+        float trailBack = highSpeed ? Const("HighSpeedTrailingSetbackM") : n == "s4122" ? Const("UnionPacificTrailingSetbackM") : expressBack;
         if (trailBack != 0f)
             foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z -= trailBack;
         if (n == "s262")
@@ -405,6 +408,11 @@ internal static class FleetRules
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
+        if (L.ExpectCylRear is float ecr && L.CylRear is float acr)
+        {
+            row["cylRearVsStock12"] = R3(acr - ecr);
+            if (Math.Abs(acr - ecr) > .005f) faults.Add($"cylinders {R3(acr - ecr)} m from the stock 12-small position");
+        }
         if (L.ExpectDriverDiameter > 0f && rear != null)
         {   // James, 20 Nov 2026: driver diameter as set (tread radius 2x), within 2 mm.
             row["driverDiameter"] = R3(2f * rear.R);

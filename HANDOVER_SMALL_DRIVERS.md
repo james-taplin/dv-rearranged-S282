@@ -263,5 +263,13 @@ the trailing axle's place against the cab. FleetRules models the new scale and c
 Stage 3 0/0; StructuralMatrix 5,687; ArticulatedGeometry/Effects/Simulation, BodyDimensions, StructuralReadiness, DeltaCompatibility,
 BodyLength, ConnectingRods, LittleBoy, FourteenSpacing pass. Not game-tested.
 
+### 4-12-2 Union Pacific (id 30): cylinders to the stock 12-small position (20 Nov 2026)
+`UnionPacificSetbackM` .9 -> .8 (= `UnionPacificCylinderAdvanceM`), so the cylinders net 0 and sit where the 2-12-2 has them
+(z8.495..9.912, was .1 m back); the drivers move with them (+.1 m, front driver z 7.02). New `UnionPacificTrailingSetbackM` .9 keeps the
+trailing truck where it was; the lead axles (8.2 / 10.75) and Delta[30] 2.15 are unchanged (rear driver to cab .88 -> .98, trailing gap
+.406 -> .506). I read "stock" as the 2-12-2 / 12-small position, not the native 10.22 face (that would be a further .41 m move: say if that
+is what was meant). FleetRules checks the cylinders against the 12-small base. Stage 3 0/0; StructuralMatrix 5,687; DriverLayouts,
+ExpressMountain, RearDriverFollowers, StructuralReadiness, BodyDimensions, DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

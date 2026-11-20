@@ -20,7 +20,11 @@ namespace RearrangedS282
         // under the cylinders (.46 m behind their front face). The mechanism and
         // trailing truck move back together; the bogie stays, so its rear axle ends
         // .44 m ahead of the cylinders. BodyPhysicsProfile.Delta[30] grows to match.
-        internal const float UnionPacificSetbackM = .9f;
+        internal const float UnionPacificSetbackM = .8f;
+        // James, 20 Nov 2026: the cylinders go back to the 2-12-2's (stock 12-small) position and the drivers with them,
+        // i.e. the mechanism moves .8 (= UnionPacificCylinderAdvanceM, so the cylinders net 0) while the trailing truck
+        // keeps its earlier .9 m setback; the lead axles and the body Delta do not change.
+        internal const float UnionPacificTrailingSetbackM = .9f;
 
         // 4-10-0 / 4-10-2 / 4-10-4 (James, 19 Nov 2026, on the 4-10-4): the same native-scale
         // ten-coupled mechanism with the bogie rear axle .77 m behind the cylinder front.
@@ -61,7 +65,7 @@ namespace RearrangedS282
             rfCrossheadBracket.localPosition += Vector3.back * back;
             // The trailing truck keeps its distance from the rear driver.
             // (High-speed: the rear driver's edge also moves with the bigger wheels, see HighSpeedTrailingSetbackM.)
-            float truckBack = IsHighSpeed(id) ? HighSpeedTrailingSetbackM : back;
+            float truckBack = IsHighSpeed(id) ? HighSpeedTrailingSetbackM : id == (int)WheelArrangementType.s4122 ? UnionPacificTrailingSetbackM : back;
             foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport, thirdRearAxle })
                 if (part.gameObject.activeSelf) part.localPosition += Vector3.back * truckBack;
             ApplyCylinderAdvance(id);
