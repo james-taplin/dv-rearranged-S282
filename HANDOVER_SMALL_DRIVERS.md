@@ -165,5 +165,19 @@ math, so this is structural, not geometric). **Not game-verified**: please switc
 `Validate.LittleBoyLinkages.ps1` already fails at HEAD before this change (its provenance script pins Mallet.cs to 46a9a72
 and the wrapper hash, both superseded by the setback work); not touched.
 
+### 1.07 m drivers on 39, 41 and 46 (20 Nov 2026, James: only these three; 37 is already .75, 42 left alone)
+- `BigMalletDriverScale = .75` fixes the scale of the 0-8-8-0 (41, was .748) and 2-10-10-2 (46, was .580) in
+  WheelRearranger.BigMallet.cs (`UsesFixedDriverScale`); `FourteenScale = .75` does it for the 4-14-4 (39, was .692).
+- Running gear: the front cylinder face stays put, so the engines get longer to the rear. 46: rear driver 3.16 m further back
+  (trailing truck follows). 39: last driver .72 m further back; `FourteenTrailingLimit` -4.955 -> -5.6766 (.405 m gap exactly);
+  `FourteenLeadSpacing` 1.3 -> 1.39 so the bogie still straddles the now longer cylinders (.162 m behind the rear face,
+  .165 ahead of the front, rule .15).
+- Body Delta: **[39] 3.05 -> 3.77, [46] 2.0 -> 5.16, [41] left at 2.0** (James: the .029 m rear-driver move is absorbed; cab gap
+  .189 -> .160). Lengths session: please note.
+- Validators: FleetRules models 39/41/46 at the new scale (BigRear helper, lead2 from the formula); fourteen-spacing fixture
+  rewritten for the scale change (closed-form positions; retarget comparison at the candidate scale). Stage 3 0/0;
+  StructuralMatrix 5,687; FourteenSpacing 1,436; FourteenRendererState, ArticulatedGeometry/Effects, LittleBoy, BodyDimensions,
+  BodyLength, StructuralReadiness, ConnectingRods pass. Not game-tested; 46 is now 5.2 m longer than stock.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

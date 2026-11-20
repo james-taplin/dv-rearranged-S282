@@ -86,6 +86,15 @@ internal static class FleetRules
         return F(m.Groups["v"].Value);
     }
 
+    // Rear-engine last-driver z of a BigMallet layout at BigMalletDriverScale, from the native datums
+    // (MeasureBigMallet): front cylinder face fixed at 10.22 + extra, 0.1 m engine gap.
+    static float BigRear(int front, int rear, float extra, bool trailing)
+    {
+        float s = Const("BigMalletDriverScale"), r = Tread * s;
+        float FO = 10.22f + extra - s * 10.22f, FL = FO + s * Native[front - 1];
+        float RCF = FL - r - .1f, RO = RCF - s * 10.22f;
+        return RO + s * Native[rear - 1];
+    }
     static float Const(string name)
     {
         var m = Regex.Match(src, @"\b" + name + @"\s*=\s*(?<v>-?[0-9.]+)f");
@@ -255,12 +264,17 @@ internal static class FleetRules
                 // trailing truck follows through FourteenTrailingLimit (fourteenShift).
                 var eb = Regex.Match(src, @"FourteenEngineBackM = (?<v>[0-9.]+)f");
                 float back = eb.Success ? F(eb.Groups["v"].Value) : 0f;
-                D(.495f, 1.65f - back); T(.60f, -.50f);
+                // 20 Nov 2026: 1.07 m drivers (FourteenScale .75). Last driver z = cylinder front x (1-s) - back
+                // - FourteenDriverShift + s x (native sixth driver - one pitch = -1.45).
+                float fs = Const("FourteenScale"), fz = 10.22f * (1f - fs) - back - Const("FourteenDriverShift") + fs * -1.45f;
+                D(.7121f * fs, fz); T(.60f, -.50f);
                 // 20 Nov 2026: cylinders advance FourteenCylinderAdvanceM on longer rods and the bogie widens
                 // (FourteenLeadSpacing; the log has 1.1 m) so the truck straddles the block.
                 float adv = Const("FourteenCylinderAdvanceM"), spacing = Const("FourteenLeadSpacing");
-                L.Lead.Add(new Wheel(10.68f + (spacing - 1.1f), .36f)); L.Lead.Add(new Wheel(9.58f, .36f));
-                L.CylFront = 10.22f - back + adv; L.CylRear = L.CylFront - .6918f * CylLength;
+                // Lead2 = native-front offset + first driver + tread + .355 + .05 (Measure4144), so it follows the scale.
+                float lead2 = 10.22f * (1f - fs) + fs * Native[0] + .7121f * fs + .355f + .05f;
+                L.Lead.Add(new Wheel(lead2 + spacing, .36f)); L.Lead.Add(new Wheel(lead2, .36f));
+                L.CylFront = 10.22f - back + adv; L.CylRear = L.CylFront - fs * CylLength;
                 break;
             }
             case 31:
@@ -305,10 +319,14 @@ internal static class FleetRules
                 break;
             }
             case 45: D(.63f, -.22f); break;
-            case 41: D(.535f, -.32f); break;
+            case 41: D(.7121f * Const("BigMalletDriverScale"), BigRear(4, 4, .6f, false)); break;
             case 42: D(.56f, -.29f); break;
             case 43: D(.505f, -.35f); break;
-            case 46: D(.415f, .37f); T(-.50f); break;
+            case 46:
+            {   // 1.07 m drivers (BigMalletDriverScale): the rear engine and trailing truck follow the longer engines.
+                float bs = Const("BigMalletDriverScale"), rz = BigRear(5, 5, .6f, true);
+                D(.7121f * bs, rz); T(rz - .7121f * bs - .355f - .41f - tShift); break;
+            }
             case 38: D(.60f, 7.53f, 4.04f, .55f); T(-.50f); break;
             case 40: D(.65f, 7.65f, 3.72f, -.21f); break;
             case 47: D(.595f, 7.25f, 3.50f, -.26f); break;

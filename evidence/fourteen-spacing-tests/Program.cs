@@ -103,17 +103,20 @@ namespace SpacingFixture
                 oldRig.root.localRotation=newRig.root.localRotation=Quaternion.AngleAxis(37,Vector3.up);
                 oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.AngleAxis(yaw,Vector3.up);
                 var old=oldRig.Capture();var now=newRig.Capture();
-                Near(now.Scale,old.Scale,"Driver scale retained");Near(now.Radius,old.Radius,"Driver radius retained");Near(now.Offset,old.Offset-1.05f+1.55f,"Cylinder mapping: back with the engine (1.05 m) then 1.55 m forward on longer rods (James, 20 Nov 2026)");
-                Near(now.Lead1,old.Lead1+.2f,"Leading truck front axle 0.20 m further forward so the bogie can straddle the cylinders (James, 20 Nov 2026)");Near(now.Lead2,old.Lead2,"Leading truck rear axle retained");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=(.205f+1.05f)*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves back with the engine");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves back with the engine");
-                for(int i=0;i<7;i++){Near(now.Drivers[i],old.Drivers[i]-.25f-1.05f,"Driver "+i+" moves back 0.25 m plus the 1.05 m engine move");if(i>0)Near(now.Drivers[i-1]-now.Drivers[i],old.Drivers[i-1]-old.Drivers[i],"Driver pitch retained");}
+                float cylF=data.GetProperty("cylinderFront").GetSingle();Near(now.Scale,.75f,"Drivers are 1.07 m (scale .75, James 20 Nov 2026)");Near(now.Radius,old.Radius*now.Scale/old.Scale,"Driver radius follows the scale");Near(now.Offset,cylF*(1f-now.Scale)-1.05f+1.55f,"Cylinder mapping: back with the engine (1.05 m) then 1.55 m forward on longer rods (James, 20 Nov 2026)");
+                Near(now.Lead1-now.Lead2,1.39f,"Leading truck wheelbase 1.39 m so the bogie straddles the longer cylinders (James, 20 Nov 2026)");Near(now.Lead2,cylF*(1f-now.Scale)+(now.Drivers[0]-now.DriveOffset)+now.Radius+.355f+.05f,"Leading truck rear axle keeps its native-front place against the first driver");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=(.205f+1.05f+.7216f)*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves back with the engine");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves back with the engine");
+                float nativeSixth=(old.Drivers[6]-old.DriveOffset)/old.Scale;Near(now.Drivers[6],cylF*(1f-now.Scale)-1.05f-.5f+now.Scale*nativeSixth,"Last driver: engine back 1.05 m, shifted .5 m, at scale .75");for(int i=1;i<7;i++)Near(now.Drivers[i-1]-now.Drivers[i],(old.Drivers[i-1]-old.Drivers[i])*now.Scale/old.Scale,"Driver pitch scales");
                 float rearGap=now.Drivers[6]-now.Radius-(now.Trail1+.355f);Check(rearGap>.18f,"Rear tyre clearance remains conservative");
             }
             oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.identity;
-            var baseline=oldRig.Capture();var candidate=newRig.Capture();
+            var baselineAtOldScale=oldRig.Capture();var candidate=newRig.Capture();
+            // Retarget comparison at the candidate scale: the historical layout with the same drivers, its cylinders .5 m behind
+            // the candidate (1.05 m back, 1.55 m advance) and its original .25 m shift. Scale changes are checked above.
+            var baseline=new Snapshot{Scale=candidate.Scale,Radius=candidate.Radius,Offset=candidate.Offset-.5f,DriveOffset=candidate.Offset-.5f-.25f};
             Near(candidate.Lead2-.355f-(candidate.Drivers[0]+candidate.Radius),.55f+1.05f,"Leading tyre gap 0.55 m plus the 1.05 m engine move");
             float cylinderFront=data.GetProperty("cylinderFront").GetSingle();
             float cylinderRear=candidate.Offset+candidate.Scale*(cylinderFront-1.417f);float cylinderEnd=candidate.Offset+candidate.Scale*cylinderFront;Check(cylinderRear-candidate.Lead2>=.15f-.005f,"Leading truck rear axle is at least .15 m behind the cylinder rear face (straddle, James 20 Nov 2026)");Check(candidate.Lead1-cylinderEnd>=.15f-.005f,"Leading truck front axle is at least .15 m ahead of the cylinder front (straddle, James 20 Nov 2026)");
-            Near(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f),.405f,"Trailing tyre gap 0.405 m (fleet rule, was 0.20)");
+            Near(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f),.405f,"Trailing tyre gap 0.405 m (fleet rule, was 0.20)",1e-4f);
             var update=typeof(DriveRetarget).GetMethod("LateUpdate",BindingFlags.NonPublic|BindingFlags.Instance);
             float worstEndpoint=0,maxNewBreathing=0;
             foreach(bool left in new[]{false,true})

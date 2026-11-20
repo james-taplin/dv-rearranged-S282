@@ -19,11 +19,14 @@ namespace RearrangedS282
     internal partial class WheelRearranger
     {
         private const float FourteenTruckSpacing = 1.1f, FourteenLeadingGap = .05f;
+        // James, 20 Nov 2026: 1.07 m drivers like the Mallets (was the largest scale that fit, .692).
+        // The drivers, trailing truck and body Delta move back with the longer engine.
+        private const float FourteenScale = .75f;
         // James, 20 Nov 2026: the leading truck straddles the cylinder block. The cylinders (with
         // guides and crossheads) are drawn this far forward on longer rods, the drivers stay, and the
         // truck wheelbase widens to clear both ends by 0.15 m or more.
         private const float FourteenCylinderAdvanceM = 1.55f;
-        private const float FourteenLeadSpacing = 1.3f;
+        private const float FourteenLeadSpacing = 1.39f;
         // Drivers (and everything that turns with them) sit this far behind the
         // cylinders' native-scaled position; the crosshead side stays with the
         // cylinders and the main and radius rods are lengthened (DriveRetarget).
@@ -38,7 +41,7 @@ namespace RearrangedS282
         private const float FourteenEngineBackM = 1.05f;
         // Fleet rule: trailing truck 0.205 m back from -3.7 so its front wheel sits
         // 40 cm behind the last driver (was 0.195 m), then back with the engine.
-        private static readonly Vector3 FourteenTrailingLimit = new Vector3(0f, .36f, -3.905f - FourteenEngineBackM);
+        private static readonly Vector3 FourteenTrailingLimit = new Vector3(0f, .36f, -5.6766f);
         private static readonly string[] FourteenParticleHolders = { "LocoS282A_Particles/CylCockSteam",
             "LocoS282A_Particles/CylCockWaterDrip", "LocoS282A_Particles/CylinderCrack" };
 
@@ -68,8 +71,7 @@ namespace RearrangedS282
             layout.DriverZ[6] = native[5] - layout.Pitch;
             float radius = fourthLeftDriveWheel.localPosition.y;
             float trailingLimit = body.InverseTransformPoint(rearBogie.TransformPoint(TriplexTrailingLimit)).z;
-            float s = (cylinderFront - trailingLimit - FourteenTruckSpacing - MalletTrailingRadius - MalletEngineGap)
-                / (cylinderFront - layout.DriverZ[6] + radius);
+            float s = FourteenScale;
             if (!(s > .4f && s < 1f)) throw new InvalidOperationException("4-14-4 drivers do not fit the S282 frame (scale " + s + ").");
             layout.Scale = s; layout.Radius = s * radius;
             float forwardOffset = cylinderFront * (1f - s);
