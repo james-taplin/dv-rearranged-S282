@@ -124,7 +124,7 @@ namespace RearrangedS282
             foreach (var cylinder in cylinders)
             {
                 cylinder.ForwardElbows = forwardElbows;
-                cylinder.CompactCollar = id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s462Scotch ||
+                cylinder.CompactCollar = id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 || WheelArrangement.IsScotchGliderVariant(id) ||
                     id == (int)WheelArrangementType.s464;
             }
             var wheels = WheelArrangement.LocomotiveWheels(id);

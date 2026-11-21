@@ -1069,6 +1069,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s444:
 				case WheelArrangementType.s460:
 				case WheelArrangementType.s462:
+				case WheelArrangementType.s462Alternate:
 				case WheelArrangementType.s462Scotch:
 				case WheelArrangementType.s464:
 				case WheelArrangementType.s480:
@@ -1093,6 +1094,7 @@ namespace RearrangedS282
 					break;
 				case WheelArrangementType.s460:
 				case WheelArrangementType.s462:
+				case WheelArrangementType.s462Alternate:
 				case WheelArrangementType.s462Scotch:
 				case WheelArrangementType.s464:
 					Show6Drivers();
@@ -1378,6 +1380,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s444:
 				case WheelArrangementType.s460:
 				case WheelArrangementType.s462:
+				case WheelArrangementType.s462Alternate:
 				case WheelArrangementType.s462Scotch:
 				case WheelArrangementType.s464:
 				case WheelArrangementType.s480:
@@ -1411,6 +1414,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s262:
 				case WheelArrangementType.s460:
 				case WheelArrangementType.s462:
+				case WheelArrangementType.s462Alternate:
 				case WheelArrangementType.s462Scotch:
 				case WheelArrangementType.s464:
 					Show6Drivers();
@@ -1482,6 +1486,7 @@ namespace RearrangedS282
 					}
 					break;
 				case WheelArrangementType.s462:
+				case WheelArrangementType.s462Alternate:
 				case WheelArrangementType.s462Scotch:
 				case WheelArrangementType.s262:
 					switch (ArrangementSettings.x62Options)
@@ -2036,6 +2041,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s462: return .30f;
 				case WheelArrangementType.s464: return .30f;
 				case WheelArrangementType.s482Big: return 1.65f; // 4-8-2 Express: bogie .2 m forward (see ExpressSetbackM)
+				case WheelArrangementType.s462Alternate:
 				case WheelArrangementType.s462Scotch: return .30f;
 				default: return float.NaN;
 			}
@@ -2047,7 +2053,7 @@ namespace RearrangedS282
 		// to z10.85. Drivers, cab and trailing truck do not move.
 		internal static float ScaledLeadBogieFrontAxleZ(int id)
 			=> id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462 ||
-				id == (int)WheelArrangementType.s462Scotch ? 2.80f
+				id == (int)WheelArrangementType.s462Alternate || id == (int)WheelArrangementType.s462Scotch ? 2.80f
 				: id == (int)WheelArrangementType.s460 ? 2.85f
 				: id == (int)WheelArrangementType.s482Big ? 2.95f : float.NaN;
 

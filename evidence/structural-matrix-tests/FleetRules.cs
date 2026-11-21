@@ -111,7 +111,7 @@ internal static class FleetRules
         // Leading trucks (ApplyLegacyGeometry dispatcher).
         string[] pony = { "s260", "s262", "s240", "s280", "s282", "s284", "s280Big", "s282Big", "s284Big", "s2100", "s2102", "s2104", "s2120", "s2122" };
         string[] four = { "s4100", "s4102", "s4104", "s4122", "s482Big" };
-        string[] proper = { "s404", "s440", "s442", "s444", "s460", "s462", "s462Scotch", "s464", "s480", "s482", "s484" };
+        string[] proper = { "s404", "s440", "s442", "s444", "s460", "s462", "s462Scotch", "s462Alternate", "s464", "s480", "s482", "s484" };
         var hide = Method("HideLeadingWheels").Groups["b"].Value;
         var firstLead = Axle(hide, "firstFrontAxle").Value;
         if (pony.Contains(n)) L.Lead.Add(new Wheel(FrontBogie + firstLead.z, firstLead.y));
@@ -137,6 +137,7 @@ internal static class FleetRules
             var fm = Regex.Match(frontFn, @"(?:id == \(int\)WheelArrangementType\.\w+\s*\|\|\s*)*id == \(int\)WheelArrangementType\." + n + @"\b(?:\s*\|\|\s*id == \(int\)WheelArrangementType\.\w+)*\s*\?\s*(?<v>-?[0-9.]+)f");
             if (fm.Success) firstZ = F(fm.Groups["v"].Value);
             if (n == "s482Big") { var f2 = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ[\s\S]*?WheelArrangementType\.s482Big \? (?<v>-?[0-9.]+)f"); if (f2.Success) firstZ = F(f2.Groups["v"].Value); }
+            if (n == "s462Alternate") firstZ = 2.80f;
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
         }
@@ -145,7 +146,7 @@ internal static class FleetRules
         switch (n)
         {
             case "s440": case "s442": case "s444": case "s240": group = "Show4Drivers"; wheels = new[] { 2, 3 }; break;
-            case "s460": case "s462": case "s464": case "s260": case "s262": case "s462Scotch": group = "Show6Drivers"; wheels = new[] { 2, 3, 4 }; break;
+            case "s460": case "s462": case "s464": case "s260": case "s262": case "s462Scotch": case "s462Alternate": group = "Show6Drivers"; wheels = new[] { 2, 3, 4 }; break;
             case "s280Big": case "s282Big": case "s284Big": case "s482Big": group = "Show8BigDrivers"; wheels = new[] { 1, 2, 3, 4 }; break;
             case "s480": case "s482": case "s484": group = null; wheels = new[] { 2, 3, 4, 5 }; break;
             case "s0100": case "s0102": case "s0104": case "s2100": case "s2102": case "s2104": case "s4100": case "s4102": case "s4104": group = null; wheels = new[] { 1, 2, 3, 4, 5 }; break;
@@ -187,9 +188,9 @@ internal static class FleetRules
             expressBack = eb.Success ? F(eb.Groups["v"].Value) : 0f;
             off -= expressBack;
         }
-        if (n == "s462Scotch")
+        if (WheelArrangement.IsScotchGliderVariant(id))
         {   // ApplyScotchGliderGeometry rescales to ScotchDriverScale holding driver 2.
-            float s2 = WheelRearrangerConstants.ScotchDriverScale;
+            float s2 = n == "s462Alternate" ? WheelRearrangerConstants.ReservoirClearDriverScale : WheelRearrangerConstants.ScotchDriverScale;
             off = off + scale * Native[1] - s2 * Native[1]; scale = s2;
         }
         if (n == "s464")
@@ -213,7 +214,7 @@ internal static class FleetRules
         // so the mapping z -> Off + Scale * z moves by (8.84 - (Off + Scale * 8.84)). Read the id set from the source.
         var nativeCyl = Regex.Match(src, @"UsesNativeCylinders\(int id\) =>[^;]*;");
         bool nativeCylinders = nativeCyl.Success && Regex.IsMatch(nativeCyl.Value, @"WheelArrangementType\." + n + @"\b");
-        if (id == 4 || id == 5 || stockThreeDriverCylinders || id == 49) L.ExpectCylRear = CylNativeRear;
+        if (id == 4 || id == 5 || stockThreeDriverCylinders || WheelArrangement.IsScotchGliderVariant(id)) L.ExpectCylRear = CylNativeRear;
         if (nativeCylinders) L.Off += 8.84f - (L.Off + L.Scale * 8.84f);
         if (id >= 24 && id <= 26 && !Regex.IsMatch(src, @"MoveCylinders\(new Vector3\(0f, 0f, IsFourTen\(id\) \? 0f : advance\)\)"))
             throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
@@ -248,7 +249,7 @@ internal static class FleetRules
         switch (n)
         {
             case "s442": Opt("vanilla", "ShowTwoTrailingWheelsFor4CoupledVanilla"); Opt("small", "ShowTwoTrailingWheelsFor4Coupled"); Opt("alternate", "ShowTwoTrailingWheelsFor4CoupledAlternate"); break;
-            case "s462": case "s462Scotch": case "s262": Opt("vanilla", "ShowTwoTrailingWheelsFor6CoupledVanilla"); Opt("small", "ShowTwoTrailingWheelsFor6Coupled"); break;
+            case "s462": case "s462Scotch": case "s462Alternate": case "s262": Opt("vanilla", "ShowTwoTrailingWheelsFor6CoupledVanilla"); Opt("small", "ShowTwoTrailingWheelsFor6Coupled"); break;
             case "s082": case "s282": Opt("vanilla", "ShowTwoTrailingWheelsVanilla"); Opt("small", "ShowTwoTrailingWheels"); Opt("alternate", "ShowTwoTrailingWheelsAlternate"); break;
             case "s482Big": case "s282Big": Opt("vanilla", "ShowTwoTrailingWheelsVanilla"); Opt("small", "ShowTwoTrailingWheels"); break;
             case "s482": Opt("vanilla", "ShowTwoTrailingWheelsFor10CoupledVanilla"); Opt("small", "ShowTwoTrailingWheelsFor482"); break;
@@ -267,11 +268,11 @@ internal static class FleetRules
         {   // ApplyPrairieTrailingTruck moves whichever truck option is shown.
             foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z += Const("PrairieTrailingForwardM");
         }
-        if (n == "s462Scotch")
+        if (WheelArrangement.IsScotchGliderVariant(id))
         {   // ApplyScotchGliderGeometry moves whichever truck option is shown.
             var m = Regex.Match(src, @"ScotchTrailingShiftM = (?<v>-?[0-9.]+)f;");
             float shift = m.Success ? F(m.Groups["v"].Value) : 0f;
-            foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z += shift;
+            foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z += shift + (n == "s462Alternate" ? BodyPhysicsProfile.AlternateTrailingAdvanceM : 0f);
         }
         return L;
     }
@@ -543,7 +544,7 @@ internal static class FleetRules
                     row["leadAheadOfCylinders"] = R3(rearAxle - cylFront);
                     if (rearAxle < cylFront + .41f - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cylFront)} m ahead of the cylinders (needs .41: wheel clear)");
                 }
-                if (L.Id == 5 || L.Id == 3 || L.Id == 4 || L.Id == 49 || L.Id == 39 || L.Id == 30 || L.Id == 48 || (L.Id >= 24 && L.Id <= 26))
+                if (L.Id == 5 || L.Id == 3 || L.Id == 4 || WheelArrangement.IsScotchGliderVariant(L.Id) || L.Id == 39 || L.Id == 30 || L.Id == 48 || (L.Id >= 24 && L.Id <= 26))
                 {
                     float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), frontAxle = Math.Max(L.Lead[0].Z, L.Lead[1].Z);
                     if (L.Drivers.Count > 0 && L.Id != 39)
@@ -559,7 +560,7 @@ internal static class FleetRules
                         if (Math.Abs(cfs - 10.22f) > .005f) faults.Add($"cylinders {R3(cfs - 10.22f)} m from the stock position");
                         if (cr - rearAxle < .41f - .005f) faults.Add($"rear lead axle only {R3(cr - rearAxle)} m behind the cylinders (needs .41)");
                     }
-                    if (L.Id == 4 || L.Id == 5 || L.Id == 49)
+                    if (L.Id == 4 || L.Id == 5 || WheelArrangement.IsScotchGliderVariant(L.Id))
                     {   // James, 21 Nov 2026: native cylinders; each lead wheel's edge (radius of the bogie axle) clears the casing.
                         float wr = L.Lead.Max(w => w.R);
                         row["leadWheelRadius"] = R3(wr);
@@ -582,7 +583,7 @@ internal static class FleetRules
     {
         src = source;
         var rows = new JArray();
-        for (int id = 0; id < 51; id++)
+        for (int id = 0; id < WheelArrangement.SupportedCount; id++)
         {
             bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39;
             rows.Add(Evaluate(bespoke ? Logged(id) : Conventional(id)));
@@ -596,6 +597,6 @@ internal static class FleetRules
 internal static class WheelRearrangerConstants
 {
     internal const float ReservoirClearDriverScale = 1.11f, ScotchDriverScale = 1.335f;
-    internal static bool FullCasing(int id) => id == 12 || id == 13 || id == 14 || id == 48 || id == 4 || id == 5 || id == 49 ||
+    internal static bool FullCasing(int id) => id == 12 || id == 13 || id == 14 || id == 48 || id == 4 || id == 5 || WheelArrangement.IsScotchGliderVariant(id) ||
         id == 0 || id == 1 || id == 2 || id == 35 || id == 3 || (id >= 27 && id <= 30);
 }

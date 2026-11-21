@@ -23,7 +23,7 @@ internal static class Program {
   BigBerkshireTruckGap(args[0]);
   // Saved physical bodies load by recipe key: every arrangement that shipped
   // with a body recipe (3.0.7.4/3.0.7.5) must keep one.
-  foreach(int id in Enumerable.Range(0,51).Where(i=>i!=10&&i!=15&&i!=31&&i!=33&&i!=38&&i!=40))
+  foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount).Where(i=>i!=10&&i!=15&&i!=31&&i!=33&&i!=38&&i!=40))
    Check(BodyPhysicsProfile.NeedsBody(id),"Shipped body recipe retained for saves: "+WheelArrangement.WheelArrangementNames[id]);
   {
    var dir=new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(args[0])));
@@ -85,14 +85,14 @@ internal static class Program {
     Check(Math.Abs(gap-target)<=.03f,name+" cab front sits "+target+" m after the last driver: gap "+gap+" m");
    }
   }
-  foreach(int id in Enumerable.Range(0,51))foreach(string label in new[]{"front","middle","rear"}){
+  foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount))foreach(string label in new[]{"front","middle","rear"}){
    int geometryId=id==50?37:id;
    Check(Stage2RuntimeChecks.FramePiecePrefix(id,label)=="[Rearranged "+label+" frame "+geometryId+"] ","Frame tags match the actual shared geometry cache");
   }
   Check("[Rearranged front frame 37] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Little Boy discovers its reused Mallet frame");
   Check(!"[Rearranged front frame 50] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Unrelated frame cache cannot hide the shared-geometry contract");
-  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==96,"96 matrix cases");Check(matrix.Count(c=>!c.Tender)==51,"All51 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==45,"All45 supported powered cases");Check(matrix.Distinct().Count()==96,"No duplicate modes");
-  foreach(int id in Enumerable.Range(0,51)){Check(matrix.Count(c=>c.Id==id&&!c.Tender)==1,"Every arrangement tested ordinary");Check(matrix.Count(c=>c.Id==id&&c.Tender)==(PoweredTenderPolicy.Supports(id)?1:0),"Powered exclusions match runtime policy");}
+  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==98,"98 matrix cases");Check(matrix.Count(c=>!c.Tender)==52,"All52 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==46,"All46 supported powered cases");Check(matrix.Distinct().Count()==98,"No duplicate modes");
+  foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount)){Check(matrix.Count(c=>c.Id==id&&!c.Tender)==1,"Every arrangement tested ordinary");Check(matrix.Count(c=>c.Id==id&&c.Tender)==(PoweredTenderPolicy.Supports(id)?1:0),"Powered exclusions match runtime policy");}
   foreach(var c in matrix){
    Check(Accept(c.Id,c.Tender,Good(c.Id,c.Tender)),"Valid matrix presentation accepted");
    var animationBad=Good(c.Id,c.Tender);animationBad.Remove("animationOwnership");Check(!Accept(c.Id,c.Tender,animationBad),"Missing ownership cannot pass");

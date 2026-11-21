@@ -214,7 +214,7 @@ namespace RearrangedS282
 #if B99_STIRLING_SINGLE
                             ApplyStirlingCarryingGeometry();
 #endif
-                            if (id == (int)WheelArrangementType.s462Scotch) ApplyScotchGliderGeometry();
+                            if (WheelArrangement.IsScotchGliderVariant(id)) ApplyScotchGliderGeometry(id == (int)WheelArrangementType.s462Alternate);
                             ApplyScaledLeadBogie(id);
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             ApplyHighSpeedDriverScale(id, sim.drivingForce.wheelRadius);
@@ -236,7 +236,7 @@ namespace RearrangedS282
                                     ArrangementSettings.show6CoupledValveGear, nativeCylinderHardware: true);
                             else if (UsesReservoirClearance(id))
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show282BigValveGear);
-                            else if (id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch)
+                            else if (id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || WheelArrangement.IsScotchGliderVariant(id))
                                 ApplyPacificHudsonValveGear(ArrangementSettings.polishedPacificHudsonValveGear);
                             else if (id == (int)WheelArrangementType.s440 || id == (int)WheelArrangementType.s442 ||
                                 id == (int)WheelArrangementType.s444 || id == (int)WheelArrangementType.s240)

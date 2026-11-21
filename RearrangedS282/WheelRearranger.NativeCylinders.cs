@@ -11,7 +11,7 @@ namespace RearrangedS282
         // axles tight on them. Draw the cylinder side (cylinders, guides, crossheads, valve gear) back at the
         // native position and shorten the main and radius rods to suit; the drivers do not move.
         internal static bool UsesNativeCylinders(int id) => id == (int)WheelArrangementType.s462 ||
-            id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch;
+            id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch || id == (int)WheelArrangementType.s462Alternate;
 
         // Hudson only: the main rod's wheel end moves back to the rearmost (last driven) axle.
         internal static bool MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464;

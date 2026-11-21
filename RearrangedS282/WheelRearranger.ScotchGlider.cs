@@ -17,18 +17,19 @@ namespace RearrangedS282
 
         // Invoked only after the existing Pacific geometry on a restored car.
         // GeometryState owns the modified native transforms and wheel bindings.
-        private void ApplyScotchGliderGeometry()
+        private void ApplyScotchGliderGeometry(bool alternate = false)
         {
             float oldScale = driveR.localScale.z;
             if (Mathf.Abs(oldScale - PacificDriverScale) > .001f ||
                 Mathf.Abs(driveR.localScale.y - PacificDriverScale) > .001f)
                 throw new InvalidOperationException("Scotch Glider requires the restored native Pacific drivetrain.");
 
+            float scale = alternate ? ReservoirClearDriverScale : ScotchDriverScale;
             float driverDatumZ = secondRightDriveWheel.localPosition.z;
-            float shiftZ = (oldScale - ScotchDriverScale) * driverDatumZ;
-            float liftY = (ScotchDriverScale - oldScale) * secondRightDriveWheel.localPosition.y;
+            float shiftZ = (oldScale - scale) * driverDatumZ;
+            float liftY = (scale - oldScale) * secondRightDriveWheel.localPosition.y;
 
-            ScaleSixCoupledDrive(ScotchDriverScale, shiftZ);
+            ScaleSixCoupledDrive(scale, shiftZ);
 
             // LMS applies absolute cylinder offsets, including both native
             // casing LODs and particle outlets. The common Pacific casing and
@@ -37,12 +38,12 @@ namespace RearrangedS282
             lfCrossheadBracket.localPosition += new Vector3(0f, liftY, shiftZ);
             rfCrossheadBracket.localPosition += new Vector3(0f, liftY, shiftZ);
 
-            setWheelRadius(ScotchNativeTreadRadiusM * ScotchDriverScale);
+            setWheelRadius(ScotchNativeTreadRadiusM * scale);
 
             // Fleet rule (James, 18 Nov 2026): trailing wheel at least 40 cm behind
             // the enlarged rear driver. Both Pacific truck options move back
             // together with the vanilla truck's frame.
-            var back = Vector3.forward * ScotchTrailingShiftM;
+            var back = Vector3.forward * (ScotchTrailingShiftM + (alternate ? BodyPhysicsProfile.AlternateTrailingAdvanceM : 0f));
             foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport })
                 if (part.gameObject.activeSelf) part.localPosition += back;
         }

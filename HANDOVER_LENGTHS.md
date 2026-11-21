@@ -173,3 +173,10 @@ The visible front of the cab stays 0.264 m behind the rear driver flange in the
 car frame. Stage 3 compilation, the structural matrix, connecting rods,
 valve gear, steam ownership and body fixtures passed. James's DV visual check
 of the guide plate, rod travel, pipe joins and cab spacing is pending.
+
+### 4-6-2 Alternate
+
+The new ID 51 uses Scotch Glider geometry at the Prairie driver scale of
+1.11 (about 1.58 m diameter). The front driver datum and lead truck are
+carried over. Both trailing truck options and the cab move forward 0.859 m,
+preserving their relative placement and the trailing gap at the tread.
