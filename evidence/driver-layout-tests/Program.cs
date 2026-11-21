@@ -11,7 +11,7 @@ using ModMain=RearrangedS282.Main;
 internal static class Program
 {
     private static bool Three(int id)=>id==34||id==44;
-    private static bool Two(int id)=>id==35||id==0;
+    private static bool Two(int id)=>id==35||id==0||id==1;
     private static int checks,poses,layoutCases,lifecycleCycles,phaseReapplyCases,switchCases,rollbackCases,phasedInitialCacheCases;
     private static float maximumPinAddedError,maximumSeatedPinErrorYZ,maximumSeatedPinErrorZ,maximumLegacyPinErrorYZ,maximumAddedVerticalPinError,maximumDerivedVerticalBound;
     private static readonly Dictionary<string,float> seatedByLayout=new(),legacyByLayout=new();
@@ -219,8 +219,8 @@ internal static class Program
             if(Three(id))Near(layout.DriverOffsetM(4),-.15f,"Descriptor rear axle moves back");
         }
     }
-    // Independently stated fixed values in metres: Mogul, 2-4-0, Prairie and American.
-    private static float ExpectedPitch(int id)=>id switch {34=>.18f,35=>.20f,44=>.22f,0=>0f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
+    // Independently stated fixed values in metres: Mogul, 2-4-0, Prairie, American and Atlantic.
+    private static float ExpectedPitch(int id)=>id switch {34=>.18f,35=>.20f,44=>.22f,0 or 1=>0f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
     private static float ExpectedRearward(int id)=>id switch {34=>-.30f,35=>-.36f,44=>.12f,0=>-.36f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
     private static void LayoutCase(JsonElement rodData,JsonElement anim,JsonElement wheelData,int id,bool rotated,bool sharedLod)
     {
@@ -256,11 +256,21 @@ internal static class Program
                 Check(!group.GetLODs()[1].renderers.Contains(visual.GetComponent<MeshRenderer>()),"Detail wheel leaks into coarse LOD");
             }
         }
+        var axleBase=rig.axles.ToDictionary(axle=>axle,axle=>(position:axle.position,wheel:axle.GetComponent<PoweredWheel>().wheelTransform));
         rig.owner.AlignPitch(id);
         foreach(int n in active)
         {
-            var visual=rig.owner.ResolvePresentedWheel(rig.wheels[1][n-1]);Near(rig.axles[n-1].position,visual.position,"Physical axle follows renderer across rotated bogie");
-            Check(ReferenceEquals(rig.axles[n-1].GetComponent<PoweredWheel>().wheelTransform,visual),"Physical axle targets native instead of presentation");
+            var axle=rig.axles[n-1];
+            if(id==1)
+            {
+                Near(axle.position,axleBase[axle].position,"Atlantic keeps its physical axle position");
+                Check(axle.GetComponent<PoweredWheel>().wheelTransform==axleBase[axle].wheel,"Atlantic keeps its native physical wheel binding");
+            }
+            else
+            {
+                var visual=rig.owner.ResolvePresentedWheel(rig.wheels[1][n-1]);Near(axle.position,visual.position,"Physical axle follows renderer across rotated bogie");
+                Check(axle.GetComponent<PoweredWheel>().wheelTransform==visual,"Physical axle targets native instead of presentation");
+            }
         }
         foreach(var fitting in rig.fittings)
         {
@@ -507,7 +517,7 @@ internal static class Program
         PhasedInitialCacheCases(r.RootElement,a.RootElement,w.RootElement);
         if(args.Length==4)
         {
-            foreach(int id in new[]{34,35,44,0})foreach(bool rotated in new[]{false,true})foreach(bool sharedLod in new[]{false,true})
+            foreach(int id in new[]{34,35,44,0,1})foreach(bool rotated in new[]{false,true})foreach(bool sharedLod in new[]{false,true})
                 LayoutCase(r.RootElement,a.RootElement,w.RootElement,id,rotated,sharedLod);
             PhaseReapplyCases(r.RootElement,a.RootElement,w.RootElement);
             ScopeAndRollbackCases(r.RootElement,a.RootElement,w.RootElement);
@@ -515,7 +525,7 @@ internal static class Program
         var report=new{passed=true,targetedCacheOnly=args.Length==5,checks,layoutCases,nativePoseScenarios=poses,lifecycleCycles,phaseReapplyCases,switchCases,rollbackCases,phasedInitialCacheCases,maximumAddedBossShapeErrorM=maximumPinAddedError,
             maximumSeatedPinErrorZM=maximumSeatedPinErrorZ,maximumSeatedPinErrorYZM=maximumSeatedPinErrorYZ,maximumLegacyPinErrorYZM=maximumLegacyPinErrorYZ,seatedByLayout,legacyByLayout,
             maximumAddedVerticalPinErrorM=maximumAddedVerticalPinError,maximumDerivedNativeRockingBoundM=maximumDerivedVerticalBound,
-            scope=args.Length==5?"Targeted live-cache-phase regression: actual native L/R main-pin min/max phases at initial cache, separate unanimated prefab datum, differing L/R coupling-rod rotations, four layouts and both orientations at their fixed pitches, repeated later native phases, immutable cache reuse. Other integration checks intentionally skipped in this targeted mode.":"Actual production descriptor, owner, pure remesher, wheel quaternion copier and Additional physical axle resolver executed with managed transform/mesh/LOD stand-ins; native wheel meshes, native animation clips and exact generated rod recipes. Four layouts at their fixed pitches, both car orientations, shared/separate LOD ownership, constants pose reset, main anchors, fittings/sparks/brakes, source/channel immutability, bounds/LOD restoration, cache reuse/disposal; independent canonical prefab and L/R live phase mismatch at initial cache.",
+            scope=args.Length==5?"Targeted live-cache-phase regression: actual native L/R main-pin min/max phases at initial cache, separate unanimated prefab datum, differing L/R coupling-rod rotations, four layouts and both orientations at their fixed pitches, repeated later native phases, immutable cache reuse. Other integration checks intentionally skipped in this targeted mode.":"Actual production descriptor, owner, pure remesher, wheel quaternion copier and Additional physical axle resolver executed with managed transform/mesh/LOD stand-ins; native wheel meshes, native animation clips and exact generated rod recipes. Fixed pitches, both car orientations, shared/separate LOD ownership, constants pose reset, main anchors, fittings/sparks/brakes, source/channel immutability, bounds/LOD restoration, cache reuse/disposal; independent canonical prefab and L/R live phase mismatch at initial cache.",
             limitations="Stand-ins do not reproduce Unity's renderer culling or Animator evaluation scheduling, live mesh upload, physical wheel registration, game collision clearance, oil interaction or the integrated stock/prepared GeometryState caller. Native geometry remains ignored local and is never packaged."};
         File.WriteAllText(args[3],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(report));
     }

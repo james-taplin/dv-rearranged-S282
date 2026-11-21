@@ -244,3 +244,15 @@ James: "4-12-2 and the 4-8-2 Express change those too". `WheelRearranger.FourTen
   the cylinders.
 - Assumption to check in game: `MoveCylinders` carries the guide, casing and cocks with the cylinders (the 4-10-x
   guide stretch assumes it does).
+
+## 21 Nov 2026: 4-4-2 Atlantic first-driver crank pins
+
+The native low, medium and high cutoff clips write driver 2 back to Z6.30257 in
+the drivetrain frame. `Show4Drivers` puts it at Z6.62 to meet the front coupling
+eye. The 1.42× scale makes the animation reset about 45 cm at the locomotive.
+The installed native wheel mesh already contains the crank pin. The Atlantic
+now uses the American's existing wheel and coupling-rod presentation with zero
+extra pitch and zero group translation. Both sides follow native rotation at
+the intended wheel centres. Physical axle binding stays on the native wheels.
+The driver-layout fixture passed 30,771 checks with the Atlantic included. Game
+acceptance awaits James's check of the first crank pin through a full rotation.
