@@ -358,7 +358,9 @@ namespace RearrangedS282
 					ResetState();
 					// James, 21 Nov 2026: say why on the radio, not only in the log/UMM.
 					// The start screen keeps it until the next S282 is selected.
+#if B99_ALL_STANDARD
 					if (refused) display.SetDisplay("WHEEL REARRANGER", "Refused: " + ShortRefusal(ReapplyStatus), "");
+#endif
 					break;
 			}
 		}
@@ -399,23 +401,28 @@ namespace RearrangedS282
 
 		#region wheel arrangment stuff
 
+		// Every refusal names its own reason, so the radio never repeats an
+		// older status (for example the previous locomotive's success).
+		private bool RefuseSelection(string logMessage, string reason)
+		{
+			Main.Logger.Error(logMessage);
+#if B99_ALL_STANDARD
+			ReapplyStatus = reason;
+#endif
+			return false;
+		}
+
 		private bool ApplySelectedWheelArrangement()
 		{
 			if (!WheelArrangement.IsRuntimeId(selectedWheelArrangement))
-			{
-				Main.Logger.Error("Tried to select out-of-bounds wheel arrangement");
-				return false;
-			}
+				return RefuseSelection("Tried to select out-of-bounds wheel arrangement",
+					"The selected arrangement is not available in this build.");
 			if (SelectedCar == null)
-			{
-				Main.Logger.Error("Tried to select null locomotive");
-				return false;
-			}
+				return RefuseSelection("Tried to select null locomotive",
+					"The selected locomotive is no longer available. Select it again.");
 			if (!S282Target.CanModify(SelectedCar))
-			{
-				Main.Logger.Error("Tried to rearrange something that wasn't an S282");
-				return false;
-			}
+				return RefuseSelection("Tried to rearrange something that wasn't an S282",
+					"This locomotive cannot be rearranged now. Complete its restoration and servicing first.");
 
 #if B99_STAGE2 || B99_ALL_STANDARD
 #if B99_ALL_STANDARD
