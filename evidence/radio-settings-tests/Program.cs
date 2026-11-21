@@ -111,6 +111,20 @@ static class Program
             Check(r.wa.Calls.SequenceEqual(new[]{chosen})&&r.wb.Calls.Count==0,"closed confirm converts selected car only");
             Check(ConventionalSpawn.Records.Count==records+1&&ConventionalSpawn.Records.Last()==(r.a,chosen),"closed confirm records success only");ResetCheck(r,"closed confirm");
         }
+        // James, 21 Nov 2026: a refused change says why on the radio.
+        foreach(var refusal in new[]{
+            ("InvalidOperationException: Insufficient clear track beyond the tender; conversion cannot cross a track end or junction. (front tender bogie on Road 1: piece 40.00 m long) [checked: move to the new body, tender move -1.09 m]","Refused: Insufficient clear track beyond the tender"),
+            ("InvalidOperationException: This curve is too tight for an attached body-length conversion; use a straighter clear section. (coupling drift 6.2 cm over a 1.09 m tender move; limit 5.0 cm)","Refused: This curve is too tight for an attached body-length conversion"),
+            ("InvalidOperationException: Clear the space around and behind the tender before converting body length. (blocked by X, layer Default)","Refused: Clear the space around and behind the tender before converting body length."),
+            ("InvalidOperationException: The tender must be fully on one clear track segment, away from junctions and track ends. (tender bogies: front A, rear B)","Refused: The tender must be fully on one clear track segment, away from junctions and track ends."),
+            ((string)null,"Refused: stop, repair")}) {
+            cases++;var r=new Rig();r.SelectA();r.wa.AllowApply=false;r.wa.LastConventionalError=refusal.Item1;r.radio.OnUse();
+            Check(r.radio.display.Content==refusal.Item2,"Radio shows the refusal reason: "+r.radio.display.Content);
+            ResetCheck(r,"refused confirm");
+            r.wa.AllowApply=true;r.SelectA();r.radio.OnUse();
+            Check(r.radio.display.Content.StartsWith("Select an S282"),"A later successful change clears the refusal text");
+        }
+        Check(CommsRadioS282Rearranger.ShortRefusal(null)=="see the log or UMM panel."&&CommsRadioS282Rearranger.ShortRefusal(new string('x',200)).Length==110,"Refusal text is bounded for the radio screen");
         foreach(int id in new[]{49,50}) {
             cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",id-1);
             Check(r.radio.ButtonBCustomAction()&&Selected(r.radio)==id,"Radio reaches appended arrangement "+id);

@@ -342,10 +342,12 @@ namespace RearrangedS282
 					break;
 
 				case State.SelectWheelArrangement:
+					bool refused = false;
 					if ((PointedCar != null) && (PointedCar == SelectedCar))
 					{
 						//clicked on the selected car again, this means confirm
 						bool applied = ApplySelectedWheelArrangement();
+						refused = !applied;
 						CommsRadioController.PlayAudioFromRadio(applied ? ConfirmSound : CancelSound, transform);
 					}
 					else
@@ -354,6 +356,9 @@ namespace RearrangedS282
 						CommsRadioController.PlayAudioFromRadio(CancelSound, transform);
 					}
 					ResetState();
+					// James, 21 Nov 2026: say why on the radio, not only in the log/UMM.
+					// The start screen keeps it until the next S282 is selected.
+					if (refused) display.SetDisplay("WHEEL REARRANGER", "Refused: " + ShortRefusal(ReapplyStatus), "");
 					break;
 			}
 		}
@@ -425,6 +430,21 @@ namespace RearrangedS282
 			SelectedCar.GetOrAddComponent<WheelRearranger>().SwitchWheelArrangement(selectedWheelArrangement);
 			return true;
 #endif
+		}
+
+		// First sentence of the refusal, without the exception type or the measured
+		// detail (the full text stays in the log and the UMM panel).
+		internal static string ShortRefusal(string reason)
+		{
+			if (string.IsNullOrWhiteSpace(reason)) return "see the log or UMM panel.";
+			string text = reason.Trim();
+			int colon = text.IndexOf("Exception: ", StringComparison.Ordinal);
+			if (colon >= 0) text = text.Substring(colon + "Exception: ".Length);
+			foreach (string cut in new[] { " (", " [", "; " })
+			{ int at = text.IndexOf(cut, StringComparison.Ordinal); if (at > 0) text = text.Substring(0, at); }
+			int stop = text.IndexOf(". ", StringComparison.Ordinal);
+			if (stop > 0) text = text.Substring(0, stop + 1);
+			return text.Length <= 110 ? text : text.Substring(0, 107) + "...";
 		}
 
 		private void SetSelectedWheelArrangement(int wa)

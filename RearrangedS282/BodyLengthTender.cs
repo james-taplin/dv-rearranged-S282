@@ -35,7 +35,13 @@ namespace RearrangedS282
         private sealed class JointPose
         {internal ConfigurableJoint Joint;internal Vector3 Anchor,Connected;internal bool Auto;}
         private sealed class Plan
-        {internal float Shift;internal Vector3 Position;internal Quaternion Rotation;internal Vector3[] Rail;internal Quaternion Turn;}
+        {internal float Shift;internal Vector3 Position;internal Quaternion Rotation;internal Vector3[] Rail;internal Quaternion Turn;internal Vector3 Forward;}
+        // 21 Nov 2026: James saw these refusals on straight, clear track. Each now
+        // reports what it measured so the next log shows which part misjudges.
+        private static string TrackOf(Bogie b)=>b?.track==null?"no track":b.track.name+" @ "+(b.traveller?.Span??double.NaN).ToString("F2")+
+            "/"+(b.traveller?.pointSet?.span??double.NaN).ToString("F2")+" m";
+        private static string PathOf(Transform t)
+        {var parts=new List<string>();for(int i=0;t!=null&&i<5;i++,t=t.parent)parts.Insert(0,t.name);return string.Join("/",parts);}
         internal static bool Allows(TrainCar car)
         {if(active==null||active.loco!=car)return false;active.RequireConnections();return true;}
         internal static BodyLengthTender Begin(TrainCar loco,float targetDelta)
@@ -70,16 +76,23 @@ namespace RearrangedS282
                 Direction=(int)b.TrackDirectionSign,Rail=b.traveller==null?Vector3.zero:(Vector3)b.traveller.worldPosition+WorldMover.currentMove}).ToArray();
             if(bogies.Length!=2||bogies.Any(b=>!b.Bogie.fullyInitialized||b.Bogie.track==null||double.IsNaN(b.Span))||
                 bogies.Any(b=>b.Bogie.track!=bogies[0].Bogie.track)||bogies[0].Direction!=bogies[1].Direction)
-                throw new InvalidOperationException("The tender must be fully on one clear track segment, away from junctions and track ends.");
+                throw new InvalidOperationException("The tender must be fully on one clear track segment, away from junctions and track ends. (tender bogies: "+
+                    string.Join("; ",bogies.Select(b=>(b.Bogie.isFrontBogie?"front ":"rear ")+TrackOf(b.Bogie)+" dir "+b.Direction+(b.Bogie.fullyInitialized?"":" not initialised")))+")");
             joints=new[]{loco.rearCoupler.rigidCJ,near.rigidCJ}.Where(j=>j!=null).Distinct()
                 .Select(j=>new JointPose{Joint=j,Anchor=j.anchor,Connected=j.connectedAnchor,Auto=j.autoConfigureConnectedAnchor}).ToArray();
             if(joints.Length==0||joints.Any(j=>j.Joint.xMotion==ConfigurableJointMotion.Free||
                 j.Joint.yMotion==ConfigurableJointMotion.Free||j.Joint.zMotion==ConfigurableJointMotion.Free))
                 throw new InvalidOperationException("The locomotive–tender connection must have an intact native joint with constrained linear movement.");
             float current=loco.GetComponent<BodyLengthRestoration>()?.Layout?.Delta??0f;
-            Prepare(current-targetDelta); // Rear anchor/tender shift, not length delta.
-            Prepare(current); // Existing conversion failure policy restores stock.
-            Prepare(0f);
+            PrepareFor(current-targetDelta,"move to the new body"); // Rear anchor/tender shift, not length delta.
+            PrepareFor(current,"return to stock if the change fails"); // Existing conversion failure policy restores stock.
+            PrepareFor(0f,"stay put");
+        }
+        private void PrepareFor(float shift,string purpose)
+        {
+            try{Prepare(shift);}
+            catch(InvalidOperationException ex)
+            {throw new InvalidOperationException(ex.Message+" [checked: "+purpose+", tender move "+shift.ToString("F2")+" m]",ex);}
         }
         private void RequireConnections()
         {
@@ -100,8 +113,12 @@ namespace RearrangedS282
                 // Include body/coupling overhang, not merely the two bogies.
                 float localZ=tender.transform.InverseTransformPoint(b.Pose.Position).z;
                 float frontOverhang=tender.Bounds.max.z-localZ+.25f,rearOverhang=localZ-tender.Bounds.min.z+.25f;
-                if(span-(b.Direction>0?rearOverhang:frontOverhang)<0d||span+(b.Direction>0?frontOverhang:rearOverhang)>points.span)
-                    throw new InvalidOperationException("Insufficient clear track beyond the tender; conversion cannot cross a track end or junction.");
+                double low=span-(b.Direction>0?rearOverhang:frontOverhang),high=span+(b.Direction>0?frontOverhang:rearOverhang);
+                if(low<0d||high>points.span)
+                    throw new InvalidOperationException("Insufficient clear track beyond the tender; conversion cannot cross a track end or junction. ("+
+                        (b.Bogie.isFrontBogie?"front":"rear")+" tender bogie on "+(b.Bogie.track?.name??"no track")+": piece "+points.span.ToString("F2")+
+                        " m long, bogie at "+b.Span.ToString("F2")+" m, needs "+low.ToString("F2")+".."+high.ToString("F2")+" m, short by "+
+                        (low<0d?-low:high-points.span).ToString("F2")+" m at its "+(low<0d?"start":"end")+")");
                 var traveller=new PointSetTraveller(points);traveller.MoveToSpan(span);
                 positions[i]=(Vector3)traveller.worldPosition+WorldMover.currentMove;
             }
@@ -109,7 +126,8 @@ namespace RearrangedS282
             if(front<0)throw new InvalidOperationException("Native tender front bogie is unavailable.");
             var turn=Quaternion.LookRotation(positions[front]-positions[rear])*Quaternion.Inverse(Quaternion.LookRotation(bogies[front].Rail-bogies[rear].Rail));
             var oldMid=(bogies[0].Rail+bogies[1].Rail)*.5f;var mid=(positions[0]+positions[1])*.5f;
-            return new Plan{Shift=shift,Position=mid+turn*(root.Position-oldMid),Rotation=turn*root.Rotation,Rail=positions,Turn=turn};
+            return new Plan{Shift=shift,Position=mid+turn*(root.Position-oldMid),Rotation=turn*root.Rotation,Rail=positions,Turn=turn,
+                Forward=(positions[front]-positions[rear]).normalized};
         }
         // A rigid body-length change extends the loco's coupling straight back
         // while the tender follows the rails, so even a gentle curve leaves a
@@ -138,8 +156,16 @@ namespace RearrangedS282
                 float drift=(moved-old-loco.transform.TransformVector(Vector3.forward*shift)).magnitude,limit=CouplingDriftLimit(shift);
                 MaximumDriftM=Mathf.Max(MaximumDriftM,drift);
                 if(drift>limit)
+                {
+                    var forward=loco.transform.forward;var error=loco.transform.InverseTransformVector(moved-old-loco.transform.TransformVector(Vector3.forward*shift));
+                    float yaw=Vector3.SignedAngle(Vector3.ProjectOnPlane(forward,Vector3.up),Vector3.ProjectOnPlane(plan.Forward,Vector3.up),Vector3.up);
+                    float pitch=(Mathf.Asin(Mathf.Clamp(plan.Forward.y,-1f,1f))-Mathf.Asin(Mathf.Clamp(forward.y,-1f,1f)))*Mathf.Rad2Deg;
                     throw new InvalidOperationException("This curve is too tight for an attached body-length conversion; use a straighter clear section. "+
-                        "(coupling drift "+(drift*100f).ToString("F1")+" cm over a "+Mathf.Abs(shift).ToString("F2")+" m tender move; limit "+(limit*100f).ToString("F1")+" cm)");
+                        "(coupling drift "+(drift*100f).ToString("F1")+" cm over a "+Mathf.Abs(shift).ToString("F2")+" m tender move; limit "+(limit*100f).ToString("F1")+" cm; "+
+                        "drift in loco axes x "+(error.x*100f).ToString("F1")+" y "+(error.y*100f).ToString("F1")+" z "+(error.z*100f).ToString("F1")+" cm; "+
+                        "tender rails vs loco: yaw "+yaw.ToString("F2")+" deg, pitch "+pitch.ToString("F2")+" deg; "+
+                        "loco bogies "+string.Join(", ",loco.Bogies.Select(TrackOf))+"; tender bogies "+string.Join(", ",bogies.Select(b=>TrackOf(b.Bogie)))+")");
+                }
             }
             plans.Add(shift,plan);
         }
@@ -157,7 +183,9 @@ namespace RearrangedS282
                     (loco.interior!=null&&collider.transform.IsChildOf(loco.interior)))continue;
                 var owner=TrainCar.Resolve(collider.gameObject);
                 if(owner==loco||owner==tender||collider is TerrainCollider)continue;
-                throw new InvalidOperationException("Clear the space around and behind the tender before converting body length.");
+                throw new InvalidOperationException("Clear the space around and behind the tender before converting body length. (blocked by "+
+                    PathOf(collider.transform)+", layer "+LayerMask.LayerToName(collider.gameObject.layer)+", "+collider.GetType().Name+
+                    ", car "+(owner!=null?owner.ID:"none")+", at tender move "+plan.Shift.ToString("F2")+" m)");
             }
         }
         internal void Commit()
@@ -192,6 +220,8 @@ namespace RearrangedS282
                 throw new InvalidOperationException("Native tender hose connection changed during conversion.");
             if(loco.rearCoupler.state!=locoState||near.state!=nearState||loco.rearCoupler.IsCockOpen!=locoCock||near.IsCockOpen!=nearCock)
                 throw new InvalidOperationException("Native tender chain/cock state changed during conversion.");
+            Main.Logger.Log("Tender moved "+shift.ToString("F2")+" m for "+loco.ID+"'s body conversion; largest checked coupling drift "+(MaximumDriftM*100f).ToString("F1")+
+                " cm; tender bogies "+string.Join(", ",bogies.Select(b=>TrackOf(b.Bogie)))+".");
         }
         internal void Rollback()
         {
