@@ -72,10 +72,14 @@ namespace RearrangedS282
                     if (filter == null || filter.sharedMesh == null || !filter.sharedMesh.isReadable) continue;
                     var frame = body.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                     var vertices = filter.sharedMesh.vertices.Select(frame.MultiplyPoint3x4).ToArray();
-                    if (vertices.Length == 0) continue;
+                    // Height range of the drawn vertices only: LMS LOD1 parts carry the whole
+                    // LOD1 body buffer, whose y range would flatten the pipe's socket blend.
+                    var used = DrawnMesh.Referenced(filter.sharedMesh);
+                    var drawn = vertices.Where((v, i) => used[i]).ToArray();
+                    if (drawn.Length == 0) continue;
                     prairieFittings.Add(new PrairieFitting { Filter = filter, Source = filter.sharedMesh,
                         Vertices = vertices, Pipe = name.Contains("dry_pipe"),
-                        LowY = vertices.Min(v => v.y), HighY = vertices.Max(v => v.y) });
+                        LowY = drawn.Min(v => v.y), HighY = drawn.Max(v => v.y) });
                 }
             }
             foreach (string path in new[] { "LocoS282A_Particles/CylCockSteam", "LocoS282A_Particles/CylCockWaterDrip",
@@ -125,10 +129,15 @@ namespace RearrangedS282
             var vertices = readable.vertices;
             if (vertices.Length == 0) return;
             var native = vertices.Select(v => nativeFromMesh.MultiplyPoint3x4(v)).ToArray();
-            float rear = native.Min(v => v.z) + .16f;
+            // Rear face and lowest point of the drawn casing only: an LMS LOD1 cylinder
+            // carries the whole LOD1 body buffer (rear z -2.26 instead of 8.81).
+            var used = DrawnMesh.Referenced(readable);
+            var drawn = native.Where((v, i) => used[i]).ToArray();
+            if (drawn.Length == 0) return;
+            float rear = drawn.Min(v => v.z) + .16f;
             casingTemplates.Add(mesh, new CasingTemplate { Mesh = mesh, Readable = readable, Vertices = vertices,
                 NativeFromMesh = nativeFromMesh, MeshFromNative = nativeFromMesh.inverse,
-                MinY = franklin ? native.Min(v => v.y) : Math.Min(.2739646f, native.Min(v => v.y)),
+                MinY = franklin ? drawn.Min(v => v.y) : Math.Min(.2739646f, drawn.Min(v => v.y)),
                 RearZ = rear, FullZ = rear + .20f,
                 PistonY = franklin ? .71f : CylinderCasingShape.NativePistonY, Franklin = franklin });
         }
