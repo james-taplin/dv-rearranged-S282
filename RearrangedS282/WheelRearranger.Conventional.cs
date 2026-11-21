@@ -281,10 +281,22 @@ namespace RearrangedS282
                     {
                         var active = sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>()
                             .Where(e => !(e is ArticulatedRearEngine aux) || (aux.Active && !aux.TenderMode)).ToArray();
-                        if(ArrangementSettings.scaleCylinderCapacity)cylinderCalibration.ApplyGeometry(active,WorkingBoreScale);
-                        else cylinderCalibration.Apply(active, sim.drivingForce.wheelRadius, mass, fraction, powered.Length,BodyMassPhysics.Rated(loco));
-                        Main.Logger.Log($"Design cylinder calibration: area x{cylinderCalibration.AreaScale:F4}; " +
-                            $"reference pull {cylinderCalibration.BeforeForceN / 1000:F1} -> {cylinderCalibration.AfterForceN / 1000:F1} kN; design ratio ceiling {cylinderCalibration.TargetRatio:F3} at {BodyMassPhysics.Rated(loco)/1000f:F1} t rated mass.");
+                        if(ArrangementSettings.scaleCylinderCapacity)
+                        {
+                            // Geometry sizing sets each bore from its casing; the adhesion
+                            // calibration fields stay at their restored zero values, so
+                            // report what was actually applied instead of "0.0 kN".
+                            cylinderCalibration.ApplyGeometry(active,WorkingBoreScale);
+                            Main.Logger.Log("Working cylinder capacity matched to cylinder size: bore x" +
+                                string.Join(", x", active.Select(e => WorkingBoreScale(e).ToString("F3"))) +
+                                $" on {active.Length} engine(s); design adhesion calibration not applied.");
+                        }
+                        else
+                        {
+                            cylinderCalibration.Apply(active, sim.drivingForce.wheelRadius, mass, fraction, powered.Length,BodyMassPhysics.Rated(loco));
+                            Main.Logger.Log($"Design cylinder calibration: area x{cylinderCalibration.AreaScale:F4}; " +
+                                $"reference pull {cylinderCalibration.BeforeForceN / 1000:F1} -> {cylinderCalibration.AfterForceN / 1000:F1} kN; design ratio ceiling {cylinderCalibration.TargetRatio:F3} at {BodyMassPhysics.Rated(loco)/1000f:F1} t rated mass.");
+                        }
                     }
                     RefreshConventionalRollingAudio();
                 }
