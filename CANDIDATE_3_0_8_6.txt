@@ -1,0 +1,16 @@
+REARRANGED S282 B99 FORK 3.0.8.6-indev - test notes (21 November 2026)
+
+- Atlantic and Reading have first-driver crank pins seated in the coupling rods.
+- Hudson and 4-14-4 driver diameters are 7% larger. Check the rods as the wheels
+  turn. The Hudson cab keeps its spacing to the rear truck.
+- Prairie and Mogul are shorter. The lead axles stay in place, the cylinders
+  and pipes are native, and the guide plate sits between the first two drivers.
+  Check the refitted rods through a full turn and both directions of cutoff.
+- The Great Northern has a 50 cm gap from the visible cab front to the flange
+  of the last driver.
+- The Super Single has revised air tank and plate positions and fender paint.
+- The selected locomotive stays highlighted while choosing an arrangement.
+  Radio refusals and structural logs give more specific reasons. Check the
+  crosshead guide plate option at both near and far viewing distances.
+
+The previous candidate notes still apply where those parts are unchanged.
