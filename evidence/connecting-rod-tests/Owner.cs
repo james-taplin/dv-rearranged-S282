@@ -8,10 +8,10 @@ namespace RearrangedS282
         internal Transform lfCrossheadBracket,rfCrossheadBracket;
         internal WheelArrangementType currentWA=WheelArrangementType.s260;
         internal void CacheConnectingFixture(){CacheOilCupMounts();CacheConnectingRodSpacing();}
-        internal void ApplyConnectingFixture(int id,float existingShift=0f){currentWA=(WheelArrangementType)id;ApplyConnectingRodSpacing(id,existingShift);ApplyOilCupMounts();}
+        internal void ApplyConnectingFixture(int id){currentWA=(WheelArrangementType)id;ApplyConnectingRodSpacing(id);ApplyOilCupMounts();}
         private readonly List<FixtureDriverFitting> prairieDriverFittings=new();
         private sealed class FixtureDriverFitting { internal void Apply(Transform drive){} }
-        internal float PreparePrairieFixture(){ApplyLargeDriverClearance((int)WheelArrangementType.s262,.9144f);ApplyPrairieForwardSpacing(false);return PrairieCylinderForward-PrairieDriverForward+prairieClearanceCylinderShiftM;}
+        internal void PreparePrairieFixture(){ApplyLargeDriverClearance((int)WheelArrangementType.s262,.9144f);ApplyPrairieForwardSpacing();}
         internal void SuspendConnectingFixture()=>SuspendConnectingRodSpacing();
         internal void DisposeConnectingFixture()=>DisposeConnectingRodSpacing();
     }

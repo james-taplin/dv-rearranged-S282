@@ -24,6 +24,7 @@ namespace RearrangedS282
     internal sealed class DriveRetarget : MonoBehaviour
     {
         internal enum Role { Shift, Stretch }
+        private const string EccentricRodPath = "s282_mech_wheels_connect/s282_mech_connect_to_cutoff_base/s282_mech_connect_to_cutoff_rod";
 
         private sealed class Entry
         {
@@ -90,8 +91,8 @@ namespace RearrangedS282
         // Keep the cylinder-side animation in its previous frame while the
         // driver-side parts use the enlarged drive. The rods link those frames.
         internal static DriveRetarget BindCylinderFrame(Transform drive, Matrix4x4 frameInDrive, Transform lodSearchRoot,
-            float mainRodPivotShift, Func<Mesh, Mesh> readableSource)
-            => BindCore(drive, 0f, NativeWalschaertsRole, lodSearchRoot, true, readableSource, mainRodPivotShift, frameInDrive);
+            float mainRodPivotShift, Func<Mesh, Mesh> readableSource, Func<string, Role?> classify = null)
+            => BindCore(drive, 0f, classify ?? NativeWalschaertsRole, lodSearchRoot, true, readableSource, mainRodPivotShift, frameInDrive);
 
         // These spans end on the cab/oiler rather than the cylinder frame. Add
         // presentation entries to the existing owner: rebinding would discard
@@ -226,11 +227,14 @@ namespace RearrangedS282
                 {
                     entry.PinLength = path == "s282_mech_wheels_connect/s282_mech_push_rod_to_connect" ? 3.15f
                         : path == "s282_mech_cutoff_boomerang_high/s282_mech_cutoff_rail_connection/s282_mech_cutoff_to_cylinder_rod" ? 1.56f
+                        : path == EccentricRodPath ? 2.025f
                         : throw new InvalidOperationException("No measured native rod pin datum for " + path);
                     // Main LOD0 and radius LOD0 are not CPU-readable in B99.
                     // Reuse the existing exporter if a local fallback is absent;
                     // precision mode must never silently scale the whole rod.
-                    var readable = ReadableCopy(mesh) ?? readableSource?.Invoke(mesh);
+                    // The eccentric's native X offset must survive the OBJ exporter reflection.
+                    var readable = path == EccentricRodPath && !mesh.isReadable ? readableSource?.Invoke(mesh)
+                        : ReadableCopy(mesh) ?? readableSource?.Invoke(mesh);
                     entry.EditedMesh = readable;
                     if (readable == null || !readable.isReadable || readable.vertexCount == 0)
                         throw new InvalidOperationException("Precision retarget needs a readable native rod: " + mesh.name);
@@ -532,6 +536,19 @@ namespace RearrangedS282
                 default:
                     return null;
             }
+        }
+
+        internal static Role? PrairieWalschaertsRole(string path)
+        {
+            // The advanced drivers leave the expansion link too close to the
+            // radius rod's far pivot. Keep that assembly in its native frame
+            // and shorten the eccentric rod from the return crank instead.
+            if (path == EccentricRodPath) return Role.Stretch;
+            if (path == "s282_mech_cutoff_boomerang_high" ||
+                path.StartsWith("s282_mech_cutoff_boomerang_high/", StringComparison.Ordinal) ||
+                path == "s282_mech_cutoff_rail" || path.StartsWith("s282_mech_cutoff_rail/", StringComparison.Ordinal))
+                return Role.Shift;
+            return NativeWalschaertsRole(path);
         }
 
         // Franklin single-driver engine (triplex): the cylinder block with its

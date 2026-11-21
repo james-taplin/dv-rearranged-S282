@@ -219,18 +219,20 @@ namespace RearrangedS282
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             ApplyHighSpeedDriverScale(id, sim.drivingForce.wheelRadius);
                             ApplyExpressSetback(id);
-                            if (id == (int)WheelArrangementType.s262) { ApplyPrairieForwardSpacing(false); ApplyPrairieTrailingTruck(); }
+                            if (id == (int)WheelArrangementType.s262)
+                            {
+                                ApplyPrairieForwardSpacing();
+                                ApplyPrairieTrailingTruck();
+                                RestorePrairieNativeFittings();
+                            }
                             ApplyDriverLayout(id);
-                            // Native-cylinder layouts (4-6-2/4-6-4/Scotch) are not DriverLayout
-                            // ids, so this returns before any shift; ApplyNativeCylinders owns them.
-                            ApplyConnectingRodSpacing(id, id == (int)WheelArrangementType.s262
-                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : 0f);
+                            ApplyConnectingRodSpacing(id);
                             ApplyNativeCylinders(id);
                             if (id == (int)WheelArrangementType.s262)
                             {
                                 // One retarget owns the existing Prairie span plus
                                 // temporary spacing after final scaling. Polish reads that frame.
-                                ApplyPacificHudsonValveGear(ArrangementSettings.polishedPacificHudsonValveGear);
+                                ApplyPacificHudsonValveGear(ArrangementSettings.polishedPacificHudsonValveGear, nativeCylinderHardware: true);
                             }
                             else if (UsesReservoirClearance(id))
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show282BigValveGear);

@@ -20,6 +20,7 @@ internal static partial class Program
     private static string worstPrecisionLodEscape;
     private static readonly string MainRodPath="s282_mech_wheels_connect/s282_mech_push_rod_to_connect";
     private static readonly string RadiusRodPath="s282_mech_cutoff_boomerang_high/s282_mech_cutoff_rail_connection/s282_mech_cutoff_to_cylinder_rod";
+    private const string EccentricRodPath="s282_mech_wheels_connect/s282_mech_connect_to_cutoff_base/s282_mech_connect_to_cutoff_rod";
     private static readonly string[] ShiftPaths={"s282_mech_push_rod","s282_mech_push_rod/s282_mech_push_rod_to_cutoff_base",
         "s282_mech_cutoff_rod_hinge","s282_mech_cutoff_rod_hinge/s282_mech_push_rod_to_cutoff_rod","s282_mech_cylinder_rod"};
     private static readonly MethodInfo RetargetTick=typeof(DriveRetarget).GetMethod("LateUpdate",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -30,13 +31,14 @@ internal static partial class Program
         internal readonly List<(Transform source,Mesh mesh,Vector3[] positions,int[] triangles)> motions=new();
         internal readonly List<(PositionSyncProvider provider,PositionSyncConsumer consumer,Vector3 local)> cups=new();
         internal readonly List<Transform> fixedParts=new(),supports=new();
-        internal ConnectingRig(JsonElement rods,JsonElement animation,JsonElement wheels,JsonElement motion,JsonElement guideData,bool rotated,bool sharedLod,string output)
+        internal ConnectingRig(JsonElement rods,JsonElement animation,JsonElement wheels,JsonElement motion,JsonElement guideData,bool rotated,bool sharedLod,string output,bool prairie=false)
         {
             rig=new Rig(rods,animation,wheels,rotated,sharedLod,true);
             foreach(var drive in rig.sides)
             {
                 var detail=new List<Renderer>();var coarse=new List<Renderer>();
-                foreach(string path in ShiftPaths.Concat(new[]{MainRodPath,RadiusRodPath}))foreach(bool lod in new[]{false,true})
+                var rodPaths=prairie?new[]{MainRodPath,RadiusRodPath,EccentricRodPath}:new[]{MainRodPath,RadiusRodPath};
+                foreach(string path in ShiftPaths.Concat(rodPaths))foreach(bool lod in new[]{false,true})
                 {
                     string shortName=path.Split('/').Last();string name=shortName+(lod?"_LOD1":"");
                     var data=motion.GetProperty("meshes").GetProperty(name);var mesh=MeshFrom(data,name);
@@ -137,20 +139,25 @@ internal static partial class Program
     private static void ConnectingCase(JsonElement rods,JsonElement animation,JsonElement wheelData,JsonElement motion,JsonElement guides,int id,bool rotated,bool sharedLod,string output)
     {
         float rearward=ExpectedRearward(id);
-        var f=new ConnectingRig(rods,animation,wheelData,motion,guides,rotated,sharedLod,output);var r=f.rig;r.Legacy(id);float cylinderShift=id==44?r.owner.PreparePrairieFixture():0f;float retargetShift=rearward+cylinderShift;f.NativeLodMetadata(motion);
+        bool prairie=id==44, retargets=prairie||Math.Abs(rearward)>.0001f;
+        var f=new ConnectingRig(rods,animation,wheelData,motion,guides,rotated,sharedLod,output,prairie);var r=f.rig;r.Legacy(id);
+        if(prairie)r.owner.PreparePrairieFixture();
+        f.NativeLodMetadata(motion);
         r.owner.ApplyPitch(id);
         if(sharedLod)r.body.Find("Static_LOD1").gameObject.SetActive(false);
         if(sharedLod)r.sparks[0][0].gameObject.SetActive(false); // Selected spark can be presentation-hidden.
-        var cylinderFrames=r.sides.ToDictionary(d=>d,d=>d.localToWorldMatrix*Matrix4x4.TRS(Vector3.forward*(cylinderShift/d.TransformVector(Vector3.forward).magnitude),Quaternion.identity,Vector3.one));
+        var cylinderFrames=r.sides.ToDictionary(d=>d,d=>prairie
+            ? r.moving.localToWorldMatrix*Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(d.localScale.x,1,1))
+            : d.localToWorldMatrix);
         var fixedPositions=f.fixedParts.ToDictionary(t=>t,t=>t.position);var supportBase=f.supports.ToDictionary(t=>t,t=>(position:t.position,active:t.gameObject.activeSelf));
         var fittingBase=r.fittings.ToDictionary(p=>p.t,p=>p.t.position);var sparkBase=r.sparks.SelectMany(s=>s).ToDictionary(t=>t,t=>t.position);
         var wheelBase=r.wheels.SelectMany(s=>s).ToDictionary(t=>t,t=>r.owner.ResolvePresentedWheel(t).position);
         var lodBaseline=r.groups.ToDictionary(g=>g,g=>(lods:g.GetLODs(),point:g.localReferencePoint,size:g.size,worldToLocal:g.transform.worldToLocalMatrix));
         var sourceFilters=f.motions.ToDictionary(m=>m.source.GetComponent<MeshFilter>(),m=>m.mesh);
         var sourceFrames=f.motions.ToDictionary(m=>m.source,m=>(position:m.source.localPosition,rotation:m.source.localRotation,scale:m.source.localScale));
-        r.owner.ApplyConnectingFixture(id,cylinderShift);connectingCases++;
+        r.owner.ApplyConnectingFixture(id);connectingCases++;
         Check(r.owner.ConnectingRodSpacingActive,"Connecting spacing active state not set");Near(r.owner.DriverGroupRearwardM,rearward,"Requested whole-group rearward distance");
-        Check(r.owner.ConnectingRodSpacingRetargetCount==(Math.Abs(retargetShift)<.0001f?0:2),"Unexpected precision retarget count");
+        Check(r.owner.ConnectingRodSpacingRetargetCount==(retargets?2:0),"Unexpected precision retarget count");
         var axis=r.owner.transform.TransformDirection(Vector3.forward);
         foreach(var frame in cylinderFrames)foreach(var point in new[]{Vector3.zero,new Vector3(1.08f,.71f,8.8f),new Vector3(-1.08f,.4f,9.4f),new Vector3(0,1,6)})
             Near(r.owner.CylinderFrameForFixture(frame.Key).MultiplyPoint3x4(point),frame.Value.MultiplyPoint3x4(point),"Actual cylinder-frame helper did not cancel driver root/countershift",.0001f);
@@ -173,21 +180,34 @@ internal static partial class Program
                 foreach(var cup in f.cups)cup.consumer.Sync(); // Native consumer may run first.
                 f.TickRetargets();connectingPoses+=2;
                 foreach(var native in nativeTransforms){Near(native.Key.localPosition,native.Value.localPosition,"Retarget moved an animated source");Near(native.Key.localRotation,native.Value.localRotation,"Retarget rotated an animated source");Near(native.Key.localScale,native.Value.localScale,"Retarget scaled an animated source");}
-                if(Math.Abs(retargetShift)>.0001f)
+                if(retargets)
                 foreach(var entry in f.motions)
                 {
-                    var proxy=f.Proxy(entry.source);Near(proxy.localScale,Vector3.one,"Precision presentation scales bearing geometry");
+                    var drive=entry.source;while(drive.parent!=r.moving)drive=drive.parent;
+                    Vector3 CylinderPoint(Vector3 point)=>cylinderFrames[drive].MultiplyPoint3x4(drive.InverseTransformPoint(point));
+                    var proxy=f.Proxy(entry.source);
                     var original=entry.mesh;var edited=proxy.GetComponent<MeshFilter>().sharedMesh;
-                    bool stretch=entry.source.name.StartsWith("s282_mech_push_rod_to_connect")||entry.source.name.StartsWith("s282_mech_cutoff_to_cylinder_rod");
+                    bool main=entry.source.name.StartsWith("s282_mech_push_rod_to_connect");
+                    bool radius=entry.source.name.StartsWith("s282_mech_cutoff_to_cylinder_rod");
+                    bool eccentric=entry.source.name.StartsWith("s282_mech_connect_to_cutoff_rod");
+                    bool stretch=main||eccentric||(radius&&!prairie);
                     if(!stretch)
                     {
-                        float error=(proxy.position-(entry.source.position+axis*retargetShift)).magnitude;maximumCrossheadHoldError=Math.Max(maximumCrossheadHoldError,error);
-                        Check(error<.0001f,"Cylinder-side rendered gear changed its old world position");continue;
+                        float error=(proxy.position-CylinderPoint(entry.source.position)).magnitude;maximumCrossheadHoldError=Math.Max(maximumCrossheadHoldError,error);
+                        Check(error<.0001f,"Cylinder-side rendered gear changed its original world position");
+                        if(radius&&prairie)
+                        {
+                            var hinge=f.Proxy(drive.Find("s282_mech_cutoff_rod_hinge"));
+                            Check(YzError(r.owner.transform,proxy.TransformPoint(Vector3.forward*1.56f),hinge.position)<.001f,
+                                "Prairie native radius rod separates from its combination lever");
+                        }
+                        continue;
                     }
-                    ownedMeshes.Add(edited);float pin=entry.source.name.StartsWith("s282_mech_push_rod_to_connect")?3.15f:1.56f;
+                    Near(proxy.localScale,Vector3.one,"Precision presentation scales bearing geometry");
+                    ownedMeshes.Add(edited);float pin=main?3.15f:eccentric?2.025f:1.56f;
                     float newPin=PrecisionPin(edited,entry.positions,pin);var outputVertices=edited.vertices;
                     Near(proxy.position,entry.source.position,"Connecting rod lost its crank/expansion-link pivot");
-                    Near(proxy.TransformPoint(new Vector3(0,0,newPin)),entry.source.TransformPoint(new Vector3(0,0,pin))+axis*retargetShift,"True native far pin not held at cylinder side",.00012f);
+                    Near(proxy.TransformPoint(new Vector3(0,0,newPin)),CylinderPoint(entry.source.TransformPoint(new Vector3(0,0,pin))),"True native far pin not held at cylinder side",.00012f);
                     for(int band=0;band<2;band++)
                     {
                         float centre=band==0?0:pin;var ids=Enumerable.Range(0,entry.positions.Length).Where(i=>Math.Abs(entry.positions[i].z-centre)<=.14f).ToArray();Check(ids.Length>0,"Native rod boss region missing");
@@ -208,14 +228,13 @@ internal static partial class Program
                         var after=Vector3.Cross(outputVertices[b]-outputVertices[a],outputVertices[c]-outputVertices[a]);
                         Check(after.magnitude>1e-10f&&Vector3.Dot(before,after)>0,"Live precision rod folded/collapsed a native face");connectingFaceChecks++;
                     }
-                    var drive=entry.source;while(drive.parent!=r.moving)drive=drive.parent;
-                    if(pin==3.15f)
+                    if(main)
                     {
                         var crosshead=drive.Find("s282_mech_push_rod");var crossProxy=f.Proxy(crosshead);
                         float error=YzError(r.owner.transform,proxy.TransformPoint(new Vector3(0,0,newPin)),crossProxy.TransformPoint(new Vector3(0,.013806f,-.923880f)));
                         maximumMainCrossheadErrorYZ=Math.Max(maximumMainCrossheadErrorYZ,error);Check(error<.001f,"Main far pin separates from independently fitted native crosshead attachment");
                     }
-                    else
+                    else if(radius)
                     {
                         var hinge=f.Proxy(drive.Find("s282_mech_cutoff_rod_hinge"));
                         float error=YzError(r.owner.transform,proxy.TransformPoint(new Vector3(0,0,newPin)),hinge.position);
@@ -225,11 +244,11 @@ internal static partial class Program
                 foreach(var cup in f.cups)
                 {
                     Near(cup.consumer.transform.position,cup.provider.transform.position,"Native cup consumer lags visible proxy");
-                    if(Math.Abs(retargetShift)>.0001f&&cup.provider.transform.name!="Oiling0")Near(cup.provider.transform.position,f.Proxy(cup.provider.transform.parent).TransformPoint(cup.local),"Native oil cup does not follow rendered rod/crosshead");
+                    if(retargets&&cup.provider.transform.name!="Oiling0")Near(cup.provider.transform.position,f.Proxy(cup.provider.transform.parent).TransformPoint(cup.local),"Native oil cup does not follow rendered rod/crosshead");
                     connectingOilSamples++;
                 }
                 foreach(var cup in f.cups)cup.consumer.Sync(); // Retarget may run first.
-                if(Math.Abs(retargetShift)>.0001f)foreach(var group in r.groups)
+                if(retargets)foreach(var group in r.groups)
                 foreach(var renderer in group.GetLODs().SelectMany(l=>l.renderers).Where(v=>v.name.StartsWith("[Rearranged retarget]",StringComparison.Ordinal)).Distinct())
                 {
                     var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;var bounds=mesh.bounds;
@@ -266,7 +285,7 @@ internal static partial class Program
         foreach(var part in fixedPositions)Near(part.Key.position,part.Value,"Connecting cleanup moved static cylinder/guide");
         for(int repeat=0;repeat<2;repeat++)
         {
-            r.owner.ApplyConnectingFixture(id,cylinderShift);foreach(var cup in f.cups)r.owner.BindOilCupPresentation(cup.provider,cup.consumer);
+            r.owner.ApplyConnectingFixture(id);foreach(var cup in f.cups)r.owner.BindOilCupPresentation(cup.provider,cup.consumer);
             r.owner.SuspendConnectingFixture();Check(r.owner.DriverLayoutPresentationCount==(Three(id)?6:4),"Connecting suspend removed coupling pitch presentation");
         }
         r.owner.DisposeConnectingFixture();r.owner.SuspendPitch();r.owner.DisposePitch();

@@ -5,9 +5,8 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
-        // 19 Nov 2026 (James): the 2-6-2's trailing wheel sits under the cab front, with the
-        // drivers unchanged; the rear driver still clears it by 0.40 m or more.
-        private const float PrairieTrailingForwardM = 1.1f;
+        // Follow the additional 1.118 m shortening of the Prairie body and driver layout.
+        private const float PrairieTrailingForwardM = 2.218f;
 
         // Whichever truck option is visible moves together, as on the Scotch Glider.
         private void ApplyPrairieTrailingTruck()

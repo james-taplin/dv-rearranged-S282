@@ -95,7 +95,7 @@ def main():
             'float driverDatumZ = secondRightDriveWheel.localPosition.z;',
             'float shiftZ = (oldScale - ScotchDriverScale) * driverDatumZ;',
             'drive.localPosition += Vector3.forward * shiftZ;',
-            'drive.localScale = new Vector3(drive.localScale.x, ScotchDriverScale, ScotchDriverScale);'],
+            'drive.localScale = new Vector3(drive.localScale.x, scale, scale);'],
         'WheelRearranger.FourteenCoupled.cs': [
             'layout.DriverZ[6] = native[5] - layout.Pitch;',
             'float s = (cylinderFront - trailingLimit - FourteenTruckSpacing - MalletTrailingRadius - MalletEngineGap)',
@@ -105,7 +105,7 @@ def main():
         for fragment in fragments:
             assert fragment in files[file], 'Projection needs review: ' + file + ': ' + fragment
     chain = files['WheelRearranger.Conventional.cs']
-    assert chain.index('ApplyLegacyGeometry(id);') < chain.index('ApplyScotchGliderGeometry();') < chain.index('ApplyLargeDriverClearance(id,') < chain.index('ApplyPrairieForwardSpacing(false);') < chain.index('ApplyConnectingRodSpacing(id,')
+    assert chain.index('ApplyLegacyGeometry(id);') < chain.index('ApplyScotchGliderGeometry();') < chain.index('ApplyLargeDriverClearance(id,') < chain.index('ApplyPrairieForwardSpacing();') < chain.index('ApplyConnectingRodSpacing(id);')
     scale_limit = constant(clearance, 'ReservoirClearDriverScale')
     clearance_ids = [ids[n] for n in re.findall(r'id == \(int\)WheelArrangementType\.(\w+)', clearance.split('private void ApplyLargeDriverClearance')[0])]
     rearward_source = member(files['WheelRearranger.ConnectingRodSpacing.cs'], 'internal static float RequestedDriverRearwardM(int id)')

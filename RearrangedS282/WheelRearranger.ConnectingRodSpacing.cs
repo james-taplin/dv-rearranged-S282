@@ -84,7 +84,7 @@ namespace RearrangedS282
             }
         }
 
-        private void ApplyConnectingRodSpacing(int id, float cylinderSideShiftM = 0f)
+        private void ApplyConnectingRodSpacing(int id)
         {
             if (!DriverLayout.Supports(id)) return;
             if (connectingRodSpacingPreparationError != null)
@@ -98,8 +98,8 @@ namespace RearrangedS282
             connectingRodSpacingActive = true;
             DriverGroupRearwardM = amount;
             curveGroups = null;
-            float retargetShiftM = amount + cylinderSideShiftM;
-            if (amount == 0f && Mathf.Abs(retargetShiftM) < .0001f) return;
+            bool prairie = id == (int)WheelArrangementType.s262;
+            if (amount == 0f && !prairie) return;
             try
             {
                 var delta = -transform.TransformDirection(Vector3.forward).normalized * amount;
@@ -134,7 +134,11 @@ namespace RearrangedS282
                     // Record ownership before binding, so a partially failed
                     // bind is also unbound before the pitched LODs are restored.
                     connectingRodRetargetDrives.Add(drive);
-                    DriveRetarget.BindNativePrecision(drive, retargetShiftM / scale, transform, MeshFinder.Instance.ReadableRetargetMesh);
+                    if (prairie)
+                        DriveRetarget.BindCylinderFrame(drive, drive.worldToLocalMatrix * NativePrairieCylinderFrame(drive),
+                            transform, 0f, MeshFinder.Instance.ReadableRetargetMesh, DriveRetarget.PrairieWalschaertsRole);
+                    else
+                        DriveRetarget.BindNativePrecision(drive, amount / scale, transform, MeshFinder.Instance.ReadableRetargetMesh);
                 }
                 Main.Logger.Log("Main connecting-rod spacing: " + WheelArrangement.WheelArrangementNames[id] +
                     "; driver group rearward " + amount.ToString("F2") +

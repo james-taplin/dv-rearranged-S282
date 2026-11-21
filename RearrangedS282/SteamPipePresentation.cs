@@ -33,7 +33,8 @@ namespace RearrangedS282
             internal Vector3 Outward;
             internal Vector3[] CasingVertices;
             internal int[] CasingTriangles;
-            internal bool ForwardBranch, CompactCollar;
+            internal bool ForwardBranch { get; set; }
+            internal bool CompactCollar;
             internal float Scale;
             internal int Side;
             internal TrainCar Car;

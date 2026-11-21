@@ -101,13 +101,14 @@ namespace RearrangedS282
 		{
 			if (mesh == null) throw new ArgumentNullException(nameof(mesh));
 			string name = mesh.name.Replace(" Instance", "").Replace("(Clone)", "").Trim();
+			bool eccentricRod = name == "s282_mech_connect_to_cutoff_rod" || name == "s282_mech_connect_to_cutoff_rod_LOD1";
 			if (name != "s282_mech_push_rod_to_connect" && name != "s282_mech_push_rod_to_connect_LOD1" &&
 				name != "s282_mech_cutoff_to_cylinder_rod" && name != "s282_mech_cutoff_to_cylinder_rod_LOD1" &&
 				name != "s282_mech_cutoff_rod" && name != "s282_mech_cutoff_rod_LOD1" &&
 				name != "s282_mech_lubricator_rod" && name != "s282_mech_lubricator_rod_LOD1" &&
 				name != "s282_mech_lubricator_part_1" && name != "s282_mech_lubricator_part_1_LOD1" &&
 				name != "s282_wheels_driving_1" && name != "s282_wheels_driving_2" && name != "s282_wheels_driving_3" &&
-				name != "bogie2_LOD0" && name != "bogie2_LOD1")
+				name != "bogie2_LOD0" && name != "bogie2_LOD1" && !eccentricRod)
 				throw new InvalidOperationException("Unsupported native retarget mesh: " + name);
 			// Tender cradle LODs are static native assets. Reuse the local cache
 			// when switching arrangements rather than launching two extractors again.
@@ -120,7 +121,7 @@ namespace RearrangedS282
 				if (readable != null) UnityEngine.Object.Destroy(readable);
 				throw new InvalidOperationException("Native retarget mesh export was not readable: " + name);
 			}
-			if (name == "s282_mech_cutoff_rod" || name == "s282_mech_cutoff_rod_LOD1" ||
+			if (eccentricRod || name == "s282_mech_cutoff_rod" || name == "s282_mech_cutoff_rod_LOD1" ||
 				name == "s282_mech_lubricator_rod" || name == "s282_mech_lubricator_rod_LOD1" ||
 				name == "s282_mech_lubricator_part_1" || name == "s282_mech_lubricator_part_1_LOD1" ||
 				name == "s282_wheels_driving_1" || name == "s282_wheels_driving_2" || name == "s282_wheels_driving_3")

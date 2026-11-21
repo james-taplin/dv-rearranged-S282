@@ -5,22 +5,14 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
-        // 1.13.6: translate the complete 1.13.5 mechanism rearward 0.70 m.
-        // Both offsets change equally, retaining its wheel size and rod span.
-        private const float PrairieDriverForward = .8f, PrairieCylinderForward = -.3f;
+        // With the existing coupling pitch and group adjustment, the front driver
+        // lands at Z8.035, near the centre of the native Z7.07..8.92 guide.
+        private const float PrairieDriverForward = 1.918f;
 
-        // Reuse the existing native-clock retarget: move the drivers as a group,
-        // move the cylinder side less, and shorten only the rods spanning them.
-        // The guide's sliding stroke, crank throw and all simulation stay native.
-        private void ApplyPrairieForwardSpacing(bool bindRetarget = true)
+        private void ApplyPrairieForwardSpacing()
         {
-            float scale = driveR.localScale.z;
             foreach (var drive in new[] { driveL, driveR })
-            {
                 drive.localPosition += Vector3.forward * PrairieDriverForward;
-                if (bindRetarget) DriveRetarget.Bind(drive, (PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM) / scale,
-                    DriveRetarget.NativeWalschaertsRole, transform);
-            }
             foreach (var part in prairieDriverFittings) part.Apply(driveR);
             var sparkShift = driveR.parent.TransformVector(Vector3.forward * PrairieDriverForward);
             foreach (var spark in new[] { spark1L, spark1R, spark2L, spark2R, spark3L, spark3R })
@@ -38,10 +30,12 @@ namespace RearrangedS282
                         if (spring != null) spring.gameObject.SetActive(false);
                     }
                 }
-            Main.Logger.Log("Prairie spacing: complete mechanism 0.70 m rearward from 1.13.5; front driver +0.80 m, cylinder rear datum -0.10 m; retarget span " +
-                (PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM).ToString("F3") + " m; " +
-                "reservoir-clear wheel size, native animation, carrying trucks, mass centre and cylinder simulation retained.");
+            Main.Logger.Log("Prairie spacing: drivers under the native guide, native cylinders and steam pipes.");
         }
+
+        private static Matrix4x4 NativePrairieCylinderFrame(Transform drive)
+            => drive.parent.localToWorldMatrix * Matrix4x4.TRS(Vector3.zero, drive.localRotation,
+                new Vector3(drive.localScale.x, 1f, 1f));
 
         private static Matrix4x4 CylinderDriveFrame(Transform drive)
         {

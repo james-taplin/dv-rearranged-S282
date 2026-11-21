@@ -121,6 +121,7 @@ namespace RearrangedS282
         private void HideReachRod(){foreach(var drive in new[]{driveL,driveR})drive.Find("s282_mech_cutoff_rod").gameObject.SetActive(false);}
         internal void Prepare()=>SetupPacificHudsonValveGear();
         internal void Apply()=>ApplyPacificHudsonValveGear();
+        internal void ApplyNativeCylinderHardware()=>ApplyPacificHudsonValveGear(nativeCylinderHardware: true);
         internal void Dispose()=>DisposePacificHudsonValveGear();
     }
     internal static class Main

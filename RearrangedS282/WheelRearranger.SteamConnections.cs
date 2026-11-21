@@ -105,7 +105,8 @@ namespace RearrangedS282
         private void ApplySteamConnections(int id)
         {
             SuspendSteamConnections();
-            if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s404 || id == (int)WheelArrangementType.s222) return;
+            if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s262 ||
+                id == (int)WheelArrangementType.s404 || id == (int)WheelArrangementType.s222) return;
             bool articulated = WheelArrangement.IsArticulatedId(id);
             if (articulated) CacheFranklinCasings();
             var cylinders = new List<SteamPipePresentation.Cylinder>();
@@ -118,12 +119,8 @@ namespace RearrangedS282
                     (!template.Franklin && !steamDetailSources.Contains(template.Mesh))) continue;
                 cylinders.Add(SteamCylinder(filter, template));
             }
-            // Its relocated air-compressor outlet occupies the original lower
-            // boiler branch. Keep the authored upper fitting and use an offset
-            // cast transition to the Prairie's actual cylinder inlet.
             foreach (var cylinder in cylinders)
             {
-                cylinder.ForwardBranch = id == (int)WheelArrangementType.s262;
                 cylinder.CompactCollar = id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s462Scotch ||
                     id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s260;
             }

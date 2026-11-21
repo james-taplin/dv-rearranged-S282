@@ -127,3 +127,29 @@ on rod and guide motion and the cab over the rear trailing axle.
 Stage 3 compiled. The structural matrix passed 5,700 checks. The retarget
 fixture passed 1,527 checks including sampled Hudson rod and crosshead poses.
 The shared Pacific/Hudson and Scotch Glider fixtures also passed.
+
+### 2-6-2 Prairie shortened on 21 Nov 2026
+
+The drivers, trailing axle and cab front move forward 1.118 m. The body recipe
+changes from −0.50 m to −1.618 m. Both trailing options keep the cab front
+255.8 mm ahead of the axle centre. The leading axle stays at Z10.55.
+
+LocoMeshSplitter restores the cylinders and cocks to the native offset. The
+Prairie retains the native cylinder, steam pipe and air plumbing meshes at both
+LODs. The first driver centre lands at Z8.035, around 40 mm ahead of the native
+guide midpoint. The native rear plate sits between drivers 1 and 2, with about
+46 mm minimum clearance in the sampled native meshes. The native reservoir
+clearance with the existing driver size is about 22 mm.
+
+The native-position expansion link and radius rod retain their shared motion.
+Advancing the drivers while carrying the expansion link with them compressed
+the radius rod to about 74 mm at low cutoff. The precision retarget now shortens
+the eccentric rod from the return crank and fits the main rod to the native
+crosshead. James's game check is the guide plate, native pipe seating, and the
+main, radius and eccentric rods through a full rotation at both cutoff limits.
+
+Stage 3 compiled. The structural matrix passed 5,700 checks, the connecting
+rod fixture passed 1,171,059 checks, and the valve-gear fixture passed 15,739
+checks including original pipe mesh bindings. The installed exporter produced
+both eccentric rod meshes in an isolated directory. The older PrairieCylinders
+fixture still stops at its missing stand-ins before running any checks.

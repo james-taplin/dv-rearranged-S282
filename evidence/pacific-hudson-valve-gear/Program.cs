@@ -161,6 +161,17 @@ internal static class Program
         rig.Legacy();rig.w.Apply();for(int i=0;i<copies.Length;i++)Check(ReferenceEquals(rig.pipes[i].sharedMesh,copies[i]),"Reused loco reuses only its own cached corrected mesh");
         rig.w.Dispose();for(int i=0;i<copies.Length;i++){Check(copies[i].destroyed,"Dispose destroys owned corrected mesh");Check(!originals[i].destroyed&&ReferenceEquals(rig.pipes[i].sharedMesh,originals[i]),"Dispose preserves and restores original mesh");}rig.w.Dispose();
         scenarios.Add("Actual partial setup/apply, repeated switch, stock/pool mesh/pose restore, reuse and idempotent disposal");
+        var nativeHardware=new Rig(data);
+        var nativePipes=nativeHardware.pipes.Select(pipe=>pipe.sharedMesh).ToArray();
+        nativePipes[0].isReadable=false;
+        nativeHardware.w.ApplyNativeCylinderHardware();
+        Check(nativeHardware.pipes.Select(pipe=>pipe.sharedMesh).SequenceEqual(nativePipes),
+            "Native cylinder hardware keeps both original dry pipes at both LODs");
+        foreach(var part in nativeHardware.mapped)
+            Check(Near(part.t.localToWorldMatrix.MultiplyPoint3x4(new(1,2,3)),part.native.MultiplyPoint3x4(new(1,2,3))),
+                "Native cylinder hardware retains the support, guide and casing datums");
+        nativeHardware.w.Dispose();
+        scenarios.Add("Prairie native cylinder hardware keeps the original pipe meshes and static support poses");
         var missing=new Rig(data);missing.w.lLiftingArmSupport.parent.children.Remove(missing.w.lLiftingArmSupport);missing.w.Prepare();Throws(missing.w.Apply,"Missing optional support defers failure until polished arrangement requested");
         var unreadable=new Rig(data);unreadable.pipes[0].sharedMesh.isReadable=false;Throws(()=>{unreadable.Legacy();unreadable.w.Apply();},"Unreadable optional pipe rejects polished arrangement");unreadable.Restore();unreadable.w.Dispose();
         Throws(()=>PacificHudsonAffine.BendPipe(Array.Empty<Vector3>(),Matrix4x4.identity,Matrix4x4.identity),"Empty pipe rejected");

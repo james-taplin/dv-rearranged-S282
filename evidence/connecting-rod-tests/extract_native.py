@@ -9,7 +9,7 @@ from UnityPy.helpers.MeshHelper import MeshHandler
 ROOT=Path(__file__).resolve().parents[2]
 NAMES=['s282_mech_push_rod','s282_mech_push_rod_to_cutoff_base',
     's282_mech_cutoff_rod_hinge','s282_mech_push_rod_to_cutoff_rod','s282_mech_cylinder_rod',
-    's282_mech_push_rod_to_connect','s282_mech_cutoff_to_cylinder_rod']
+    's282_mech_push_rod_to_connect','s282_mech_cutoff_to_cylinder_rod','s282_mech_connect_to_cutoff_rod']
 
 def extract(target):
     assets=Path(r'B:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\resources.assets')

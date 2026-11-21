@@ -193,12 +193,11 @@ internal static class FleetRules
             scale = enlarged;
             L.ExpectDriverDiameter = 1.9626f;
         }
-        float prairieCyl = 0f;
         if (n == "s262")
         {   // ApplyLargeDriverClearance (scale 1.11 holding driver 2) then ApplyPrairieForwardSpacing
-            // (drivers +PrairieDriverForward). The cylinders keep their Show6 datum, moved by PrairieCylinderForward.
+            // Drivers advance under the native guide. The cylinder frame is stock.
             float s2 = WheelRearrangerConstants.ReservoirClearDriverScale;
-            L.Off = off; L.Scale = scale; prairieCyl = Const("PrairieCylinderForward");
+            L.Off = 0f; L.Scale = 1f;
             off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
         }
         else if (n == "s464") { L.Off = baseOffForCyl; L.Scale = baseScaleForCyl; }
@@ -207,7 +206,7 @@ internal static class FleetRules
         // so the mapping z -> Off + Scale * z moves by (8.84 - (Off + Scale * 8.84)). Read the id set from the source.
         var nativeCyl = Regex.Match(src, @"UsesNativeCylinders\(int id\) =>[^;]*;");
         bool nativeCylinders = nativeCyl.Success && Regex.IsMatch(nativeCyl.Value, @"WheelArrangementType\." + n + @"\b");
-        if (id == 4 || id == 5 || id == 49) L.ExpectCylRear = CylNativeRear; // James, 21 Nov 2026
+        if (id == 4 || id == 5 || id == 44 || id == 49) L.ExpectCylRear = CylNativeRear;
         if (nativeCylinders) L.Off += 8.84f - (L.Off + L.Scale * 8.84f);
         if (id >= 24 && id <= 26 && !Regex.IsMatch(src, @"MoveCylinders\(new Vector3\(0f, 0f, IsFourTen\(id\) \? 0f : advance\)\)"))
             throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
@@ -230,7 +229,7 @@ internal static class FleetRules
             L.Drivers.Add(new Wheel(z, scale * Tread));
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
-        if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear + prairieCyl : CylNativeRear - (id >= 24 && id <= 26 ? 0f : expressBack); L.CylFront = L.CylRear + CylLength; }
+        if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear : CylNativeRear - (id >= 24 && id <= 26 ? 0f : expressBack); L.CylFront = L.CylRear + CylLength; }
         // The casing normalises about the native face, so its rear lands on the native cylinder (z8.803) exactly.
         if (nativeCylinders && wheels.Length > 0) { L.CylRear = CylNativeRear; L.CylFront = CylNativeRear + CylLength; }
         // 4-10-x: the 19 Nov "truck ahead of the cylinders" rule became "straddle them" on 20 Nov (FourTenAdvance).
@@ -436,6 +435,20 @@ internal static class FleetRules
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
+        if (L.Id == 44)
+        {
+            var ordered = L.Drivers.OrderByDescending(w => w.Z).ToArray();
+            float front = ordered[0].Z, middle = ordered[1].Z;
+            if (Math.Abs(front - (GuideRearZ + GuideFrontZ) * .5f) > .05f)
+                faults.Add("first driver is more than 5 cm from the native guide midpoint");
+            if (front - ordered[0].R < GuideRearZ + GuidePlate || middle + ordered[1].R >= GuideRearZ)
+                faults.Add("native guide plate is outside the space between drivers 1 and 2");
+            if (L.Lead.Count != 1 || Math.Abs(L.Lead[0].Z - 10.55f) > .001f)
+                faults.Add("lead axle moved from Z10.55");
+            foreach (var opt in L.Trailing)
+                if (Math.Abs(cab - opt.Wheels.Single().Z - .2558f) > .001f)
+                    faults.Add("cab front lost its original offset to the trailing axle");
+        }
         if (L.ExpectCylRear is float ecr && L.CylRear is float acr)
         {
             row["cylRearVsStock12"] = R3(acr - ecr);
@@ -567,6 +580,6 @@ internal static class FleetRules
 internal static class WheelRearrangerConstants
 {
     internal const float ReservoirClearDriverScale = 1.11f, ScotchDriverScale = 1.335f;
-    internal static bool FullCasing(int id) => id == 44 || id == 12 || id == 13 || id == 14 || id == 48 || id == 4 || id == 5 || id == 49 ||
+    internal static bool FullCasing(int id) => id == 12 || id == 13 || id == 14 || id == 48 || id == 4 || id == 5 || id == 49 ||
         id == 0 || id == 1 || id == 2 || id == 35 || id == 3 || id == 34 || (id >= 27 && id <= 30);
 }

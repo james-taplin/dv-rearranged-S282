@@ -133,7 +133,7 @@ namespace RearrangedS282
                 PistonY = franklin ? .71f : CylinderCasingShape.NativePistonY, Franklin = franklin });
         }
 
-        private static bool UsesFullCylinderCasings(int id) => id == (int)WheelArrangementType.s262 ||
+        private static bool UsesFullCylinderCasings(int id) =>
             id == (int)WheelArrangementType.s280Big || id == (int)WheelArrangementType.s282Big || id == (int)WheelArrangementType.s284Big ||
             id == (int)WheelArrangementType.s482Big ||
             id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch ||
@@ -145,7 +145,7 @@ namespace RearrangedS282
         private void ApplyCylinderCasings(int id)
         {
             workingBoreScales.Clear();
-            if (id == (int)WheelArrangementType.s282) return;
+            if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s262) return;
             if (WheelArrangement.IsArticulatedId(id)) CacheFranklinCasings();
             bool fullArrangement = UsesFullCylinderCasings(id);
             var body = transform.Find("LocoS282A_Body/MovingParts_LOD0");

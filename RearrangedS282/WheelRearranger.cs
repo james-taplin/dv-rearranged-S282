@@ -2348,6 +2348,18 @@ namespace RearrangedS282
 			rLiftingArmSupport.gameObject.SetActive(false);
 		}
 
+		private void RestorePrairieNativeFittings()
+		{
+			splitS282A.MoveCylinders(Vector3.zero);
+			// The native air plumbing clears the native steam branches.
+			lAirTank.localPosition = Vector3.zero;
+			rAirTank.localPosition = Vector3.zero;
+			airPump.localPosition = Vector3.zero;
+			airPumpInputPipe.localPosition = Vector3.zero;
+			airPumpOutputPipe.localPosition = Vector3.zero;
+			airPumpOutputPipe.localScale = Vector3.one;
+		}
+
 		//moves drivers back for the 4-8-0 and 4-8-2.
 		//Actually, it does this by hiding the first drivers and showing the fifth drivers.
 		private void Show8RearDrivers()
