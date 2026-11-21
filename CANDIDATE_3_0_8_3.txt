@@ -1,0 +1,28 @@
+REARRANGED S282 B99 FORK 3.0.8.3-indev - test notes (21 November 2026)
+
+3.0.8.3-indev is 3.0.8.2-indev plus clearer body-change refusals.
+
+In 3.0.8.2 many radio changes were refused on straight, clear track, and the
+radio only played the cancel sound. Nothing about the checks has been relaxed
+yet; this version finds out why they refuse.
+
+What changed
+- When a change is refused, the radio now shows "Refused:" and the reason
+  (for example "This curve is too tight ..." or "Insufficient clear track
+  beyond the tender"). It stays on the radio until you select an S282 again.
+- The game log now records what each check measured: which track pieces the
+  tender is on and how much room was missing, what object was in the way,
+  how far the coupling would drift and in which direction, and the angle
+  between the tender's rails and the loco.
+- Successful changes also log the tender move and the drift measured.
+
+Please:
+- On straight, clear track with the tender attached, try several radio
+  changes that were refused before (for example 4-8-2 to 4-8-4, 0-10-2 to
+  2-10-x, 2-8-2 to 4-8-0).
+- Note what the radio says when it refuses.
+- Then send the log. One short session is enough.
+
+The 3.0.8.2 notes (CANDIDATE_3_0_8_2.txt) still apply.
+
+Offline tests are not gameplay acceptance.
