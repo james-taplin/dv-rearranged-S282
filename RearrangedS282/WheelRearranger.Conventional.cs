@@ -216,7 +216,8 @@ namespace RearrangedS282
                             if (id == (int)WheelArrangementType.s262) { ApplyPrairieForwardSpacing(false); ApplyPrairieTrailingTruck(); }
                             ApplyDriverLayout(id);
                             ApplyConnectingRodSpacing(id, id == (int)WheelArrangementType.s262
-                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : 0f);
+                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : NativeCylinderSideShiftM(id));
+                            ApplyNativeCylinders(id);
                             if (id == (int)WheelArrangementType.s262)
                             {
                                 // One retarget owns the existing Prairie span plus

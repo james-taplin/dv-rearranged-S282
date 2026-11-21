@@ -193,6 +193,12 @@ internal static class FleetRules
             off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
         }
         else { L.Off = off; L.Scale = scale; }
+        // WheelRearranger.NativeCylinders: the cylinder side is drawn back at the native face (rear face z8.84),
+        // so the mapping z -> Off + Scale * z moves by (8.84 - (Off + Scale * 8.84)). Read the id set from the source.
+        var nativeCyl = Regex.Match(src, @"UsesNativeCylinders\(int id\) =>[^;]*;");
+        bool nativeCylinders = nativeCyl.Success && Regex.IsMatch(nativeCyl.Value, @"WheelArrangementType\." + n + @"\b");
+        if (id == 3 || id == 4 || id == 5 || id == 49) L.ExpectCylRear = CylNativeRear; // James, 21 Nov 2026
+        if (nativeCylinders) L.Off += 8.84f - (L.Off + L.Scale * 8.84f);
         if (id >= 24 && id <= 26 && !Regex.IsMatch(src, @"MoveCylinders\(new Vector3\(0f, 0f, IsFourTen\(id\) \? 0f : advance\)\)"))
             throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
         if (id == 30) L.ExpectCylRear = CylNativeRear; // James, 20 Nov 2026: 4-12-2 cylinders at the native face (z8.803..10.22)
@@ -215,6 +221,8 @@ internal static class FleetRules
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
         if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear + prairieCyl : CylNativeRear - (id >= 24 && id <= 26 ? 0f : expressBack); L.CylFront = L.CylRear + CylLength; }
+        // The casing normalises about the native face, so its rear lands on the native cylinder (z8.803) exactly.
+        if (nativeCylinders && wheels.Length > 0) { L.CylRear = CylNativeRear; L.CylFront = CylNativeRear + CylLength; }
         // 4-10-x: the 19 Nov "truck ahead of the cylinders" rule became "straddle them" on 20 Nov (FourTenAdvance).
         string leadKey = id >= 24 && id <= 26 ? "FourTen" : id == 30 ? "UnionPacific" : id == 48 ? "Express" : null;
         if (leadKey != null && L.Lead.Count == 2) L.Lead.OrderBy(w => w.Z).First().Z = FrontBogie + Const(leadKey + "LeadRearAxleLocalZ");
@@ -495,7 +503,7 @@ internal static class FleetRules
                     row["leadAheadOfCylinders"] = R3(rearAxle - cylFront);
                     if (rearAxle < cylFront + .41f - .005f) faults.Add($"lead truck rear axle only {R3(rearAxle - cylFront)} m ahead of the cylinders (needs .41: wheel clear)");
                 }
-                if (L.Id == 5 || L.Id == 3 || L.Id == 39 || L.Id == 30 || L.Id == 48 || (L.Id >= 24 && L.Id <= 26))
+                if (L.Id == 5 || L.Id == 3 || L.Id == 4 || L.Id == 49 || L.Id == 39 || L.Id == 30 || L.Id == 48 || (L.Id >= 24 && L.Id <= 26))
                 {
                     float rearAxle = Math.Min(L.Lead[0].Z, L.Lead[1].Z), frontAxle = Math.Max(L.Lead[0].Z, L.Lead[1].Z);
                     if (L.Drivers.Count > 0 && L.Id != 39)
@@ -510,6 +518,13 @@ internal static class FleetRules
                         row["cylFrontVsStock"] = R3(cfs - 10.22f);
                         if (Math.Abs(cfs - 10.22f) > .005f) faults.Add($"cylinders {R3(cfs - 10.22f)} m from the stock position");
                         if (cr - rearAxle < .41f - .005f) faults.Add($"rear lead axle only {R3(cr - rearAxle)} m behind the cylinders (needs .41)");
+                    }
+                    if (L.Id == 3 || L.Id == 4 || L.Id == 5 || L.Id == 49)
+                    {   // James, 21 Nov 2026: native cylinders; each lead wheel's edge (radius of the bogie axle) clears the casing.
+                        float wr = L.Lead.Max(w => w.R);
+                        row["leadWheelRadius"] = R3(wr);
+                        if (rearAxle + wr > cr + .005f) faults.Add($"rear lead wheel reaches {R3(rearAxle + wr - cr)} m under the cylinders");
+                        if (frontAxle - wr < (L.CylFront ?? cr + CylLength) - .005f) faults.Add($"front lead wheel reaches {R3((L.CylFront ?? cr + CylLength) - (frontAxle - wr))} m under the cylinders");
                     }
                     row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (L.CylFront ?? cr + CylLength));
                     if (rearAxle > cr - StraddleClear - .005f) faults.Add($"rear lead axle {R3(cr - rearAxle)} m behind the cylinders (needs {StraddleClear})");
