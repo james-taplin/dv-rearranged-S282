@@ -300,5 +300,16 @@ moves added up, -.3). The 4-12-2, Express and 0-12-0 draw their cylinders from t
 RearDriverFollowers, StructuralReadiness, BodyDimensions, DeltaCompatibility, BodyLength, ConnectingRods pass. Not game-tested: if the piston still
 looks long, the next suspect is the crosshead assembly's retarget shift (.9) against the cylinder at 0.
 
+### 2-6-8-0 Great Northern cab gap restored on 21 Nov 2026
+
+`Delta[42]` increases from 1.918 m to 2.992 m, moving the cab back 1.074 m.
+The gap is measured longitudinally from the visible lower cab front to the
+rearmost driver's swept flange. The native cab datum is Z0.844734 and the
+fitted flange edge is Z−1.647, so the new cab front is Z−2.147. The body recipe
+owns the adjustment. The articulated engine retains its existing fit.
+The structural matrix passed 5,700 checks and reports a 0.500 m visible gap.
+The body-length foundation passed 13,096 synthetic geometry assertions. The
+native in-game fit awaits James's check.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.
