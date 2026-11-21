@@ -1,3 +1,17 @@
+## CURRENT — 21 November 2026: 3.0.8.2-indev built, validated and staged (not installed, pushed or published)
+
+3.0.8.2 = 3.0.8.1 + 1d218ef (2-10-10-2 frame on the stock body) + 1a15e48 (boiler seam rigid) + a0b32d6 (high-speed
+2-8-0/2-8-2/2-8-4 hidden on the radio; their UMM spawn options greyed out, kept but never spawned; saved locos and
+reapply still load them) + identity 7b58368; notes CANDIDATE_3_0_8_2.txt. Built in this checkout (every build input clean;
+other sessions' uncommitted files are validators/evidence not used by this set). Stage 3 0/0; core A0092278...50D5,
+bridge 37382467...9DC2; package release/3.0.8.2-indev/candidate, SHA 455894ED...7FE2, 61 files; Desktop copy in
+REARRANGED S282 3.0.8.2-indev (hash verified). Validation (build/candidate-3.0.8.2/final-7b58368-validation): steam pipes
+1,570,599; structural matrix 5,687; FourteenSpacing 1,437; LittleBoy pass; connecting rods 1,183,315; ArticulatedGeometry
+4,003; BodyLength 12,856; RadioSettings 579; RandomLifecycle 4,566; MP policy 229/219 (after the CoreStubs GUI fix);
+MP physical 103; LO 1,044 both orders; BodyRestore 1,946; BodyRecipes 586,560; transitions 6,154; contact frames 5,537.
+Installed mod is still 3.0.8.1 (core ECCA7691...). Install only when James asks. Needs in game: everything in
+CANDIDATE_3_0_8_2.txt, and a structural run. The legacy AllStandard/Stage2 radio scripts still assume 31 layouts.
+
 ## CURRENT — 21 November 2026: boiler course seam kept rigid at every body length (committed; not built for release, installed, pushed or published)
 
 James: the boiler seam and its normal-mapped rivet row just behind the sand dome stretched and squashed with body Delta.
