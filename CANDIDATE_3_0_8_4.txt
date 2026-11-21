@@ -1,0 +1,23 @@
+REARRANGED S282 B99 FORK 3.0.8.4-indev - test notes (21 November 2026)
+
+3.0.8.4-indev is 3.0.8.3-indev plus one structural-test fix.
+
+- The 3.0.8.3 structural run failed only on the 2-10-10-2 without a body
+  change ("Visible bar-frame pieces disagree with the selected engine
+  groups"). The Mallet converted correctly; the test still expected a rear
+  frame piece. On a normal-length body the 2-10-10-2's main frame now rides
+  whole with the front engine (as the compact 2-4-4-4-0 triplex already does),
+  so the test accepts that, and still requires the rear piece on a lengthened
+  body.
+
+No gameplay code changed from 3.0.8.3 apart from the structural test.
+
+Please look at:
+- A structural run: it should now pass the 2-10-10-2.
+- If you are near the track where body changes were refused on the morning of
+  21 November, a couple of radio changes there; the radio says why it refuses
+  and the log records what the check measured.
+
+The 3.0.8.3 notes (CANDIDATE_3_0_8_3.txt) still apply.
+
+Offline tests are not gameplay acceptance.
