@@ -97,7 +97,7 @@ James (screenshots of the 4-6-2 Pacific, Scotch Glider and Mogul; the Hudson fol
 - **Hudson only** (`MainRodOnLastAxle`): the main rod's wheel end moves to the rearmost driver (`mainRodPivotShift` = wheel 4 z - wheel 3 z, drive-local, as the 4-14-4 does). I did not apply this to the Pacific/Scotch/Ten-Wheeler (James only asked it of the Hudson). The valve gear's return crank stays on the native main axle (polish).
 - Lead truck: rear axle local .30 (z8.30; wheel edge 8.74, .06 behind the casing) and front axle local 2.80 (z10.80; wheel edge 10.36, .14 ahead) on all four: `ScaledLeadBogieRearAxleZ` and `ScaledLeadBogieFrontAxleZ` (the front function now also covers the Pacific and Scotch). Wheelbase 2.5 m; the first driver's front tyre is 1.0 m clear of the rear lead wheel.
 - Validator: FleetRules reads the native-cylinder id set from the source and requires casing rear = native for ids 3/4/5/49 (before the change it listed e.g. Hudson "cylinders .434 m from the native position / front lead wheel reaches .294 m under the cylinders", Scotch ".552 / .412"), plus a wheel-edge clearance rule for the lead axles; Program.cs asserts the Hudson rod-pivot source. Stage 3 0/0; StructuralMatrix 5,696; ConnectingRods, DriverLayouts, Scotch Glider/Rods/Linkages, ExpressMountain, CylinderCasings, PacificHudsonValveGear, RearDriverFollowers, StructuralReadiness, DeltaCompatibility, BodyLength, BodyDimensions pass. Not run: CylinderCasingIntegration (missing DLL). Not game-tested; **rods, guide, crosshead, oil cup and the new rod pivot all need an in-game look**.
-- **Mogul (2-6-0): not changed - needs a decision.** James: front (pony) axle correct, rods to be retargeted to shorten the overall loco. The 1.4 m crosshead guide fills the 1.8 m gap between the cylinders and the front driver (front tyre edge z7.41; guide rear plate limit z7.49 with the guide at its minimum length), so the existing rod retarget (-.30 now, clamp -.40) has only about .08 m left before the guide's rear plate passes through the front driver, which James rejected on the 4-4-0 (19 Nov). Shortening further means either accepting the guide overlapping the front driver (as the stock S282's guide overlaps driver 1) or a shorter guide minimum, plus a matching body Delta[34] (-.05 now). Waiting for his call.
+- The Mogul needed its first driver to advance through the old guide position. The later native-guide layout below resolves that fit.
 
 #### Ten-Wheeler (id 3) reverted, 21 Nov 2026
 James had not asked for it. `UsesNativeCylinders` no longer includes the 4-6-0; its lead axles are back at z8.95/10.85 (`ScaledLeadBogieRearAxleZ` .95, front 2.85) and its cylinders at z9.24, i.e. the state from 7a0acad. The model's straddle rule still covers it (ids 3,5 straddle the scaled cylinders); the native-cylinder and wheel-clear rules now apply to ids 4, 5, 49 only. The front-axle clause parser in FleetRules now reads the ternary chain per arrangement. StructuralMatrix 5,697.
@@ -153,3 +153,23 @@ rod fixture passed 1,171,059 checks, and the valve-gear fixture passed 15,739
 checks including original pipe mesh bindings. The installed exporter produced
 both eccentric rod meshes in an isolated directory. The older PrairieCylinders
 fixture still stops at its missing stand-ins before running any checks.
+
+### 2-6-0 Mogul shortened on 21 Nov 2026
+
+The Mogul uses the Prairie's native cylinder, guide and steam pipe placement at
+both LODs. The pony axle stays at Z10.55. The first driven axle advances from
+Z6.497 to Z8.035 under the guide, and its rear plate sits between the first and
+second drivers. The main and eccentric rods retarget to the native gear while
+the existing coupling pitch and six-coupled valve gear visibility are retained.
+
+The native-mesh sweep at the new axle position found that the old 1.2879 scale
+intersected the rear guide plate by 131 mm, the cylinder casing by 26 mm and the
+air reservoirs by 240 mm. At the Prairie's 1.11 scale, the corresponding minimum
+clearances are 46 mm, 94 mm and 22 mm across both LODs. The driver tread diameter
+is about 1.58 m.
+
+Delta[34] changes from -0.05 to -2.276 m, shortening the locomotive by 2.226 m.
+The visible front of the cab stays 0.264 m behind the rear driver flange in the
+car frame. Stage 3 compilation, the structural matrix, connecting rods,
+valve gear, steam ownership and body fixtures passed. James's DV visual check
+of the guide plate, rod travel, pipe joins and cab spacing is pending.

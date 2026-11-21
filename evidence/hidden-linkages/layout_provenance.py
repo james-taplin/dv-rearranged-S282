@@ -87,8 +87,8 @@ def main():
         'WheelRearranger.LargeDriverClearance.cs': [
             'drive.localPosition += Vector3.forward * ((oldScale - ReservoirClearDriverScale) * anchor);',
             'drive.localScale = new Vector3(drive.localScale.x, drive.localScale.y * ratio, ReservoirClearDriverScale);',
-            'float anchor = (prairie ? secondRightDriveWheel : firstRightDriveWheel).localPosition.z;'],
-        'WheelRearranger.PrairieSpacing.cs': ['drive.localPosition += Vector3.forward * PrairieDriverForward;'],
+            'float anchor = (threeDrivers ? secondRightDriveWheel : firstRightDriveWheel).localPosition.z;'],
+        'WheelRearranger.PrairieSpacing.cs': ['drive.localPosition += Vector3.forward * forward;'],
         'WheelRearranger.ConnectingRodSpacing.cs': [
             'var delta = -transform.TransformDirection(Vector3.forward).normalized * amount;', 'drive.position += delta;'],
         'WheelRearranger.ScotchGlider.cs': [
@@ -107,7 +107,7 @@ def main():
         for fragment in fragments:
             assert fragment in files[file], 'Projection needs review: ' + file + ': ' + fragment
     chain = files['WheelRearranger.Conventional.cs']
-    assert chain.index('ApplyLegacyGeometry(id);') < chain.index('ApplyScotchGliderGeometry();') < chain.index('ApplyLargeDriverClearance(id,') < chain.index('ApplyPrairieForwardSpacing();') < chain.index('ApplyConnectingRodSpacing(id);')
+    assert chain.index('ApplyLegacyGeometry(id);') < chain.index('ApplyScotchGliderGeometry();') < chain.index('ApplyLargeDriverClearance(id,') < chain.index('ApplyThreeDriverForwardSpacing(') < chain.index('ApplyConnectingRodSpacing(id);')
     scale_limit = constant(clearance, 'ReservoirClearDriverScale')
     clearance_ids = [ids[n] for n in re.findall(r'id == \(int\)WheelArrangementType\.(\w+)', clearance.split('private void ApplyLargeDriverClearance')[0])]
     rearward_source = member(files['WheelRearranger.ConnectingRodSpacing.cs'], 'internal static float RequestedDriverRearwardM(int id)')
@@ -125,12 +125,13 @@ def main():
                 scale = glider_scale
                 steps.append('ApplyScotchGliderGeometry')
             if id_ in clearance_ids:
-                z += (scale-scale_limit) * (second_z if id_ == ids['s262'] else first_z)
+                z += (scale-scale_limit) * (second_z if id_ in (ids['s260'], ids['s262']) else first_z)
                 scale = scale_limit
                 steps.append('ApplyLargeDriverClearance')
-            if id_ == ids['s262']:
-                z += constant(files['WheelRearranger.PrairieSpacing.cs'], 'PrairieDriverForward')
-                steps.append('ApplyPrairieForwardSpacing')
+            if id_ in (ids['s260'], ids['s262']):
+                offset = 'PrairieDriverForward' if id_ == ids['s262'] else 'MogulDriverForward'
+                z += constant(files['WheelRearranger.PrairieSpacing.cs'], offset)
+                steps.append('ApplyThreeDriverForwardSpacing')
             if id_ in rearward:
                 z -= rearward[id_]
                 steps.append('ApplyConnectingRodSpacing')

@@ -193,12 +193,13 @@ internal static class FleetRules
             scale = enlarged;
             L.ExpectDriverDiameter = 1.9626f;
         }
-        if (n == "s262")
-        {   // ApplyLargeDriverClearance (scale 1.11 holding driver 2) then ApplyPrairieForwardSpacing
+        bool stockThreeDriverCylinders = n == "s262" || n == "s260";
+        if (stockThreeDriverCylinders)
+        {   // ApplyLargeDriverClearance (scale 1.11 holding driver 2), then advance the drivers.
             // Drivers advance under the native guide. The cylinder frame is stock.
             float s2 = WheelRearrangerConstants.ReservoirClearDriverScale;
             L.Off = 0f; L.Scale = 1f;
-            off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
+            off = off + scale * Native[1] - s2 * Native[1] + Const(n == "s262" ? "PrairieDriverForward" : "MogulDriverForward"); scale = s2;
         }
         else if (n == "s464") { L.Off = baseOffForCyl; L.Scale = baseScaleForCyl; }
         else { L.Off = off; L.Scale = scale; }
@@ -206,14 +207,14 @@ internal static class FleetRules
         // so the mapping z -> Off + Scale * z moves by (8.84 - (Off + Scale * 8.84)). Read the id set from the source.
         var nativeCyl = Regex.Match(src, @"UsesNativeCylinders\(int id\) =>[^;]*;");
         bool nativeCylinders = nativeCyl.Success && Regex.IsMatch(nativeCyl.Value, @"WheelArrangementType\." + n + @"\b");
-        if (id == 4 || id == 5 || id == 44 || id == 49) L.ExpectCylRear = CylNativeRear;
+        if (id == 4 || id == 5 || stockThreeDriverCylinders || id == 49) L.ExpectCylRear = CylNativeRear;
         if (nativeCylinders) L.Off += 8.84f - (L.Off + L.Scale * 8.84f);
         if (id >= 24 && id <= 26 && !Regex.IsMatch(src, @"MoveCylinders\(new Vector3\(0f, 0f, IsFourTen\(id\) \? 0f : advance\)\)"))
             throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
         if (id == 30) L.ExpectCylRear = CylNativeRear; // James, 20 Nov 2026: 4-12-2 cylinders at the native face (z8.803..10.22)
         if (id == 30 || id == 48) L.Off += Const(id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
         if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
-        L.GuideMapped = group != null && n != "s262";
+        L.GuideMapped = group != null && !stockThreeDriverCylinders;
         float pitch = 0f, rearward = 0f;
         if (n == "s260" || n == "s240" || n == "s440" || n == "s262")
         {
@@ -437,7 +438,7 @@ internal static class FleetRules
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
-        if (L.Id == 44)
+        if (L.Id == 34 || L.Id == 44)
         {
             var ordered = L.Drivers.OrderByDescending(w => w.Z).ToArray();
             float front = ordered[0].Z, middle = ordered[1].Z;
@@ -461,13 +462,14 @@ internal static class FleetRules
             row["driverDiameter"] = R3(2f * rear.R);
             if (Math.Abs(2f * rear.R - L.ExpectDriverDiameter) > .002f) faults.Add($"drivers are {R3(2f * rear.R)} m, not {L.ExpectDriverDiameter}");
         }
-        if (L.Id == 42 && rear != null)
+        if ((L.Id == 34 || L.Id == 42) && rear != null)
         {   // The visible cab side ends at native Z.844734, and the native driver 4 flange radius is .758579 m.
             float cabFace = .844734f - BodyPhysicsProfile.Delta(L.Id);
             float flangeRadius = rear.R * .758579f / Tread;
             float gap = rear.Z - flangeRadius - cabFace;
             row["visibleCabToFlangeGap"] = R3(gap);
-            if (Math.Abs(gap - .50f) > .003f) faults.Add($"visible cab-to-flange gap is {R3(gap)} m (needs 0.50 m)");
+            float expectedGap = L.Id == 34 ? .26445f : .50f;
+            if (Math.Abs(gap - expectedGap) > .003f) faults.Add($"visible cab-to-flange gap is {R3(gap)} m (needs {R3(expectedGap)} m)");
         }
         if (L.CabBetweenTrailingAxles && L.Trailing.Count == 1 && L.Trailing[0].Wheels.Count == 2)
         {   // James, 20 Nov 2026: the Little Boy cab front sits midway between its two trailing axles.
@@ -583,5 +585,5 @@ internal static class WheelRearrangerConstants
 {
     internal const float ReservoirClearDriverScale = 1.11f, ScotchDriverScale = 1.335f;
     internal static bool FullCasing(int id) => id == 12 || id == 13 || id == 14 || id == 48 || id == 4 || id == 5 || id == 49 ||
-        id == 0 || id == 1 || id == 2 || id == 35 || id == 3 || id == 34 || (id >= 27 && id <= 30);
+        id == 0 || id == 1 || id == 2 || id == 35 || id == 3 || (id >= 27 && id <= 30);
 }

@@ -10,17 +10,17 @@ namespace RearrangedS282
         // front driver's longitudinal position, rather than moving the whole set.
         internal const float ReservoirClearDriverScale = 1.11f;
 
-        internal static bool UsesReservoirClearance(int id) => id == (int)WheelArrangementType.s262 ||
+        internal static bool UsesReservoirClearance(int id) => id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s260 ||
             id == (int)WheelArrangementType.s280Big || id == (int)WheelArrangementType.s282Big ||
             id == (int)WheelArrangementType.s284Big || id == (int)WheelArrangementType.s482Big;
 
         private void ApplyLargeDriverClearance(int id, float radius)
         {
             if (!UsesReservoirClearance(id)) return;
-            bool prairie = id == (int)WheelArrangementType.s262;
+            bool threeDrivers = id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s260;
             float oldScale = driveR.localScale.z;
             float ratio = ReservoirClearDriverScale / oldScale;
-            float anchor = (prairie ? secondRightDriveWheel : firstRightDriveWheel).localPosition.z;
+            float anchor = (threeDrivers ? secondRightDriveWheel : firstRightDriveWheel).localPosition.z;
             var before = driveR.worldToLocalMatrix;
             foreach (var drive in new[] { driveL, driveR })
             {

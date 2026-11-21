@@ -139,13 +139,14 @@ namespace RearrangedS282
             id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch ||
             id == (int)WheelArrangementType.s440 || id == (int)WheelArrangementType.s442 ||
             id == (int)WheelArrangementType.s444 || id == (int)WheelArrangementType.s240 ||
-            id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s260 ||
+            id == (int)WheelArrangementType.s460 ||
             (id >= (int)WheelArrangementType.s0120 && id <= (int)WheelArrangementType.s4122);
 
         private void ApplyCylinderCasings(int id)
         {
             workingBoreScales.Clear();
-            if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s262) return;
+            if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s262 ||
+                id == (int)WheelArrangementType.s260) return;
             if (WheelArrangement.IsArticulatedId(id)) CacheFranklinCasings();
             bool fullArrangement = UsesFullCylinderCasings(id);
             var body = transform.Find("LocoS282A_Body/MovingParts_LOD0");

@@ -14,7 +14,7 @@ namespace RearrangedS282
         internal WheelArrangementType currentWA=WheelArrangementType.s262;
         internal void PreparePrairie(){CacheOilCupMounts();CacheCylinderCasings();SetupPacificHudsonValveGear();}
         internal void Apply()=>ApplyPacificHudsonValveGear();
-        internal void ApplyForward(){ApplyPrairieForwardSpacing();ApplyPacificHudsonValveGear();ApplyCylinderCasings(44);ApplyOilCupMounts();}
+        internal void ApplyForward(){ApplyThreeDriverForwardSpacing(PrairieDriverForward);ApplyPacificHudsonValveGear();ApplyCylinderCasings(44);ApplyOilCupMounts();}
         internal void RefreshOilMounts()=>ApplyOilCupMounts();
         internal void RestoreCasings()=>RestoreCylinderCasings();
         internal void DisposeCasings()=>DisposeCylinderCasings();

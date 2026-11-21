@@ -10,7 +10,7 @@ namespace RearrangedS282
     {
         // James, 19 Nov 2026 (4-4-0): the guide's thin rear plate hung through the
         // front driver. The mapping above keeps the guide at the pre-spacing drive
-        // frame, but the 4-coupled and Mogul rod spacing then carries the drivers
+        // frame, but changes to the coupled spacing can carry the drivers
         // ahead of that plate. Hold the guide's front end at the cylinder and pull
         // only its rear end forward, to GuideDriverClearanceM ahead of the front tyre.
         // A plate already clear of the front driver, or sitting behind it in the

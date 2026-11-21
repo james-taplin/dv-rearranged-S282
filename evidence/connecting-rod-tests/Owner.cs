@@ -11,7 +11,11 @@ namespace RearrangedS282
         internal void ApplyConnectingFixture(int id){currentWA=(WheelArrangementType)id;ApplyConnectingRodSpacing(id);ApplyOilCupMounts();}
         private readonly List<FixtureDriverFitting> prairieDriverFittings=new();
         private sealed class FixtureDriverFitting { internal void Apply(Transform drive){} }
-        internal void PreparePrairieFixture(){ApplyLargeDriverClearance((int)WheelArrangementType.s262,.9144f);ApplyPrairieForwardSpacing();}
+        internal void PrepareStockCylinderFixture(int id)
+        {
+            ApplyLargeDriverClearance(id,.9144f);
+            ApplyThreeDriverForwardSpacing(id == (int)WheelArrangementType.s262 ? PrairieDriverForward : MogulDriverForward);
+        }
         internal void SuspendConnectingFixture()=>SuspendConnectingRodSpacing();
         internal void DisposeConnectingFixture()=>DisposeConnectingRodSpacing();
     }

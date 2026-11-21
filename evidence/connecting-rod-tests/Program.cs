@@ -31,13 +31,13 @@ internal static partial class Program
         internal readonly List<(Transform source,Mesh mesh,Vector3[] positions,int[] triangles)> motions=new();
         internal readonly List<(PositionSyncProvider provider,PositionSyncConsumer consumer,Vector3 local)> cups=new();
         internal readonly List<Transform> fixedParts=new(),supports=new();
-        internal ConnectingRig(JsonElement rods,JsonElement animation,JsonElement wheels,JsonElement motion,JsonElement guideData,bool rotated,bool sharedLod,string output,bool prairie=false)
+        internal ConnectingRig(JsonElement rods,JsonElement animation,JsonElement wheels,JsonElement motion,JsonElement guideData,bool rotated,bool sharedLod,string output,bool stockCylinders=false)
         {
             rig=new Rig(rods,animation,wheels,rotated,sharedLod,true);
             foreach(var drive in rig.sides)
             {
                 var detail=new List<Renderer>();var coarse=new List<Renderer>();
-                var rodPaths=prairie?new[]{MainRodPath,RadiusRodPath,EccentricRodPath}:new[]{MainRodPath,RadiusRodPath};
+                var rodPaths=stockCylinders?new[]{MainRodPath,RadiusRodPath,EccentricRodPath}:new[]{MainRodPath,RadiusRodPath};
                 foreach(string path in ShiftPaths.Concat(rodPaths))foreach(bool lod in new[]{false,true})
                 {
                     string shortName=path.Split('/').Last();string name=shortName+(lod?"_LOD1":"");
@@ -139,14 +139,14 @@ internal static partial class Program
     private static void ConnectingCase(JsonElement rods,JsonElement animation,JsonElement wheelData,JsonElement motion,JsonElement guides,int id,bool rotated,bool sharedLod,string output)
     {
         float rearward=ExpectedRearward(id);
-        bool prairie=id==44, retargets=prairie||Math.Abs(rearward)>.0001f;
-        var f=new ConnectingRig(rods,animation,wheelData,motion,guides,rotated,sharedLod,output,prairie);var r=f.rig;r.Legacy(id);
-        if(prairie)r.owner.PreparePrairieFixture();
+        bool stockCylinders=id==34||id==44, retargets=stockCylinders||Math.Abs(rearward)>.0001f;
+        var f=new ConnectingRig(rods,animation,wheelData,motion,guides,rotated,sharedLod,output,stockCylinders);var r=f.rig;r.Legacy(id);
+        if(stockCylinders)r.owner.PrepareStockCylinderFixture(id);
         f.NativeLodMetadata(motion);
         r.owner.ApplyPitch(id);
         if(sharedLod)r.body.Find("Static_LOD1").gameObject.SetActive(false);
         if(sharedLod)r.sparks[0][0].gameObject.SetActive(false); // Selected spark can be presentation-hidden.
-        var cylinderFrames=r.sides.ToDictionary(d=>d,d=>prairie
+        var cylinderFrames=r.sides.ToDictionary(d=>d,d=>stockCylinders
             ? r.moving.localToWorldMatrix*Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(d.localScale.x,1,1))
             : d.localToWorldMatrix);
         var fixedPositions=f.fixedParts.ToDictionary(t=>t,t=>t.position);var supportBase=f.supports.ToDictionary(t=>t,t=>(position:t.position,active:t.gameObject.activeSelf));
@@ -190,16 +190,16 @@ internal static partial class Program
                     bool main=entry.source.name.StartsWith("s282_mech_push_rod_to_connect");
                     bool radius=entry.source.name.StartsWith("s282_mech_cutoff_to_cylinder_rod");
                     bool eccentric=entry.source.name.StartsWith("s282_mech_connect_to_cutoff_rod");
-                    bool stretch=main||eccentric||(radius&&!prairie);
+                    bool stretch=main||eccentric||(radius&&!stockCylinders);
                     if(!stretch)
                     {
                         float error=(proxy.position-CylinderPoint(entry.source.position)).magnitude;maximumCrossheadHoldError=Math.Max(maximumCrossheadHoldError,error);
                         Check(error<.0001f,"Cylinder-side rendered gear changed its original world position");
-                        if(radius&&prairie)
+                        if(radius&&stockCylinders)
                         {
                             var hinge=f.Proxy(drive.Find("s282_mech_cutoff_rod_hinge"));
                             Check(YzError(r.owner.transform,proxy.TransformPoint(Vector3.forward*1.56f),hinge.position)<.001f,
-                                "Prairie native radius rod separates from its combination lever");
+                                "Native radius rod separates from its combination lever");
                         }
                         continue;
                     }
@@ -294,12 +294,12 @@ internal static partial class Program
     {
         foreach(int failAt in new[]{1,2})
         {
-            var f=new ConnectingRig(rods,anim,wheels,motion,guides,false,true,output);var r=f.rig;r.Legacy(34);f.NativeLodMetadata(motion);r.owner.ApplyPitch(34);
+            var f=new ConnectingRig(rods,anim,wheels,motion,guides,false,true,output,stockCylinders:true);var r=f.rig;r.Legacy(34);r.owner.PrepareStockCylinderFixture(34);f.NativeLodMetadata(motion);r.owner.ApplyPitch(34);
             var before=r.sides.ToDictionary(t=>t,t=>t.position);
             var lods=r.groups.ToDictionary(g=>g,g=>(levels:g.GetLODs(),point:g.localReferencePoint,size:g.size));
             MeshFinder.FailAtRequest=MeshFinder.Requests.Count+failAt;bool rejected=false;
             try{r.owner.ApplyConnectingFixture(34);}catch(InvalidOperationException){rejected=true;}finally{MeshFinder.FailAtRequest=-1;}
-            Check(rejected,"Unreadable radius rod silently fell back to scaled precision geometry");connectingRollbackCases++;
+            Check(rejected,"Unreadable eccentric rod silently fell back to scaled precision geometry");connectingRollbackCases++;
             Check(!r.owner.ConnectingRodSpacingActive&&r.owner.ConnectingRodSpacingRetargetCount==0,"Failed precision bind retains active spacing");
             foreach(var drive in before){Near(drive.Key.position,drive.Value,"Failed precision bind did not restore driver root");Check(drive.Key.GetComponents<DriveRetarget>().Length==0,"Failed precision bind leaked retarget component");}
             foreach(var state in lods)

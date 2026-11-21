@@ -2348,7 +2348,7 @@ namespace RearrangedS282
 			rLiftingArmSupport.gameObject.SetActive(false);
 		}
 
-		private void RestorePrairieNativeFittings()
+		private void RestoreStockCylinderFittings()
 		{
 			splitS282A.MoveCylinders(Vector3.zero);
 			// The native air plumbing clears the native steam branches.

@@ -5,16 +5,17 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
-        // With the existing coupling pitch and group adjustment, the front driver
-        // lands at Z8.035, near the centre of the native Z7.07..8.92 guide.
+        // These offsets account for each layout's coupling pitch and rod spacing.
+        // Both put the front driver at Z8.035 under the native Z7.07..8.92 guide.
         private const float PrairieDriverForward = 1.918f;
+        private const float MogulDriverForward = 1.538f;
 
-        private void ApplyPrairieForwardSpacing()
+        private void ApplyThreeDriverForwardSpacing(float forward)
         {
             foreach (var drive in new[] { driveL, driveR })
-                drive.localPosition += Vector3.forward * PrairieDriverForward;
+                drive.localPosition += Vector3.forward * forward;
             foreach (var part in prairieDriverFittings) part.Apply(driveR);
-            var sparkShift = driveR.parent.TransformVector(Vector3.forward * PrairieDriverForward);
+            var sparkShift = driveR.parent.TransformVector(Vector3.forward * forward);
             foreach (var spark in new[] { spark1L, spark1R, spark2L, spark2R, spark3L, spark3R })
                 if (spark != null) spark.position += sparkShift;
             // The first native axle is hidden on the three-driver engine.
@@ -30,10 +31,9 @@ namespace RearrangedS282
                         if (spring != null) spring.gameObject.SetActive(false);
                     }
                 }
-            Main.Logger.Log("Prairie spacing: drivers under the native guide, native cylinders and steam pipes.");
         }
 
-        private static Matrix4x4 NativePrairieCylinderFrame(Transform drive)
+        private static Matrix4x4 StockCylinderFrame(Transform drive)
             => drive.parent.localToWorldMatrix * Matrix4x4.TRS(Vector3.zero, drive.localRotation,
                 new Vector3(drive.localScale.x, 1f, 1f));
 

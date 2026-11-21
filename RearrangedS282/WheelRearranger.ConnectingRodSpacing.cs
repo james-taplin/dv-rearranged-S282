@@ -98,8 +98,8 @@ namespace RearrangedS282
             connectingRodSpacingActive = true;
             DriverGroupRearwardM = amount;
             curveGroups = null;
-            bool prairie = id == (int)WheelArrangementType.s262;
-            if (amount == 0f && !prairie) return;
+            bool stockCylinders = id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s260;
+            if (amount == 0f && !stockCylinders) return;
             try
             {
                 var delta = -transform.TransformDirection(Vector3.forward).normalized * amount;
@@ -134,9 +134,9 @@ namespace RearrangedS282
                     // Record ownership before binding, so a partially failed
                     // bind is also unbound before the pitched LODs are restored.
                     connectingRodRetargetDrives.Add(drive);
-                    if (prairie)
-                        DriveRetarget.BindCylinderFrame(drive, drive.worldToLocalMatrix * NativePrairieCylinderFrame(drive),
-                            transform, 0f, MeshFinder.Instance.ReadableRetargetMesh, DriveRetarget.PrairieWalschaertsRole);
+                    if (stockCylinders)
+                        DriveRetarget.BindCylinderFrame(drive, drive.worldToLocalMatrix * StockCylinderFrame(drive),
+                            transform, 0f, MeshFinder.Instance.ReadableRetargetMesh, DriveRetarget.StockGuideWalschaertsRole);
                     else
                         DriveRetarget.BindNativePrecision(drive, amount / scale, transform, MeshFinder.Instance.ReadableRetargetMesh);
                 }

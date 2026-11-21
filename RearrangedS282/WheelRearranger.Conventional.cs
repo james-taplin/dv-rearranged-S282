@@ -219,21 +219,20 @@ namespace RearrangedS282
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             ApplyHighSpeedDriverScale(id, sim.drivingForce.wheelRadius);
                             ApplyExpressSetback(id);
-                            if (id == (int)WheelArrangementType.s262)
+                            bool prairie = id == (int)WheelArrangementType.s262;
+                            bool mogul = id == (int)WheelArrangementType.s260;
+                            if (prairie || mogul)
                             {
-                                ApplyPrairieForwardSpacing();
-                                ApplyPrairieTrailingTruck();
-                                RestorePrairieNativeFittings();
+                                ApplyThreeDriverForwardSpacing(prairie ? PrairieDriverForward : MogulDriverForward);
+                                RestoreStockCylinderFittings();
                             }
+                            if (prairie) ApplyPrairieTrailingTruck();
                             ApplyDriverLayout(id);
                             ApplyConnectingRodSpacing(id);
                             ApplyNativeCylinders(id);
-                            if (id == (int)WheelArrangementType.s262)
-                            {
-                                // One retarget owns the existing Prairie span plus
-                                // temporary spacing after final scaling. Polish reads that frame.
-                                ApplyPacificHudsonValveGear(ArrangementSettings.polishedPacificHudsonValveGear, nativeCylinderHardware: true);
-                            }
+                            if (prairie || mogul)
+                                ApplyPacificHudsonValveGear(prairie ? ArrangementSettings.polishedPacificHudsonValveGear :
+                                    ArrangementSettings.show6CoupledValveGear, nativeCylinderHardware: true);
                             else if (UsesReservoirClearance(id))
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show282BigValveGear);
                             else if (id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch)
@@ -241,7 +240,7 @@ namespace RearrangedS282
                             else if (id == (int)WheelArrangementType.s440 || id == (int)WheelArrangementType.s442 ||
                                 id == (int)WheelArrangementType.s444 || id == (int)WheelArrangementType.s240)
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show4CoupledValveGear);
-                            else if (id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s260)
+                            else if (id == (int)WheelArrangementType.s460)
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show6CoupledValveGear);
                             else if (id >= (int)WheelArrangementType.s0120 && id <= (int)WheelArrangementType.s4122)
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show12CoupledValveGear);

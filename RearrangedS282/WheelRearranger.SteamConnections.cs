@@ -106,7 +106,8 @@ namespace RearrangedS282
         {
             SuspendSteamConnections();
             if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s262 ||
-                id == (int)WheelArrangementType.s404 || id == (int)WheelArrangementType.s222) return;
+                id == (int)WheelArrangementType.s260 || id == (int)WheelArrangementType.s404 ||
+                id == (int)WheelArrangementType.s222) return;
             bool articulated = WheelArrangement.IsArticulatedId(id);
             if (articulated) CacheFranklinCasings();
             var cylinders = new List<SteamPipePresentation.Cylinder>();
@@ -122,7 +123,7 @@ namespace RearrangedS282
             foreach (var cylinder in cylinders)
             {
                 cylinder.CompactCollar = id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s462Scotch ||
-                    id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s260;
+                    id == (int)WheelArrangementType.s464;
             }
             var wheels = WheelArrangement.LocomotiveWheels(id);
             steamExpected = (articulated ? wheels.Length - 2 : 1) * 2;

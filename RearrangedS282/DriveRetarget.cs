@@ -538,7 +538,7 @@ namespace RearrangedS282
             }
         }
 
-        internal static Role? PrairieWalschaertsRole(string path)
+        internal static Role? StockGuideWalschaertsRole(string path)
         {
             // The advanced drivers leave the expansion link too close to the
             // radius rod's far pivot. Keep that assembly in its native frame
