@@ -219,6 +219,7 @@ namespace RearrangedS282
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             ApplyHighSpeedDriverScale(id, sim.drivingForce.wheelRadius);
                             ApplyExpressSetback(id);
+                            if (WheelArrangement.IsZeroLeadingConventional(id)) ApplyZeroLeadingRunningGear(id);
                             bool prairie = id == (int)WheelArrangementType.s262;
                             bool mogul = id == (int)WheelArrangementType.s260;
                             if (prairie || mogul)

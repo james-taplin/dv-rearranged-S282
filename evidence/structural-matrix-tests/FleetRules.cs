@@ -174,7 +174,13 @@ internal static class FleetRules
         }
         float expressBack = 0f;
         if (highSpeed) { expressBack = Const("HighSpeedSetbackM"); off -= expressBack; }
-        if (n == "s0120") { expressBack = -Const("ZeroTwelveForwardM"); off -= expressBack; L.ExpectCylRear = CylNativeRear; L.ShortGapAllowed = .62f; }
+        if (WheelArrangement.IsZeroLeadingConventional(id))
+        {
+            expressBack = -BodyPhysicsProfile.ZeroLeadingAdvanceM;
+            if (n == "s0120") { expressBack -= Const("ZeroTwelveForwardM"); L.ShortGapAllowed = .62f; }
+            off -= expressBack;
+            L.ExpectCylRear = CylNativeRear + BodyPhysicsProfile.ZeroLeadingAdvanceM;
+        }
         if (n == "s482Big" || n == "s4122" || n == "s4100" || n == "s4102" || n == "s4104")
         {   // ExpressSetbackM / UnionPacificSetbackM: mechanism, cylinders and trailing truck move back together.
             var eb = Regex.Match(src, (n == "s4122" ? "UnionPacificSetbackM" : n == "s482Big" ? "ExpressSetbackM" : "FourTenSetbackM") + @" = (?<v>[0-9.]+)f");
@@ -438,6 +444,12 @@ internal static class FleetRules
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
+        if (WheelArrangement.IsZeroLeadingConventional(L.Id) && rear != null)
+        {
+            float baselineGap = L.Id switch { 6 => .278f, 7 => 1.528f, 8 => 2.028f, 18 => .302f, 19 => .982f, 20 => 1.482f, _ => .609f };
+            if (Math.Abs(rear.Z - rear.R - cab - baselineGap) > .003f)
+                faults.Add("cab lost its original gap to the last driver");
+        }
         if (L.Id == 34 || L.Id == 44)
         {
             var ordered = L.Drivers.OrderByDescending(w => w.Z).ToArray();

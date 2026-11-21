@@ -73,6 +73,10 @@ namespace RearrangedS282
 		public static bool IsConventionalId(int id) => IsStandardId(id) ||
 			(id >= (int)WheelArrangementType.s260 && id <= (int)WheelArrangementType.s222) || id == (int)WheelArrangementType.s4144 ||
 			id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s482Big || id == (int)WheelArrangementType.s462Scotch;
+        internal static bool IsZeroLeadingConventional(int id) =>
+            (id >= (int)WheelArrangementType.s080 && id <= (int)WheelArrangementType.s084) ||
+            (id >= (int)WheelArrangementType.s0100 && id <= (int)WheelArrangementType.s0104) ||
+            id == (int)WheelArrangementType.s0120;
 		public static bool IsArticulatedId(int id) => id == (int)WheelArrangementType.s2442 || id == (int)WheelArrangementType.s4444 ||
 			id == (int)WheelArrangementType.s2662 || id == (int)WheelArrangementType.s22222 || id == (int)WheelArrangementType.s02220 ||
 			id == (int)WheelArrangementType.s08880 || id == (int)WheelArrangementType.s2680 || id == (int)WheelArrangementType.s28882 ||

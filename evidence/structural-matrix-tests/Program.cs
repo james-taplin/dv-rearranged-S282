@@ -72,7 +72,7 @@ internal static class Program {
    // TriplexOwnTrailingLimit -3.7 - MalletTrailingRadius .355 = -0.855
    // (logged in game: last driver -0.22, 1.26 m drivers). Centre/radius are
    // expressed as that edge plus an arbitrary radius.
-   foreach(var (id,centre,radius,target) in new[]{(6,3.2f,.7121f,.28f),(12,-1.5f+(1.198f-hsScale)*8.0019f-hsBack+hsScale*3.1960f,hsScale*.7121f,.3f),
+   foreach(var (id,centre,radius,target) in new[]{(6,3.2f+BodyPhysicsProfile.ZeroLeadingAdvanceM,.7121f,.28f),(12,-1.5f+(1.198f-hsScale)*8.0019f-hsBack+hsScale*3.1960f,hsScale*.7121f,.3f),
     (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f),
     (45,3.2f-3.7f-.355f+.63f,.63f,.19f),
     // 4-4-0 (James, same day): rear driver clipped the cab. Same Show4Drivers

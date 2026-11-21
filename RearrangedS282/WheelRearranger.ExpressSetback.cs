@@ -26,8 +26,8 @@ namespace RearrangedS282
         // keeps its earlier .9 m setback; the lead axles and the body Delta do not change.
         internal const float UnionPacificTrailingSetbackM = .9f;
 
-        // 0-12-0 (James, 20 Nov 2026): cylinders at the native face (z8.803..10.22), the running gear with them, body
-        // length unchanged. The 12-small layout puts them .3085 m behind that; the whole mechanism translates forward.
+        // Existing 0-12-0 correction from the 2-12-0's cylinder datum to the
+        // native face, before the advance shared by all seven switchers.
         internal const float ZeroTwelveForwardM = .3085f;
 
         // 4-10-0 / 4-10-2 / 4-10-4 (James, 19 Nov 2026, on the 4-10-4): the same native-scale
@@ -38,7 +38,7 @@ namespace RearrangedS282
         internal static bool IsFourTen(int id) => id == (int)WheelArrangementType.s4100 || id == (int)WheelArrangementType.s4102 ||
             id == (int)WheelArrangementType.s4104;
 
-        internal static float ExpressSetback(int id) => id == (int)WheelArrangementType.s0120 ? -ZeroTwelveForwardM : IsHighSpeed(id) ? HighSpeedSetbackM : IsFourTen(id) ? FourTenSetbackM : id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
+        internal static float ExpressSetback(int id) => IsHighSpeed(id) ? HighSpeedSetbackM : IsFourTen(id) ? FourTenSetbackM : id == (int)WheelArrangementType.s482Big ? ExpressSetbackM
             : id == (int)WheelArrangementType.s4122 ? UnionPacificSetbackM : 0f;
 
         // Follows ApplyScotchGliderGeometry's pattern for objects outside the
@@ -48,7 +48,7 @@ namespace RearrangedS282
             guideAdvanceM = 0f;
             float back = ExpressSetback(id);
             if (back == 0f) return;
-            bool twelve = id == (int)WheelArrangementType.s4122 || id == (int)WheelArrangementType.s0120, ten = IsFourTen(id);
+            bool twelve = id == (int)WheelArrangementType.s4122, ten = IsFourTen(id);
             var fittings = new[] { leftFirstBrakeCaliper, leftSecondBrakeCaliper, leftThirdBrakeCaliper, leftFourthBrakeCaliper,
                 rightFirstBrakeCaliper, rightSecondBrakeCaliper, rightThirdBrakeCaliper, rightFourthBrakeCaliper,
                 leftFirstBrakeShoe, rightFirstBrakeShoe,
@@ -73,6 +73,36 @@ namespace RearrangedS282
             foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport, thirdRearAxle })
                 if (part.gameObject.activeSelf) part.localPosition += Vector3.back * truckBack;
             ApplyCylinderAdvance(id);
+        }
+
+        private void ApplyZeroLeadingRunningGear(int id)
+        {
+            bool twelve = id == (int)WheelArrangementType.s0120;
+            float advance = BodyPhysicsProfile.ZeroLeadingAdvanceM + (twelve ? ZeroTwelveForwardM : 0f);
+            var offset = Vector3.forward * advance;
+            var world = transform.TransformVector(offset);
+            driveL.position += world;
+            driveR.position += world;
+
+            // Shoes and rods inherit the drivetrain translation. These native
+            // brake/suspension, spark and carrying-wheel anchors are detached.
+            var detached = new[] { leftFifthBrakeCaliper, rightFifthBrakeCaliper, leftSixthBrakeCaliper, rightSixthBrakeCaliper,
+                spark1L, spark1R, spark2L, spark2R, spark3L, spark3R, spark4L, spark4R, spark5L, spark5R, spark6L, spark6R,
+                firstRearAxle, secondRearAxle, secondRearAxleSupport, thirdRearAxle };
+            foreach (var part in detached.Concat(prairieDriverFittings.Select(f => f.Transform)))
+                if (part.gameObject.activeSelf) part.position += world;
+
+            var axles = new[] { driveAxle1, driveAxle2, driveAxle3, driveAxle4, driveAxle5, driveAxle6 };
+            var wheels = new[] { firstRightDriveWheel, secondRightDriveWheel, thirdRightDriveWheel,
+                fourthRightDriveWheel, fifthRightDriveWheel, sixthRightDriveWheel };
+            for (int i = 0; i < axles.Length; i++)
+                if (axles[i].gameObject.activeSelf) AlignAdditionalAxle(axles[i], wheels[i]);
+
+            // The 12-coupled path applies its scaled hardware after this step.
+            // Stock-size engines use the same frame mapping without changing
+            // their existing valve gear visibility.
+            splitS282A.MoveCylinders(new Vector3(0f, twelve ? -.11f : 0f, advance));
+            if (!twelve) MapConventionalCylinderHardware(keepPipeMeshes: true);
         }
     }
 }

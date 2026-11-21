@@ -120,8 +120,10 @@ namespace RearrangedS282
                     (!template.Franklin && !steamDetailSources.Contains(template.Mesh))) continue;
                 cylinders.Add(SteamCylinder(filter, template));
             }
+            bool forwardElbows = WheelArrangement.IsZeroLeadingConventional(id);
             foreach (var cylinder in cylinders)
             {
+                cylinder.ForwardElbows = forwardElbows;
                 cylinder.CompactCollar = id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s462Scotch ||
                     id == (int)WheelArrangementType.s464;
             }

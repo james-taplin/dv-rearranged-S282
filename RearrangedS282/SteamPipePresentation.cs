@@ -34,7 +34,7 @@ namespace RearrangedS282
             internal Vector3[] CasingVertices;
             internal int[] CasingTriangles;
             internal bool ForwardBranch { get; set; }
-            internal bool CompactCollar;
+            internal bool CompactCollar, ForwardElbows;
             internal float Scale;
             internal int Side;
             internal TrainCar Car;
@@ -134,7 +134,7 @@ namespace RearrangedS282
                         Mirrored = source.Mirrored, Owner = source.Owner };
                     var d = new Direct { Cylinder = c, Native = source };
                     var casing = c.CasingVertices?.Select(c.Previous.MultiplyPoint3x4).ToArray();
-                    if (!c.ForwardBranch && casing != null && SteamPipeNativeFit.TryFind(source.Vertices, source.Source.triangles,
+                    if (!c.ForwardBranch && !c.ForwardElbows && casing != null && SteamPipeNativeFit.TryFind(source.Vertices, source.Source.triangles,
                         casing, c.CasingTriangles, out var fit))
                     {
                         NativeNeck(source, fit.CutY, true, out d.Start, out d.Direction, out d.Radius);
@@ -145,7 +145,8 @@ namespace RearrangedS282
                     {
                         float cut = c.ForwardBranch ? 2.02f : DirectCut(source, c);
                         NativeNeck(source, cut, false, out d.Start, out d.Direction, out d.Radius);
-                        d.Style = c.ForwardBranch ? "original-profile offset casting" : "original-profile round elbows";
+                        d.Style = c.ForwardBranch ? "original-profile offset casting" :
+                            c.ForwardElbows ? "original-profile forward round elbows" : "original-profile round elbows";
                         d.Pipe = NewDuct("matched rigid steam branch", source);
                     }
                     direct.Add(d);
@@ -198,7 +199,7 @@ namespace RearrangedS282
                     NeckSection(source, cut, out var joint, out var direction, out float nativeRadius);
                     var b = new SteamDuctMesh.Builder(Template);
                     var start = FeedStart(b, joint, direction, nativeRadius, radius);
-                    Rounded(b, DirectRoute(start, joint, direction, socket, up), radius);
+                    Rounded(b, DirectRoute(start, joint, direction, socket, up, c.ForwardElbows), radius);
                     return cut;
                 }
                 catch (InvalidOperationException) { }
@@ -206,8 +207,20 @@ namespace RearrangedS282
             }
             return DirectCuts[0]; // Tick reports the measured failure as before.
         }
-        private static Vector3[] DirectRoute(Vector3 start, Vector3 joint, Vector3 direction, Vector3 socket, Vector3 up) =>
-            new[] { start, joint + direction * .14f, socket + up * .18f, socket };
+        private static Vector3[] DirectRoute(Vector3 start, Vector3 joint, Vector3 direction, Vector3 socket, Vector3 up,
+            bool forwardElbows)
+        {
+            if (!forwardElbows) return new[] { start, joint + direction * .14f, socket + up * .18f, socket };
+            // Sweep the 2-12-0's two circular elbows toward the pilot. The
+            // horizontal run stays below the running board, with each leg
+            // tangent to its original boiler or cylinder fitting.
+            float runY = Math.Min(1.80f, (joint.y + socket.y) * .5f);
+            var upperBend = joint + direction * ((runY - joint.y) / direction.y);
+            var lowerBend = socket + up * ((runY - socket.y) / up.y);
+            if (runY <= socket.y || runY >= joint.y || lowerBend.z <= upperBend.z)
+                throw new InvalidOperationException("The forward steam branch cannot descend toward its cylinder.");
+            return new[] { start, upperBend, lowerBend, socket };
+        }
         private static void NeckSection(NativePipe source, float cut, out Vector3 joint, out Vector3 direction, out float radius)
         {
             Vector3 Section(float y, out float sectionRadius)
@@ -442,7 +455,7 @@ namespace RearrangedS282
                 {
                     var start = FeedStart(b, d.Start, d.Direction, d.Radius, radius);
                     var up = Unit(c.Previous.MultiplyVector(c.Up));
-                    Rounded(b, DirectRoute(start, d.Start, d.Direction, socket, up), radius);
+                    Rounded(b, DirectRoute(start, d.Start, d.Direction, socket, up, c.ForwardElbows), radius);
                     EndGap(b, start, socket);
                     b.Collar(socket + up * .018f, up, radius);
                 }

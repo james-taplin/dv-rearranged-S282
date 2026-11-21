@@ -329,3 +329,19 @@ awaits James's check of rod motion and brake-shoe clearance.
 
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.
+
+### Forward steam branches on the conventional 0-x-x layouts (21 Nov 2026)
+
+The 0-8-0, 0-8-2, 0-8-4, 0-10-0, 0-10-2, 0-10-4 and 0-12-0 move the
+cylinders, motion, driver set and carrying wheels 0.50 m forward from
+3.0.8.6. The body recipe advances the cab front by the same amount, retaining
+each cab-to-rear-driver gap. The 0-12-0 keeps its earlier 0.3085 m correction
+relative to the 2-12-0.
+
+The steam presentation reuses the 2-12-0 round elbows, with the horizontal
+run directed forward from the native boiler outlet to the moved cylinder.
+Both sides seat on the measured native or 12-coupled cylinder sockets.
+
+James specified the existing pilot and step positions. The native mesh
+comparison shows cylinder casing overlap there at the requested advance.
+Check this fit and the pipe routing in Derail Valley. This is a source commit.

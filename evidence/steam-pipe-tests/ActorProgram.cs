@@ -205,6 +205,51 @@ internal static class ActorProgram
         // Keep two live presentations sharing the same authored assets. A
         // second locomotive must not reshape or dispose the first one's work.
         var sharedNative=parts.EnumerateArray().Where(p=>p.GetProperty("name").GetString().StartsWith("native-lod0-pipe-")).Select(MeshOf).ToArray();
+        // Native stock-size and normalized 12-coupled valve chests,
+        // at the proposed position. These forward branches must fit both sides.
+        foreach (float scale in new[] { 1f, .84f })
+        {
+            var car = new GameObject("zero-leading pipe fit").AddComponent<TrainCar>();
+            var frame = car.transform.Add("body");
+            var owner = frame.gameObject.AddComponent<LODGroup>();
+            var originalLods = new[] { new LOD(.5f, new Renderer[] { frame.gameObject.AddComponent<MeshRenderer>() }),
+                new LOD(.01f, Array.Empty<Renderer>()) };
+            owner.SetLODs(originalLods);
+            var sources = sharedNative.Select(mesh =>
+            {
+                float low = mesh.vertices.Min(v => v.y);
+                var ring = mesh.vertices.Where(v => Math.Abs(v.y - low) < .003f).Distinct().ToArray();
+                return new SteamPipePresentation.NativePipe { Source = mesh, Vertices = mesh.vertices,
+                    Lower = ring.Aggregate(Vector3.zero, (s, v) => s + v) / ring.Length, Low = low,
+                    High = mesh.vertices.Max(v => v.y), Owner = owner, Materials = new[] { new Material() } };
+            }).ToArray();
+            var nodes = sources.Select(source =>
+            {
+                string sideName = source.Side > 0 ? "left" : "right";
+                var casing = MeshOf(casingParts.EnumerateArray().Single(p =>
+                    p.GetProperty("name").GetString() == "native-lod0-" + sideName));
+                var mount = SteamPipeShape.TopSocket(casing.vertices, casing.triangles, source.Lower.x, source.Lower.z);
+                float offset = scale < 1f ? 1.1f + .3085f + .50f : .50f;
+                var posed = casing.vertices.Select(p =>
+                {
+                    if (scale < 1f) p = CylinderCasingShape.NormalizePrairie(p, scale, scale);
+                    return new Vector3(p.x, p.y * scale, p.z * scale + offset);
+                }).ToArray();
+                return new SteamPipePresentation.Cylinder { Part = frame.Add("cylinder"), Socket = mount.Evaluate(posed),
+                    Side = source.Side, Scale = scale, Car = car, ForwardElbows = true, CasingVertices = posed,
+                    CasingTriangles = casing.triangles };
+            }).ToArray();
+            var go = frame.Add("forward branches").gameObject;
+            var actor = go.AddComponent<SteamPipePresentation>();
+            actor.Initialize(frame, car, nodes, sources, false);
+            Check(actor.DirectStyles.Contains("forward round elbows") && actor.PieceCount == 4, "Forward branch lost an elbow or fitting");
+            Check(actor.ConnectionPoints.All(p => p.Socket.z > p.Boiler.z + .45f), "Forward branches do not run toward the pilot");
+            Check(actor.MaximumGapM < .003f, "Forward branches did not seat");
+            Streams(go);
+            Preview("zero-leading scale " + scale, frame, go, actor);
+            actor.Release();
+            Check(ReferenceEquals(owner.GetLODs(), originalLods), "Forward branches did not restore the native LOD");
+        }
         (SteamPipePresentation actor,GameObject go,SteamPipePresentation.Cylinder[] nodes,LODGroup lod,LOD[] old) Instance(string name,float z)
         {
             var car=new GameObject(name).AddComponent<TrainCar>();var frame=car.transform.Add("body");var owner=frame.gameObject.AddComponent<LODGroup>();

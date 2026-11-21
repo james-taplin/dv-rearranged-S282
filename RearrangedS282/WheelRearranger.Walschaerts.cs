@@ -93,7 +93,7 @@ namespace RearrangedS282
             pacificHudsonParts.Add(new PacificHudsonPart(part, driveR, path, positionOnly));
         }
 
-        private void ApplyPacificHudsonValveGear(bool showGear = true, bool nativeCylinderHardware = false)
+        private void MapConventionalCylinderHardware(bool keepPipeMeshes, bool supportFollowsCylinder = false)
         {
             if (pacificHudsonPreparationError != null) throw new InvalidOperationException(pacificHudsonPreparationError);
             if (pacificHudsonParts.Count == 0 || pacificHudsonPipes.Count != 4)
@@ -104,14 +104,19 @@ namespace RearrangedS282
             // retarget's cylinder-side frame after any driver-spacing adjustment.
             var cylinderFrame = CylinderDriveFrame(driveR);
             foreach (var part in pacificHudsonParts)
-                part.Apply(part.DriverSide && !nativeCylinderHardware ? driveR.localToWorldMatrix : cylinderFrame);
-            if (!nativeCylinderHardware)
+                part.Apply(part.DriverSide && !supportFollowsCylinder ? driveR.localToWorldMatrix : cylinderFrame);
+            if (!keepPipeMeshes)
                 foreach (var pipe in pacificHudsonPipes) pipe.Apply(cylinderFrame);
             // The clips bind crosshead scale as an authored constant. Restore it
             // before the first sample too; legacy inverse scaling distorts the
             // crosshead against its guide even when optional valve gear is hidden.
             lCrosshead.localScale = pacificHudsonCrossheadLScale;
             rCrosshead.localScale = pacificHudsonCrossheadRScale;
+        }
+
+        private void ApplyPacificHudsonValveGear(bool showGear = true, bool nativeCylinderHardware = false)
+        {
+            MapConventionalCylinderHardware(keepPipeMeshes: nativeCylinderHardware, supportFollowsCylinder: nativeCylinderHardware);
             if (!nativeCylinderHardware) ShortenCrossheadGuides();
             if (!showGear) return;
             ShowValveGear();
