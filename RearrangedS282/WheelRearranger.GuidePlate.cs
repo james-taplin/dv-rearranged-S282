@@ -34,8 +34,11 @@ namespace RearrangedS282
                 {
                     copy.name = "[Rearranged guide, plate hidden] " + source.name;
                     var z = copy.vertices.Select(v => v.z).ToArray();
-                    for (int sub = 0; sub < copy.subMeshCount; sub++)
-                        copy.SetTriangles(GuidePlate.WithoutPlate(z, copy.GetTriangles(sub)), sub);
+                    var submeshes = Enumerable.Range(0, copy.subMeshCount).Select(copy.GetTriangles).ToArray();
+                    // Drawn vertices only: LMS LOD1 guides carry the whole LOD1 body buffer.
+                    float rearmost = GuidePlate.RearmostDrawnZ(z, submeshes);
+                    for (int sub = 0; sub < submeshes.Length; sub++)
+                        copy.SetTriangles(GuidePlate.WithoutPlate(z, submeshes[sub], rearmost), sub);
                     copy.RecalculateBounds();
                     guidePlateMeshes.Add((filter, source, copy));
                     filter.sharedMesh = copy;
