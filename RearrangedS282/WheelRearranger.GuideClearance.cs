@@ -26,9 +26,11 @@ namespace RearrangedS282
             foreach (var guide in guides)
             {
                 var mesh = guide != null ? guide.GetComponent<MeshFilter>()?.sharedMesh : null;
-                if (mesh == null) continue;
-                var frontPoint = new Vector3(0f, 0f, mesh.bounds.max.z);
-                float rear = transform.InverseTransformPoint(guide.TransformPoint(new Vector3(0f, 0f, mesh.bounds.min.z))).z;
+                // Drawn extent, not bounds: LMS LOD1 guides carry the whole LOD1 body buffer
+                // (bounds measured 12.00 m and 15.86 m "guides" on the 4-12-2 and 4-8-2 Express).
+                if (!DrawnMesh.TryZRange(mesh, out float meshRear, out float meshFront)) continue;
+                var frontPoint = new Vector3(0f, 0f, meshFront);
+                float rear = transform.InverseTransformPoint(guide.TransformPoint(new Vector3(0f, 0f, meshRear))).z;
                 float front = transform.InverseTransformPoint(guide.TransformPoint(frontPoint)).z;
                 float length = front - rear;
                 if (!(length > .01f)) continue;
@@ -75,13 +77,14 @@ namespace RearrangedS282
             {
                 var guide = entry.IsGuide ? entry.Transform : null;
                 var mesh = guide != null ? guide.GetComponent<MeshFilter>()?.sharedMesh : null;
-                if (mesh == null) continue;
-                var rearPoint = new Vector3(0f, 0f, mesh.bounds.min.z); var frontPoint = new Vector3(0f, 0f, mesh.bounds.max.z);
+                // Drawn extent, not bounds (LOD1 guides were never shortened: their bounds start at z -2.26).
+                if (!DrawnMesh.TryZRange(mesh, out float meshRear, out float meshFront)) continue;
+                var rearPoint = new Vector3(0f, 0f, meshRear); var frontPoint = new Vector3(0f, 0f, meshFront);
                 float rear = transform.InverseTransformPoint(guide.TransformPoint(rearPoint)).z;
                 float front = transform.InverseTransformPoint(guide.TransformPoint(frontPoint)).z;
                 float length = front - rear;
                 if (!(length > .01f)) continue;
-                float plate = GuideRearPlateM * length / (mesh.bounds.max.z - mesh.bounds.min.z);
+                float plate = GuideRearPlateM * length / (meshFront - meshRear);
                 float limit = frontZ + radius + GuideDriverClearanceM;
                 if (rear >= limit || rear + plate <= frontZ - radius) continue;
                 float newLength = Mathf.Max(front - limit, MinGuideLengthM);
