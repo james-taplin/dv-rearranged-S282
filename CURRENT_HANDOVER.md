@@ -1,3 +1,20 @@
+## CURRENT — 21 November 2026: 3.0.8.6-indev built, validated and installed
+
+Built from 3.X.X-dev at 14de50d2 with the updates since f5ed369. The seven
+wheel-arrangement fixes cover the Atlantic, Reading, Hudson, Prairie, Great
+Northern, 4-14-4 and Mogul. The build also includes the Super Single fittings
+and paint changes, the radio highlight and refusal messages, and the LOD1
+guide-plate fix. See CANDIDATE_3_0_8_6.txt for the game test notes.
+
+The integrated Stage 3 build passed with zero warnings and errors. The candidate
+passed all nine targeted offline suites recorded in
+build/candidate-3.0.8.6/validation/validation-receipt.json. The release ZIP is
+in release/3.0.8.6-indev/candidate with the checksums and install receipt.
+All 65 installed package files match the ZIP. Settings.xml and the other
+local files were preserved. The existing 3.0.8.5 ZIP was verified against the
+previous installation and is the rollback source. Game testing is pending
+with James. This build remains local.
+
 ## CURRENT — 21 November 2026: 3.0.8.5-indev built, validated and installed (not pushed or published)
 
 3.0.8.5 = 3.0.8.4 + layout session 76f0d21 (native cylinders and straddling lead axles on 4-6-2 / Scotch Glider / 4-6-4;
