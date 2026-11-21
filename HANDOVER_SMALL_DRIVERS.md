@@ -311,5 +311,21 @@ The structural matrix passed 5,700 checks and reports a 0.500 m visible gap.
 The body-length foundation passed 13,096 synthetic geometry assertions. The
 native in-game fit awaits James's check.
 
+### 4-14-4 drivers enlarged 7% on 21 Nov 2026
+
+The driven scale increases from 0.75 to 0.8025 for a diameter of about 1.14 m.
+The first driver's longitudinal centre stays at Z7.006. The remaining six
+drivers spread rearward with the same proportional pitch, and their physical
+axles, brake gear and sparks follow the wheels. Body delta stays at +3.77 m.
+The cylinder map retains scale 0.75, and the leading and trailing axles retain
+their fitted positions. The main rod remains on axle four. The native-motion
+retarget fits the main and radius rods to the fixed cylinder frame.
+
+Stage 3 compiled. The structural matrix passed 5,703 checks. The spacing and
+motion fixture passed 2,007 checks against the pre-resize source. It measured
+0.777 m ahead of the first driver and 0.722 m behind the last driver using
+the flange envelopes and nominal carrying-wheel radius. Game acceptance
+awaits James's check of rod motion and brake-shoe clearance.
+
 ## Status
 Committed: see git log (4-14-4 commit). Pushed, packaged, installed, published: no.

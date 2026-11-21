@@ -298,10 +298,13 @@ internal static class FleetRules
                 // trailing truck follows through FourteenTrailingLimit (fourteenShift).
                 var eb = Regex.Match(src, @"FourteenEngineBackM = (?<v>[0-9.]+)f");
                 float back = eb.Success ? F(eb.Groups["v"].Value) : 0f;
-                // 20 Nov 2026: 1.07 m drivers (FourteenScale .75). Last driver z = cylinder front x (1-s) - back
-                // - FourteenDriverShift + s x (native sixth driver - one pitch = -1.45).
-                float fs = Const("FourteenScale"), fz = 10.22f * (1f - fs) - back - Const("FourteenDriverShift") + fs * -1.45f;
-                D(.7121f * fs, fz); T(.60f, -.50f);
+                // The cylinders and trucks keep the fitted scale and datums. The
+                // larger drive scales around the first driver's centre.
+                float fs = Const("FourteenScale"), ds = fs * Const("FourteenDriverSizeFactor");
+                float driveOffset = 10.22f * (1f - fs) - back - Const("FourteenDriverShift") + (fs - ds) * Native[0];
+                D(Tread * ds, Native.Append(2f * Native[5] - Native[4]).Select(z => driveOffset + ds * z).ToArray());
+                L.ExpectDriverDiameter = 1.143f;
+                T(.60f, -.50f);
                 // 20 Nov 2026: the cylinders advance FourteenCylinderAdvanceM on longer rods (= the engine back-move, so
                 // they are at the stock z10.22). The lead truck: front axle where the 1.39 m wheelbase put it, moved back
                 // FourteenLeadBackM; rear axle FourteenLeadBehindCylinderM behind the cylinders' rear face.

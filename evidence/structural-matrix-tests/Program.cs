@@ -37,6 +37,10 @@ internal static class Program {
    Check(Math.Abs((float)hudson["frontDriverZ"]-6.017f)<.001f,"Hudson front driver holds its longitudinal datum");
    Check(((JArray)hudson["leadZ"]).Values<float>().SequenceEqual(new[]{8.3f,10.8f}),"Hudson leading axle positions are retained");
    Check(Math.Abs((float)hudson["cabOverLastTrailingAxle"]+.004f)<.001f,"Hudson cab maintains its offset from the rear trailing axle");
+   var fourteen=fleet.OfType<JObject>().Single(row=>(int)row["id"]==39);
+   Check(Math.Abs(BodyPhysicsProfile.Delta(39)-3.77f)<.001f,"4-14-4 body delta stays at 3.77 m");
+   Check(((JArray)fourteen["leadZ"]).Values<float>().SequenceEqual(new[]{8.747f,10.865f}),"4-14-4 leading axle positions are retained");
+   Check(Math.Abs((float)fourteen["cabVsTrailingMid"])<.001f,"4-14-4 trailing truck stays centred under its cab");
    File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"fleet-rules.json"),fleet.ToString());
    foreach(JObject row in fleet)foreach(var fault in (JArray)row["faults"])Console.WriteLine("FLEET "+row["id"]+" "+row["name"]+": "+fault);
    // Enforced: James's fleet rules (18 Nov 2026) hold for every modelled arrangement.

@@ -17,26 +17,27 @@ function Extract([string]$text,[string]$marker) {
  return $text.Substring($start,$end-$start)
 }
 $source=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS282\WheelRearranger.FourteenCoupled.cs') -Raw
-# This 1.8.1 commit specifies the original 0.25 m shift. The later layout
-# added a further 0.25 m; do not replace this with the changing HEAD source.
-$baselineRevision='f31e01f59bfdd8eab179a00c03111269eb59e04f'
+# Freeze the accepted cylinder and axle positions immediately before the 7% resize.
+$baselineRevision='11f6afacb612c9d9c25cdf2d4de962126e27199c'
 $baseline=(& git -c "safe.directory=$($PSScriptRoot.Replace('\','/'))" show "${baselineRevision}:RearrangedS282/WheelRearranger.FourteenCoupled.cs" 2>$null) -join "`n"
 if($LASTEXITCODE -ne 0 -or -not $baseline){throw "Missing historical 4-14-4 reference commit $baselineRevision; fetch the repository history before running this fixture."}
-if($baseline -notmatch 'FourteenDriverShift\s*=\s*\.25f\s*;'){throw "Historical 4-14-4 reference $baselineRevision does not have the expected original 0.25 m shift."}
+if($baseline -notmatch 'FourteenScale\s*=\s*\.75f\s*;'){throw "The 4-14-4 reference $baselineRevision does not have the expected 0.75 scale."}
 $mapSource=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS282\WheelRearranger.Mallet.cs') -Raw
 $map=[regex]::Match($mapSource,'private static Matrix4x4 EngineMap\(.*?;', [Text.RegularExpressions.RegexOptions]::Singleline).Value
 if(-not $map){throw 'Missing actual EngineMap helper'}
 $generated=''
 foreach($case in @(@('Baseline',$baseline),@('Candidate',$source))) {
  $which=$case[0];$text=$case[1]
- $constants=@('FourteenTruckSpacing','FourteenScale','FourteenDriverShift','FourteenEngineBackM','FourteenCylinderAdvanceM','FourteenLeadSpacing','FourteenLeadBackM','FourteenLeadBehindCylinderM','NativeCylinderRearZ','FourteenTrailingLimit') | ForEach-Object {
+ $constants=@('FourteenTruckSpacing','FourteenScale','FourteenDriverSizeFactor','FourteenDriverShift','FourteenEngineBackM','FourteenCylinderAdvanceM','FourteenLeadSpacing','FourteenLeadBackM','FourteenLeadBehindCylinderM','NativeCylinderRearZ','FourteenTrailingLimit') | ForEach-Object {
   $pattern='private (?:const float|static readonly Vector3) '+$_+'\s*=.*?;'
   $match=[regex]::Match($text,$pattern).Value
-  if(-not $match -and @('FourteenScale','FourteenEngineBackM','FourteenCylinderAdvanceM','FourteenLeadSpacing','FourteenLeadBackM','FourteenLeadBehindCylinderM','NativeCylinderRearZ') -contains $_ -and $which -eq 'Baseline'){return};if(-not $match){throw "Missing actual source constant $_"};$match
+  if(-not $match -and $_ -eq 'FourteenDriverSizeFactor' -and $which -eq 'Baseline'){return};if(-not $match){throw "Missing actual source constant $_"};$match
  }
  $layout=Extract $text 'private sealed class FourteenLayout'
  $measure=Extract $text 'private FourteenLayout Measure4144()'
- $cup=if($which -eq 'Candidate'){(Extract $text 'private static void Move4144CrossheadCup(')+"`ninternal static void MoveCup(Transform drive, Vector3 shift) => Move4144CrossheadCup(drive,shift);"}else{''}
+ $motion=if($which -eq 'Candidate'){
+  (Extract $text 'private static void Bind4144CylinderMotion(')+"`ninternal void BindMotion(Transform drive, Transform body) => Bind4144CylinderMotion(Measure4144(),drive,body,body,null);"
+ }else{''}
  $generated+=@"
 namespace SpacingFixture.$which {
 using UnityEngine;
@@ -46,17 +47,23 @@ $($constants -join "`n")
 $map
 $layout
 $measure
-$cup
-internal SpacingFixture.Snapshot Capture() { var l=Measure4144();return new SpacingFixture.Snapshot {Scale=l.Scale,Offset=l.Offset,DriveOffset=l.DriveOffset,Radius=l.Radius,Lead1=l.Lead1,Lead2=l.Lead2,Trail1=l.Trail1,Trail2=l.Trail2,Drivers=l.Drivers}; }
+$motion
+internal SpacingFixture.Snapshot Capture() { var l=Measure4144();return new SpacingFixture.Snapshot {Scale=l.Scale,CylinderScale=l.Map.MultiplyVector(Vector3.up).magnitude,Offset=l.Offset,DriveOffset=l.DriveOffset,Radius=l.Radius,Lead1=l.Lead1,Lead2=l.Lead2,Trail1=l.Trail1,Trail2=l.Trail2,Drivers=l.Drivers}; }
 }}
 "@
 }
 $actual=Join-Path $OutputDirectory 'ActualFourteen.cs'
-Set-Content -LiteralPath $actual -Value ("using System;`nusing System.Linq;`n"+$generated) -Encoding UTF8
+Set-Content -LiteralPath $actual -Value ("using System;`nusing System.Linq;`nusing RearrangedS282;`n"+$generated) -Encoding UTF8
+$stubs=Join-Path $OutputDirectory 'Spacing.Stubs.cs'
+$legacyBounds='public void RecalculateBounds()=>throw new InvalidOperationException("Legacy retarget must retain its existing LOD bounds policy");'
+$stubSource=Get-Content -LiteralPath (Join-Path $fixture 'Stubs.cs') -Raw
+if(-not $stubSource.Contains($legacyBounds)){throw 'Expected original LOD fixture guard is missing'}
+$stubSource.Replace($legacyBounds,'public bool AllowPrecisionBounds; public void RecalculateBounds(){if(!AllowPrecisionBounds)throw new InvalidOperationException("Legacy retarget must retain its existing LOD bounds policy");}') |
+    Set-Content -LiteralPath $stubs -Encoding UTF8
 $project=@"
 <Project Sdk="Microsoft.NET.Sdk">
  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DefineConstants>B99_ALL_STANDARD</DefineConstants><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources></PropertyGroup>
- <ItemGroup><Compile Include="$actual"/><Compile Include="$PSScriptRoot\RearrangedS282\DriveRetarget.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\RodRemesher.cs"/><Compile Include="$fixture\Stubs.cs"/><Compile Include="$fixture\Program.cs"/></ItemGroup>
+ <ItemGroup><Compile Include="$actual"/><Compile Include="$PSScriptRoot\RearrangedS282\DriveRetarget.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\RodRemesher.cs"/><Compile Include="$stubs"/><Compile Include="$fixture\Program.cs"/></ItemGroup>
 </Project>
 "@
 $projectPath=Join-Path $OutputDirectory 'FourteenSpacing.Validation.csproj'

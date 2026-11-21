@@ -98,9 +98,11 @@ def main():
             'drive.localScale = new Vector3(drive.localScale.x, scale, scale);'],
         'WheelRearranger.FourteenCoupled.cs': [
             'layout.DriverZ[6] = native[5] - layout.Pitch;',
-            'float s = (cylinderFront - trailingLimit - FourteenTruckSpacing - MalletTrailingRadius - MalletEngineGap)',
-            '/ (cylinderFront - layout.DriverZ[6] + radius);',
-            'layout.Offset = cylinderFront * (1f - s);', 'layout.DriveOffset = layout.Offset - FourteenDriverShift;']}
+            'float forwardOffset = cylinderFront * (1f - s);',
+            'layout.Offset = forwardOffset - FourteenEngineBackM + FourteenCylinderAdvanceM;',
+            'layout.Scale = s * FourteenDriverSizeFactor;',
+            'layout.DriveOffset = layout.Offset - FourteenDriverShift - FourteenCylinderAdvanceM',
+            '+ (s - layout.Scale) * layout.DriverZ[0];']}
     for file, fragments in required.items():
         for fragment in fragments:
             assert fragment in files[file], 'Projection needs review: ' + file + ': ' + fragment
@@ -136,18 +138,18 @@ def main():
     # 4-14-4 uses native geometry and its own current fit formula.
     spacing_path = ROOT/'evidence/fourteen-spacing-tests/native-spacing.json'
     spacing = json.loads(spacing_path.read_text(encoding='utf-8-sig'))
-    fourteen = files['WheelRearranger.FourteenCoupled.cs']; mallet = files['WheelRearranger.Mallet.cs']
-    fifth = vector(src, 'fifthLeftDriveWheel.localPosition')[2]
-    sixth = vector(src, 'sixthLeftDriveWheel.localPosition')[2]
-    seventh = sixth - (fifth-sixth)
+    fourteen = files['WheelRearranger.FourteenCoupled.cs']
     geometry_path = ROOT/'build/franklin-runtime/geometry.json'
     geometry = json.loads(geometry_path.read_text(encoding='utf-8-sig'))
-    native_fourth = next(n for n in geometry['drives']['LocoS282A_Drivetrain R']['children'] if n['name']=='s282_wheels_driving_4')
-    radius = native_fourth['position'][1]  # Measure4144 precedes ResetToFourCoupled.
-    trailing = spacing['rearBogiePosition'][2] + vector(files['WheelRearranger.Triplex.cs'], 'TriplexTrailingLimit')[2]
+    native_drivers = {n['name']: n['position'] for n in geometry['drives']['LocoS282A_Drivetrain R']['children']}
+    native_fourth = native_drivers['s282_wheels_driving_4']
+    radius = native_fourth[1]  # Measure4144 precedes ResetToFourCoupled.
     front = spacing['cylinderFront']
-    scale = (front-trailing-constant(fourteen,'FourteenTruckSpacing')-constant(mallet,'MalletTrailingRadius')-constant(mallet,'MalletEngineGap'))/(front-seventh+radius)
-    rows.append(dict(id=ids['s4144'], scale=scale, driveOffset=front*(1-scale)-constant(fourteen,'FourteenDriverShift'),
+    cylinder_scale = constant(fourteen,'FourteenScale')
+    scale = cylinder_scale * constant(fourteen,'FourteenDriverSizeFactor')
+    drive_offset = (front * (1-cylinder_scale) - constant(fourteen,'FourteenEngineBackM') - constant(fourteen,'FourteenDriverShift')
+                    + (cylinder_scale-scale) * native_drivers['s282_wheels_driving_1'][2])
+    rows.append(dict(id=ids['s4144'], scale=scale, driveOffset=drive_offset,
                      oilerOffset=[0,0,0], methods=['Measure4144','Apply4144Geometry']))
     expected = {0,1,2,3,4,5,12,13,14,27,28,29,30,34,35,39,44,48,ids['s462Scotch']}
     assert len(rows) == len(expected) and {r['id'] for r in rows} == expected

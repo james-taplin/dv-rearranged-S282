@@ -12,16 +12,15 @@ using Object = UnityEngine.Object;
 namespace RearrangedS282
 {
     // 4-14-4 (Soviet AA20-1 layout): one rigid engine with seven coupled drivers.
-    // The native drivetrain and its static cylinder assembly are scaled together,
-    // as on the Mallet, so that four leading, seven driving and four trailing
-    // wheels fit the S282 frame. The seventh driver, axle, rod segment, brake
+    // The cylinder assembly retains its fitted map. The larger drivers use a
+    // separate scale with the first driver held longitudinally. The seventh driver, axle, rod segment, brake
     // and spark anchors are created lazily and hidden for every other layout.
     internal partial class WheelRearranger
     {
         private const float FourteenTruckSpacing = 1.1f, FourteenLeadingGap = .05f;
-        // James, 20 Nov 2026: 1.07 m drivers like the Mallets (was the largest scale that fit, .692).
-        // The drivers, trailing truck and body Delta move back with the longer engine.
+        // The accepted cylinder and carrying-axle positions were fit at this scale.
         private const float FourteenScale = .75f;
+        private const float FourteenDriverSizeFactor = 1.07f;
         // James, 20 Nov 2026: the leading truck straddles the cylinder block. The cylinders (with
         // guides and crossheads) are drawn this far forward on longer rods, the drivers stay, and the
         // truck wheelbase widens to clear both ends by 0.15 m or more.
@@ -58,13 +57,12 @@ namespace RearrangedS282
         {
             internal float Scale, Offset, DriveOffset, Radius, Pitch, Lead1, Lead2, Trail1, Trail2;
             internal readonly float[] DriverZ = new float[7], Drivers = new float[7];
-            internal Matrix4x4 Map => EngineMap(Offset, Scale);            // cylinder side
+            internal Matrix4x4 Map => EngineMap(Offset, FourteenScale);    // cylinder side
             internal Matrix4x4 DriveMap => EngineMap(DriveOffset, Scale);  // drivers and their brakes/springs
         }
 
-        // Largest scale at which seven drivers (native spacing, extended one pitch)
-        // fit between the native cylinder front and a two-axle trailing truck ending
-        // at the 12-coupled trailing position. Native drive frame = body frame.
+        // Seven drivers use the native pitch extended by one axle. Keep the
+        // measured cylinder and carrying-axle datums when the driver scale grows.
         private FourteenLayout Measure4144()
         {
             var body = MalletBody;
@@ -78,16 +76,18 @@ namespace RearrangedS282
             float trailingLimit = body.InverseTransformPoint(rearBogie.TransformPoint(TriplexTrailingLimit)).z;
             float s = FourteenScale;
             if (!(s > .4f && s < 1f)) throw new InvalidOperationException("4-14-4 drivers do not fit the S282 frame (scale " + s + ").");
-            layout.Scale = s; layout.Radius = s * radius;
+            layout.Scale = s * FourteenDriverSizeFactor;
+            layout.Radius = layout.Scale * radius;
             float forwardOffset = cylinderFront * (1f - s);
             layout.Offset = forwardOffset - FourteenEngineBackM + FourteenCylinderAdvanceM;
-            layout.DriveOffset = layout.Offset - FourteenDriverShift - FourteenCylinderAdvanceM;
+            layout.DriveOffset = layout.Offset - FourteenDriverShift - FourteenCylinderAdvanceM
+                + (s - layout.Scale) * layout.DriverZ[0];
             // Leading truck stays where the native-front engine put it; the engine
             // moves back from it (FourteenEngineBackM).
-            layout.Lead2 = forwardOffset + s * layout.DriverZ[0] + layout.Radius + MalletTrailingRadius + FourteenLeadingGap;
+            layout.Lead2 = forwardOffset + s * (layout.DriverZ[0] + radius) + MalletTrailingRadius + FourteenLeadingGap;
             layout.Lead1 = layout.Lead2 + FourteenLeadSpacing - FourteenLeadBackM;
             layout.Lead2 = layout.Offset + s * NativeCylinderRearZ - FourteenLeadBehindCylinderM;
-            for (int i = 0; i < 7; i++) layout.Drivers[i] = layout.DriveOffset + s * layout.DriverZ[i];
+            for (int i = 0; i < 7; i++) layout.Drivers[i] = layout.DriveOffset + layout.Scale * layout.DriverZ[i];
             layout.Trail2 = body.InverseTransformPoint(rearBogie.TransformPoint(FourteenTrailingLimit)).z;
             layout.Trail1 = layout.Trail2 + FourteenTruckSpacing;
             if (layout.Trail1 > layout.Drivers[6] - layout.Radius - MalletTrailingRadius - MalletEngineGap)
@@ -176,24 +176,27 @@ namespace RearrangedS282
                 sparksR[i].position = transform.TransformPoint(new Vector3(.75f, 0f, point.z));
                 sparksL[i].gameObject.SetActive(true); sparksR[i].gameObject.SetActive(true);
             }
-            // Crosshead side back to the cylinders; main and radius rods lengthened.
             foreach (var drive in new[] { driveL, driveR })
-            {
-                // The main rod drives the middle (fourth) axle: its wheel end moves back to that axle's pin.
-                DriveRetarget.Bind(drive, (FourteenDriverShift + FourteenCylinderAdvanceM) / s, DriveRetarget.NativeWalschaertsRole, transform,
-                    layout.DriverZ[3] - layout.DriverZ[2]);
-                // Retargeting shifts rendered crossheads, not their animated
-                // source transforms. The native oil cup uses a separate,
-                // non-animated child provider: keep it on the visible crosshead.
-                // Its captured native pose is restored on every switch/pool.
-                Move4144CrossheadCup(drive, body.TransformVector(Vector3.forward * (FourteenDriverShift + FourteenCylinderAdvanceM)));
-            }
+                Bind4144CylinderMotion(layout, drive, body, transform, MeshFinder.Instance.ReadableRetargetMesh);
             float leadingGap = layout.Lead2 - MalletTrailingRadius - (layout.Drivers[0] + layout.Radius);
             float trailingGap = layout.Drivers[6] - layout.Radius - (layout.Trail1 + MalletTrailingRadius);
             Main.Logger.Log($"4-14-4: scale {s:0.000}, {2f * layout.Radius:0.00} m drivers {layout.Drivers[0]:0.00}..{layout.Drivers[6]:0.00}, " +
                 $"leading {layout.Lead1:0.00}/{layout.Lead2:0.00}, trailing {layout.Trail1:0.00}/{layout.Trail2:0.00} (body z).");
-            Main.Logger.Log($"4-14-4 spacing: driver shift {FourteenDriverShift:0.00} m; front/rear tyre gaps {leadingGap:0.00}/{trailingGap:0.00} m; " +
-                "cylinders, carrying trucks, driver pitch, diameter and native animation retained.");
+            Main.Logger.Log($"4-14-4 spacing: front/rear tyre gaps {leadingGap:0.00}/{trailingGap:0.00} m; " +
+                "cylinders and carrying trucks retain their fitted positions.");
+        }
+
+        private static void Bind4144CylinderMotion(FourteenLayout layout, Transform drive, Transform body,
+            Transform lodRoot, Func<Mesh, Mesh> readableSource)
+        {
+            var cylinderFrame = body.localToWorldMatrix * layout.Map * Matrix4x4.TRS(
+                Vector3.zero, Quaternion.identity, new Vector3(drive.localScale.x, 1f, 1f));
+            var frameInDrive = drive.worldToLocalMatrix * cylinderFrame;
+            // The main rod's wheel end stays on the middle (fourth) axle.
+            float pivot = layout.DriverZ[3] - layout.DriverZ[2];
+            DriveRetarget.BindCylinderFrame(drive, frameInDrive, lodRoot, pivot, readableSource);
+            var cup = drive.Find("s282_mech_push_rod/Oiling1");
+            if (cup != null) cup.position = cylinderFrame.MultiplyPoint3x4(drive.InverseTransformPoint(cup.position));
         }
 
         private static void Move4144CrossheadCup(Transform drive, Vector3 worldShift)

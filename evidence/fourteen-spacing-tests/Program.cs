@@ -11,7 +11,7 @@ namespace SpacingFixture
 {
     internal sealed class Snapshot
     {
-        internal float Scale,Offset,DriveOffset,Radius,Lead1,Lead2,Trail1,Trail2;
+        internal float Scale,CylinderScale,Offset,DriveOffset,Radius,Lead1,Lead2,Trail1,Trail2;
         internal float[] Drivers;
     }
     internal class RigBase
@@ -134,77 +134,120 @@ namespace SpacingFixture
 
         static void Main(string[] args)
         {
-            using var d=JsonDocument.Parse(File.ReadAllText(args[0]));using var a=JsonDocument.Parse(File.ReadAllText(args[1]));var data=d.RootElement;var anim=a.RootElement;
+            using var native = JsonDocument.Parse(File.ReadAllText(args[0]));
+            using var animation = JsonDocument.Parse(File.ReadAllText(args[1]));
+            var data = native.RootElement;
+            var anim = animation.RootElement;
             CheckAnchoredCylinderFrame(data, anim);
-            var oldRig=new Baseline.WheelRearranger(data,anim);var newRig=new Candidate.WheelRearranger(data,anim);
-            foreach(float yaw in new[]{-5f,0f,5f})
+            var oldRig = new Baseline.WheelRearranger(data, anim);
+            var newRig = new Candidate.WheelRearranger(data, anim);
+            oldRig.root.localPosition = newRig.root.localPosition = new(213, 4, -321);
+            oldRig.root.localRotation = newRig.root.localRotation = Quaternion.AngleAxis(37, Vector3.up);
+            foreach (float yaw in new[] { -5f, 0f, 5f })
             {
-                oldRig.root.localPosition=new(213,4,-321);newRig.root.localPosition=oldRig.root.localPosition;
-                oldRig.root.localRotation=newRig.root.localRotation=Quaternion.AngleAxis(37,Vector3.up);
-                oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.AngleAxis(yaw,Vector3.up);
-                var old=oldRig.Capture();var now=newRig.Capture();
-                float cylF=data.GetProperty("cylinderFront").GetSingle();Near(now.Scale,.75f,"Drivers are 1.07 m (scale .75, James 20 Nov 2026)");Near(now.Radius,old.Radius*now.Scale/old.Scale,"Driver radius follows the scale");Near(now.Offset,cylF*(1f-now.Scale),"Cylinders at the stock position: back with the engine (1.05 m) then 1.05 m forward on longer rods (James, 20 Nov 2026)");
-                Near(now.Lead1,cylF*(1f-now.Scale)+(now.Drivers[0]-now.DriveOffset)+now.Radius+.355f+.05f+1.39f-.02f,"Leading truck front axle: its 1.39 m wheelbase position, moved back 20 mm (James, 20 Nov 2026)");Near(now.Lead2,now.Offset+now.Scale*8.803f-.41f,"Leading truck rear axle .41 m behind the cylinders rear face (James, 20 Nov 2026)");/* Fleet rule (18 Nov 2026): trailing truck 0.205 m back, 40 cm clear. */float trailShift=(.205f+1.05f+.7216f+.8876f)*MathF.Cos(yaw*MathF.PI/180f);/* bogie-local shift seen along the body */Near(now.Trail1,old.Trail1-trailShift,"Trailing truck front axle moves back with the engine");Near(now.Trail2,old.Trail2-trailShift,"Trailing truck rear axle moves back with the engine");
-                float nativeSixth=(old.Drivers[6]-old.DriveOffset)/old.Scale;Near(now.Drivers[6],cylF*(1f-now.Scale)-1.05f-.5f+now.Scale*nativeSixth,"Last driver: engine back 1.05 m, shifted .5 m, at scale .75");for(int i=1;i<7;i++)Near(now.Drivers[i-1]-now.Drivers[i],(old.Drivers[i-1]-old.Drivers[i])*now.Scale/old.Scale,"Driver pitch scales");
-                float rearGap=now.Drivers[6]-now.Radius-(now.Trail1+.355f);Check(rearGap>.18f,"Rear tyre clearance remains conservative");
+                oldRig.rearBogie.localRotation = newRig.rearBogie.localRotation = Quaternion.AngleAxis(yaw, Vector3.up);
+                var old = oldRig.Capture();
+                var now = newRig.Capture();
+                Near(now.Scale, old.Scale * 1.07f, "Driver scale grows by 7 percent");
+                Near(now.Radius, old.Radius * 1.07f, "Driver radius grows by 7 percent");
+                Near(now.Offset, old.Offset, "Cylinder longitudinal origin stays fixed");
+                Near(now.CylinderScale, old.CylinderScale, "Cylinder physical scale stays fixed");
+                Near(now.Lead1, old.Lead1, "Front leading axle stays fixed");
+                Near(now.Lead2, old.Lead2, "Rear leading axle stays fixed");
+                Near(now.Trail1, old.Trail1, "Front trailing axle stays fixed");
+                Near(now.Trail2, old.Trail2, "Rear trailing axle stays fixed");
+                Near(now.Drivers[0], old.Drivers[0], "First driver retains its longitudinal centre");
+                for (int i = 1; i < 7; i++)
+                    Near(now.Drivers[i - 1] - now.Drivers[i], (old.Drivers[i - 1] - old.Drivers[i]) * 1.07f, "Driver pitch scales");
             }
-            oldRig.rearBogie.localRotation=newRig.rearBogie.localRotation=Quaternion.identity;
-            var baselineAtOldScale=oldRig.Capture();var candidate=newRig.Capture();
-            // Retarget comparison at the candidate scale: the historical layout with the same drivers, its cylinders .5 m behind
-            // the candidate (1.05 m back, 1.55 m advance) and its original .25 m shift. Scale changes are checked above.
-            var baseline=new Snapshot{Scale=candidate.Scale,Radius=candidate.Radius,Offset=candidate.Offset,DriveOffset=candidate.Offset-.25f};
-            Check(candidate.Lead2-.355f-(candidate.Drivers[0]+candidate.Radius)>.15f,"Leading truck rear axle stays clear of the first driver");
-            float cylinderFront=data.GetProperty("cylinderFront").GetSingle();
-            float cylinderRear=candidate.Offset+candidate.Scale*(cylinderFront-1.417f);float cylinderEnd=candidate.Offset+candidate.Scale*cylinderFront;Near(cylinderRear-candidate.Lead2,.41f,"Leading truck rear axle .41 m behind the cylinder rear face (James, 20 Nov 2026)",5e-4f);Check(candidate.Lead1-cylinderEnd>=.15f-.005f,"Leading truck front axle is at least .15 m ahead of the cylinder front (straddle, James 20 Nov 2026)");
-            Check(candidate.Drivers[6]-candidate.Radius-(candidate.Trail1+.355f)>.4f,"Trailing tyre gap stays over the .40 m fleet rule");
-            Near((candidate.Trail1+candidate.Trail2)*.5f,.9558f-3.77f,"Cab front (Delta[39] 3.77) midway between the trailing axles (James, 20 Nov 2026)",1e-3f);
-            var update=typeof(DriveRetarget).GetMethod("LateUpdate",BindingFlags.NonPublic|BindingFlags.Instance);
-            float worstEndpoint=0,maxNewBreathing=0;
-            foreach(bool left in new[]{false,true})
+            oldRig.rearBogie.localRotation = newRig.rearBogie.localRotation = Quaternion.identity;
+            var baseline = oldRig.Capture();
+            var candidate = newRig.Capture();
+            float flange = .758579f * candidate.Scale;
+            float frontGap = candidate.Lead2 - .355f - (candidate.Drivers[0] + flange);
+            float rearGap = candidate.Drivers[6] - flange - (candidate.Trail1 + .355f);
+            Check(frontGap > .15f, "Leading truck clears the front driver flange");
+            Check(rearGap > .40f, "Trailing truck clears the rear driver flange by over 40 cm");
+            Check(candidate.Drivers[5] - candidate.Drivers[6] > 2f * flange, "Adjacent flanged rear drivers remain clear");
+            Near((candidate.Trail1 + candidate.Trail2) * .5f, .9558f - 3.77f, "Unchanged cab front stays midway between trailing axles", .001f);
+            var update = typeof(DriveRetarget).GetMethod("LateUpdate", BindingFlags.NonPublic | BindingFlags.Instance);
+            float worstEndpoint = 0;
+            foreach (bool left in new[] { false, true })
             {
-                var old=new AnimatedRig(data,anim,baseline,left);var now=new AnimatedRig(data,anim,candidate,left);
-                old.root.localPosition=now.root.localPosition=new(250,6,-410);old.root.localRotation=now.root.localRotation=Quaternion.AngleAxis(-71,Vector3.up);
-                var engineBack=now.root.TransformVector(Vector3.forward*(-1.05f+1.05f));
-                var originalVertices=now.originals.ToDictionary(x=>x.Key,x=>x.Value.vertices.ToArray());
-                var oldRetarget=DriveRetarget.Bind(old.drive,old.shift/baseline.Scale,DriveRetarget.NativeWalschaertsRole,old.root);
-                var newRetarget=DriveRetarget.Bind(now.drive,now.shift/candidate.Scale,DriveRetarget.NativeWalschaertsRole,now.root,-1.5535f); // main rod drives the middle (fourth) axle
-                var cup=now.drive.Find("s282_mech_push_rod/Oiling1");var cupLocal=cup.localPosition;
-                Candidate.WheelRearranger.MoveCup(now.drive,now.root.TransformVector(Vector3.forward*now.shift));
-                Check(now.lod.GetLODs()[0].renderers.All(r=>r.name.StartsWith("[Rearranged retarget]")),"LOD uses retargeted renderers");
-                foreach(var clip in anim.GetProperty("clips").EnumerateArray())foreach(var frame in clip.GetProperty("frames").EnumerateArray())
+                var old = new AnimatedRig(data, anim, baseline, left);
+                var now = new AnimatedRig(data, anim, candidate, left);
+                old.root.localPosition = now.root.localPosition = new(250, 6, -410);
+                old.root.localRotation = now.root.localRotation = Quaternion.AngleAxis(-71, Vector3.up);
+                var cylinderShift = old.root.TransformVector(Vector3.forward * old.shift);
+                var originalVertices = now.originals.ToDictionary(x => x.Key, x => x.Value.vertices.ToArray());
+                var cup = now.drive.Find("s282_mech_push_rod/Oiling1");
+                var cupLocal = cup.localPosition;
+                now.lod.AllowPrecisionBounds = true;
+                newRig.BindMotion(now.drive, now.root);
+                var retarget = now.drive.GetComponent<DriveRetarget>();
+                Near(cup.position, old.drive.Find("s282_mech_push_rod/Oiling1").position + cylinderShift, "Crosshead cup binds at the previous cylinder position");
+                var provider = cup.gameObject.AddComponent<DV.Util.PositionSyncProvider>();
+                var consumer = new GameObject("fixture cup").AddComponent<DV.Util.PositionSyncConsumer>();
+                consumer.SetProviderTransform(provider);
+                retarget.BindOilCup(cup, cupLocal, consumer);
+                Check(now.lod.GetLODs()[0].renderers.All(r => r.name.StartsWith("[Rearranged retarget]")), "LOD uses retargeted renderers");
+                foreach (var clip in anim.GetProperty("clips").EnumerateArray())
+                foreach (var frame in clip.GetProperty("frames").EnumerateArray())
                 {
-                    old.Pose(clip,frame);now.Pose(clip,frame);update.Invoke(oldRetarget,null);update.Invoke(newRetarget,null);poses++;
-                    foreach(string path in now.originals.Keys)
+                    old.Pose(clip, frame);
+                    now.Pose(clip, frame);
+                    update.Invoke(retarget, null);
+                    poses++;
+                    foreach (string path in now.originals.Keys)
                     {
-                        var source=now.drive.Find(path);var proxy=now.Proxy(path);var oldProxy=old.Proxy(path);
-                        if(!now.lengths.TryGetValue(path,out float pin))Near(proxy.position,oldProxy.position+engineBack,"Cylinder-side rendered pivot stays fixed relative to the engine");
-                        else
+                        var source = now.drive.Find(path);
+                        var proxy = now.Proxy(path);
+                        var oldSource = old.drive.Find(path);
+                        if (!now.lengths.ContainsKey(path))
                         {
-                            float newLength=pin+newRetarget.Shift,oldLength=pin+oldRetarget.Shift;
-                            bool mainRod=path.StartsWith("s282_mech_wheels_connect/s282_mech_push_rod_to_connect");
-                            // Main rod: wheel end 1.5535 m (drive units) rearward, on the fourth axle's pin; crosshead end unchanged.
-                            var pivotWorld=mainRod?now.drive.TransformVector(new Vector3(0,0,-1.5535f)):Vector3.zero;
-                            var farWorld=source.TransformPoint(new Vector3(0,0,pin))+now.drive.TransformVector(new Vector3(0,0,newRetarget.Shift));
-                            var end=mainRod?proxy.TransformPoint(new Vector3(0,0,proxy.InverseTransformPoint(farWorld).z)):proxy.TransformPoint(new Vector3(0,0,newLength));var oldEnd=oldProxy.TransformPoint(new Vector3(0,0,oldLength));
-                            worstEndpoint=Math.Max(worstEndpoint,(end-(oldEnd+engineBack)).magnitude);Near(end,oldEnd+engineBack,"Rod cylinder-side endpoint retained across added shift: "+path);
-                            Near(proxy.position,source.position+pivotWorld,mainRod?"Main rod wheel end moves to the fourth axle's pin":"Rod driving pin stays on native animated pivot");
-                            maxNewBreathing=Math.Max(maxNewBreathing,Math.Abs(proxy.localScale.z-1f));
+                            Near(proxy.position, oldSource.position + cylinderShift, "Rendered cylinder-side pivot stays fixed");
+                            continue;
                         }
+                        bool mainRod = path.StartsWith("s282_mech_wheels_connect/s282_mech_push_rod_to_connect", StringComparison.Ordinal);
+                        float pin = mainRod ? 3.15f : 1.56f;
+                        var original = originalVertices[path];
+                        var edited = proxy.GetComponent<MeshFilter>().sharedMesh.vertices;
+                        int boss = Enumerable.Range(0, original.Length).First(i => Math.Abs(original[i].z - pin) < .14f);
+                        float newPin = pin + edited[boss].z - original[boss].z;
+                        var end = proxy.TransformPoint(Vector3.forward * newPin);
+                        var oldEnd = oldSource.TransformPoint(Vector3.forward * pin) + cylinderShift;
+                        worstEndpoint = Math.Max(worstEndpoint, (end - oldEnd).magnitude);
+                        Near(end, oldEnd, "Rod reaches the previous cylinder-side endpoint");
+                        var pivot = mainRod ? now.drive.TransformVector(Vector3.forward * -1.5535f) : Vector3.zero;
+                        Near(proxy.position, source.position + pivot, "Rod stays on its driving pivot");
+                        Near(proxy.localScale, Vector3.one, "Rod remesh keeps bearing scale");
                     }
-                    var push=now.drive.Find("s282_mech_push_rod");
-                    Near(cup.position,push.TransformPoint(cupLocal)+now.root.TransformVector(Vector3.forward*now.shift),"Crosshead oil cup follows the visible shifted crosshead");
+                    Near(cup.position, now.Proxy("s282_mech_push_rod").TransformPoint(cupLocal), "Crosshead cup follows the visible crosshead");
+                    Near(consumer.transform.position, cup.position, "Crosshead cup consumer follows the provider");
                 }
-                DriveRetarget.Unbind(now.drive);DriveRetarget.Unbind(old.drive);
-                foreach(var p in now.originals){Check(ReferenceEquals(now.drive.Find(p.Key).GetComponent<MeshFilter>().sharedMesh,p.Value),"Original source mesh restored");Check(p.Value.vertices.SequenceEqual(originalVertices[p.Key]),"Shared rod source vertices immutable");}
-                Check(now.lod.GetLODs()[0].renderers.SequenceEqual(now.renderers),"LOD renderer list restored");
-                cup.localPosition=cupLocal; // The production GeometryState performs this on switching/pooling.
-                for(int repeat=0;repeat<3;repeat++){DriveRetarget.Bind(now.drive,now.shift/candidate.Scale,DriveRetarget.NativeWalschaertsRole,now.root);DriveRetarget.Unbind(now.drive);}
-                Check(now.drive.GetComponents<DriveRetarget>().Length==0,"Repeated retarget cleanup leaves no component");
+                DriveRetarget.Unbind(now.drive);
+                foreach (var part in now.originals)
+                {
+                    Check(ReferenceEquals(now.drive.Find(part.Key).GetComponent<MeshFilter>().sharedMesh, part.Value), "Retarget restores the source mesh");
+                    Check(part.Value.vertices.SequenceEqual(originalVertices[part.Key]), "Shared rod source vertices stay immutable");
+                }
+                Check(now.lod.GetLODs()[0].renderers.SequenceEqual(now.renderers), "Retarget restores the LOD renderer list");
+                for (int repeat = 0; repeat < 3; repeat++)
+                {
+                    cup.localPosition = cupLocal;
+                    newRig.BindMotion(now.drive, now.root);
+                    DriveRetarget.Unbind(now.drive);
+                }
+                Check(now.drive.GetComponents<DriveRetarget>().Length == 0, "Repeated retarget cleanup removes the component");
             }
-            Check(worstEndpoint<.0006f,"Native endpoint continuity tolerance");
-            var report=new{passed=true,checks,nativePoseScenarios=poses,additionalDriverShiftM=.25f,frontTyreGapM=.55f,rearTyreGapM=.20f,worstEndpointDifferenceM=worstEndpoint,maximumProxyLengthScaleDeviation=maxNewBreathing,
-                limitations="Managed transforms and sampled native animation. No Unity rendering/physics run; inherited variable-length visual retarget remains an approximation. In-game shoe/frame clearance and appearance need testing."};
-            File.WriteAllText(args[2],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(report));
+            var report = new
+            {
+                passed = true, checks, nativePoseScenarios = poses, driverSizeIncreasePercent = 7,
+                frontFlangeClearanceM = frontGap, rearFlangeClearanceM = rearGap, worstEndpointDifferenceM = worstEndpoint,
+                limitations = "Managed transforms and sampled native animation. The LOD stand-in checks membership and restoration. In-game shoe/frame clearance and appearance need testing."
+            };
+            File.WriteAllText(args[2], JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine(JsonSerializer.Serialize(report));
         }
     }
 }
