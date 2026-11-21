@@ -19,7 +19,11 @@ namespace UnityEngine
     public sealed class Transform{public bool MeshReady;public Transform Find(string path)=>MeshReady?this:null;}
     public static class Time {public static float unscaledTime;}
     public static class Mathf {public static float Abs(float value)=>Math.Abs(value);}
-    public static class GUILayout {public static readonly List<string> Labels=new();public static void Label(string value)=>Labels.Add(value);}
+    public static class GUI {public static bool enabled=true;}
+    public sealed class GUILayoutOption{}
+    public static class GUILayout {public static readonly List<string> Labels=new();public static void Label(string value)=>Labels.Add(value);
+        public static bool Toggle(bool value,string label,params GUILayoutOption[] options){Labels.Add(label);return value;}
+        public static GUILayoutOption Height(float value)=>new GUILayoutOption();}
 }
 namespace UnityModManagerNet
 {
