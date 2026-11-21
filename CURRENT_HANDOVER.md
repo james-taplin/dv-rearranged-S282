@@ -1,3 +1,21 @@
+## CURRENT — 21 November 2026: 3.0.8.3-indev built, validated and installed (not pushed or published)
+
+3.0.8.3 = 3.0.8.2 + dc6d7ad (refusal reason on the radio; every tender refusal logs what it measured: bogie tracks
+and positions, track piece length and shortfall, drift in loco axes with tender-rail yaw/pitch, blocking collider, failing
+plan; successful moves log distance and drift) + 2e875f4 (another session: 4-8-4 Northern cab over its trailing axles,
+Delta[17] 1.79 -> 1.29) + identity aa44dea; notes CANDIDATE_3_0_8_3.txt. Why: James's 3.0.8.2 session refused 11 radio
+changes on straight, clear track (6 curve-too-tight at a steady ~5.6 cm/m drift, 3 insufficient clear track, 2 clear the
+space); no check was relaxed. Logs: build/radio-refusals-20261121-0806.
+Built in this checkout; core E09AB55E...FE70, bridge DC957CA3...C5A2; package
+release/3.0.8.3-indev/candidate, SHA 8123CD4F...1BEA, 62 files; Desktop copy. Validation
+(build/candidate-3.0.8.3/final-aa44dea-validation): steam pipes 1,570,599; matrix 5,687; FourteenSpacing 1,437; LittleBoy;
+connecting rods 1,183,315; ArticulatedGeometry 4,003; BodyLength 12,856; RadioSettings 610; RandomLifecycle 4,566; MP policy
+229/219; MP physical 103; LO 1,044 both orders; BodyRestore 1,946; BodyRecipes 586,560 and transitions 6,154 (after syncing the
+probe's FleetDelta[17] to 2e875f4); contact frames 5,537; tender 5,140.
+Installed with a verified backup of 3.0.8.2 (112 files) at build/candidate-3.0.8.3/install-backups/RearrangedS282 before
+3.0.8.3-indev 20261121-100406; 62 package files verified; settings preserved; DLL hashes match the build.
+Next: James's log from straight-track radio changes decides which tender check misjudges.
+
 ## CURRENT — 21 November 2026: 3.0.8.2-indev built, validated and installed (not pushed or published)
 
 3.0.8.2 = 3.0.8.1 + 1d218ef (2-10-10-2 frame on the stock body) + 1a15e48 (boiler seam rigid) + a0b32d6 (high-speed
