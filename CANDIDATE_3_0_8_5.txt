@@ -1,0 +1,21 @@
+REARRANGED S282 B99 FORK 3.0.8.5-indev - test notes (21 November 2026)
+
+3.0.8.5-indev is 3.0.8.4-indev plus the layout session's latest changes:
+
+- 4-6-2 Pacific, 4-6-2 Scotch Glider and 4-6-4 Hudson: the cylinders,
+  guides and crossheads sit back at the stock cylinder position (they were
+  0.43-0.55 m too far forward), with one lead axle either side of the
+  cylinders. The Hudson's main rod now drives the last driven axle.
+- 4-6-0 Ten-Wheeler: unchanged (kept its previous cylinders and lead axles).
+- New UMM option "Hide the crosshead guide's rear plate on every arrangement
+  (reapply)". Off by default. When on, the C-shaped plate at the back of the
+  crosshead guides is removed after a reapply; the guide bars stay.
+
+Please look at:
+- The 4-6-2, Scotch Glider and 4-6-4 from the side: cylinders, lead truck
+  either side of them, rods and crossheads moving cleanly.
+- The guide-plate option on and off (reapply the arrangement after changing).
+
+The 3.0.8.4 notes (CANDIDATE_3_0_8_4.txt) still apply.
+
+Offline tests are not gameplay acceptance.
