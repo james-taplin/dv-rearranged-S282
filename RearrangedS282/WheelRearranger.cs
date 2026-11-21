@@ -1293,12 +1293,22 @@ namespace RearrangedS282
 			WheelArrangementType waType = (WheelArrangementType)wa;
 			currentWA = waType;
 
+#if B99_ALL_STANDARD
+			// The conventional flow restores stock (currentWA = s282) before it
+			// builds the new layout, so oldWA is always s282 here. Log the
+			// arrangement the switch actually started from.
+			Main.Logger.Log($"Switching an S282 from {switchingFrom} to {waType}");
+#else
 			Main.Logger.Log($"Switching an S282 from {oldWA} to {waType}");
+#endif
 
 			derailModifier = (WheelArrangement.NumOfNondrivenWheels[(int)currentWA]
 				- WheelArrangement.NumOfNondrivenWheels[(int)WheelArrangementType.s282])
 				/ 10.0f;
+#if !B99_ALL_STANDARD
+			// Stage 3 excludes ChangeDerailThreshold, so the modifier is not applied there.
 			Main.Logger.Log("Derail Modifier: " + derailModifier);
+#endif
 
 
 

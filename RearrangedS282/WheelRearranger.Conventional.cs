@@ -72,11 +72,15 @@ namespace RearrangedS282
                 $"derailed={car?.derailed}, exploded={car?.isExploded}, simulationReady={sim?.simFlow!=null}.";
         }
 
+        // The arrangement a conversion started from, for its log line only.
+        private WheelArrangementType switchingFrom = WheelArrangementType.s282;
+
         private bool TrySwitchConventional(int id)
         {
             LastSwitchRestoredStock = false;
             bool remote = MultiplayerSync.ApplyingRemote;
             LastConventionalError=null;
+            switchingFrom = currentWA;
             if (!WheelArrangement.IsSupportedId(id)) {LastConventionalError="Unsupported arrangement.";return false;}
             if (skipWheelArrangementChange||conventionalFault)
             {LastConventionalError=conventionalFault?"Conversion is blocked after an incomplete setup; reload before retrying.":"Another conversion is in progress.";return false;}
