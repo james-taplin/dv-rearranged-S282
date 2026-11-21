@@ -191,6 +191,7 @@ namespace RearrangedS282
 				return;
 			}
 
+			if (!EnsureHighlighter()) return;
 			HighlighterRender.material = highlightMaterial;
 
 			trainHighlighter.transform.localScale = car.Bounds.size + HIGHLIGHT_BOUNDS_EXTENSION;
@@ -205,8 +206,30 @@ namespace RearrangedS282
 
 		private void ClearHighlightedCar()
 		{
+			if (trainHighlighter == null) return;
 			trainHighlighter.SetActive(false);
 			trainHighlighter.transform.SetParent(null);
+		}
+
+		// The highlighter is parented to the car it marks, so deleting that car
+		// (another player, job cleanup, the native deleter) destroys it too.
+		// Rebuild it from the native deleter's template instead of failing on
+		// every later use of this radio mode.
+		private bool EnsureHighlighter()
+		{
+			if (trainHighlighter != null && HighlighterRender != null) return true;
+			var template = Controller != null && Controller.deleteControl != null ? Controller.deleteControl.trainHighlighter : null;
+			if (template == null)
+			{
+				Main.Logger.Error("CommsRadioS282Rearranger: the native highlighter template is unavailable.");
+				return false;
+			}
+			if (trainHighlighter != null) Destroy(trainHighlighter);
+			trainHighlighter = Instantiate(template);
+			HighlighterRender = trainHighlighter.GetComponentInChildren<MeshRenderer>(true);
+			trainHighlighter.SetActive(false);
+			trainHighlighter.transform.SetParent(null);
+			return HighlighterRender != null;
 		}
 
 		private void PointToCar(TrainCar car)
