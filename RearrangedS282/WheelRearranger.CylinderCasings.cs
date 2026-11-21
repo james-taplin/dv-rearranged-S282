@@ -272,6 +272,7 @@ namespace RearrangedS282
 
         private void RestoreCylinderCasings()
         {
+            RestoreGuidePlate();
             // Tender statics share the locomotive's corrected meshes. Detach them
             // before those meshes are released; never leave a destroyed asset there.
             if (tenderEngineRoot != null) DetachTenderEngine();
