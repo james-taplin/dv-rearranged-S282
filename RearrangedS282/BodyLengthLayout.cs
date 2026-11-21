@@ -8,24 +8,13 @@ namespace RearrangedS282
     // Front end stays fixed. Extended barrels retain a rigid sand-dome opening.
     internal sealed class BodyLengthLayout
     {
-        internal const float RearCut=5.65f, FrontCut=8.55f, SandCentre=7.1785125f;
+        internal const float RearCut=BoilerStretch.RearCut, FrontCut=BoilerStretch.FrontCut, SandCentre=BoilerStretch.SandCentre;
         internal readonly int Arrangement;
         internal readonly float Delta;
         internal float PilotOffset => BodyPhysicsProfile.PilotOffset(Arrangement);
         internal BodySectionMap Map => new BodySectionMap(RearCut,FrontCut,Delta);
-        internal BodySectionMap[] StretchMaps
-        {
-            get
-            {
-                if(Delta<=0f)return new[]{Map};
-                // Measured dome footprint in both LMS LODs: z6.4246..7.9375.
-                // Share extension between the two adjacent bays, preserving
-                // the opening and the dome's existing rigid translation.
-                float rearDelta=Delta*((SandCentre-RearCut)/(FrontCut-RearCut));
-                return new[]{new BodySectionMap(RearCut,6.40f,rearDelta),
-                    new BodySectionMap(7.96f+rearDelta,FrontCut+rearDelta,Delta-rearDelta)};
-            }
-        }
+        // The boiler seam is held rigid in both directions (BoilerStretch).
+        internal BodySectionMap[] StretchMaps => BoilerStretch.Maps(Delta);
         internal float RearShift => -Delta;
         internal float MapZ(float z)
         {foreach(var map in StretchMaps)z=map.MapZ(z);return z-Delta;}

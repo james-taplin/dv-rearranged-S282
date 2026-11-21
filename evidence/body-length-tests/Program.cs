@@ -22,6 +22,42 @@ internal static class Program
         Check(rejected, message);
     }
 
+    // James, 20 Nov 2026: the boiler course seam and rivet row (car z
+    // 6.239..6.284) must keep its native length at every fleet body length.
+    private static int seamChecks;
+    private static float MapAll(BodySectionMap[] maps, float z) { foreach (var map in maps) z = map.MapZ(z); return z; }
+    private static void BoilerSeam()
+    {
+        const float seamRear = 6.239f, seamFront = 6.284f;
+        Check(BoilerStretch.SeamRear < seamRear && BoilerStretch.SeamFront > seamFront, "Rigid band does not cover the measured seam");
+        Check(BoilerStretch.RearCut < BoilerStretch.SeamRear && BoilerStretch.SeamFront < BoilerStretch.DomeRear, "Seam band outside the rear bay");
+        var deltas = Enumerable.Range(0, 64).Where(WheelArrangement.IsSupportedId)
+            .Select(id => { try { return (float?)BodyPhysicsProfile.Delta(id); } catch (ArgumentOutOfRangeException) { return null; } })
+            .Where(d => d.HasValue).Select(d => d.Value).Concat(new[] { -2f, -1.6f, .001f, -.001f, 6.883f, 8f }).Distinct().ToArray();
+        Check(deltas.Min() <= -2f && deltas.Max() >= 6.883f, "Fleet delta range not covered");
+        foreach (float delta in deltas)
+        {
+            var maps = BoilerStretch.Maps(delta);
+            // Seam keeps its native length and is only translated.
+            float rear = MapAll(maps, seamRear), front = MapAll(maps, seamFront);
+            Check(Math.Abs((front - rear) - (seamFront - seamRear)) < 1e-4f, "Boiler seam resized at delta " + delta);
+            for (float z = BoilerStretch.SeamRear + .005f; z <= BoilerStretch.SeamFront - .005f; z += .01f)
+                Check(Math.Abs((MapAll(maps, z + .001f) - MapAll(maps, z - .001f)) / .002f - 1f) < 1e-2f, "Seam band slope not 1 at delta " + delta);
+            // Fixed rear datum, total length change, monotonic mapping.
+            Check(Near(MapAll(maps, BoilerStretch.RearCut - .5f), BoilerStretch.RearCut - .5f), "Rear datum moved at delta " + delta);
+            Check(Math.Abs(MapAll(maps, BoilerStretch.FrontCut + .5f) - (BoilerStretch.FrontCut + .5f + delta)) < 1e-4f, "Front did not follow delta " + delta);
+            float previous = float.NegativeInfinity;
+            for (float z = 5f; z < 9.5f; z += .02f) { float next = MapAll(maps, z); Check(next > previous, "Body folded at delta " + delta); previous = next; }
+            // Lengthening keeps the sand-dome footprint rigid as before.
+            if (delta > 0f)
+                Check(Math.Abs((MapAll(maps, 7.9375f) - MapAll(maps, 6.4246f)) - (7.9375f - 6.4246f)) < 1e-4f, "Sand-dome footprint resized at delta " + delta);
+            seamChecks++;
+        }
+        // Before 20 Nov 2026 the rear bay ran 5.65..6.40 across the seam.
+        float legacyRear = 5.65f + (6.239f - 5.65f) * (.75f + 3.63f) / .75f, legacyFront = 5.65f + (6.284f - 5.65f) * (.75f + 3.63f) / .75f;
+        Check(legacyFront - legacyRear > .2f, "Reproduction: old rear bay stretched the 2-10-10-2 seam over 0.2 m");
+    }
+
     private static int Main(string[] args)
     {
         var source = Tube();
@@ -117,6 +153,7 @@ internal static class Program
         catch (InvalidOperationException) { outsideRejected = true; }
         Check(outsideRejected, "Unspanned section accepted");
         NormalTransform();
+        BoilerSeam();
         var disposable = BodySectionResizer.Create(source, new BodySectionMap(-1, 1, .5f));
         disposable.Dispose(); disposable.Dispose();
         Check(disposable.Sections.All(m => m.destroyed) && !source.destroyed, "Result ownership or idempotent disposal failed");

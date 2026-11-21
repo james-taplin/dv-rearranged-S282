@@ -1,3 +1,18 @@
+## CURRENT — 21 November 2026: boiler course seam kept rigid at every body length (committed; not built for release, installed, pushed or published)
+
+James: the boiler seam and its normal-mapped rivet row just behind the sand dome stretched and squashed with body Delta.
+Measured from the LMS body OBJ and LocoS282A_Body_01n: the barrel faces z 3.748..6.380 map u .519..0.3191; the seam
+columns u .3262..0.3296 are car z 6.239..6.284, inside the old rear bay 5.65..6.40. It was 0.263 m wide on the 2-10-10-2
+(native 0.045) and 0.014 m on the 2-2-2. New BoilerStretch (BodySectionResizer.cs) owns the cuts: band 6.20..6.32
+rigid. Lengthening: rear bay 5.65..6.20 takes the dome's existing share, so the dome, its fittings and everything from 6.40
+forward are unchanged. Shortening: 5.65..6.20 and 6.32..8.55 shrink in proportion; the sand dome moves up to 4.1 cm
+(2-2-2). Every placement reads layout.MapZ, so fittings follow. Saved gadgets/holes in z 5.65..6.40 on an already
+converted body may shift along the barrel on their next conversion. The other rivet row (z 4.33) is behind RearCut.
+Validated on a Stage 3 core: BodyLength 12,856 (new seam checks across every fleet Delta; reproduction: old bay stretched
+the 2-10-10-2 seam > 0.2 m); BodyRecipes full 586,560 (RecipeProbe's independent sand-dome mirror updated; it failed at
+7.411/7.370 for id 36 before); transitions 6,154; contact frames 5,537 (first run stopped at the 4 GB fixture limit,
+rerun passed); BodyRestore 1,946; Stage 3 0/0. Needs in game: the seam at long (2-10-10-2, 4-14-4) and short (2-2-2) bodies.
+
 ## CURRENT — 20 November 2026: 2-10-10-2 stock-body structural failure fixed (committed; not built for release, installed, pushed or published)
 
 James's 3.0.8.1 structural run (22:53, subject L-015): 94/96 running gear, 142/142 body. Only failure: 2-10-10-2 (46),

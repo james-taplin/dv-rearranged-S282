@@ -16,6 +16,7 @@ Set-Content -LiteralPath $project -Encoding utf8 -Value @"
 <ItemGroup>
 <Compile Include="$PSScriptRoot/RearrangedS282/BodyLengthPresets.cs"/>
 <Compile Include="$PSScriptRoot/RearrangedS282/BodySectionResizer.cs"/>
+<Compile Include="$PSScriptRoot/RearrangedS282/BodyPhysicsProfile.cs"/>
 <Compile Include="$PSScriptRoot/RearrangedS282/WheelArrangement.cs"/>
 <Compile Include="$PSScriptRoot/evidence/articulated-geometry-tests/Stubs.cs"/>
 <Compile Include="$PSScriptRoot/evidence/body-length-tests/Program.cs"/>
@@ -30,6 +31,7 @@ $result | Add-Member -NotePropertyName sources -NotePropertyValue @(
     Get-FileHash -Algorithm SHA256 -LiteralPath $sourcePath,
         (Join-Path $PSScriptRoot 'RearrangedS282/BodyLengthPresets.cs'),
         (Join-Path $PSScriptRoot 'RearrangedS282/BodySectionResizer.cs'),
+        (Join-Path $PSScriptRoot 'RearrangedS282/BodyPhysicsProfile.cs'),
         (Join-Path $PSScriptRoot 'evidence/body-length-tests/Program.cs') | Select-Object Path,Hash
 )
 $result | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $report -Encoding utf8

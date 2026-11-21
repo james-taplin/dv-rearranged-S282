@@ -377,7 +377,17 @@ public static partial class BodyRecipeProbe
                     var original=sourceMeshes[filter];var before=UsedBounds(original,filter.transform,car.transform,minHeight);var after=UsedBounds(mesh,filter.transform,car.transform,minHeight);
                     float Expected(float z)=>(z<=5.65f?z:z>=8.55f?z+delta:5.65f+(z-5.65f)*(2.9f+delta)/2.9f)-delta;
                     float lo=Expected(before.min.z),hi=Expected(before.max.z);
-                    if(filter.name=="s282a_sand_dome"){float shift=delta*((7.1785125f-5.65f)/2.9f)-delta;lo=before.min.z+shift;hi=before.max.z+shift;}
+                    // Independent mirror of BoilerStretch (20 Nov 2026): the boiler seam
+                    // band 6.20..6.32 stays rigid. Lengthening: rear bay 5.65..6.20 takes the
+                    // dome's existing share. Shortening: 5.65..6.20 and 6.32..8.55 shrink in
+                    // proportion to their lengths.
+                    float DomeShift()
+                    {
+                        if(delta>0f)return delta*((7.1785125f-5.65f)/2.9f)-delta;
+                        float rs=delta*(.55f/(.55f+2.23f)),z=7.1785125f+rs;
+                        return 6.32f+rs+(z-6.32f-rs)*(2.23f+delta-rs)/2.23f-7.1785125f-delta;
+                    }
+                    if(filter.name=="s282a_sand_dome"){float shift=DomeShift();lo=before.min.z+shift;hi=before.max.z+shift;}
                     if(filter.name=="s282a_bell"){lo=before.min.z-delta+(id==36?-.3f:0);hi=before.max.z-delta+(id==36?-.3f:0);}
                     if(filter.name=="s282a_bell_air_line"){lo=before.min.z-delta;hi=before.max.z-delta+(id==36?-.3f:0);}
                     if(filter.name=="s282a_body"&&delta<0)

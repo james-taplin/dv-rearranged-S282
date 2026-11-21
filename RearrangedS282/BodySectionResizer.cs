@@ -46,6 +46,38 @@ namespace RearrangedS282
         internal static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 
+    // Where the boiler barrel stretches or shrinks, in the native car frame.
+    // Metres measured from B99 LocoS282A and LMS 1.1.9; front end stays fixed.
+    internal static class BoilerStretch
+    {
+        internal const float RearCut = 5.65f, FrontCut = 8.55f, SandCentre = 7.1785125f;
+        // Boiler course seam and its rivet row: car z 6.239..6.284 (body normal
+        // map u .3262..0.3296 on the barrel faces z 3.748..6.380). Held rigid with
+        // 4 cm either side so length changes neither stretch nor squash it
+        // (James, 20 Nov 2026). The next rivet row, z 4.33, is behind RearCut.
+        internal const float SeamRear = 6.20f, SeamFront = 6.32f;
+        // Measured sand-dome footprint in both LMS LODs: z 6.4246..7.9375.
+        internal const float DomeRear = 6.40f, DomeFront = 7.96f;
+
+        internal static BodySectionMap[] Maps(float delta)
+        {
+            if (delta <= 0f)
+            {
+                // Shorten both sides of the seam in proportion to their length.
+                float rearLength = SeamRear - RearCut, frontLength = FrontCut - SeamFront;
+                float rearShare = delta * (rearLength / (rearLength + frontLength));
+                return new[] { new BodySectionMap(RearCut, SeamRear, rearShare),
+                    new BodySectionMap(SeamFront + rearShare, FrontCut + rearShare, delta - rearShare) };
+            }
+            // Share extension between the bays either side of the sand dome,
+            // preserving the opening and the dome's existing rigid translation.
+            // The rear bay stops behind the seam; seam to dome moves rigidly.
+            float rearDelta = delta * ((SandCentre - RearCut) / (FrontCut - RearCut));
+            return new[] { new BodySectionMap(RearCut, SeamRear, rearDelta),
+                new BodySectionMap(DomeFront + rearDelta, FrontCut + rearDelta, delta - rearDelta) };
+        }
+    }
+
     // Each result section keeps the original material slots. Cut edges are open:
     // this is controlled stretching of a continuous span, not solid end caps or
     // an arbitrary remove/insert operation. Keep each section's source transform.
