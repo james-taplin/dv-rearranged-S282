@@ -186,6 +186,13 @@ internal static class FleetRules
             float s2 = WheelRearrangerConstants.ScotchDriverScale;
             off = off + scale * Native[1] - s2 * Native[1]; scale = s2;
         }
+        if (n == "s464")
+        {
+            float enlarged = scale * Const("HudsonDriverSizeFactor");
+            off += (scale - enlarged) * Native[1];
+            scale = enlarged;
+            L.ExpectDriverDiameter = 1.9626f;
+        }
         float prairieCyl = 0f;
         if (n == "s262")
         {   // ApplyLargeDriverClearance (scale 1.11 holding driver 2) then ApplyPrairieForwardSpacing
@@ -194,6 +201,7 @@ internal static class FleetRules
             L.Off = off; L.Scale = scale; prairieCyl = Const("PrairieCylinderForward");
             off = off + scale * Native[1] - s2 * Native[1] + Const("PrairieDriverForward"); scale = s2;
         }
+        else if (n == "s464") { L.Off = baseOffForCyl; L.Scale = baseScaleForCyl; }
         else { L.Off = off; L.Scale = scale; }
         // WheelRearranger.NativeCylinders: the cylinder side is drawn back at the native face (rear face z8.84),
         // so the mapping z -> Off + Scale * z moves by (8.84 - (Off + Scale * 8.84)). Read the id set from the source.
@@ -245,7 +253,8 @@ internal static class FleetRules
             case "s284Big": Opt("only", "ShowFourTrailingWheelsForBig8Coupled"); break;
             case "s464": case "s484": case "s0104": case "s2104": case "s4104": Opt("only", "ShowFourTrailingWheelsFor10Coupled"); break;
         }
-        float trailBack = highSpeed ? Const("HighSpeedTrailingSetbackM") : n == "s4122" ? Const("UnionPacificTrailingSetbackM") : expressBack;
+        float trailBack = highSpeed ? Const("HighSpeedTrailingSetbackM") : n == "s4122" ? Const("UnionPacificTrailingSetbackM")
+            : n == "s464" ? BodyPhysicsProfile.HudsonTrailingSetbackM : expressBack;
         if (trailBack != 0f)
             foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z -= trailBack;
         if (n == "s262")

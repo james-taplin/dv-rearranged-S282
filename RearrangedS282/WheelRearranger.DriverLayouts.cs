@@ -122,7 +122,7 @@ namespace RearrangedS282
                 case WheelArrangementType.s260: return .18f;
                 case WheelArrangementType.s240: return .20f;
                 case WheelArrangementType.s262: return .22f;
-                case WheelArrangementType.s440:
+                case WheelArrangementType.s440: return 0f;
                 // Keep the legacy centres while the native clip resets wheel 2.
                 case WheelArrangementType.s442:
                 case WheelArrangementType.s444: return 0f;

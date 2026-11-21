@@ -46,8 +46,7 @@ namespace RearrangedS282
         private static Matrix4x4 CylinderDriveFrame(Transform drive)
         {
             var retarget = drive.GetComponent<DriveRetarget>();
-            float shift = retarget != null ? retarget.Shift : 0f;
-            return drive.localToWorldMatrix * Matrix4x4.TRS(Vector3.forward * shift, Quaternion.identity, Vector3.one);
+            return retarget != null ? drive.localToWorldMatrix * retarget.CylinderFrameInDrive : drive.localToWorldMatrix;
         }
     }
 }

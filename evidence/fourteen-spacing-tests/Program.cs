@@ -93,9 +93,49 @@ namespace SpacingFixture
             }
             internal Transform Proxy(string path)=>drive.Find(path).children.Single(t=>t.name.StartsWith("[Rearranged retarget]"));
         }
+        static void CheckAnchoredCylinderFrame(JsonElement data, JsonElement animation)
+        {
+            const string crosshead = "s282_mech_push_rod";
+            const string mainRod = "s282_mech_wheels_connect/s282_mech_push_rod_to_connect";
+            foreach (bool left in new[] { false, true })
+            {
+                var rig = new AnimatedRig(data, animation, new Snapshot { Scale = 1.2879f, DriveOffset = -2.1f }, left);
+                var drive = rig.drive;
+                rig.root.localRotation = Quaternion.AngleAxis(37f, Vector3.up);
+                var oldFrame = drive.localToWorldMatrix * Matrix4x4.TRS(new Vector3(0f, 0f, -.337f), Quaternion.identity, Vector3.one);
+                drive.localScale = new Vector3(left ? -1f : 1f, 1.2879f * 1.07f, 1.2879f * 1.07f);
+                drive.localPosition -= Vector3.forward * .5682f;
+                // This fixture's LOD stub guards the legacy bounds policy. Test
+                // the precision path's pose and mesh ownership independently.
+                rig.lod.SetLODs(Array.Empty<LOD>());
+                const float pivot = -1.5535f;
+                var retarget = DriveRetarget.BindCylinderFrame(drive, drive.worldToLocalMatrix * oldFrame, rig.root, pivot, null);
+                var update = typeof(DriveRetarget).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+                foreach (var clip in animation.GetProperty("clips").EnumerateArray())
+                foreach (var frame in clip.GetProperty("frames").EnumerateArray().Where((_, i) => i % 4 == 0))
+                {
+                    rig.Pose(clip, frame);
+                    update.Invoke(retarget, null);
+                    var head = drive.Find(crosshead);
+                    Near(rig.Proxy(crosshead).position, oldFrame.MultiplyPoint3x4(drive.InverseTransformPoint(head.position)), "Crosshead stays in the prior cylinder frame");
+                    var source = drive.Find(mainRod);
+                    var proxy = rig.Proxy(mainRod);
+                    var far = oldFrame.MultiplyPoint3x4(drive.InverseTransformPoint(source.TransformPoint(Vector3.forward * 3.15f)));
+                    Near(proxy.position, source.position + drive.TransformVector(Vector3.forward * pivot), "Main rod follows its rear axle pivot");
+                    float length = (source.InverseTransformPoint(far) - proxy.localPosition).magnitude;
+                    Near(proxy.TransformPoint(Vector3.forward * length), far, "Main rod reaches its previous cylinder-side position");
+                }
+                DriveRetarget.Unbind(drive);
+                foreach (var part in rig.originals)
+                    Check(ReferenceEquals(drive.Find(part.Key).GetComponent<MeshFilter>().sharedMesh, part.Value),
+                        "Anchored cylinder retarget restores the native mesh");
+            }
+        }
+
         static void Main(string[] args)
         {
             using var d=JsonDocument.Parse(File.ReadAllText(args[0]));using var a=JsonDocument.Parse(File.ReadAllText(args[1]));var data=d.RootElement;var anim=a.RootElement;
+            CheckAnchoredCylinderFrame(data, anim);
             var oldRig=new Baseline.WheelRearranger(data,anim);var newRig=new Candidate.WheelRearranger(data,anim);
             foreach(float yaw in new[]{-5f,0f,5f})
             {

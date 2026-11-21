@@ -56,12 +56,15 @@ namespace RearrangedS282
             = new List<(LODGroup, LOD[], Vector3, float)>();
         private Transform drive;
         private float shift, mainRodPivotShift;
+        private Matrix4x4? cylinderFrameInDrive;
         private bool precisionRods;
         private Func<Mesh, Mesh> readableSource;
         private bool endpointBounds;
         internal Action<IEnumerable<Renderer>> Retire;
 
         internal float Shift => shift;
+        internal Matrix4x4 CylinderFrameInDrive => cylinderFrameInDrive ??
+            Matrix4x4.TRS(Vector3.forward * shift, Quaternion.identity, Vector3.one);
 
         // A Franklin assembly replacing a retargeted renderer must bind to the
         // actual presented transform; the animated source can have no mesh.
@@ -83,6 +86,12 @@ namespace RearrangedS282
         internal static DriveRetarget BindNativePrecision(Transform drive, float shift, Transform lodSearchRoot,
             Func<Mesh, Mesh> readableSource = null)
             => BindCore(drive, shift, NativeWalschaertsRole, lodSearchRoot, true, readableSource);
+
+        // Keep the cylinder-side animation in its previous frame while the
+        // driver-side parts use the enlarged drive. The rods link those frames.
+        internal static DriveRetarget BindCylinderFrame(Transform drive, Matrix4x4 frameInDrive, Transform lodSearchRoot,
+            float mainRodPivotShift, Func<Mesh, Mesh> readableSource)
+            => BindCore(drive, 0f, NativeWalschaertsRole, lodSearchRoot, true, readableSource, mainRodPivotShift, frameInDrive);
 
         // These spans end on the cab/oiler rather than the cylinder frame. Add
         // presentation entries to the existing owner: rebinding would discard
@@ -150,12 +159,14 @@ namespace RearrangedS282
         }
 
         private static DriveRetarget BindCore(Transform drive, float shift, Func<string, Role?> classify,
-            Transform lodSearchRoot, bool precisionRods, Func<Mesh, Mesh> readableSource, float mainRodPivotShift = 0f)
+            Transform lodSearchRoot, bool precisionRods, Func<Mesh, Mesh> readableSource, float mainRodPivotShift = 0f,
+            Matrix4x4? cylinderFrameInDrive = null)
         {
             Unbind(drive);
-            if (Mathf.Abs(shift) < 1e-4f) return null;
+            if (!cylinderFrameInDrive.HasValue && Mathf.Abs(shift) < 1e-4f) return null;
             var retarget = drive.gameObject.AddComponent<DriveRetarget>();
             retarget.drive = drive; retarget.shift = shift;
+            retarget.cylinderFrameInDrive = cylinderFrameInDrive;
             retarget.precisionRods = precisionRods; retarget.readableSource = readableSource; retarget.mainRodPivotShift = mainRodPivotShift;
             try
             {
@@ -208,9 +219,11 @@ namespace RearrangedS282
             var mesh = entry.OriginalMesh;
             if (role == Role.Stretch)
             {
+                string path = RelativePath(drive, renderer.transform);
+                if (path == "s282_mech_wheels_connect/s282_mech_push_rod_to_connect")
+                    entry.PivotShift = mainRodPivotShift;
                 if (precisionRods)
                 {
-                    string path = RelativePath(drive, renderer.transform);
                     entry.PinLength = path == "s282_mech_wheels_connect/s282_mech_push_rod_to_connect" ? 3.15f
                         : path == "s282_mech_cutoff_boomerang_high/s282_mech_cutoff_rail_connection/s282_mech_cutoff_to_cylinder_rod" ? 1.56f
                         : throw new InvalidOperationException("No measured native rod pin datum for " + path);
@@ -231,8 +244,6 @@ namespace RearrangedS282
                 else
                 {
                     var b = mesh.bounds;
-                    if (mainRodPivotShift != 0f && RelativePath(drive, renderer.transform) == "s282_mech_wheels_connect/s282_mech_push_rod_to_connect")
-                        entry.PivotShift = mainRodPivotShift;
                     // Preserve the existing presentation on older arrangements.
                     entry.PinLength = b.max.z + Mathf.Min(0f, b.min.z);
                     if (!(entry.PinLength > .05f)) throw new InvalidOperationException("Rod " + renderer.name + " has no measurable length.");
@@ -340,6 +351,10 @@ namespace RearrangedS282
         {
             if (drive == null) return;
             var worldShift = drive.TransformVector(0f, 0f, shift);
+            bool fixedCylinderFrame = cylinderFrameInDrive.HasValue;
+            var cylinderFromWorld = fixedCylinderFrame
+                ? drive.localToWorldMatrix * cylinderFrameInDrive.Value * drive.worldToLocalMatrix : Matrix4x4.identity;
+            var cylinderScale = fixedCylinderFrame ? cylinderFrameInDrive.Value.MultiplyVector(Vector3.up).magnitude : 1f;
             foreach (var e in entries)
             {
                 if (e.Source == null || e.Proxy == null) continue;
@@ -386,13 +401,23 @@ namespace RearrangedS282
                 var local = e.Source.InverseTransformVector(worldShift);
                 if (e.Role == Role.Shift)
                 {
-                    e.Proxy.localPosition = local; e.Proxy.localRotation = Quaternion.identity; e.Proxy.localScale = Vector3.one;
+                    if (fixedCylinderFrame)
+                    {
+                        var position = cylinderFromWorld.MultiplyPoint3x4(e.Source.position);
+                        local = e.Source.InverseTransformPoint(position);
+                    }
+                    e.Proxy.localPosition = local;
+                    e.Proxy.localRotation = Quaternion.identity;
+                    e.Proxy.localScale = new Vector3(1f, cylinderScale, cylinderScale);
                     continue;
                 }
                 // Far pin where the native animation puts it, plus the shift. A moved wheel end (main rod on
                 // another axle) shifts the pivot and so lengthens the span by the same amount.
                 var pivot = e.PivotShift != 0f ? e.Source.InverseTransformVector(drive.TransformVector(0f, 0f, e.PivotShift)) : Vector3.zero;
-                var target = new Vector3(0f, 0f, e.PinLength) + local - pivot;
+                var farPin = new Vector3(0f, 0f, e.PinLength);
+                if (fixedCylinderFrame)
+                    farPin = e.Source.InverseTransformPoint(cylinderFromWorld.MultiplyPoint3x4(e.Source.TransformPoint(farPin)));
+                var target = farPin + local - pivot;
                 float length = target.magnitude;
                 if (!(length > 1e-3f)) continue;
                 e.Proxy.localPosition = pivot;

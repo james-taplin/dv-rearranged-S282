@@ -107,3 +107,23 @@ James's screenshots (4-4-4-4 Franklin close-ups, then several locos) show a flat
 - New setting `hideGuidePlate` (Settings.cs, "Hide the crosshead guide's rear plate on every arrangement (reapply)", default off). `WheelRearranger.GuidePlate.cs` swaps each guide's mesh for a copy without the plate triangles (pure helper `GuidePlate.WithoutPlate`, depth .25 m) after `ApplyCylinderCasings` on every conversion: native guides at both LODs, `lfCrossheadBracket`/`rfCrossheadBracket`, and the articulated rear guide clones. Meshes only (no transforms), restored via `RestoreCylinderCasings` on the next switch. Applies on conversion ("reapply"), like the other settings.
 - Validation: new `Validate.GuidePlate.ps1` (needs the private native export): the real guide meshes lose the full-height plate and keep 76 bar triangles; with the strip disabled it fails ("622 of 622 triangles"). Stage 3 0/0; StructuralMatrix, PacificHudsonValveGear, CylinderCasings, DriverLayouts, ExpressMountain, StructuralReadiness pass.
 - Caveats: the bars' rear end caps lie in the plate slab and are removed too, so the bars are open at the back (only visible from behind between the wheels). The in-game result and the setting UI are unchecked. The guide-length and plate-vs-driver rules in FleetRules/`ShortenCrossheadGuides` are untouched and still apply when the setting is off.
+
+### 4-6-4 Hudson driver diameter increased 7% on 21 Nov 2026
+
+The Hudson retains its front driving axle centre at Z6.017 and leading axles at
+Z8.30 and Z10.80. Both drives use a 1.378053 scale. The simulation radius is
+0.978408 m and the native tread envelope is about 1.963 m in diameter. Each
+increased by 7% from its own baseline. The rear truck and cab front move back
+345 mm together, increasing the body recipe from 1.79 m to 2.135 m and retaining
+the cab over the last trailing axle. The model gives about 0.57 m of trailing gap.
+
+The cylinder frame stays at its previous scale and position, with casing Z8.803
+to Z10.220. The existing retarget follows that frame for the crosshead and
+cylinder-side motion while the main rod keeps its rear driver pivot. The exact
+native wheel and reservoir sweep with the chosen front axle datum gives about
+85 mm of reservoir clearance. Derail Valley confirmation awaits James, focused
+on rod and guide motion and the cab over the rear trailing axle.
+
+Stage 3 compiled. The structural matrix passed 5,700 checks. The retarget
+fixture passed 1,527 checks including sampled Hudson rod and crosshead poses.
+The shared Pacific/Hudson and Scotch Glider fixtures also passed.

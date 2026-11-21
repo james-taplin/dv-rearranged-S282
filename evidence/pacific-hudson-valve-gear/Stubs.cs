@@ -111,7 +111,7 @@ namespace UnityEngine
 namespace RearrangedS282
 {
     using UnityEngine;
-    internal sealed class DriveRetarget { internal float Shift; }
+    internal sealed class DriveRetarget { internal Matrix4x4 CylinderFrameInDrive = Matrix4x4.identity; }
     internal partial class WheelRearranger
     {
         private void ShortenCrossheadGuides() { }

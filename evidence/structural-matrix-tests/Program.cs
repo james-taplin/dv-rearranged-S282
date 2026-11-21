@@ -31,8 +31,12 @@ internal static class Program {
    string all=string.Join("\n",Directory.GetFiles(Path.Combine(dir.FullName,"RearrangedS282"),"WheelRearranger*.cs").OrderBy(f=>f).Select(File.ReadAllText));
    Check(all.Contains("ReservoirClearDriverScale = 1.11f")&&all.Contains("ScotchDriverScale = 1.335f"),"Fleet model scale constants match production");
    // James, 21 Nov 2026: Hudson main rod drives the last (rearmost) coupled axle; the model cannot see rod pins.
-   Check(all.Contains("MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464")&&all.Contains("fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z")&&all.Contains("DriveRetarget.Bind(drive, shift / scale, DriveRetarget.NativeWalschaertsRole, transform, pivot)"),"Hudson main rod wheel end moves to the last driven axle");
+   Check(all.Contains("MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464")&&all.Contains("fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z")&&all.Contains("transform, pivot, MeshFinder.Instance.ReadableRetargetMesh);"),"Hudson main rod wheel end moves to the last driven axle");
    var fleet=FleetRules.Run(all);
+   var hudson=fleet.OfType<JObject>().Single(row=>(int)row["id"]==5);
+   Check(Math.Abs((float)hudson["frontDriverZ"]-6.017f)<.001f,"Hudson front driver holds its longitudinal datum");
+   Check(((JArray)hudson["leadZ"]).Values<float>().SequenceEqual(new[]{8.3f,10.8f}),"Hudson leading axle positions are retained");
+   Check(Math.Abs((float)hudson["cabOverLastTrailingAxle"]+.004f)<.001f,"Hudson cab maintains its offset from the rear trailing axle");
    File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"fleet-rules.json"),fleet.ToString());
    foreach(JObject row in fleet)foreach(var fault in (JArray)row["faults"])Console.WriteLine("FLEET "+row["id"]+" "+row["name"]+": "+fault);
    // Enforced: James's fleet rules (18 Nov 2026) hold for every modelled arrangement.

@@ -28,21 +28,7 @@ namespace RearrangedS282
             float shiftZ = (oldScale - ScotchDriverScale) * driverDatumZ;
             float liftY = (ScotchDriverScale - oldScale) * secondRightDriveWheel.localPosition.y;
 
-            // These objects are outside the drivetrain hierarchy. Preserve
-            // their existing relative frame while the native mechanism grows.
-            var fittings = new[] { leftSecondBrakeCaliper, leftThirdBrakeCaliper, leftFourthBrakeCaliper,
-                rightSecondBrakeCaliper, rightThirdBrakeCaliper, rightFourthBrakeCaliper,
-                spark1L, spark1R, spark2L, spark2R, spark3L, spark3R };
-            if (fittings.Any(t => t == null))
-                throw new InvalidOperationException("Scotch Glider is missing a native brake or spark anchor.");
-            var local = fittings.Select(t => driveR.InverseTransformPoint(t.position)).ToArray();
-            foreach (var drive in new[] { driveL, driveR })
-            {
-                drive.localPosition += Vector3.forward * shiftZ;
-                drive.localScale = new Vector3(drive.localScale.x, ScotchDriverScale, ScotchDriverScale);
-            }
-            for (int i = 0; i < fittings.Length; i++)
-                fittings[i].position = driveR.TransformPoint(local[i]);
+            ScaleSixCoupledDrive(ScotchDriverScale, shiftZ);
 
             // LMS applies absolute cylinder offsets, including both native
             // casing LODs and particle outlets. The common Pacific casing and
@@ -59,6 +45,25 @@ namespace RearrangedS282
             var back = Vector3.forward * ScotchTrailingShiftM;
             foreach (var part in new[] { firstRearAxle, secondRearAxle, secondRearAxleSupport })
                 if (part.gameObject.activeSelf) part.localPosition += back;
+        }
+
+        private void ScaleSixCoupledDrive(float scale, float shiftZ)
+        {
+            // These objects are outside the drivetrain hierarchy. Preserve
+            // their existing relative frame while the native mechanism grows.
+            var fittings = new[] { leftSecondBrakeCaliper, leftThirdBrakeCaliper, leftFourthBrakeCaliper,
+                rightSecondBrakeCaliper, rightThirdBrakeCaliper, rightFourthBrakeCaliper,
+                spark1L, spark1R, spark2L, spark2R, spark3L, spark3R };
+            if (fittings.Any(t => t == null))
+                throw new InvalidOperationException("The six-coupled drive is missing a native brake or spark anchor.");
+            var local = fittings.Select(t => driveR.InverseTransformPoint(t.position)).ToArray();
+            foreach (var drive in new[] { driveL, driveR })
+            {
+                drive.localPosition += Vector3.forward * shiftZ;
+                drive.localScale = new Vector3(drive.localScale.x, scale, scale);
+            }
+            for (int i = 0; i < fittings.Length; i++)
+                fittings[i].position = driveR.TransformPoint(local[i]);
         }
         internal const float ScotchTrailingShiftM = -.12f;
     }

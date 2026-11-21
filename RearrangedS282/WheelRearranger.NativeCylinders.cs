@@ -15,6 +15,7 @@ namespace RearrangedS282
 
         // Hudson only: the main rod's wheel end moves back to the rearmost (last driven) axle.
         internal static bool MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464;
+        internal const float HudsonDriverSizeFactor = 1.07f;
 
         // Metres (world, along the loco) from the scaled mapping of the native cylinder face back to the native face.
         // Read before any driver-group spacing, from the drive group as the layout left it.
@@ -29,17 +30,61 @@ namespace RearrangedS282
         {
             if (!UsesNativeCylinders(id) || DriverLayout.Supports(id)) return;
             float shift = NativeCylinderSideShiftM(id);
-            // The native main rod drives the third wheel; wheel four is the rearmost of the three coupled drivers.
-            float pivot = MainRodOnLastAxle(id) ? fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z : 0f;
+            if (MainRodOnLastAxle(id))
+            {
+                ApplyHudsonDrivers(shift);
+                return;
+            }
             foreach (var drive in new[] { driveL, driveR })
             {
                 float scale = drive.TransformVector(Vector3.forward).magnitude;
-                DriveRetarget.Bind(drive, shift / scale, DriveRetarget.NativeWalschaertsRole, transform, pivot);
+                DriveRetarget.Bind(drive, shift / scale, DriveRetarget.NativeWalschaertsRole, transform);
                 Move4144CrossheadCup(drive, transform.TransformVector(Vector3.forward * shift));
             }
             Main.Logger.Log("Native cylinders: " + WheelArrangement.WheelArrangementNames[id] + "; cylinder side " + shift.ToString("F3") +
-                " m (native face z" + CylinderCasingShape.NativeRearFaceZ.ToString("F2") + ")" +
-                (pivot != 0f ? "; main rod on the last driven axle (" + pivot.ToString("F3") + " drive-local)" : "") + "; drivers unchanged.");
+                " m (native face z" + CylinderCasingShape.NativeRearFaceZ.ToString("F2") + "); drivers unchanged.");
+        }
+
+        private void ApplyHudsonDrivers(float cylinderShiftM)
+        {
+            var drives = new[] { driveL, driveR };
+            var cylinderFrames = new Matrix4x4[drives.Length];
+            var cups = new Transform[drives.Length];
+            var nativeCupPoints = new Vector3[drives.Length];
+            for (int i = 0; i < drives.Length; i++)
+            {
+                var drive = drives[i];
+                float worldScale = drive.TransformVector(Vector3.forward).magnitude;
+                cylinderFrames[i] = drive.localToWorldMatrix * Matrix4x4.TRS(
+                    Vector3.forward * (cylinderShiftM / worldScale), Quaternion.identity, Vector3.one);
+                cups[i] = drive.Find("s282_mech_push_rod/Oiling1");
+                if (cups[i] != null) nativeCupPoints[i] = drive.InverseTransformPoint(cups[i].position);
+            }
+
+            float oldScale = driveR.localScale.z;
+            float newScale = oldScale * HudsonDriverSizeFactor;
+            // Keep the front driver under its existing space beside the air tanks.
+            ScaleSixCoupledDrive(newScale, (oldScale - newScale) * secondRightDriveWheel.localPosition.z);
+            AlignAdditionalAxle(driveAxle2, secondRightDriveWheel);
+            AlignAdditionalAxle(driveAxle3, thirdRightDriveWheel);
+            AlignAdditionalAxle(driveAxle4, fourthRightDriveWheel);
+            var force = loco.SimController.drivingForce;
+            setWheelRadius(force.wheelRadius * HudsonDriverSizeFactor);
+
+            float pivot = fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z;
+            for (int i = 0; i < drives.Length; i++)
+            {
+                var drive = drives[i];
+                DriveRetarget.BindCylinderFrame(drive, drive.worldToLocalMatrix * cylinderFrames[i],
+                    transform, pivot, MeshFinder.Instance.ReadableRetargetMesh);
+                if (cups[i] != null) cups[i].position = cylinderFrames[i].MultiplyPoint3x4(nativeCupPoints[i]);
+            }
+
+            // The body recipe moves the cab front by the same distance.
+            var truckShift = Vector3.back * BodyPhysicsProfile.HudsonTrailingSetbackM;
+            foreach (var part in new[] { secondRearAxle, thirdRearAxle, secondRearAxleSupport })
+                part.localPosition += truckShift;
+            Main.Logger.Log($"Hudson driver diameter {2f * force.wheelRadius:F3} m; main rod on the last driven axle; cylinders anchored.");
         }
     }
 }
