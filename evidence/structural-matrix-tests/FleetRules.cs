@@ -399,11 +399,12 @@ internal static class FleetRules
             if (L.WheelFrontAtCab) { row["trailingWheelFrontVsCab"] = R3(w[0].Z + w[0].R - cab); if (Math.Abs(w[0].Z + w[0].R - cab) > .02f) faults.Add($"trailing wheel front {R3(w[0].Z + w[0].R - cab)} m from the cab front (needs to meet it)"); }
             if (w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
             var last = w[w.Count - 1];
-            // James 20 Nov 2026: the 4-8-4 Northern's cab front sits above its second (rear) trailing axle.
+            // James 21 Nov 2026: the 4-8-4 Northern's cab front sits over the midpoint of its two trailing axles.
             if (L.Id == 17 && w.Count == 2)
             {
-                row["cabOverRearTrailingAxle"] = R3(cab - last.Z);
-                if (Math.Abs(cab - last.Z) > .05f) faults.Add($"cab front {R3(cab - last.Z)} m from the second trailing axle (needs it above the axle)");
+                float mid = (w[0].Z + last.Z) * .5f;
+                row["cabOverTrailingMidpoint"] = R3(cab - mid);
+                if (Math.Abs(cab - mid) > .05f) faults.Add($"cab front {R3(cab - mid)} m from the midpoint of the trailing axles (needs it above the midpoint)");
             }
             if (last.Z - last.R > cab + .005f) faults.Add($"{opt} trailing truck ends {R3(last.Z - last.R - cab)} m ahead of the cab front");
         }
