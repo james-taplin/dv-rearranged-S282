@@ -231,7 +231,7 @@ namespace RearrangedS282
                 ["franklinClearanceMeshes"] = owner.FranklinRearNoseClearanceCasings,
                 ["tender"] = owner.TenderEngineReport(),
                 ["hasSupportedTender"] = HasTestTender(car),
-                ["compactFrameEndAllowanceM"] = id == 47 ? .10f : 0f,
+                ["compactFrameEndAllowanceM"] = ArticulatedFrameClipper.AllowedFrameEndGap(id),
                 // Body conversion stretches the native bar frame with the body;
                 // the frame is then cut at the same hinges.
                 ["bodyFrameStretchM"] = car.GetComponent<BodyLengthRestoration>()?.Layout?.Delta ?? 0f,
@@ -243,10 +243,12 @@ namespace RearrangedS282
         {
             if ((int?)row["arrangementId"] != id) throw new InvalidOperationException("Selected arrangement fell back or was replaced.");
             bool articulated = WheelArrangement.IsArticulatedId(id), triplex = ArticulatedSimulation.IsTriplexId(id);
-            // The stock-length compact triplex frame ends ~5 cm ahead of its rear
-            // hinge, so its rear engine has no bar slice. A lengthened body
-            // stretches the frame past that hinge, giving the normal rear slice.
-            bool compactStockFrame = id == 47 && ((float?)row["bodyFrameStretchM"] ?? 0f) <= 0f;
+            // On a stock-length body the bar frame ends ahead of the rear hinge of
+            // the compact triplex (47, ~5 cm) and the 2-10-10-2 (46, ~56 cm since
+            // 1d218ef), so the rear engine has no bar slice
+            // (ArticulatedFrameClipper.AllowedFrameEndGap). A lengthened body
+            // stretches the frame past the hinge, giving the normal rear slice.
+            bool compactStockFrame = (id == 47 || id == 46) && ((float?)row["bodyFrameStretchM"] ?? 0f) <= 0f;
             if ((int?)row["frontFramePieces"] != (articulated ? 2 : 0) ||
                 (int?)row["middleFramePieces"] != (triplex ? 2 : 0) ||
                 (int?)row["rearFramePieces"] != (articulated && !compactStockFrame ? 2 : 0))

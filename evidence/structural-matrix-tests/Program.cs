@@ -9,7 +9,7 @@ internal static class Program {
   ["unusedEccentric"]=new JObject{["boneActive"]=true,["mesh"]=true,["detailHidden"]=true,["coarseHidden"]=true,["connectingRodHidden"]=true},
   ["driverPins"]=new JArray((id==38||id==40?new[]{2}:new[]{1,2}).Select(w=>new JObject{["wheel"]=w,["enabled"]=true,["mesh"]=true,["detailLod"]=true}))};
  static JObject Good(int id,bool tender){bool a=WheelArrangement.IsArticulatedId(id),t=WheelArrangement.LocomotiveWheels(id).Length==5;return new JObject{
-  ["arrangementId"]=id,["frontFramePieces"]=a?2:0,["middleFramePieces"]=t?2:0,["rearFramePieces"]=a&&id!=47?2:0,
+  ["arrangementId"]=id,["frontFramePieces"]=a?2:0,["middleFramePieces"]=t?2:0,["rearFramePieces"]=a&&id!=47&&id!=46?2:0,
   ["activeLocomotiveEngines"]=t?3:a?2:1,["tenderSelected"]=tender,["hasSupportedTender"]=true,
   ["effectiveSettings"]=new JObject{["show4CoupledValveGear"]=false},
   ["animationOwnership"]=new JObject{["locomotive"]=new JArray(Enumerable.Range(0,id==33?0:2*(t?3:a?2:1)).Select(i=>new JObject{["passed"]=true,["phaseOwned"]=a})),["tender"]=new JArray(Enumerable.Range(0,tender?2:0).Select(i=>new JObject{["passed"]=true}))},
@@ -142,9 +142,21 @@ internal static class Program {
    stretched["rearFramePieces"]=0;Check(!Accept(47,false,stretched),"Stretched compact triplex cannot lose its rear bar slice");
    var stock=Good(47,false);stock["bodyFrameStretchM"]=0f;stock["rearFramePieces"]=2;
    Check(!Accept(47,false,stock),"Stock-length compact triplex cannot gain a rear bar slice");
-   var other=Good(46,false);other["bodyFrameStretchM"]=BodyPhysicsProfile.Delta(46);
-   Check(Accept(46,false,other),"Stretch does not change other articulated frame counts");
-   other["rearFramePieces"]=0;Check(!Accept(46,false,other),"Other articulated layouts still need rear slices");
+   // 3.0.8.3 structural run (21 Nov 2026): the stock-body 2-10-10-2 (46) hinge is
+   // 561 mm behind the bar end since 1d218ef, so it has no rear slice either.
+   foreach(bool powered in new[]{false,true}){
+    var tenStock=Good(46,powered);tenStock["bodyFrameStretchM"]=0f;
+    Check(Accept(46,powered,tenStock)&&(int)tenStock["rearFramePieces"]==0,"Stock-length 2-10-10-2 accepts no rear bar slice");
+    tenStock["rearFramePieces"]=2;Check(!Accept(46,powered,tenStock),"Stock-length 2-10-10-2 cannot gain a rear bar slice");
+    var tenLong=Good(46,powered);tenLong["bodyFrameStretchM"]=BodyPhysicsProfile.Delta(46);tenLong["rearFramePieces"]=2;
+    Check(Accept(46,powered,tenLong),"Lengthened 2-10-10-2 requires its rear bar slice");
+    tenLong["rearFramePieces"]=0;Check(!Accept(46,powered,tenLong),"Lengthened 2-10-10-2 cannot lose its rear bar slice");
+   }
+   var other=Good(45,false);other["bodyFrameStretchM"]=BodyPhysicsProfile.Delta(45);
+   Check(Accept(45,false,other),"Stretch does not change other articulated frame counts");
+   other["rearFramePieces"]=0;Check(!Accept(45,false,other),"Other articulated layouts still need rear slices");
+   var otherStock=Good(45,false);otherStock["bodyFrameStretchM"]=0f;otherStock["rearFramePieces"]=0;
+   Check(!Accept(45,false,otherStock),"Other stock-length articulated layouts still need rear slices");
   }
   foreach(string field in new[]{"ready","countsMatch","lidControlsBound","nativeLubricatorAnimationBound","coverageComplete"}){
    var cups=GoodOil();cups[field]=false;Check(!AcceptOil(cups),"Failed oilcup binding or coverage is rejected: "+field);
