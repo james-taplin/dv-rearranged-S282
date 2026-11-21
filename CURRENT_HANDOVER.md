@@ -1,3 +1,15 @@
+## CURRENT — 21 November 2026: 3.0.8.5-indev built, validated and installed (not pushed or published)
+
+3.0.8.5 = 3.0.8.4 + layout session 76f0d21 (native cylinders and straddling lead axles on 4-6-2 / Scotch Glider / 4-6-4;
+Hudson main rod on the last driven axle), 79dc005 (4-6-0 reverted), d09a6ed (hideGuidePlate option) + identity f5ed369;
+notes CANDIDATE_3_0_8_5.txt. Core 2763842F...0008; package release/3.0.8.5-indev/candidate, SHA
+05D4AFC0...5664, 64 files; Desktop copy. Validation (build/candidate-3.0.8.5/final-f5ed369-validation),
+all first runs: steam pipes 1,570,599; matrix 5,697; FourteenSpacing 1,437; LittleBoy; connecting rods 1,183,315; ArticulatedGeometry
+4,003; BodyLength 13,096; RadioSettings 610; RandomLifecycle 4,566; MP policy 229/219; MP physical 103; LO 1,044 both orders;
+BodyRestore 1,946; BodyRecipes 586,560; transitions 6,154; contact frames 5,537; tender 5,140; GuidePlate 12.
+Installed at James's request with a verified backup of 3.0.8.3 (113 files) at build/candidate-3.0.8.5/install-backups/
+RearrangedS282 before 3.0.8.5-indev 20261121-115612; 64 package files verified; settings preserved; DLL hashes match.
+
 ## CURRENT — 21 November 2026: 3.0.8.4-indev built, validated and staged (not installed, pushed or published)
 
 3.0.8.4 = 3.0.8.3 + 0d8e25e (structural test accepts the stock-body 2-10-10-2 frame without a rear slice; James's
