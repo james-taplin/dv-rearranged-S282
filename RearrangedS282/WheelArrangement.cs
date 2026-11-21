@@ -104,23 +104,13 @@ namespace RearrangedS282
 #endif
 		}
 
-		// James, 21 Nov 2026: the high-speed 2-8-x layouts are hidden on the radio and
-		// left out of random spawns. Their IDs, saved locomotives and reapply still load.
-		public static bool IsRadioHidden(int id) => id == (int)WheelArrangementType.s280Big ||
-			id == (int)WheelArrangementType.s282Big || id == (int)WheelArrangementType.s284Big;
-
 		public static int NextRuntimeId(int id, int direction)
 		{
 #if B99_STAGE2
 			return id == (int)WheelArrangementType.s282 ? (int)WheelArrangementType.s284 : (int)WheelArrangementType.s282;
 #else
 			int current = IsSupportedId(id) ? id : (int)WheelArrangementType.s282;
-			for (int step = 0; step < SupportedCount; step++)
-			{
-				current = (current + (direction < 0 ? SupportedCount - 1 : 1)) % SupportedCount;
-				if (!IsRadioHidden(current)) return current;
-			}
-			return (int)WheelArrangementType.s282;
+			return (current + (direction < 0 ? SupportedCount - 1 : 1)) % SupportedCount;
 #endif
 		}
 

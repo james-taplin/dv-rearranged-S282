@@ -89,22 +89,9 @@ namespace RearrangedS282
 		[Draw("Randomly spawn 0-8-4:", Height = HEIGHT)] public bool spawn084 = true;
 		[Draw("Randomly spawn 2-8-0:", Height = HEIGHT)] public bool spawn280 = true;
 		[Draw("Randomly spawn 2-8-2:", Height = HEIGHT)] public bool spawn282 = true;
-		// Hidden arrangements (WheelArrangement.IsRadioHidden): kept in saved settings,
-		// drawn greyed out by DrawHiddenArrangementOptions and never spawned.
-		public bool spawn280Big = false;
-		public bool spawn282Big = false;
-		public bool spawn284Big = false;
-
-		internal void DrawHiddenArrangementOptions()
-		{
-			bool enabled = GUI.enabled;
-			GUI.enabled = false;
-			GUILayout.Label("High-speed 2-8-x arrangements are hidden on the radio in this version and are not spawned:");
-			GUILayout.Toggle(spawn280Big, "Randomly spawn high-speed 2-8-0 (unavailable)", GUILayout.Height(HEIGHT));
-			GUILayout.Toggle(spawn282Big, "Randomly spawn high-speed 2-8-2 (unavailable)", GUILayout.Height(HEIGHT));
-			GUILayout.Toggle(spawn284Big, "Randomly spawn high-speed 2-8-4 (unavailable)", GUILayout.Height(HEIGHT));
-			GUI.enabled = enabled;
-		}
+		[Draw("Randomly spawn high-speed 2-8-0:", Height = HEIGHT)] public bool spawn280Big = false;
+		[Draw("Randomly spawn high-speed 2-8-2:", Height = HEIGHT)] public bool spawn282Big = false;
+		[Draw("Randomly spawn high-speed 2-8-4:", Height = HEIGHT)] public bool spawn284Big = false;
 		[Draw("Randomly spawn 2-8-4:", Height = HEIGHT)] public bool spawn284 = true;
 		[Draw("Randomly spawn 4-8-0:", Height = HEIGHT)] public bool spawn480 = true;
 		[Draw("Randomly spawn 4-8-2:", Height = HEIGHT)] public bool spawn482 = true;
@@ -285,7 +272,6 @@ namespace RearrangedS282
 			if (spawn482Big) RandomWAs.Add(WheelArrangementType.s482Big);
 			if (spawn462Scotch) RandomWAs.Add(WheelArrangementType.s462Scotch);
 			if (spawn4664LittleBoy) RandomWAs.Add(WheelArrangementType.s4664LittleBoy);
-			RandomWAs.RemoveAll(type => WheelArrangement.IsRadioHidden((int)type));
 
 		}
 

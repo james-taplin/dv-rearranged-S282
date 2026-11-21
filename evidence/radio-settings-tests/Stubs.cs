@@ -164,7 +164,6 @@ namespace RearrangedS282
         public int[] removedTrailingTruckArrangements=Array.Empty<int>();internal bool RemoveTrailingTruck(int id)=>removedTrailingTruckArrangements.Contains(id);
         public static T Load<T>(UnityModManagerNet.UnityModManager.ModEntry e)where T:new()=>new();
         public bool MigrateSpawnPool()=>false;public void Save(UnityModManagerNet.UnityModManager.ModEntry e){}public void OnChange(){}public void Draw(UnityModManagerNet.UnityModManager.ModEntry e)=>DrawEnabled.Add(UnityEngine.GUI.enabled);
-        internal readonly List<bool> HiddenDrawEnabled=new();internal void DrawHiddenArrangementOptions()=>HiddenDrawEnabled.Add(UnityEngine.GUI.enabled);
     }
     internal sealed class WheelRearranger:UnityEngine.MonoBehaviour
     {

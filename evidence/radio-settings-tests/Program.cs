@@ -49,20 +49,9 @@ static class Program
             WheelArrangement.WheelArrangementNames[48]=="4-8-2 Express"&&
             WheelArrangement.WheelArrangementNames[49].StartsWith("4-6-2")&&WheelArrangement.WheelArrangementNames[50].StartsWith("4-6-6-4"),
             "51-choice catalogue preserves 48 and appends the requested Pacific and articulated IDs");
-        // James, 21 Nov 2026: high-speed 2-8-0/2-8-2/2-8-4 (12-14) are hidden on the radio.
-        var hidden=new[]{12,13,14};
-        int Step(int id,int d){do id=(id+(d<0?50:1))%51;while(hidden.Contains(id));return id;}
         for(int id=0;id<51;id++) {
             Check(WheelArrangement.IsSupportedId(id),"Saved catalogue ID remains supported: "+id);
-            Check(WheelArrangement.IsRadioHidden(id)==hidden.Contains(id),"Only the high-speed 2-8-x are hidden: "+id);
-            Check(WheelArrangement.NextRuntimeId(id,1)==Step(id,1)&&WheelArrangement.NextRuntimeId(id,-1)==Step(id,-1),"Radio cycle follows saved-ID sequence, skipping hidden layouts: "+id);
-            Check(WheelArrangement.IsRuntimeId(id),"Saved/reapplied ID still applies: "+id);
-        }
-        Check(WheelArrangement.NextRuntimeId(11,1)==15&&WheelArrangement.NextRuntimeId(15,-1)==11,"2-8-4 and 4-8-0 are radio neighbours");
-        {
-            var seen=new System.Collections.Generic.HashSet<int>();int at=10;
-            for(int n=0;n<51;n++){at=WheelArrangement.NextRuntimeId(at,1);seen.Add(at);}
-            Check(seen.Count==48&&!seen.Overlaps(hidden),"A full radio lap shows 48 layouts and no hidden one");
+            Check(WheelArrangement.NextRuntimeId(id,1)==(id+1)%51&&WheelArrangement.NextRuntimeId(id,-1)==(id+50)%51,"Radio cycle follows fixed saved-ID sequence: "+id);
         }
         Check(!WheelArrangement.IsSupportedId(-1)&&!WheelArrangement.IsSupportedId(51),"Out-of-range saved IDs remain unsupported");
         {
@@ -200,7 +189,6 @@ static class Program
             GUILayout.Clicks.Add("RUN STRUCTURAL TEST — two stationary S282s");int starts=Stage2RuntimeChecks.Starts;entry.OnGUI(entry);Check(Stage2RuntimeChecks.Starts==starts&&!GUILayout.Buttons.Any(x=>x.Contains("RUN STRUCTURAL TEST")),"Multiplayer session hides stationary structural test");
             GUILayout.ToggleValue=true;int[] tenderChoices=Core.settings.poweredTenderArrangements.ToArray();entry.OnGUI(entry);
             Check(Core.settings.DrawEnabled.Last()==false&&GUI.enabled,"Guest global settings are drawn disabled and previous GUI state restored");
-            Check(Core.settings.HiddenDrawEnabled.Count>0,"Greyed high-speed spawn options are drawn under the arrangement settings");
             Check(Core.settings.poweredTenderArrangements.SequenceEqual(tenderChoices),"Guest powered-tender controls cannot mutate local global policy");
             MultiplayerSync.IsClient=MultiplayerSync.InSession=false;GUILayout.Clear();
         }
