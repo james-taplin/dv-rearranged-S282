@@ -152,6 +152,7 @@ namespace RearrangedS282
 						bool settingsEnabled = GUI.enabled;
 						GUI.enabled = settingsEnabled && !MultiplayerSync.IsClient;
 						settings.Draw(entry);
+						settings.DrawHiddenArrangementOptions();
 						GUI.enabled = settingsEnabled;
 					}
 #endif
@@ -238,6 +239,7 @@ namespace RearrangedS282
 		static void OnGUI(UnityModManager.ModEntry modEntry)
 		{
 			settings.Draw(modEntry);
+			settings.DrawHiddenArrangementOptions();
 			//GUILayout.BeginVertical();
 			//settings.spawnRandomWA = GUILayout.Toggle(settings.spawnRandomWA, "Spawn S282 with random wheel arrangement");
 

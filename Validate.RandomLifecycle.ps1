@@ -12,6 +12,12 @@ using Newtonsoft.Json.Linq;
 namespace UnityEngine {
  [AttributeUsage(AttributeTargets.Field,AllowMultiple=true)] public class HeaderAttribute:Attribute { public HeaderAttribute(string s){} }
  [AttributeUsage(AttributeTargets.Field)] public class SpaceAttribute:Attribute { public SpaceAttribute(int n){} }
+ public static class GUI { public static bool enabled=true; }
+ public sealed class GUILayoutOption {}
+ public static class GUILayout { public static readonly List<(string label,bool enabled)> Drawn=new();
+  public static void Label(string text){Drawn.Add((text,GUI.enabled));}
+  public static bool Toggle(bool value,string text,params GUILayoutOption[] options){Drawn.Add((text,GUI.enabled));return GUI.enabled?!value:value;}
+  public static GUILayoutOption Height(float height)=>new GUILayoutOption(); }
 }
 namespace UnityModManagerNet {
  public enum DrawType { Auto, Toggle, ToggleGroup, Slider }
@@ -33,6 +39,15 @@ namespace RearrangedS282 {
    var old=new Settings{spawnPoolRevision=0,spawn280Big=true,spawn282Big=true,spawn284Big=true,spawn440=false};
    Check(old.MigrateSpawnPool() && !old.spawn280Big && !old.spawn282Big && !old.spawn284Big && !old.spawn440 && old.spawnPoolRevision==Settings.CurrentSpawnPoolRevision,"Older settings lose only the high-speed variants from the pool");
    old.spawn282Big=true;Check(!old.MigrateSpawnPool() && old.spawn282Big,"A player's later choice survives the one-time migration");
+   // James, 21 Nov 2026: high-speed 2-8-x hidden on the radio, greyed out in UMM and never spawned.
+   var hiddenPool=new Settings{spawn280Big=true,spawn282Big=true,spawn284Big=true};hiddenPool.OnChange();
+   Check(hiddenPool.spawn280Big&&hiddenPool.spawn282Big&&hiddenPool.spawn284Big&&!hiddenPool.RandomWAs.Any(a=>highSpeed.Contains((int)a))&&hiddenPool.RandomWAs.Count==31,"Saved high-speed choices are kept but never enter the pool");
+   for(int n=0;n<3000;n++)Check(!highSpeed.Contains(hiddenPool.PickRandomArrangement(random)),"Random spawn picked a hidden high-speed layout");
+   foreach(int id in highSpeed)Check(WheelArrangement.IsRadioHidden(id)&&WheelArrangement.IsSupportedId(id)&&WheelArrangement.IsRuntimeId(id),"Hidden layout "+id+" stays loadable");
+   Check(Enumerable.Range(0,51).Count(WheelArrangement.IsRadioHidden)==3,"Only the three high-speed layouts are hidden");
+   Check(typeof(Settings).GetFields().Where(f=>f.Name.EndsWith("Big")&&f.Name.StartsWith("spawn28")).All(f=>Attribute.GetCustomAttribute(f,typeof(UnityModManagerNet.DrawAttribute))==null),"High-speed spawn options are not drawn as live UMM fields");
+   UnityEngine.GUILayout.Drawn.Clear();UnityEngine.GUI.enabled=true;bool before=hiddenPool.spawn282Big;hiddenPool.DrawHiddenArrangementOptions();
+   Check(UnityEngine.GUILayout.Drawn.Count==4&&UnityEngine.GUILayout.Drawn.All(d=>!d.enabled)&&UnityEngine.GUI.enabled&&hiddenPool.spawn282Big==before,"High-speed options are drawn greyed out, cannot change, and GUI state is restored");
    Check(settings.RandomWAs.All(a=>WheelArrangement.IsConventionalId((int)a)),"Pool includes unsupported ID");
    Check(!settings.spawn222 && !settings.RandomWAs.Contains(WheelArrangementType.s222),"Experimental 2-2-2 must remain opt-in");
    Check(settings.giant222DriverDiameterMetres==2.8f,"Experimental driver DIAMETER default must be2.8m");
@@ -78,7 +93,9 @@ namespace RearrangedS282 {
    for(int id=0;id<WheelArrangement.SupportedCount;id++){
     Check(WheelArrangement.IsRuntimeId(id),"Radio catalogue excludes supported arrangement");
     int next=WheelArrangement.NextRuntimeId(id,1);
-    Check(WheelArrangement.NextRuntimeId(next,-1)==id,"Radio forward/reverse traversal lost an ID");
+    Check(!WheelArrangement.IsRadioHidden(next),"Radio stepped onto a hidden layout");
+    // Hidden high-speed 2-8-x (21 Nov 2026) are skipped, so only visible IDs round-trip.
+    if(!WheelArrangement.IsRadioHidden(id))Check(WheelArrangement.NextRuntimeId(next,-1)==id,"Radio forward/reverse traversal lost an ID");
    }
    Check(WheelArrangement.IsRuntimeId(48) && WheelArrangement.IsRuntimeId(49) && WheelArrangement.IsRuntimeId(50) && !WheelArrangement.IsRuntimeId(51),"IDs 48–50 selectable; unknown ID51 rejected");
    Check((int)WheelArrangementType.s482Big==48 && WheelArrangement.WheelArrangementNames[48]=="4-8-2 Express" && WheelArrangement.IsConventionalId(48) && !WheelArrangement.IsArticulatedId(48) && WheelArrangement.NumOfNondrivenWheels[48]==6,"Express appends ID48 without replacing Mountain");
@@ -95,6 +112,10 @@ namespace RearrangedS282 {
     foreach(var other in fields)other.SetValue(settings,false);
     field.SetValue(settings,true);settings.OnChange();
     var name=field.Name.Substring(5);var expected=(WheelArrangementType)Enum.Parse(typeof(WheelArrangementType),"s"+name);
+    if(WheelArrangement.IsRadioHidden((int)expected)){
+     Check(settings.RandomWAs.Count==0 && settings.PickRandomArrangement(random)==(int)WheelArrangementType.s282,"Hidden option alone must fall back to stock 2-8-2: "+field.Name);
+     continue;
+    }
     Check(settings.RandomWAs.Count==1 && settings.RandomWAs[0]==expected,"Wrong toggle mapping: "+field.Name);
     Check(settings.PickRandomArrangement(random)==(int)expected,"Single-choice selection failed: "+field.Name);
    }
