@@ -77,6 +77,7 @@ namespace RearrangedS282
                 owner.change = new ChangeObject(container.transform, LoadPrefab(), Array.Empty<GameObject>(), false, owner.materials);
                 if (owner.Root == null) throw new InvalidOperationException("Car Changer did not instantiate Stirling bodywork.");
                 owner.Root.name = "[Stirling single bodywork]";
+                owner.CleanPaintPatch();
                 container.transform.SetParent(car.transform, false);
                 owner.Refresh();
                 if (owner.exteriorPaint != null) owner.exteriorPaint.OnThemeChanged += owner.PaintChanged;
@@ -109,6 +110,34 @@ namespace RearrangedS282
             }
             catch { bundle.Unload(true); bundle = null; throw; }
             return prefab;
+        }
+
+        // The authored "green" role spans native atlas u.225..300 v.270..310.
+        // Stretched across the 3.3 m fender that patch shows its diagonal
+        // grime bands and vertical streaks (James, 21 Nov 2026). Sample the
+        // flattest sub-patch instead: lowest worst-case variation across the
+        // base, DVRTNew, Museum New/Abandoned albedos and base/Primer normals.
+        private static readonly Rect GreenSource = Rect.MinMaxRect(.225f, .270f, .300f, .310f);
+        private static readonly Rect GreenClean = Rect.MinMaxRect(.2627f, .2983f, .2744f, .3032f);
+        private readonly List<Mesh> ownedMeshes = new List<Mesh>();
+        private void CleanPaintPatch()
+        {
+            foreach (var filter in Root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (mesh == null || !mesh.isReadable) continue;
+                var uv = mesh.uv; bool changed = false;
+                for (int i = 0; i < uv.Length; i++)
+                {
+                    var p = uv[i];
+                    if (p.x < GreenSource.xMin - 1e-5f || p.x > GreenSource.xMax + 1e-5f || p.y < GreenSource.yMin - 1e-5f || p.y > GreenSource.yMax + 1e-5f) continue;
+                    uv[i] = Rect.NormalizedToPoint(GreenClean, Rect.PointToNormalized(GreenSource, p)); changed = true;
+                }
+                if (!changed) continue;
+                // Never mutate the shared bundle mesh: contacts read the prefab.
+                var copy = Instantiate(mesh); copy.name = mesh.name + " (clean paint patch)"; copy.uv = uv;
+                ownedMeshes.Add(copy); filter.sharedMesh = copy;
+            }
         }
 
         private void PaintChanged(TrainCarPaint _) => pending = true;
@@ -216,6 +245,8 @@ namespace RearrangedS282
                 finally
                 {
                     change = null;
+                    foreach (var mesh in ownedMeshes) DestroyOwned(mesh);
+                    ownedMeshes.Clear();
                     if (gameObject != null) { gameObject.SetActive(false); DestroyOwned(gameObject); }
                 }
             }

@@ -82,6 +82,9 @@ namespace RearrangedS282
                 }
                 foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
                     if (filter.name == "s282_locomotive_body_LOD2" || filter.name == "s282_locomotive_body_LOD3" || filter.name == "s282_locomotive_smokebox_door_LOD2") owner.Hide(filter.GetComponent<Renderer>());
+                owner.FitPlates(car);
+                try { LogFront(car); }
+                catch (Exception error) { Main.Logger?.Log("2-2-2 smokebox front report unavailable: " + error.Message); }
                 return owner;
             }
             catch { owner.Dispose(); throw; }
@@ -115,14 +118,55 @@ namespace RearrangedS282
         }
 
         // Measured original reservoir bounds Z6.935..8.948 crossed the driver's
-        // forward rim. Fit the complete donor tank between wheel and cylinder;
-        // lower it beneath the new board without changing its native diameter.
-        internal static Vector3 FitReservoirPoint(Vector3 point) => new Vector3(point.x, point.y - .32f,
+        // forward rim. Fit the complete donor tank between wheel and cylinder
+        // without changing its native diameter. James (21 Nov 2026): tanks and
+        // number plates sit above the running board, clear of the motion. The
+        // native tank (car Y1.61..2.20, |X|.57..1.02) stands on the board top
+        // (Y2.10) and moves .12 m outboard to clear the .65 m barrel
+        // (inner |X|.69, outer 1.14, board edge 1.17).
+        internal const float ReservoirLift = .49f, ReservoirOutboard = .12f;
+        internal static Vector3 FitReservoirPoint(Vector3 point) => new Vector3(
+            point.x + (point.x < 0f ? -ReservoirOutboard : point.x > 0f ? ReservoirOutboard : 0f), point.y + ReservoirLift,
             Mathf.LerpUnclamped(7.45f, 8.65f, (point.z - 6.934819f) / (8.948493f - 6.934819f)));
+        // Pump pipes keep their native height beneath the board, under the
+        // raised tanks; only their tank ends follow the shortened reservoir.
         internal static Vector3 FitReservoirPipePoint(Vector3 point)
         {
             float blend = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8.95f, 10.0f, point.z));
-            return point + new Vector3(0f, -.32f * blend, -.298493f * blend);
+            return point + new Vector3(0f, 0f, -.298493f * blend);
+        }
+
+        // Native number plates hang on the outer face of each reservoir
+        // ([car plate anchor1/2], car X±1.004 Y1.995 Z7.946); keep them there.
+        private void FitPlates(TrainCar car)
+        {
+            foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
+            {
+                var anchor = car.transform.Find(name);
+                if (anchor == null) continue;
+                var local = anchor.localPosition;
+                restore.Add(() => { if (anchor != null) anchor.localPosition = local; });
+                anchor.position = car.transform.TransformPoint(FitReservoirPoint(car.transform.InverseTransformPoint(anchor.position)));
+            }
+        }
+
+        // One line per attach: every renderer drawn at the smokebox top front,
+        // so an in-game mismatch there names its owner and narrowing state.
+        private static void LogFront(TrainCar car)
+        {
+            var rows = new List<string>();
+            foreach (var renderer in car.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer == null || renderer is ParticleSystemRenderer) continue;
+                var centre = car.transform.InverseTransformPoint(renderer.bounds.center);
+                if (centre.z < 10.2f || centre.y < 2.6f || Mathf.Abs(centre.x) > .8f) continue;
+                string path = renderer.name;
+                for (var t = renderer.transform.parent; t != null && t != car.transform; t = t.parent) path = t.name + "/" + path;
+                var mesh = renderer.GetComponent<MeshFilter>()?.sharedMesh;
+                rows.Add(path + " [" + (mesh != null ? mesh.name : renderer.GetType().Name) + (renderer.enabled && renderer.gameObject.activeInHierarchy ? "" : ", hidden") +
+                    "] y" + renderer.bounds.min.y.ToString("F2") + ".." + renderer.bounds.max.y.ToString("F2") + " width " + renderer.bounds.size.x.ToString("F2"));
+            }
+            Main.Logger?.Log("2-2-2 smokebox front renderers (" + rows.Count + "): " + string.Join("; ", rows));
         }
 
         private void Narrow(TrainCar car, MeshFilter filter, bool fitting)

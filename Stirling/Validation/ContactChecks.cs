@@ -38,7 +38,12 @@ public static class StirlingContactChecks
             probes["oilcupNotchClear"]=true;
             Hit("solidGuard", new Vector3(2f, 3.05f, 5.5260317f), Vector3.left, 2f - 1.015f, .003f);
             Hit("runningBoard", new Vector3(1.10f, 4f, 3.15f), Vector3.down, 4f - 2.10f, .003f);
-            Hit("frontRunningBoard", new Vector3(1.10f, 4f, 8.0f), Vector3.down, 4f - 2.10f, .003f);
+            // Z7.45..8.65 now carries the raised reservoir (21 Nov 2026); sample
+            // the open board ahead of it, then the reservoir crown standing on it.
+            Hit("frontRunningBoard", new Vector3(1.10f, 4f, 9.6f), Vector3.down, 4f - 2.10f, .003f);
+            // Native coarse contact crown is Y2.53 (visible crown 2.69); accept
+            // any reservoir contact standing clearly on the board (Y2.33..2.73).
+            Hit("raisedReservoir", new Vector3(.915f, 4f, 8.05f), Vector3.down, 4f - 2.53f, .20f);
             // Start below the legitimate running board (undersideY2.035).
             Hit("cylinder", new Vector3(1.134f, 2.00f, 9.4f), Vector3.down, 2.00f - (1.6298739f + .24f), .003f);
             float oldWheel = First(vertices, triangles, new Vector3(1f, .20f, 3.8f), Vector3.left);
