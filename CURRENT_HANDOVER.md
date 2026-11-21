@@ -1,4 +1,4 @@
-## CURRENT — 21 November 2026: 3.0.8.2-indev built, validated and staged (not installed, pushed or published)
+## CURRENT — 21 November 2026: 3.0.8.2-indev built, validated and installed (not pushed or published)
 
 3.0.8.2 = 3.0.8.1 + 1d218ef (2-10-10-2 frame on the stock body) + 1a15e48 (boiler seam rigid) + a0b32d6 (high-speed
 2-8-0/2-8-2/2-8-4 hidden on the radio; their UMM spawn options greyed out, kept but never spawned; saved locos and
@@ -9,7 +9,9 @@ REARRANGED S282 3.0.8.2-indev (hash verified). Validation (build/candidate-3.0.8
 1,570,599; structural matrix 5,687; FourteenSpacing 1,437; LittleBoy pass; connecting rods 1,183,315; ArticulatedGeometry
 4,003; BodyLength 12,856; RadioSettings 579; RandomLifecycle 4,566; MP policy 229/219 (after the CoreStubs GUI fix);
 MP physical 103; LO 1,044 both orders; BodyRestore 1,946; BodyRecipes 586,560; transitions 6,154; contact frames 5,537.
-Installed mod is still 3.0.8.1 (core ECCA7691...). Install only when James asks. Needs in game: everything in
+Installed at James's request with a verified backup of 3.0.8.1 (111 files) at build/candidate-3.0.8.2/install-backups/
+RearrangedS282 before 3.0.8.2-indev 20261121-003227; 61 package files verified; settings preserved; installed DLL hashes
+match the build. The validation receipt gained "passed": true for the installer. Needs in game: everything in
 CANDIDATE_3_0_8_2.txt, and a structural run. The legacy AllStandard/Stage2 radio scripts still assume 31 layouts.
 
 ## CURRENT — 21 November 2026: boiler course seam kept rigid at every body length (committed; not built for release, installed, pushed or published)
