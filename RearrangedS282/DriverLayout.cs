@@ -17,7 +17,7 @@ namespace RearrangedS282
         internal float ExtraCoupledPitchM { get; }
         internal IReadOnlyList<int> Drivers => drivers;
         internal bool ThreeDrivers => IsThreeDriverId(ArrangementId);
-        internal static bool Supports(int id) => id == 34 || id == 35 || id == 0 || id == 1 || id == 44;
+        internal static bool Supports(int id) => id == 34 || id == 35 || id == 0 || id == 1 || id == 2 || id == 44;
         internal static bool IsThreeDriverId(int id) => id == 34 || id == 44;
 
         private DriverLayout(int id, float pitch)

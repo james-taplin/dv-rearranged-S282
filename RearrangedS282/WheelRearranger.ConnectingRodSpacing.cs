@@ -78,7 +78,8 @@ namespace RearrangedS282
                 // 18 Nov 2026 (James): the 4-4-0's rear driver clipped its -1 m
                 // cab; same Show4Drivers layout and fix as the 2-4-0.
                 case WheelArrangementType.s440: return -.36f;
-                case WheelArrangementType.s442: return 0f;
+                case WheelArrangementType.s442:
+                case WheelArrangementType.s444: return 0f;
                 default: throw new ArgumentOutOfRangeException(nameof(id));
             }
         }

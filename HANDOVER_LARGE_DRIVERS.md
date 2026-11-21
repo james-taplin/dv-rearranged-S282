@@ -256,3 +256,12 @@ extra pitch and zero group translation. Both sides follow native rotation at
 the intended wheel centres. Physical axle binding stays on the native wheels.
 The driver-layout fixture passed 30,771 checks with the Atlantic included. Game
 acceptance awaits James's check of the first crank pin through a full rotation.
+
+## 21 Nov 2026: 4-4-4 Reading first-driver crank pins
+
+The Reading uses the same `Show4Drivers` wheel centre and native animation as
+the Atlantic. It now uses the same zero-pitch wheel and coupling-rod presentation
+on both sides, with zero group translation and its native physical axle binding.
+The driver-layout fixture passed 35,361 checks with both layouts included.
+James's in-game check is the front pin seated in its rod eye through a full
+rotation on both sides.
