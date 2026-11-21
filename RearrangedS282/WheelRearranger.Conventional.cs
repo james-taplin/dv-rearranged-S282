@@ -248,7 +248,6 @@ namespace RearrangedS282
                         }
                     }
                     ApplyCylinderCasings(id);
-                    ApplyGuidePlateSetting();
                     ApplyFranklinDriverPins(id);
                     trailingTruckRemoved=removeTruck;
                     if(removeTruck)RemoveSelectedTrailingTruck();

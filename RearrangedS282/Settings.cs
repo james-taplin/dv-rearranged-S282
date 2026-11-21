@@ -53,7 +53,6 @@ namespace RearrangedS282
 		[Draw("Show x-4-x valve gear:", Height = HEIGHT)] public bool show4CoupledValveGear = false;
 		[Draw("Show x-6-x valve gear:", Height = HEIGHT)] public bool show6CoupledValveGear = false;
 		[Draw("Polished Walschaerts on 4-6-2 / 4-6-4 (reapply):", Height = HEIGHT)] public bool polishedPacificHudsonValveGear = true;
-		[Draw("Hide the crosshead guide's rear plate on every arrangement (reapply):", Height = HEIGHT)] public bool hideGuidePlate = false;
 		[Draw("Show x-8-x valve gear:", Height = HEIGHT)] public bool show8CoupledValveGear = true;
 		[Draw("Show large-driver express valve gear:", Height = HEIGHT)] public bool show282BigValveGear = false;
 		[Draw("Show x-10-x valve gear:", Height = HEIGHT)] public bool show10CoupledValveGear = true;
