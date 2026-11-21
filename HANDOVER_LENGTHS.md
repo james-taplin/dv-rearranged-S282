@@ -180,3 +180,11 @@ The new ID 51 uses Scotch Glider geometry at the Prairie driver scale of
 1.11 (about 1.58 m diameter). The front driver datum and lead truck are
 carried over. Both trailing truck options and the cab move forward 0.859 m,
 preserving their relative placement and the trailing gap at the tread.
+
+### 4-8-2 Express native cylinders
+
+The Express cylinder advance now seats the normalized casing at the native
+Z8.84 face datum. The existing retarget fits the rods and extends the guide
+toward its original rear plate. The driver centres, lead and trailing trucks
+and body delta keep their existing values. Stage 3 and the structural matrix
+passed. In-game fit is pending.

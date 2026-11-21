@@ -23,6 +23,7 @@ internal static class FleetRules
         internal List<Wheel> Lead = new(), Drivers = new();
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
+        internal float ExpressGuideAdvance;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock;
         internal float ExpectDriverDiameter;
         internal float? ExpectCylRear, ShortGapAllowed;
@@ -219,7 +220,8 @@ internal static class FleetRules
         if (id >= 24 && id <= 26 && !Regex.IsMatch(src, @"MoveCylinders\(new Vector3\(0f, 0f, IsFourTen\(id\) \? 0f : advance\)\)"))
             throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
         if (id == 30) L.ExpectCylRear = CylNativeRear; // James, 20 Nov 2026: 4-12-2 cylinders at the native face (z8.803..10.22)
-        if (id == 30 || id == 48) L.Off += Const(id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
+        if (id == 30) L.Off += Const("UnionPacificCylinderAdvanceM");
+        if (id == 48) { L.ExpectCylRear = CylNativeRear; L.ExpressGuideAdvance = 8.84f - (L.Off + L.Scale * 8.84f); L.Off += L.ExpressGuideAdvance; }
         if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
         L.GuideMapped = group != null && !stockThreeDriverCylinders;
         float pitch = 0f, rearward = 0f;
@@ -511,7 +513,7 @@ internal static class FleetRules
             float rearPlate = L.Off + L.Scale * GuideRearZ, frontEnd = L.Off + L.Scale * GuideFrontZ, plate = L.Scale * GuidePlate;
             if (id30or48(L.Id))
             {   // ApplyCylinderAdvance: the guide is stretched rearward so its rear plate stays put.
-                float adv = Const(L.Id == 30 ? "UnionPacificCylinderAdvanceM" : "ExpressCylinderAdvanceM");
+                float adv = L.Id == 30 ? Const("UnionPacificCylinderAdvanceM") : L.ExpressGuideAdvance;
                 float oldLength = frontEnd - rearPlate;
                 rearPlate -= adv; plate *= (frontEnd - rearPlate) / oldLength;
             }

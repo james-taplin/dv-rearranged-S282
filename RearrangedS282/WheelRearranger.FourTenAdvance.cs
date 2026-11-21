@@ -13,22 +13,24 @@ namespace RearrangedS282
         // truck straddles the block.
         internal const float FourTenCylinderAdvanceM = .9f;
         internal const float UnionPacificCylinderAdvanceM = .8f;
-        internal const float ExpressCylinderAdvanceM = .8f;
         // Local z of the rear lead axle (4-10-x/4-12-2 native 1.45 = car z9.45; Express was 1.65).
         internal const float FourTenLeadRearAxleLocalZ = .3f;
         internal const float UnionPacificLeadRearAxleLocalZ = .45f; // was .2: the drivers moved .31 m forward with the native-position cylinders
         internal const float ExpressLeadRearAxleLocalZ = .35f;
 
         private static float CylinderAdvance(int id) => IsHighSpeed(id) ? HighSpeedSetbackM : IsFourTen(id) ? FourTenCylinderAdvanceM
-            : id == (int)WheelArrangementType.s4122 ? UnionPacificCylinderAdvanceM
-            : id == (int)WheelArrangementType.s482Big ? ExpressCylinderAdvanceM : 0f;
+            : id == (int)WheelArrangementType.s4122 ? UnionPacificCylinderAdvanceM : 0f;
 
         private static float LeadRearAxleLocalZ(int id) => IsFourTen(id) ? FourTenLeadRearAxleLocalZ
             : id == (int)WheelArrangementType.s4122 ? UnionPacificLeadRearAxleLocalZ : ExpressLeadRearAxleLocalZ;
 
         private void ApplyCylinderAdvance(int id)
         {
-            float advance = CylinderAdvance(id);
+            bool express = id == (int)WheelArrangementType.s482Big;
+            // The Express casing is normalized around this face. Seat it at the
+            // stock datum and keep the guide rear plate at its pre-advance position.
+            float face = CylinderCasingShape.NativeRearFaceZ;
+            float advance = express ? face - (driveR.localPosition.z + driveR.localScale.z * face) : CylinderAdvance(id);
             guideAdvanceM = advance;
             if (advance != 0f)
             {
