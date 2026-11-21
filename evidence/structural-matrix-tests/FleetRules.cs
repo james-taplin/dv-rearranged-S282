@@ -132,7 +132,9 @@ internal static class FleetRules
                 second = F(scaled.Groups["v"].Value);
             // ApplyScaledLeadBogie also moves the front axle where a target is set (Hudson).
             float firstZ = a1.z;
-            var fm = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ\(int id\)\s*=>[^;?]*?WheelArrangementType\." + n + @"\b[^;?]*\? (?<v>-?[0-9.]+)f");
+            // The clause of the ternary chain that names this arrangement: "id == T.a || id == T.b ? v".
+            var frontFn = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ\(int id\)\s*=>[^;]*;").Value;
+            var fm = Regex.Match(frontFn, @"(?:id == \(int\)WheelArrangementType\.\w+\s*\|\|\s*)*id == \(int\)WheelArrangementType\." + n + @"\b(?:\s*\|\|\s*id == \(int\)WheelArrangementType\.\w+)*\s*\?\s*(?<v>-?[0-9.]+)f");
             if (fm.Success) firstZ = F(fm.Groups["v"].Value);
             if (n == "s482Big") { var f2 = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ[\s\S]*?WheelArrangementType\.s482Big \? (?<v>-?[0-9.]+)f"); if (f2.Success) firstZ = F(f2.Groups["v"].Value); }
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
@@ -197,7 +199,7 @@ internal static class FleetRules
         // so the mapping z -> Off + Scale * z moves by (8.84 - (Off + Scale * 8.84)). Read the id set from the source.
         var nativeCyl = Regex.Match(src, @"UsesNativeCylinders\(int id\) =>[^;]*;");
         bool nativeCylinders = nativeCyl.Success && Regex.IsMatch(nativeCyl.Value, @"WheelArrangementType\." + n + @"\b");
-        if (id == 3 || id == 4 || id == 5 || id == 49) L.ExpectCylRear = CylNativeRear; // James, 21 Nov 2026
+        if (id == 4 || id == 5 || id == 49) L.ExpectCylRear = CylNativeRear; // James, 21 Nov 2026
         if (nativeCylinders) L.Off += 8.84f - (L.Off + L.Scale * 8.84f);
         if (id >= 24 && id <= 26 && !Regex.IsMatch(src, @"MoveCylinders\(new Vector3\(0f, 0f, IsFourTen\(id\) \? 0f : advance\)\)"))
             throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
@@ -519,7 +521,7 @@ internal static class FleetRules
                         if (Math.Abs(cfs - 10.22f) > .005f) faults.Add($"cylinders {R3(cfs - 10.22f)} m from the stock position");
                         if (cr - rearAxle < .41f - .005f) faults.Add($"rear lead axle only {R3(cr - rearAxle)} m behind the cylinders (needs .41)");
                     }
-                    if (L.Id == 3 || L.Id == 4 || L.Id == 5 || L.Id == 49)
+                    if (L.Id == 4 || L.Id == 5 || L.Id == 49)
                     {   // James, 21 Nov 2026: native cylinders; each lead wheel's edge (radius of the bogie axle) clears the casing.
                         float wr = L.Lead.Max(w => w.R);
                         row["leadWheelRadius"] = R3(wr);

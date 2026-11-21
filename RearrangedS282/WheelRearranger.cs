@@ -2025,7 +2025,7 @@ namespace RearrangedS282
 			{
 				// 21 Nov 2026 (James): one axle either side of the native cylinders (z8.84..10.22):
 				// rear axle z8.30 (wheel edge clear of the casing), front axle z10.80 (see ScaledLeadBogieFrontAxleZ).
-				case WheelArrangementType.s460: return .30f;
+				case WheelArrangementType.s460: return .95f; // Ten-Wheeler: unchanged by the 21 Nov native-cylinder work
 				case WheelArrangementType.s462: return .30f;
 				case WheelArrangementType.s464: return .30f;
 				case WheelArrangementType.s482Big: return 1.65f; // 4-8-2 Express: bogie .2 m forward (see ExpressSetbackM)
@@ -2039,8 +2039,9 @@ namespace RearrangedS282
 		// wheelbase so one axle straddles each end: rear axle to z8.95, front axle
 		// to z10.85. Drivers, cab and trailing truck do not move.
 		internal static float ScaledLeadBogieFrontAxleZ(int id)
-			=> id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 ||
+			=> id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462 ||
 				id == (int)WheelArrangementType.s462Scotch ? 2.80f
+				: id == (int)WheelArrangementType.s460 ? 2.85f
 				: id == (int)WheelArrangementType.s482Big ? 2.95f : float.NaN;
 
 		private void ApplyScaledLeadBogie(int id)

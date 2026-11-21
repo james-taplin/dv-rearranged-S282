@@ -5,12 +5,12 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
-        // James, 21 Nov 2026 (4-6-4 Hudson, 4-6-2 Pacific, Scotch Glider; the 4-6-0 Ten-Wheeler shares the layout): these
+        // James, 21 Nov 2026 (4-6-4 Hudson, 4-6-2 Pacific, Scotch Glider; the 4-6-0 Ten-Wheeler shares the layout but was not asked for and is left as it was): these
         // six-coupled layouts scale the whole native mechanism 1.2879 (Scotch 1.335) about the drive group, which
         // carried the cylinders .43-.56 m forward of the native face (rear face z8.84) and left the lead truck's
         // axles tight on them. Draw the cylinder side (cylinders, guides, crossheads, valve gear) back at the
         // native position and shorten the main and radius rods to suit; the drivers do not move.
-        internal static bool UsesNativeCylinders(int id) => id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 ||
+        internal static bool UsesNativeCylinders(int id) => id == (int)WheelArrangementType.s462 ||
             id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch;
 
         // Hudson only: the main rod's wheel end moves back to the rearmost (last driven) axle.
