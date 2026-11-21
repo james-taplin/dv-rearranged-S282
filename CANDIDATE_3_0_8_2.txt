@@ -1,0 +1,42 @@
+REARRANGED S282 B99 FORK 3.0.8.2-indev - test notes (21 November 2026)
+
+3.0.8.2-indev is 3.0.8.1-indev plus three changes:
+
+1. High-speed 2-8-x hidden
+- The high-speed 2-8-0, 2-8-2 and 2-8-4 no longer appear on the Wheel
+  Rearranger radio: 2-8-4 Berkshire is followed by 4-8-0.
+- Their three "Randomly spawn high-speed ..." options in UMM are greyed out
+  under the arrangement settings and are never used for random spawns. Any
+  saved tick is kept but ignored.
+- Locos already saved as a high-speed 2-8-x still load as that arrangement,
+  and UMM "REAPPLY CURRENT ARRANGEMENT" still works on them.
+
+2. Boiler seam
+- The boiler seam and its rivet row just behind the sand dome no longer
+  stretch on long bodies or squash on short ones. The barrel stretches just
+  behind the seam instead.
+- On lengthened bodies the sand dome and everything in front of it sit
+  exactly where they did. On shortened bodies (2-2-2, 4-4-0 and others) the
+  sand dome area is up to 4 cm further forward.
+- A gadget or drilled hole already placed on the boiler between the bell
+  and the sand dome of a converted loco may slide slightly along the boiler
+  the next time that loco changes arrangement.
+
+3. 2-10-10-2 without a body change
+- The 3.0.8.1 structural run refused the 2-10-10-2 when only the running
+  gear changed ("S282 frame does not span its measured articulation pin").
+  It now applies: the front engine carries the whole main frame, as the
+  compact 2-4-4-4-0 triplex already does.
+
+Please look at:
+- The radio: cycling past the 2-8-x group, and an older save with a
+  high-speed 2-8-x loco.
+- UMM: the greyed-out high-speed options.
+- The boiler seam on a long body (2-10-10-2 or 4-14-4) and on the 2-2-2.
+- The 2-10-10-2 on curves: the rear end of the main frame now swings with
+  the front engine.
+- A structural run if you have time.
+
+The 3.0.8.1 notes (CANDIDATE_3_0_8_1.txt) still apply.
+
+Offline tests are not gameplay acceptance.
