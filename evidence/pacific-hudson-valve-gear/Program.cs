@@ -58,7 +58,7 @@ internal static class Program
                     string nativeName="s282_locomotive_body"+(lod==1?"_LOD1":"")+(side<0?"_r":"_l");
                     var record=data.GetProperty("pipes").EnumerateArray().Single(p=>p.GetProperty("name").GetString()==nativeName);
                     var vertices=record.GetProperty("vertices").EnumerateArray().Select(V).ToArray();
-                    pipes.Add(new MeshFilter(split.Add("s282a_dry_pipe_"+(side<0?"r":"l")),new Mesh{name=nativeName,vertices=vertices,uv=Enumerable.Repeat(.25f,vertices.Length).ToArray(),colors=new[]{.1f,.8f},tangents=new[]{1f,0f,0f,-1f},triangles=new[]{0,1,2,2,1,3}}));
+                    pipes.Add(new MeshFilter(split.Add("s282a_dry_pipe_"+(side<0?"r":"l")),new Mesh{name=nativeName,vertices=vertices,uv=Enumerable.Repeat(.25f,vertices.Length).ToArray(),colors=new[]{.1f,.8f},tangents=new[]{1f,0f,0f,-1f},triangles=Enumerable.Range(0,vertices.Length).Concat(Enumerable.Repeat(0,(3-vertices.Length%3)%3)).ToArray()}));
                 }
             }
             foreach(string path in new[]{"LocoS282A_Particles/CylCockSteam","LocoS282A_Particles/CylCockWaterDrip","LocoS282A_Particles/CylinderCrack","[colliders]/[walkable]/[old]/Exterior/cylinder","[colliders]/[walkable]/[old]/Exterior/cylinder (1)","[colliders]/[walkable]/[old]/Exterior/area_big_cylinder","[colliders]/[items]/[old]/Exterior/area_big_cylinder"})
@@ -177,6 +177,18 @@ internal static class Program
         Throws(()=>PacificHudsonAffine.BendPipe(Array.Empty<Vector3>(),Matrix4x4.identity,Matrix4x4.identity),"Empty pipe rejected");
         Throws(()=>PacificHudsonAffine.BendPipe(new[]{Vector3.zero,Vector3.right,Vector3.forward},Matrix4x4.identity,Matrix4x4.identity),"Pipe without height separation rejected");
         Throws(()=>PacificHudsonAffine.BendPipe(new[]{Vector3.zero,new Vector3(0,float.NaN,0),Vector3.up},Matrix4x4.identity,Matrix4x4.identity),"Nonfinite mesh rejected");
+        // LMS LOD1 split parts keep the whole LOD1 body buffer (y 0.09..4.12); only the drawn vertices set the socket range.
+        var drawnSample=data.GetProperty("pipes").EnumerateArray().First().GetProperty("vertices").EnumerateArray().Select(V).ToArray();
+        var sampleFrame=Matrix4x4.TRS(new(0,0,4.885f),Quaternion.identity,Vector3.one);var sampleBend=Matrix4x4.TRS(new(0,0,-2.1f),Quaternion.identity,new(1,1.2879f,1.2879f));
+        var pipeAlone=PacificHudsonAffine.BendPipe(drawnSample,sampleFrame,sampleBend);
+        var bodyBuffer=drawnSample.Concat(new[]{new Vector3(0,.09f,-2.26f),new Vector3(0,4.12f,12.03f)}).ToArray();
+        var pipeInBuffer=PacificHudsonAffine.BendPipe(bodyBuffer,sampleFrame,sampleBend,bodyBuffer.Select((_,k)=>k<drawnSample.Length).ToArray());
+        Check(Enumerable.Range(0,drawnSample.Length).All(k=>Near(pipeAlone[k],pipeInBuffer[k])),"Undrawn LOD1 body-buffer vertices leave the dry-pipe socket range unchanged");
+        var wholeBuffer=PacificHudsonAffine.BendPipe(bodyBuffer,sampleFrame,sampleBend);
+        Check(!Enumerable.Range(0,drawnSample.Length).All(k=>Near(pipeAlone[k],wholeBuffer[k])),"Whole-buffer height range would have misplaced the LOD1 dry pipe (check is meaningful)");
+        Throws(()=>PacificHudsonAffine.BendPipe(bodyBuffer,sampleFrame,sampleBend,bodyBuffer.Select(_=>false).ToArray()),"Pipe drawing no vertices rejected");
+        bool maskThrows=false;try{PacificHudsonAffine.BendPipe(bodyBuffer,sampleFrame,sampleBend,new bool[1]);}catch(ArgumentException){maskThrows=true;}
+        Check(maskThrows,"Drawn-vertex mask of the wrong length rejected");
         foreach(float sign in new[]{-1f,1f})foreach(float angle in new[]{0f,90f,180f,273f})
         {
             var scale=new Vector3(sign,1.2879f,1.2879f);var matrix=Matrix4x4.TRS(new(1,2,3),Quaternion.AngleAxis(angle,Vector3.right),scale);

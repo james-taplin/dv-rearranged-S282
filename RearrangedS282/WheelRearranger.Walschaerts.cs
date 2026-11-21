@@ -205,7 +205,17 @@ namespace RearrangedS282
                 {
                     if (!source.isReadable) throw new InvalidOperationException("Pacific/Hudson native dry pipe mesh is not readable.");
                     var localMapping = filter.transform.worldToLocalMatrix * driveFrame * frameInNativeDrive;
-                    var vertices = PacificHudsonAffine.BendPipe(source.vertices, frameInNativeDrive, localMapping);
+                    // Socket heights from the drawn vertices only: LMS LOD1 pipes carry the
+                    // whole LOD1 body buffer (y 0.09..4.12 instead of 1.56..2.44).
+                    var sourceVertices = source.vertices;
+                    var triangles = source.triangles;
+                    bool[] drawn = null; // no triangles: nothing is drawn, keep the whole-mesh range
+                    if (triangles.Length > 0)
+                    {
+                        drawn = new bool[sourceVertices.Length];
+                        foreach (int index in triangles) drawn[index] = true;
+                    }
+                    var vertices = PacificHudsonAffine.BendPipe(sourceVertices, frameInNativeDrive, localMapping, drawn);
                     var copy = corrected != null ? corrected : Object.Instantiate(source);
                     try
                     {
@@ -278,16 +288,24 @@ namespace RearrangedS282
         }
 
         internal static Vector3[] BendPipe(Vector3[] vertices, Matrix4x4 nativeFrame, Matrix4x4 localMapping)
+            => BendPipe(vertices, nativeFrame, localMapping, null);
+
+        // drawn: vertices the pipe's triangles reference (null = all). Only they set the
+        // socket height range; every vertex is still mapped with that range.
+        internal static Vector3[] BendPipe(Vector3[] vertices, Matrix4x4 nativeFrame, Matrix4x4 localMapping, bool[] drawn)
         {
             if (vertices == null || vertices.Length < 3) throw new InvalidOperationException("Pacific/Hudson dry pipe has no usable geometry.");
+            if (drawn != null && drawn.Length != vertices.Length) throw new ArgumentException("Drawn-vertex mask does not match the dry pipe.", nameof(drawn));
             float low = float.PositiveInfinity, high = float.NegativeInfinity;
-            foreach (var vertex in vertices)
+            for (int i = 0; i < vertices.Length; i++)
             {
-                var point = nativeFrame.MultiplyPoint3x4(vertex);
+                var point = nativeFrame.MultiplyPoint3x4(vertices[i]);
                 if (!Finite(point)) throw new InvalidOperationException("Pacific/Hudson dry pipe contains nonfinite vertices.");
+                if (drawn != null && !drawn[i]) continue;
                 low = Mathf.Min(low, point.y); high = Mathf.Max(high, point.y);
             }
-            if (high - low < .01f) throw new InvalidOperationException("Pacific/Hudson dry pipe has no vertical socket separation.");
+            // Also rejects a mask with no drawn vertex (infinite bounds).
+            if (!(high - low >= .01f)) throw new InvalidOperationException("Pacific/Hudson dry pipe has no vertical socket separation.");
             var result = new Vector3[vertices.Length];
             for (int i = 0; i < vertices.Length; ++i)
             {
