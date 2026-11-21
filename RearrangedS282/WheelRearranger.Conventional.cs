@@ -168,6 +168,8 @@ namespace RearrangedS282
                     cylinderCalibration = new CylinderCalibration(sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>().ToArray(),
                         stage2Physics.DriverRadius, stage2Physics.OriginalSlipCoefficient,
                         stage2Physics.OriginalPowered.Length, stage2Physics.OriginalTotalAxles);
+                // Logged before stock is restored below, so it names the real starting layout.
+                Main.Logger.Log($"Switching an S282 from {switchingFrom} to {(WheelArrangementType)id}");
                 if (id == 10)
                 {
                     if (wantsTender) { preparedGeometry.Restore(); EnsurePoweredTenderSource(); }

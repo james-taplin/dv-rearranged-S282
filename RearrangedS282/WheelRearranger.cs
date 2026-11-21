@@ -1293,12 +1293,9 @@ namespace RearrangedS282
 			WheelArrangementType waType = (WheelArrangementType)wa;
 			currentWA = waType;
 
-#if B99_ALL_STANDARD
-			// The conventional flow restores stock (currentWA = s282) before it
-			// builds the new layout, so oldWA is always s282 here. Log the
-			// arrangement the switch actually started from.
-			Main.Logger.Log($"Switching an S282 from {switchingFrom} to {waType}");
-#else
+#if !B99_ALL_STANDARD
+			// Stage 3 logs the switch in TrySwitchConventional: by this point it
+			// has restored stock (currentWA = s282), so oldWA would always read s282.
 			Main.Logger.Log($"Switching an S282 from {oldWA} to {waType}");
 #endif
 
