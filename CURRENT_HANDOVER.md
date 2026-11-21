@@ -1,3 +1,16 @@
+## CURRENT — 21 November 2026: 3.0.8.4-indev built, validated and staged (not installed, pushed or published)
+
+3.0.8.4 = 3.0.8.3 + 0d8e25e (structural test accepts the stock-body 2-10-10-2 frame without a rear slice; James's
+3.0.8.3 structural run failed only there, 94/96 running gear, 142/142 body) + identity e5d0a29; notes
+CANDIDATE_3_0_8_4.txt. The same session's 44 manual tender moves on Road 41 all passed (drift 0.4..3.6 cm); the morning's
+straight-track refusals did not reproduce there. Logs: build/structural-3083-20261121-1052.
+Core E23A87A1...2826, bridge B4F0383B...59EC; package release/3.0.8.4-indev/candidate,
+SHA CD399D61...A215, 63 files; Desktop copy. Validation (build/candidate-3.0.8.4/final-e5d0a29-validation),
+all first runs: steam pipes 1,570,599; matrix 5,696; FourteenSpacing 1,437; LittleBoy; connecting rods 1,183,315; ArticulatedGeometry
+4,003; BodyLength 12,856; RadioSettings 610; RandomLifecycle 4,566; MP policy 229/219; MP physical 103; LO 1,044 both orders;
+BodyRestore 1,946; BodyRecipes 586,560; transitions 6,154; contact frames 5,537; tender 5,140.
+Staged only at James's request: installed mod is still 3.0.8.3. James has more layout tweaks coming.
+
 ## CURRENT — 21 November 2026: 3.0.8.3-indev built, validated and installed (not pushed or published)
 
 3.0.8.3 = 3.0.8.2 + dc6d7ad (refusal reason on the radio; every tender refusal logs what it measured: bogie tracks
