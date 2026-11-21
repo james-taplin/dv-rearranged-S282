@@ -400,6 +400,11 @@ internal static class FleetRules
             if (w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
             var last = w[w.Count - 1];
             // James 21 Nov 2026: the 4-8-4 Northern's cab front sits over the midpoint of its two trailing axles.
+            if (L.Id == 5 && w.Count == 2)
+            {   // James 21 Nov 2026: the 4-6-4 Hudson's cab front sits over its last trailing axle.
+                row["cabOverLastTrailingAxle"] = R3(cab - last.Z);
+                if (Math.Abs(cab - last.Z) > .05f) faults.Add($"cab front {R3(cab - last.Z)} m from the last trailing axle (needs it above the axle)");
+            }
             if (L.Id == 17 && w.Count == 2)
             {
                 float mid = (w[0].Z + last.Z) * .5f;
