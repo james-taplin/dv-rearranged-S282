@@ -320,19 +320,20 @@ namespace RearrangedS282
 					break;
 
 				case State.SelectWheelArrangement:
-					//if we turn away from the locomotive
-					if (!Physics.Raycast(signalOrigin.position, signalOrigin.forward, out Hit, SIGNAL_RANGE, TrainCarMask))
+					// Only the selected locomotive can confirm; clicking anything
+					// else cancels. Keep that locomotive marked and never move
+					// the highlight to its tender or another car as if it could.
+					trainCar = Physics.Raycast(signalOrigin.position, signalOrigin.forward, out Hit, SIGNAL_RANGE, TrainCarMask)
+						? TrainCar.Resolve(Hit.transform.root) : null;
+					bool aiming = trainCar != null && trainCar == SelectedCar;
+					var target = aiming ? SelectedCar : null;
+					if (PointedCar != target)
 					{
-						PointToCar(null);
-						display.SetAction("cancel");
+						PointedCar = target;
+						if (SelectedCar != null) HighlightCar(SelectedCar, aiming ? selectionMaterial : skinningMaterial);
+						if (aiming) CommsRadioController.PlayAudioFromRadio(HoverCarSound, transform);
 					}
-					else
-					{
-						//if we're facing the locomotive
-						trainCar = TrainCar.Resolve(Hit.transform.root);
-						PointToCar(trainCar);
-						display.SetAction("confirm");
-					}
+					display.SetAction(aiming ? "confirm" : "cancel");
 
 					break;
 
