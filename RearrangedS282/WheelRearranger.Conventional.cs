@@ -215,8 +215,10 @@ namespace RearrangedS282
                             ApplyExpressSetback(id);
                             if (id == (int)WheelArrangementType.s262) { ApplyPrairieForwardSpacing(false); ApplyPrairieTrailingTruck(); }
                             ApplyDriverLayout(id);
+                            // Native-cylinder layouts (4-6-2/4-6-4/Scotch) are not DriverLayout
+                            // ids, so this returns before any shift; ApplyNativeCylinders owns them.
                             ApplyConnectingRodSpacing(id, id == (int)WheelArrangementType.s262
-                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : NativeCylinderSideShiftM(id));
+                                ? PrairieCylinderForward - PrairieDriverForward + prairieClearanceCylinderShiftM : 0f);
                             ApplyNativeCylinders(id);
                             if (id == (int)WheelArrangementType.s262)
                             {
