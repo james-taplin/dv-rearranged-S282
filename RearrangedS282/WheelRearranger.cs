@@ -363,6 +363,10 @@ namespace RearrangedS282
 			fOilLines = splitLoco.Find("s282a_oil_lines_f");
 			loco.ExternalInteractableLoaded += OnExternalInteractablesLoaded;
 			loco.ExternalInteractableAboutToBeUnloaded += OnExternalInteractablesUnloading;
+#if B99_ALL_STANDARD
+			loco.InteriorLoaded += OnInteriorLoadedForGauges;
+			loco.InteriorAboutToBeUnloaded += OnInteriorUnloadingForGauges;
+#endif
 		}
 
 		// DV raises these inside TrainCar.Load/UnloadExternalInteractables, each time the

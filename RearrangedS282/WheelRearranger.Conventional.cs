@@ -312,6 +312,7 @@ namespace RearrangedS282
                 if (id != 10) ApplyDriverQuartering(quarteringCycle, true);
                 SelectPoweredTender(wantsTender);
                 articulatedSimulation?.ConfigureCompound(id);
+                RefreshCompoundGauges();
                 ConfigureIndependentDrive(quarteringCycle);
                 UpdateExternalControlPositions();
                 RestoreNativeLubricatorAnimation();
@@ -444,6 +445,7 @@ namespace RearrangedS282
             ReleaseIndependentDrive();
             cylinderCalibration?.Restore();
             ClearBigEndCups();
+            compoundGaugeGeneration++; ClearCompoundGauges();
             SuspendHiddenNativeLinkages();
             SuspendSteamConnections();
             DisposeConnectingRodSpacing();
@@ -460,6 +462,8 @@ namespace RearrangedS282
             if (loco == null) return;
             loco.ExternalInteractableLoaded -= OnExternalInteractablesLoaded;
             loco.ExternalInteractableAboutToBeUnloaded -= OnExternalInteractablesUnloading;
+            loco.InteriorLoaded -= OnInteriorLoadedForGauges;
+            loco.InteriorAboutToBeUnloaded -= OnInteriorUnloadingForGauges;
         }
 
         private void OnDisable()

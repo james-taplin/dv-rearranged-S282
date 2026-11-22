@@ -1,0 +1,147 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections;
+using System.Linq;
+using DV.Simulation.Controllers;
+using DV.Simulation.Ports;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RearrangedS282
+{
+    // Compound cab pressure dials (James, 22 Nov 2026). On the compounds the
+    // native CHEST dial read the LP stage and confused players. While a compound
+    // is active the native CHEST dial (0-18 bar, label kept) reads the HP chests,
+    // and a native-style 0-8 bar dial above it on the same copper line reads the
+    // LP receiver. Native readers and needles only: the LP dial body is the
+    // cab's own 0-8 bar brake dial print, copied from s282_gauges.
+    internal partial class WheelRearranger
+    {
+        internal const string NativeChestPortId = ArticulatedSimulation.MainEngineId + ".STEAM_CHEST_PRESSURE";
+        internal const string HighPressureChestPortId = ArticulatedSimulation.RearEngineId + ".STEAM_CHEST_PRESSURE";
+        private const string LowPressureDialName = "[Rearranged LP receiver dial]";
+        private const string LowPressureNeedleName = "[Rearranged LP receiver needle]";
+        // Above the CHEST dial in its own frame (right, up, out), on the copper
+        // line: the two radii (41 + 44 mm) plus about 10 mm. Tune after an in-game look.
+        internal static readonly Vector3 LowPressureDialOffset = new Vector3(-.012f, .095f, 0f);
+        // Absolute bar, like the native CHEST dial (1..19 for its 0-18 print).
+        internal const float LowPressureDialMin = 1f, LowPressureDialMax = 9f;
+
+        private IndicatorPortReader nativeChestReader;
+        private GameObject lowPressureDial, lowPressureGauge, lowPressureNeedle;
+        private Mesh lowPressureMesh;
+        private int compoundGaugeGeneration;
+
+        private void OnInteriorLoadedForGauges(GameObject interior) => RefreshCompoundGauges();
+        private void OnInteriorUnloadingForGauges(GameObject interior) { compoundGaugeGeneration++; ClearCompoundGauges(); }
+
+        // After every switch and every interior load. Built a few frames later,
+        // once the native IndicatorPortReadersController.Start has bound readers.
+        private void RefreshCompoundGauges()
+        {
+            compoundGaugeGeneration++;
+            ClearCompoundGauges();
+            if (loco == null || loco.loadedInterior == null || articulatedSimulation?.CompoundActive != true) return;
+            if (isActiveAndEnabled) StartCoroutine(BuildCompoundGaugesLater(compoundGaugeGeneration));
+        }
+
+        private IEnumerator BuildCompoundGaugesLater(int generation)
+        {
+            yield return null; yield return null; yield return null;
+            if (generation != compoundGaugeGeneration || loco == null || loco.loadedInterior == null ||
+                articulatedSimulation?.CompoundActive != true || loco.SimController?.simFlow == null) yield break;
+            try { BuildCompoundGauges(loco.loadedInterior); }
+            catch (Exception ex)
+            {
+                ClearCompoundGauges();
+                Main.Logger.Warning("Compound cab dials unavailable; the native CHEST dial is unchanged: " + ex.Message);
+            }
+        }
+
+        private void BuildCompoundGauges(GameObject interior)
+        {
+            var flow = loco.SimController.simFlow;
+            var readers = interior.GetComponentsInChildren<IndicatorPortReader>(true).Where(r => r.portId == NativeChestPortId).ToArray();
+            if (readers.Length != 1) throw new InvalidOperationException("Expected one native CHEST dial, found " + readers.Length + ".");
+            var chest = readers[0];
+            var chestGauge = chest.GetComponent<IndicatorGaugeLagging>();
+            if (chestGauge == null || chestGauge.needle == null) throw new InvalidOperationException("The native CHEST dial has no needle.");
+            if (!flow.TryGetPort(HighPressureChestPortId, out var high) || !flow.TryGetPort(NativeChestPortId, out var low))
+                throw new InvalidOperationException("Compound chest ports are missing.");
+            var controller = interior.GetComponentInChildren<IndicatorPortReadersController>(true);
+            if (controller == null) throw new InvalidOperationException("The cab indicator controller is missing.");
+
+            var source = interior.GetComponentsInChildren<MeshFilter>(true).SingleOrDefault(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith("s282_gauges", StringComparison.Ordinal));
+            var sourceRenderer = source != null ? source.GetComponent<MeshRenderer>() : null;
+            if (source == null || sourceRenderer == null) throw new InvalidOperationException("The cab dial mesh s282_gauges is missing.");
+            var mesh = source.sharedMesh;
+            if (!mesh.isReadable) throw new InvalidOperationException("The cab dial mesh is not readable.");
+            var vertices = mesh.vertices; var uv = mesh.uv; var normals = mesh.normals;
+            var triangles = Enumerable.Range(0, mesh.subMeshCount).Select(s => mesh.GetTriangles(s)).ToArray();
+            var pieces = CompoundGaugeGeometry.Pieces(vertices, uv, triangles);
+            var chestDial = CompoundGaugeGeometry.DialNear(pieces, vertices, uv, source.transform.InverseTransformPoint(chestGauge.needle.position));
+            var brakeDial = CompoundGaugeGeometry.DialWithFace(pieces, vertices, uv, CompoundGaugeGeometry.LowPressureFaceUv);
+            var copy = CompoundGaugeGeometry.Place(brakeDial, chestDial, LowPressureDialOffset, vertices, normals, uv, mesh.subMeshCount);
+
+            lowPressureMesh = new Mesh { name = LowPressureDialName };
+            lowPressureMesh.vertices = copy.Vertices; lowPressureMesh.normals = copy.Normals; lowPressureMesh.uv = copy.Uv;
+            lowPressureMesh.subMeshCount = mesh.subMeshCount;
+            for (int s = 0; s < mesh.subMeshCount; s++) lowPressureMesh.SetTriangles(copy.SubMeshTriangles[s], s);
+            lowPressureMesh.RecalculateBounds();
+            lowPressureDial = new GameObject(LowPressureDialName);
+            lowPressureDial.layer = source.gameObject.layer;
+            lowPressureDial.transform.SetParent(source.transform, false);
+            lowPressureDial.AddComponent<MeshFilter>().sharedMesh = lowPressureMesh;
+            lowPressureDial.AddComponent<MeshRenderer>().sharedMaterials = sourceRenderer.sharedMaterials;
+
+            // LP needle: the native CHEST reader/gauge and needle, cloned and
+            // moved by the same displacement as the dial.
+            var shift = source.transform.TransformPoint(copy.Centre) - source.transform.TransformPoint(chestDial.Frame.Centre);
+            lowPressureGauge = Object.Instantiate(chest.gameObject, chest.transform.parent);
+            lowPressureGauge.name = LowPressureNeedleName;
+            lowPressureGauge.transform.position += shift;
+            var lpGauge = lowPressureGauge.GetComponent<IndicatorGaugeLagging>();
+            if (!lpGauge.needle.IsChildOf(lowPressureGauge.transform))
+            {
+                lowPressureNeedle = Object.Instantiate(chestGauge.needle.gameObject, chestGauge.needle.parent);
+                lowPressureNeedle.name = LowPressureNeedleName + " needle";
+                lowPressureNeedle.transform.position = chestGauge.needle.position + shift;
+                lpGauge.needle = lowPressureNeedle.transform;
+            }
+            lpGauge.minValue = LowPressureDialMin; lpGauge.maxValue = LowPressureDialMax;
+            var lpReader = lowPressureGauge.GetComponent<IndicatorPortReader>();
+            lpReader.portId = NativeChestPortId;
+            lpReader.Init(low, null, null);
+            Append(controller, lpReader);
+
+            // HP on the native CHEST dial.
+            chest.Deinit(); chest.portId = HighPressureChestPortId; chest.Init(high, null, null);
+            nativeChestReader = chest;
+            Main.Logger.Log($"Compound cab dials on {currentWA}: CHEST reads the HP chests, a 0-8 bar dial above it reads the LP receiver.");
+        }
+
+        private void ClearCompoundGauges()
+        {
+            if (nativeChestReader != null)
+            {
+                nativeChestReader.Deinit(); nativeChestReader.portId = NativeChestPortId;
+                if (loco?.SimController?.simFlow != null && loco.SimController.simFlow.TryGetPort(NativeChestPortId, out var native))
+                    nativeChestReader.Init(native, null, null);
+            }
+            nativeChestReader = null;
+            if (lowPressureGauge != null)
+            {
+                var reader = lowPressureGauge.GetComponent<IndicatorPortReader>();
+                reader?.Deinit();
+                var controller = lowPressureGauge.transform.root.GetComponentInChildren<IndicatorPortReadersController>(true);
+                if (controller?.entries != null) controller.entries = controller.entries.Where(e => e != null && e != reader).ToArray();
+                lowPressureGauge.SetActive(false); Object.Destroy(lowPressureGauge);
+            }
+            if (lowPressureNeedle != null) { lowPressureNeedle.SetActive(false); Object.Destroy(lowPressureNeedle); }
+            if (lowPressureDial != null) { lowPressureDial.SetActive(false); Object.Destroy(lowPressureDial); }
+            if (lowPressureMesh != null) Object.Destroy(lowPressureMesh);
+            lowPressureGauge = lowPressureNeedle = lowPressureDial = null; lowPressureMesh = null;
+        }
+    }
+}
+#endif
