@@ -179,7 +179,7 @@ namespace RearrangedS282
                 else
                 {
                     cylinderCalibration.Restore();
-                    SuspendHiddenNativeLinkages();
+                    SuspendHiddenNativeLinkages(); SuspendReverserLinks();
                     SuspendSteamConnections();
                     SuspendConnectingRodSpacing();
                     RestoreCylinderCasings();
@@ -317,6 +317,7 @@ namespace RearrangedS282
                 UpdateExternalControlPositions();
                 RestoreNativeLubricatorAnimation();
                 ApplyHiddenNativeLinkages(id);
+                ApplyReverserLinks(id);
                 ApplyOilCupMounts();
                 B99Oilcups.Bind(loco, loco.loadedExternalInteractables);
                 RefreshBigEndOiling(loco.loadedExternalInteractables);
@@ -390,7 +391,7 @@ namespace RearrangedS282
             trailingTruckRemoved = false;
             cylinderCalibration?.Restore();
             preliminaryDriverShare = float.NaN;
-            SuspendHiddenNativeLinkages();
+            SuspendHiddenNativeLinkages(); SuspendReverserLinks();
             SuspendSteamConnections();
             SuspendConnectingRodSpacing();
             RestoreCylinderCasings();
@@ -446,7 +447,7 @@ namespace RearrangedS282
             cylinderCalibration?.Restore();
             ClearBigEndCups();
             compoundGaugeGeneration++; ClearCompoundGauges();
-            SuspendHiddenNativeLinkages();
+            SuspendHiddenNativeLinkages(); SuspendReverserLinks();
             SuspendSteamConnections();
             DisposeConnectingRodSpacing();
             DisposeDriverLayouts();

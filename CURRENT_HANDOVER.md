@@ -1,3 +1,37 @@
+## CURRENT — 22 November 2026: Mallet reverser link rod (source checkpoint) and the gear-light bulb (outstanding)
+
+**Reverser link rod (source checkpoint; not built into a package, installed, pushed or published; not game-tested).**
+James asked for a rod joining the two reversing gears on the Walschaerts Mallets, copied from the existing reach rod
+and moving with them. `WheelRearranger.ReverserLink.cs` adds a second renderer under the front engine's native
+`s282_mech_cutoff_rod` (so it inherits the arm's own animation), copies the rod's mesh and LOD0 membership, and binds it
+through the existing `DriveRetarget` fixed-endpoint machinery with a new `AddLinkedEndpoint`: the near end is the front
+arm pin, the far end follows the origin of the rear engine's own `s282_mech_cutoff_rod` transform, and
+`RodRemesher` keeps the pin bosses rigid while the span changes. It applies to ids 37, 41, 42, 43, 45, 46 and 50 (the
+layouts that keep the native reach rod, `HasHiddenNativeLinkages`), only while the front valve gear is shown, and is
+unwound by `SuspendReverserLinks` straight after `SuspendHiddenNativeLinkages` at the three existing suspend sites in
+`WheelRearranger.Conventional.cs`. LOD0 only, as for the cab rod on articulated engines. Franklin layouts (38, 40, 47)
+are untouched. Visual only: no simulation, port, save or network state. Also adds `DriveRetarget.NativeMeshOf`.
+Validation: new `Validate`-style fixture `evidence/reverser-link-tests/validate.ps1` passes (4,035 checks, 32 cases,
+252 poses, worst end error 4 micrometres); `Validate.RodRemesher`, `Validate.ConnectingRods`, `Validate.DriverLayouts`,
+`Validate.FourteenSpacing` and `Validate.PacificHudsonValveGear` pass; the full Stage 3 mod compiles with 0 errors in a
+scratch output folder. `evidence/hidden-linkages/validate.ps1`, `Validate.LittleBoyLinkages.ps1` and
+`Validate.ScotchLinkages.ps1` fail on their source-provenance checks (Scotch fragment / Mallet.cs differing from the
+reviewed 46a9a72 / Scotch receipt); those fail the same way on a clean HEAD copy, so they predate this change.
+To check in game: both arm pins seat the rod on every Walschaerts articulated engine through a full stroke and on a
+curve. The one assumption the fixture cannot test: the rear clone's cab rod is inactive, and the far end reads its
+transform; if Unity does not animate that inactive transform, the far end would sit at the rear arm's rest pose.
+
+**Gear-light bulb (OUTSTANDING; not fixed, not reproduced offline).** James's screenshots (4-14-4, Super Single) show the
+cab gear-light bulb floating away from its housing. The bulb is the native `[cab lights] - gearlights` object. The only
+code that moves it is `BodyLengthCab.Scan`, by the full `RearShift = -Delta` whenever `Delta != 0`. Its housing is part
+of the body mesh, reshaped island by island in `BodyLengthMesh.Resize`: a low island matching `FixedChassis` shifts by 0,
+a small island by `MapZ(centre) - centre`, the rest are stretched and shifted by `RearShift`. A housing island that does
+not move by exactly `RearShift` leaves the bulb off by up to |Delta|; the Stirling kit also replaces the native frame
+parts, so the Super Single bulb may have no housing at all. Only the stock 2-8-2 and the 4-0-4 (Delta 0) never move it.
+Next step: print the housing island's bounds and classification per Delta (`evidence/body-length-tests`,
+`Validate.BodyLength.ps1`), then either move the bulb with the island it sits in or move the island with the bulb; check
+the Super Single separately. Needs the native housing coordinates, which are not in the repo.
+
 ## CURRENT — 21 November 2026: 3.0.8.6-indev built, validated and installed
 
 Built from 3.X.X-dev at 14de50d2 with the updates since f5ed369. The seven

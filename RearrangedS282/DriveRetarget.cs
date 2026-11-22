@@ -42,6 +42,7 @@ namespace RearrangedS282
             internal float[] NativePins, PresentedPins;
             internal bool PreserveBosses, HasUv;
             internal bool FixedEndpoint, AnchoredPart;
+            internal Transform LinkTarget;      // far end follows this transform's origin (reverser link between engines)
             internal Transform Anchor;
             internal Matrix4x4 NativeDriveInAnchor;
             internal Vector3 FarPin;
@@ -69,6 +70,9 @@ namespace RearrangedS282
 
         // A Franklin assembly replacing a retargeted renderer must bind to the
         // actual presented transform; the animated source can have no mesh.
+        // The renderer's own mesh while a proxy draws it (the source filter is emptied).
+        internal Mesh NativeMeshOf(Transform source) => entries.FirstOrDefault(e => e.Source == source)?.OriginalMesh;
+
         internal Transform PresentedTransform(Transform source)
         {
             var entry=entries.FirstOrDefault(e=>e.Source==source);
@@ -105,12 +109,19 @@ namespace RearrangedS282
             string path, Vector3 farPin, Transform lodSearchRoot, Func<Mesh, Mesh> readableSource = null)
             => AddEndpointPart(drive, anchor, nativeDriveInAnchor, path, farPin, false, lodSearchRoot, readableSource);
 
+        // A rod whose far end sits on another animated transform's origin (the rear engine's
+        // reverse arm), wherever that engine's animation and articulation put it.
+        internal static DriveRetarget AddLinkedEndpoint(Transform drive, Transform target, string path, Vector3 farPin,
+            Transform lodSearchRoot, Func<Mesh, Mesh> readableSource = null)
+            => AddEndpointPart(drive, target, Matrix4x4.identity, path, farPin, false, lodSearchRoot, readableSource, target);
+
         internal static DriveRetarget AddAnchoredPart(Transform drive, Transform anchor, Matrix4x4 nativeDriveInAnchor,
             string path, Transform lodSearchRoot, Func<Mesh, Mesh> readableSource = null)
             => AddEndpointPart(drive, anchor, nativeDriveInAnchor, path, Vector3.zero, true, lodSearchRoot, readableSource);
 
         private static DriveRetarget AddEndpointPart(Transform drive, Transform anchor, Matrix4x4 nativeDriveInAnchor,
-            string path, Vector3 farPin, bool anchored, Transform lodSearchRoot, Func<Mesh, Mesh> readableSource)
+            string path, Vector3 farPin, bool anchored, Transform lodSearchRoot, Func<Mesh, Mesh> readableSource,
+            Transform linkTarget = null)
         {
             var owner = drive.GetComponent<DriveRetarget>();
             if (owner == null)
@@ -129,7 +140,7 @@ namespace RearrangedS282
                 if (filter == null || filter.sharedMesh == null) continue;
                 var entry = new Entry { Role = Role.Stretch, Source = renderer.transform, Filter = filter, Renderer = renderer,
                     OriginalMesh = filter.sharedMesh, FixedEndpoint = !anchored, AnchoredPart = anchored,
-                    Anchor = anchor, NativeDriveInAnchor = nativeDriveInAnchor, FarPin = farPin,
+                    Anchor = anchor, NativeDriveInAnchor = nativeDriveInAnchor, FarPin = farPin, LinkTarget = linkTarget,
                     BossWidth = .05f };
                 owner.entries.Add(entry);
                 // The exporter uses OBJ's reflected-X coordinates. The endpoint
@@ -381,7 +392,8 @@ namespace RearrangedS282
                     }
                     else
                     {
-                        var targetPin = anchoredInSource.MultiplyPoint3x4(e.FarPin);
+                        var targetPin = e.LinkTarget != null ? e.Source.InverseTransformPoint(e.LinkTarget.position)
+                            : anchoredInSource.MultiplyPoint3x4(e.FarPin);
                         float span = targetPin.magnitude;
                         e.PresentedPins[1] = span;
                         meshChanged = !e.MeshPoseSet || e.LastSpan != span;
