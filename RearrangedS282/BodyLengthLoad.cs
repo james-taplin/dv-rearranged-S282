@@ -33,6 +33,22 @@ namespace RearrangedS282
             harmony.CreateClassProcessor(typeof(SpawningSavedCar)).Patch();
             harmony.CreateClassProcessor(typeof(ConnectingSavedCars)).Patch();
         }
+        // After a refused or aborted load DV carries on with the saved cars missing
+        // ("trains were reset"), and its next saves are written from that world. In
+        // single-save mode the second one also replaces previous_N.bak. Keep a dated
+        // copy with DV's own backup, as SaveGameManager does before a zero-money save.
+        private static void BackUpLatestSave()
+        {
+            try
+            {
+                var latest=DV.Utils.SingletonBehaviour<DV.UserManagement.UserManager>.Instance?.CurrentUser?.CurrentSession?.LatestSave;
+                if(latest==null){Main.Logger.Warning("No current save to back up after the failed physical-body load.");return;}
+                string prefix="rearranged_failed_load_"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+"_";
+                if(SaveGameManager.MakeSaveBackup(latest,prefix))
+                    Main.Logger.Warning("The latest save was copied beside itself as "+prefix+"N.bak before the game can save over the reset world.");
+            }
+            catch(Exception ex){Main.Logger.Warning("Could not back up the latest save after the failed physical-body load: "+ex.Message);}
+        }
         private static JObject Arrangement(JObject carData) => carData?["simCarState"]?[ConventionalArrangementState.SaveKey] as JObject;
         private static Batch Preflight(JObject saved,bool nativeWorld=true)
         {
@@ -142,7 +158,7 @@ namespace RearrangedS282
                     __state=Preflight(savedData);current=__state;return true;
                 }
                 catch(Exception ex)
-                {LastError=ex.Message;Main.Logger.Error("Save loading refused before deleting existing cars: "+LastError);__result=false;return false;}
+                {LastError=ex.Message;Main.Logger.Error("Save loading refused before deleting existing cars: "+LastError);__result=false;BackUpLatestSave();return false;}
             }
             private static Exception Finalizer(Exception __exception,ref bool __result,Batch __state)
             {
@@ -167,6 +183,7 @@ namespace RearrangedS282
                             __state.Cleaning=true;CarsSaveManager.DeleteAllExistingCars();
                         }
                         Main.Logger.Error("Physical-body save load aborted: "+LastError);
+                        BackUpLatestSave();
                     }
                     return __exception is Aborted?null:__exception;
                 }
