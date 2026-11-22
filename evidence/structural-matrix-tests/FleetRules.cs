@@ -509,6 +509,13 @@ internal static class FleetRules
             row["lubricatorSeat"] = R3(seat);
             if (Math.Abs(seat) > .003f || boxRear < 4.77f || boxFront > 9.33f)
                 faults.Add($"lubricator box base is {R3(seat)} m from the running board top or off its length");
+            // The drive connection passes up through the board: native lever x1.1967 (drive R), rod pin
+            // (lever + (-.0356, -.1558)) under the board underside y2.187, both inside its x.785..1.164.
+            float ox = F(lm.Groups["x"].Value), oy = F(lm.Groups["y"].Value);
+            float leverX = 1.1967f + ox + .01f, pinX = 1.1967f - .0356f + ox + .01f, pinY = 1.8584f - .1558f + oy;
+            row["lubricatorLeverX"] = R3(leverX); row["lubricatorPinBelowBoard"] = R3(2.187f - pinY);
+            if (leverX > 1.164f - .01f || pinX > 1.164f - .01f || pinY > 2.187f - .02f)
+                faults.Add($"lubricator lever x{R3(leverX)}/pin x{R3(pinX)} y{R3(pinY)} does not pass through the running board");
             if (L.CylRear is float lcr && boxFront > lcr - .02f && boxBottom < 2.264f + .02f)
                 faults.Add($"lubricator box front z{R3(boxFront)} sits over the casing (rear face z{R3(lcr)}) below its top");
         }
