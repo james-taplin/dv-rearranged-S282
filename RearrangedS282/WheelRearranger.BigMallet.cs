@@ -35,7 +35,7 @@ namespace RearrangedS282
         // James, 20 Nov 2026: the 2-10-10-2 then goes to 1.2 m drivers (scale .8426), with its front cylinders
         // back at the stock position (no FrontExtra) and the cab front at the front of its trailing wheel.
         internal const float TenTenDriverScale = .8426f;
-        // The 2-6-8-0 Great Northern uses 1.2 m drivers. Its 50 cm cab-to-flange gap is set by Delta[42].
+        // The 2-6-8-0 Great Northern uses 1.2 m drivers. Its 80 cm cab-to-flange gap (James, 22 Nov 2026: cab 30 cm further back) is set by Delta[42].
         internal const float GreatNorthernDriverScale = .8426f;
         // The 0-8-8-0 Angus likewise takes 1.2 m drivers (James, 20 Nov 2026); its front cylinders keep their .6 m advance.
         internal const float AngusDriverScale = .8426f;

@@ -398,9 +398,9 @@ internal static class FleetRules
                 break;
             }
             case 42:
-            {   // The Great Northern has a 50 cm visible gap without a trailing truck.
+            {   // The Great Northern has an 80 cm visible gap without a trailing truck (50 cm + 30 cm, James 22 Nov 2026).
                 float gs = Const("GreatNorthernDriverScale");
-                D(.7121f * gs, BigRear(3, 4, 0f, false, "GreatNorthernDriverScale")); L.ShortGapAllowed = .50f; break;
+                D(.7121f * gs, BigRear(3, 4, 0f, false, "GreatNorthernDriverScale")); L.ShortGapAllowed = .80f; break;
             }
             case 43: D(.505f, -.35f); break;
             case 46:
@@ -518,7 +518,7 @@ internal static class FleetRules
             float flangeRadius = rear.R * .758579f / Tread;
             float gap = rear.Z - flangeRadius - cabFace;
             row["visibleCabToFlangeGap"] = R3(gap);
-            float expectedGap = L.Id == 34 ? .26445f : .50f;
+            float expectedGap = L.Id == 34 ? .26445f : .80f;
             if (Math.Abs(gap - expectedGap) > .003f) faults.Add($"visible cab-to-flange gap is {R3(gap)} m (needs {R3(expectedGap)} m)");
         }
         if (L.CabBetweenTrailingAxles && L.Trailing.Count == 1 && L.Trailing[0].Wheels.Count == 2)
