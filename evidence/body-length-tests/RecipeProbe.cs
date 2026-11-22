@@ -298,10 +298,11 @@ public static partial class BodyRecipeProbe
         }
         if((bool?)config["physicsOnly"]==true||(bool?)config["massOnly"]==true)
         {
+            if((bool?)config["massOnly"]!=true)CheckInspectionPivots();
             var fleet=new JArray();var physicsRun=RunFleetPhysicsCases(template,harmony,fleet,(bool?)config["massOnly"]==true);
             while(physicsRun.MoveNext())yield return physicsRun.Current;
             File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["fleetPhysics"]=fleet,
-                ["scope"]=(bool?)config["massOnly"]==true?"Actual candidate stock component formula and native mass controller; constructed simulation/bogie boundaries. Mass section only; no full-conversion/gameplay acceptance.":"Actual candidate component formula, native boiler vessel and mass controller; constructed simulation/bogie boundaries. All 51 body/capacity profiles; no full conversion, animation or gameplay acceptance."}.ToString());
+                ["scope"]=(bool?)config["massOnly"]==true?"Actual candidate stock component formula and native mass controller; constructed simulation/bogie boundaries. Mass section only; no full-conversion/gameplay acceptance.":"Actual candidate component formula, native boiler vessel and mass controller; constructed simulation/bogie boundaries. Fleet body/capacity profiles; no full conversion, animation or gameplay acceptance."}.ToString());
             yield break;
         }
         if((bool?)config["compatibilityOnly"]==true)

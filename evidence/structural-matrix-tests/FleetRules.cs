@@ -596,6 +596,29 @@ internal static class FleetRules
     static bool id30or48(int id) => id == 30 || id == 48;
     static float R3(float v) => (float)Math.Round(v, 3);
 
+    private static JObject Inspection(int id)
+    {
+        float f = Const("FrontPivotZ"), r = Const("RearPivotZ");
+        float frontHalf = Const("InspectionFrontHalfWheelbaseM"), rearHalf = Const("InspectionRearHalfWheelbaseM");
+        float setback = Const("InspectionDriverSetbackM"), pony = Const("InspectionPonyRadiusM"), small = Const("InspectionSmallRadiusM");
+        float lead = Const("InspectionLeadZ"), tail = Const("InspectionTailZ");
+        var z = new[] { lead, f + frontHalf, f - frontHalf }
+            .Concat(Native.Take(4).Select(v => v - setback)).Concat(new[] { r + rearHalf, r - rearHalf, tail }).ToArray();
+        var radius = new[] { small, pony, pony, .75858f, Tread, Tread, .75858f, small, small, small };
+        var faults = new JArray();
+        for (int i = 1; i < z.Length; i++)
+            if (z[i - 1] - radius[i - 1] < z[i] + radius[i] + .04f) faults.Add("Axles " + i + " and " + (i + 1) + " lack clearance.");
+        if (lead - small <= 10.22f || f + frontHalf + pony >= CylNativeRear) faults.Add("Carrying wheels do not straddle the stock cylinders.");
+        float delta = BodyPhysicsProfile.Delta(id);
+        if (tail >= .844734f - delta || tail <= -2.258f - delta) faults.Add("Rear single is outside the cab roof.");
+        return new JObject {
+            ["id"] = id, ["name"] = WheelArrangement.WheelArrangementNames[id], ["source"] = "source",
+            ["axles"] = new JArray(z.Select(v => (object)R3(v))),
+            ["bogiePivots"] = new JArray(f, r), ["cabFront"] = R3(CabFront - delta),
+            ["driverDiameter"] = R3(2f * Tread), ["faults"] = faults
+        };
+    }
+
     internal static JArray Run(string source)
     {
         src = source;
@@ -603,7 +626,7 @@ internal static class FleetRules
         for (int id = 0; id < WheelArrangement.SupportedCount; id++)
         {
             bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39;
-            rows.Add(Evaluate(bespoke ? Logged(id) : Conventional(id)));
+            rows.Add(id == (int)WheelArrangementType.s686 ? Inspection(id) : Evaluate(bespoke ? Logged(id) : Conventional(id)));
         }
         return rows;
     }

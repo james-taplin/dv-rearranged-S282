@@ -118,6 +118,8 @@ namespace RearrangedS282
                     !ReferenceEquals(recipe,BodyLengthRecipe.Read(arrangement)))
                     throw new Aborted("Physical-body restoration does not match the preflighted identity/recipe.");
                 var owner=BodyLengthRestoration.RestoreEarly(car,recipe);
+                if (EasyRiderBogiePlacement.IsSelected(recipe.Arrangement))
+                    EasyRiderBogiePlacement.Prepare(car, true, useSavedSpans: true)?.Invoke();
                 current.Ready[car.CarGUID]=owner;
                 return true;
             }

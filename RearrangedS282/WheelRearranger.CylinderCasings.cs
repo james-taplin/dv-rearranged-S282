@@ -155,7 +155,7 @@ namespace RearrangedS282
         {
             workingBoreScales.Clear();
             if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s262 ||
-                id == (int)WheelArrangementType.s260) return;
+                id == (int)WheelArrangementType.s260 || id == (int)WheelArrangementType.s686) return;
             if (WheelArrangement.IsArticulatedId(id)) CacheFranklinCasings();
             bool fullArrangement = UsesFullCylinderCasings(id);
             var body = transform.Find("LocoS282A_Body/MovingParts_LOD0");

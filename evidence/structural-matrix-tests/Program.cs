@@ -28,7 +28,9 @@ internal static class Program {
   {
    var dir=new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(args[0])));
    while(dir!=null&&!File.Exists(Path.Combine(dir.FullName,"RearrangedS282","WheelRearranger.cs")))dir=dir.Parent;
-   string all=string.Join("\n",Directory.GetFiles(Path.Combine(dir.FullName,"RearrangedS282"),"WheelRearranger*.cs").OrderBy(f=>f).Select(File.ReadAllText));
+   string sourceDirectory=Path.Combine(dir.FullName,"RearrangedS282");
+   string all=string.Join("\n",Directory.GetFiles(sourceDirectory,"WheelRearranger*.cs")
+    .Append(Path.Combine(sourceDirectory,"EasyRiderBogiePlacement.cs")).OrderBy(f=>f).Select(File.ReadAllText));
    Check(all.Contains("ReservoirClearDriverScale = 1.11f")&&all.Contains("ScotchDriverScale = 1.335f"),"Fleet model scale constants match production");
    // James, 21 Nov 2026: Hudson main rod drives the last (rearmost) coupled axle; the model cannot see rod pins.
    Check(all.Contains("MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464")&&all.Contains("fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z")&&all.Contains("transform, pivot, MeshFinder.Instance.ReadableRetargetMesh);"),"Hudson main rod wheel end moves to the last driven axle");
@@ -40,6 +42,11 @@ internal static class Program {
     WheelArrangement.NextRuntimeId(truckless-1,1)==truckless &&
     WheelArrangement.LocomotiveWheels(truckless).SequenceEqual(new[]{0,6,6,0}),"Truckless Mallet radio identity and wheel groups");
    Check(Math.Abs((float)added["driverCabGap"]-(float)angus["driverCabGap"])<.003f,"Truckless Mallet retains the Angus cab gap");
+   int inspection=(int)WheelArrangementType.s686;
+   var easyRider=fleet.OfType<JObject>().Single(row=>(int)row["id"]==inspection);
+   Check(WheelArrangement.LocomotiveWheels(inspection).SequenceEqual(new[]{6,8,6}) &&
+    ((JArray)easyRider["axles"]).Count==10 && ((JArray)easyRider["bogiePivots"]).Count==2,
+    "Easy Rider has ten axle positions and two carrying bogie pivots");
    var hudson=fleet.OfType<JObject>().Single(row=>(int)row["id"]==5);
    Check(Math.Abs((float)hudson["frontDriverZ"]-6.017f)<.001f,"Hudson front driver holds its longitudinal datum");
    Check(((JArray)hudson["leadZ"]).Values<float>().SequenceEqual(new[]{8.3f,10.8f}),"Hudson leading axle positions are retained");
@@ -98,7 +105,7 @@ internal static class Program {
   }
   Check("[Rearranged front frame 37] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Little Boy discovers its reused Mallet frame");
   Check(!"[Rearranged front frame 50] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Unrelated frame cache cannot hide the shared-geometry contract");
-  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==100,"100 matrix cases");Check(matrix.Count(c=>!c.Tender)==53,"All53 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==47,"All47 supported powered cases");Check(matrix.Distinct().Count()==100,"No duplicate modes");
+  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==102,"102 matrix cases");Check(matrix.Count(c=>!c.Tender)==54,"All54 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==48,"All48 supported powered cases");Check(matrix.Distinct().Count()==102,"No duplicate modes");
   foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount)){Check(matrix.Count(c=>c.Id==id&&!c.Tender)==1,"Every arrangement tested ordinary");Check(matrix.Count(c=>c.Id==id&&c.Tender)==(PoweredTenderPolicy.Supports(id)?1:0),"Powered exclusions match runtime policy");}
   foreach(var c in matrix){
    Check(Accept(c.Id,c.Tender,Good(c.Id,c.Tender)),"Valid matrix presentation accepted");

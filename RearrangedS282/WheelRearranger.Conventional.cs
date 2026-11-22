@@ -104,6 +104,9 @@ namespace RearrangedS282
                 if(requestedBody!=null&&loco.GetComponent<BodyLengthRestoration>()?.Arrangement!=id&&!BodyLengthDimensions.IsUncoupled(loco)&&!BodyLengthTender.Allows(loco))
                 {LastConventionalError="Attach the locomotive and tender, with the tender's rear end free and clear, before changing body length.";return false;}
             }
+            Action moveInspectionPivots;
+            try { moveInspectionPivots = EasyRiderBogiePlacement.Prepare(loco, EasyRiderBogiePlacement.IsSelected(id)); }
+            catch (InvalidOperationException ex) { LastConventionalError = ConversionErrorMessage(ex); return false; }
             if(!BodyLengthRestoration.BeforeArrangement(loco,id,out var bodyReason))
             {conventionalFault=true;LastConventionalError=bodyReason;return false;}
             bool wantsTender = ArrangementSettings != null && ArrangementSettings.PoweredTenderEnabled(id);
@@ -172,6 +175,7 @@ namespace RearrangedS282
                 Main.Logger.Log($"Switching an S282 from {switchingFrom} to {(WheelArrangementType)id}");
                 if (id == 10)
                 {
+                    moveInspectionPivots?.Invoke();
                     if (wantsTender) { preparedGeometry.Restore(); EnsurePoweredTenderSource(); }
                     RestoreConventionalStock(quarteringCycle);
                     if(removeTruck)ApplyStockTrailingTruckRemoval();
@@ -181,6 +185,7 @@ namespace RearrangedS282
                     cylinderCalibration.Restore();
                     SuspendHiddenNativeLinkages(); SuspendReverserLinks();
                     SuspendSteamConnections();
+                    SuspendEasyRiderGeometry();
                     SuspendConnectingRodSpacing();
                     RestoreCylinderCasings();
                     ArticulatedEffects.Deinit(loco);
@@ -190,6 +195,7 @@ namespace RearrangedS282
                     Suspend4144Geometry();
                     SuspendDriverLayout();
                     preparedGeometry.Restore();
+                    moveInspectionPivots?.Invoke();
                     var bodyLayout=BodyLayout;
                     var bodyPresentation=bodyLayout==null?null:BodyLengthPresentation.Begin(loco,bodyLayout);
                     currentWA = WheelArrangementType.s282;
@@ -211,6 +217,7 @@ namespace RearrangedS282
                         else
                         {
                             ApplyLegacyGeometry(id);
+                            if (EasyRiderBogiePlacement.IsSelected(id)) ApplyEasyRiderGeometry();
 #if B99_STIRLING_SINGLE
                             ApplyStirlingCarryingGeometry();
 #endif
@@ -382,6 +389,8 @@ namespace RearrangedS282
 #if B99_STIRLING_SINGLE
             SuspendStirlingPresentation();
 #endif
+            EasyRiderBogiePlacement.Prepare(loco, false)?.Invoke();
+            SuspendEasyRiderGeometry();
             loco.GetComponent<BodyMassPhysics>()?.RestoreStock();
             BodyLengthPresentation.Suspend(loco);
             float cycle = quarteringCycle ?? CaptureQuarteringCycle();
@@ -425,6 +434,7 @@ namespace RearrangedS282
                 loco = GetComponent<TrainCar>();
                 ClearBigEndCups();
                 DeltaTrailingTruckCompatibility.Clear(loco);
+                EasyRiderBogiePlacement.Prepare(loco, false, pooling: true)?.Invoke();
                 if (stockGeometry != null) RestoreConventionalStock();
                 currentWA = WheelArrangementType.s282;
                 return true;
@@ -449,6 +459,7 @@ namespace RearrangedS282
             compoundGaugeGeneration++; ClearCompoundGauges();
             SuspendHiddenNativeLinkages(); SuspendReverserLinks();
             SuspendSteamConnections();
+            SuspendEasyRiderGeometry();
             DisposeConnectingRodSpacing();
             DisposeDriverLayouts();
             DisposeCylinderCasings();
@@ -511,7 +522,7 @@ namespace RearrangedS282
                 foreach (var j in car.GetComponentsInChildren<Joint>(true))
                 { if (DeltaTrailingTruckCompatibility.IsPresentation(j.transform)) continue;
                     var anchor = j.connectedAnchor; bool auto = j.autoConfigureConnectedAnchor;
-                    restore.Add(() => { if (j != null && !BodyLengthRestoration.OwnsJoint(car,j)) { JointAnchorRestoration.Restore(j,j.anchor,anchor,auto); } }); }
+                    restore.Add(() => { if (j != null && !BodyLengthRestoration.OwnsJoint(car,j) && !EasyRiderBogiePlacement.OwnsJoint(car,j)) { JointAnchorRestoration.Restore(j,j.anchor,anchor,auto); } }); }
                 foreach (var b in car.Bogies)
                 { var axles = b.Axles; restore.Add(() => b.axles = axles); }
                 foreach (var wheel in car.GetComponentsInChildren<PoweredWheel>(true))

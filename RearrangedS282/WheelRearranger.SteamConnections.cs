@@ -107,7 +107,7 @@ namespace RearrangedS282
             SuspendSteamConnections();
             if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s262 ||
                 id == (int)WheelArrangementType.s260 || id == (int)WheelArrangementType.s404 ||
-                id == (int)WheelArrangementType.s222) return;
+                id == (int)WheelArrangementType.s222 || id == (int)WheelArrangementType.s686) return;
             bool articulated = WheelArrangement.IsArticulatedId(id);
             if (articulated) CacheFranklinCasings();
             var cylinders = new List<SteamPipePresentation.Cylinder>();

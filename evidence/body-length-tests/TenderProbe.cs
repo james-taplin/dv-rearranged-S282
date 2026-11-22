@@ -45,6 +45,49 @@ public static partial class BodyRecipeProbe
         }
         Brakes(car);return car;
     }
+    static void CheckInspectionPivots()
+    {
+        var track = Track();
+        var car = Tender(track, 0f);
+        foreach (var bogie in new[] { car.FrontBogie, car.RearBogie })
+        {
+            float z = bogie.isFrontBogie ? 8f : 3.2f;
+            var rest = Vector3.forward * z;
+            bogie.transform.localPosition = rest;
+            bogie.rb.position = rest;
+            bogie.traveller.MoveToSpan(100f + z);
+            Set(bogie, "startingLocalPosition", rest);
+            Set(bogie, "startingLocalRotation", Quaternion.identity);
+            Set(bogie, "initialConnectedAnchor", rest + Vector3.up);
+            var joint = bogie.gameObject.AddComponent<ConfigurableJoint>();
+            joint.connectedBody = car.rb;
+            joint.autoConfigureConnectedAnchor = false;
+            joint.connectedAnchor = rest + Vector3.up * .98f;
+        }
+        Action Move(bool inspection, bool saved = false) =>
+            (Action)Call("EasyRiderBogiePlacement", "Prepare", car, inspection, saved, false);
+        void Verify(Bogie bogie, float z)
+        {
+            Near(bogie.transform.localPosition.z, z, "Easy Rider bogie body position");
+            Near((float)bogie.traveller.Span, 100f + z, "Easy Rider saved track span");
+            Near(bogie.GetComponent<ConfigurableJoint>().connectedAnchor.z, z, "Easy Rider native bogie joint datum");
+            Near(bogie.GetComponent<ConfigurableJoint>().connectedAnchor.y, .98f, "Easy Rider preserves native joint preload");
+            bogie.ResetBogiesToStartPosition();
+            Near(bogie.transform.localPosition.z, z, "Native bogie reset uses the chosen pivot");
+        }
+        Move(true)();
+        Verify(car.FrontBogie, 7.78f); Verify(car.RearBogie, -.88f);
+        Check(Move(true) == null, "Easy Rider reapply does not move the bogies again");
+        Move(false)();
+        Verify(car.FrontBogie, 8f); Verify(car.RearBogie, 3.2f);
+
+        car.FrontBogie.traveller.MoveToSpan(107.78d);
+        car.RearBogie.traveller.MoveToSpan(99.12d);
+        Move(true, saved: true)();
+        Verify(car.FrontBogie, 7.78f); Verify(car.RearBogie, -.88f);
+        UnityEngine.Object.DestroyImmediate(car.gameObject);
+        UnityEngine.Object.DestroyImmediate(track.gameObject);
+    }
     static IEnumerator RunTenderCases(GameObject template)
     {
         var harmony=new Harmony("s282.body.tender.fixture");

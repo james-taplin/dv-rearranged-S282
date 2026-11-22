@@ -197,3 +197,20 @@ engine. Six powered axles replace the Angus's eight with no carrying
 trucks. The 1.07 diameter factor gives approximately 1.284 m drivers.
 Delta 1.572 m preserves the Angus's approximately 0.188 m tread-to-cab gap.
 Check the front and rear engine motion on curves in Derail Valley.
+
+### 6-8-6 Easy Rider
+
+Radio ID 53 keeps the stock cylinders, steam pipes and 1.424 m drivers.
+The driver bank moves aft 2.36 m and body delta is +0.967 m. In car-local
+coordinates (+Z forward), the front and rear bogie pivots are at 7.78 m
+and -0.88 m. Each uses its own native rail-following bogie and an
+unpowered wheel pair. The front pair uses 620 mm treads and the rear pair
+uses 710 mm treads. The body-mounted singles swing separately at the
+neutral axle positions Z10.80 m and Z-2.45 m.
+
+The rear crosshead guide edge moves forward to Z7.50 m to clear the
+front bogie. The installed mesh sweep measured a minimum 27 mm guide
+gap through ±6° of bogie yaw. Native fixture coverage includes joint
+anchors and preload, saved spans, reapply, stock restoration and native
+bogie reset. In-game articulation through turnouts, singlet tracking,
+running gear and save/reload after conversion are pending James's DV check.
