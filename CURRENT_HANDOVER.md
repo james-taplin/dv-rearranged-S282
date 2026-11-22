@@ -1,3 +1,20 @@
+## CURRENT — 22 November 2026: 3.0.8.8-indev built, validated and installed (not pushed or published)
+
+Built from 3.X.X-dev at 797f781b: the 26 commits since the installed 3.0.8.7 (a1770cfd),
+including the four-slice boiler stretch for lengthened bodies (d959f658), the high-speed
+tank setback, a dozen axle/cab/cylinder refits and the 2-2-2 smokebox clone and fender
+paint fixes. See CANDIDATE_3_0_8_8.txt for the game test notes.
+
+Stage 3 build: 0 warnings, 0 errors. 17 fast offline suites passed on the candidate DLLs
+before install; after install the full 26-suite set passed, now including ScotchGlider
+(240), ScotchRods (960), ScotchLinkages (189,412) and AdditionalArrangements (1,954), with
+recipes 640,561, transitions 6,220, contact frames 5,537 and tender 5,140. Results are in
+build/candidate-3.0.8.8/full-offline-validation.txt. Delta passes only with another
+session's uncommitted fixture change in the working tree (unique S282s receive Delta since
+84da737a). All 67 installed package files match the ZIP and Settings.xml was preserved; the
+3.0.8.7 install is backed up under build/candidate-3.0.8.8/install-backups. Game testing
+is pending with James.
+
 ## CURRENT — 22 November 2026: 3.0.8.7-indev rebuilt from 84a92aa3, staged and validated (not installed, pushed or published)
 
 The rebuild adds b22c5455 (2-2-2 LocoMeshSplitter smokebox door and lamp clones narrowed) and
