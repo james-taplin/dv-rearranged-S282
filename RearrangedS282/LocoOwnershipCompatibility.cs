@@ -25,7 +25,7 @@ namespace RearrangedS282
         }
         [ThreadStatic] private static LoadState loading;
         private static Harmony patches;
-        private static bool requestPatched;
+        private static bool requestPatched, requestFailed, contractWarned;
 
         internal static void Register(Harmony harmony)
         {
@@ -45,18 +45,31 @@ namespace RearrangedS282
             var trackers=AccessTools.Field(type,"_ownedLocosTrackers")?.GetValue(instance) as IList;
             var pending=AccessTools.Field(type,"ownedLocosGuidsAndValuesTemp")?.GetValue(instance) as IDictionary;
             if(trackers==null||pending==null)
-                throw new InvalidOperationException("Installed LocoOwnership manager has an unsupported load-state contract.");
+            {
+                // LO is optional: without its fields the save loads as LO alone would load it.
+                if(!contractWarned)Main.Logger.Warning("Installed LocoOwnership manager has an unsupported load-state contract; owned locomotives load without Rearranged's failed-load rollback.");
+                contractWarned=true;return null;
+            }
             return new LoadState {Trackers=trackers,Pending=pending,Live=trackers.Cast<object>().ToArray(),
                 Prices=pending.Keys.Cast<object>().Select(key=>new DictionaryEntry(key,pending[key])).ToArray(),Previous=loading};
         }
         private static void PatchRequest()
         {
-            if(requestPatched)return;
-            var type=AccessTools.TypeByName("LocoOwnership.Shared.CarTeleporter");
-            var method=AccessTools.Method(type,"TeleportLocomotive");
-            if(method==null)throw new InvalidOperationException("Installed LocoOwnership Request lifecycle is unsupported.");
-            patches.Patch(AccessTools.EnumeratorMoveNext(method),transpiler:new HarmonyMethod(typeof(LocoOwnershipCompatibility),nameof(RequestSpacing)));
-            requestPatched=true;
+            if(requestPatched||requestFailed)return;
+            try
+            {
+                var type=AccessTools.TypeByName("LocoOwnership.Shared.CarTeleporter");
+                var method=AccessTools.Method(type,"TeleportLocomotive");
+                if(method==null)throw new InvalidOperationException("Installed LocoOwnership Request lifecycle is unsupported.");
+                patches.Patch(AccessTools.EnumeratorMoveNext(method),transpiler:new HarmonyMethod(typeof(LocoOwnershipCompatibility),nameof(RequestSpacing)));
+                requestPatched=true;
+            }
+            catch(Exception ex)
+            {
+                // Runs inside CarsSaveManager.Load: a different LO build must not stop the save loading.
+                requestFailed=true;
+                Main.Logger.Warning("LocoOwnership Request spacing was not patched; owned S282 Requests keep LO's fixed 1.4 m gap: "+ex.Message);
+            }
         }
         private static IEnumerable<CodeInstruction> RequestSpacing(IEnumerable<CodeInstruction> instructions)
         {
@@ -88,7 +101,15 @@ namespace RearrangedS282
         {
             [HarmonyPriority(Priority.First)]
             private static void Prefix(out LoadState __state)
-            {__state=Capture();if(__state!=null)loading=__state;}
+            {
+                try{__state=Capture();}
+                catch(Exception ex)
+                {
+                    __state=null;
+                    Main.Logger.Warning("LocoOwnership load state could not be captured; this load has no Rearranged rollback: "+ex.Message);
+                }
+                if(__state!=null)loading=__state;
+            }
             [HarmonyPriority(Priority.Last)]
             private static Exception Finalizer(bool __result,Exception __exception,LoadState __state)
             {
