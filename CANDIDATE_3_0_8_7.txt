@@ -9,6 +9,13 @@ New arrangements
 
 Changed
 - The high-speed 2-8-x are back on the radio and their UMM options return.
+- High-speed 2-8-0/2-8-2/2-8-4: the tanks and number plates sit 0.49 m higher
+  on the running board, and the drivers, cab front and trailing truck come
+  back 1.75 m, so the front driver is under the crosshead guide again and the
+  rods are normal length.
+- 2-2-2 Super Single: the LocoMeshSplitter smokebox door and headlight clones
+  (LOD0 and LOD1) are narrowed to match the native door. Check the smokebox
+  front and lamp; Player.log notes any clone it could not read.
 - The option to hide the crosshead guide's rear plate is removed.
 - LOD1 crosshead guides, cylinder casings and the Pacific/Hudson dry-pipe
   sockets are measured from the vertices they draw. Check them at a
