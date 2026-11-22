@@ -48,7 +48,9 @@ namespace RearrangedS282
                 {
                     float? shift=part=="s282a_sand_dome"?(float?)layout.SandShift:
                         part=="s282a_bell"?layout.BellShift:null;
-                    if(part=="s282a_bell_air_line")
+                    // Lengthened: the air line follows the same slices as the
+                    // running board it is clamped to, and so ends at the bell.
+                    if(part=="s282a_bell_air_line"&&layout.Delta<0f)
                     {
                         float adjustment=layout.BellShift-layout.RearShift;
                         using(var sections=BodySectionResizer.Create(input,new BodySectionMap(.824f,5.356f,adjustment),false))

@@ -356,7 +356,10 @@ public static partial class BodyRecipeProbe
                 Near(fireAudio.localPosition.z,-delta,"Coherent fire audio follows cab");Near(layeredFire.localPosition.z,0,"Layered fire source retains parent-relative pose");
                 // BodyLengthLayout.BellShift: bodies shortened by more than 1.5 m set the bell back a further 0.3 m
                 // (the 2-2-2 Super Single, and the 2-6-0 since 6ff56545 shortened it to -2.276 m).
-                Near(bellAudio.localPosition.z,-delta+(delta<-1.5f?-.3f:0),"Bell audio follows fitting");Near(fixedAudio.localPosition.z,0,"Wheel audio stays fixed");
+                // Lengthened bodies (22 Nov 2026): the bell sits ahead of the bell-whistle
+                // slice 4.88..5.04 only, so it keeps that slice's share of delta.
+                float bellShift=delta>0f?delta*(.16f/1.29f)-delta:-delta+(delta<-1.5f?-.3f:0);
+                Near(bellAudio.localPosition.z,bellShift,"Bell audio follows fitting");Near(fixedAudio.localPosition.z,0,"Wheel audio stays fixed");
                 Check(car.interior.position==interiorPosition&&car.frontCoupler.visualCoupler.chain.position==chainPosition,"Interior parent and front coupling mounts stay fixed");
                 Near(car.InterCouplerDistance,13.56f+delta,"Measured physical coupling distance");Near(car.logicCar.length,car.InterCouplerDistance,"Native logic length follows anchors");
                 Check(car.FrontCouplerAnchor.localPosition==anchors,"Front anchor fixed");Near(car.RearCouplerAnchor.localPosition.z,rear.z-delta,"Rear anchor follows body");
@@ -378,21 +381,29 @@ public static partial class BodyRecipeProbe
                     // shortening; measure the roof/barrel band for body extent.
                     float minHeight=filter.name.Contains("body_LOD")?2.5f:float.NegativeInfinity;
                     var original=sourceMeshes[filter];var before=UsedBounds(original,filter.transform,car.transform,minHeight);var after=UsedBounds(mesh,filter.transform,car.transform,minHeight);
-                    float Expected(float z)=>(z<=5.65f?z:z>=8.55f?z+delta:5.65f+(z-5.65f)*(2.9f+delta)/2.9f)-delta;
+                    // Lengthening (22 Nov 2026): four slices share delta by width.
+                    float Extended(float z)
+                    {
+                        float add=0f;
+                        foreach(var (r,f) in new[]{(4.88f,5.04f),(5.88f,6.11f),(8.18f,8.87f),(9.09f,9.30f)})
+                        {float share=delta*(f-r)/1.29f;if(z>=f)add+=share;else if(z>r)add+=share*(z-r)/(f-r);}
+                        return z+add-delta;
+                    }
+                    float Expected(float z)=>delta>0f?Extended(z):(z<=5.65f?z:z>=8.55f?z+delta:5.65f+(z-5.65f)*(2.9f+delta)/2.9f)-delta;
                     float lo=Expected(before.min.z),hi=Expected(before.max.z);
                     // Independent mirror of BoilerStretch (20 Nov 2026): the boiler seam
-                    // band 6.20..6.32 stays rigid. Lengthening: rear bay 5.65..6.20 takes the
-                    // dome's existing share. Shortening: 5.65..6.20 and 6.32..8.55 shrink in
-                    // proportion to their lengths.
+                    // band 6.20..6.32 stays rigid. Lengthening: the dome sits between slices
+                    // 5.88..6.11 and 8.18..8.87, so it takes the two rear slices' shares.
+                    // Shortening: 5.65..6.20 and 6.32..8.55 shrink in proportion to their lengths.
                     float DomeShift()
                     {
-                        if(delta>0f)return delta*((7.1785125f-5.65f)/2.9f)-delta;
+                        if(delta>0f)return delta*((.16f+.23f)/1.29f)-delta;
                         float rs=delta*(.55f/(.55f+2.23f)),z=7.1785125f+rs;
                         return 6.32f+rs+(z-6.32f-rs)*(2.23f+delta-rs)/2.23f-7.1785125f-delta;
                     }
                     if(filter.name=="s282a_sand_dome"){float shift=DomeShift();lo=before.min.z+shift;hi=before.max.z+shift;}
-                    if(filter.name=="s282a_bell"){lo=before.min.z-delta+(delta<-1.5f?-.3f:0);hi=before.max.z-delta+(delta<-1.5f?-.3f:0);}
-                    if(filter.name=="s282a_bell_air_line"){lo=before.min.z-delta;hi=before.max.z-delta+(delta<-1.5f?-.3f:0);}
+                    if(filter.name=="s282a_bell"){lo=before.min.z+bellShift;hi=before.max.z+bellShift;}
+                    if(filter.name=="s282a_bell_air_line"&&delta<0f){lo=before.min.z-delta;hi=before.max.z-delta+(delta<-1.5f?-.3f:0);}
                     if(filter.name=="s282a_body"&&delta<0)
                     {
                         // Fixed rear wheel/suspension islands can still set the

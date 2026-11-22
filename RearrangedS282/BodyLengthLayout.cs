@@ -19,7 +19,12 @@ namespace RearrangedS282
         internal float MapZ(float z)
         {foreach(var map in StretchMaps)z=map.MapZ(z);return z-Delta;}
         internal float SandShift => MapZ(SandCentre)-SandCentre;
-        internal float BellShift => -Delta+(Delta < -1.5f ? -.3f : 0f);
+        // Lengthening: the bell (s282a_bell z 5.23..5.55) sits between the
+        // bell-whistle and dome-bell slices, so it moves with the map there.
+        // Shortening keeps the native rigid rear move and its extra setback.
+        internal const float BellCentre=5.39f;
+        internal float BellShift => Delta > 0f ? MapZ(BellCentre)-BellCentre : -Delta+(Delta < -1.5f ? -.3f : 0f);
+        internal float StretchFront => BoilerStretch.StretchFront(Delta);
         internal BodyLengthLayout(int arrangement,float delta){Arrangement=arrangement;Delta=delta;}
 
         internal static Transform Resolve(Transform root,string path)

@@ -208,7 +208,7 @@ namespace RearrangedS282
                         var bounds=new Bounds(toCar.MultiplyPoint3x4(box.center),Vector3.zero);
                         foreach(int x in new[]{-1,1})foreach(int y in new[]{-1,1})foreach(int z in new[]{-1,1})
                             bounds.Encapsulate(toCar.MultiplyPoint3x4(box.center+Vector3.Scale(box.size,new Vector3(x,y,z))*.5f));
-                        if(bounds.min.z>=BodyLengthLayout.FrontCut)continue;
+                        if(bounds.min.z>=layout.StretchFront)continue;
                         float rear=layout.MapZ(bounds.min.z)-bounds.min.z,front=layout.MapZ(bounds.max.z)-bounds.max.z;
                         var center=box.center+fromCar.MultiplyVector(Vector3.forward*((front+rear)*.5f));
                         var size=box.size;

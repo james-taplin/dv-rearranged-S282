@@ -69,13 +69,30 @@ namespace RearrangedS282
                 return new[] { new BodySectionMap(RearCut, SeamRear, rearShare),
                     new BodySectionMap(SeamFront + rearShare, FrontCut + rearShare, delta - rearShare) };
             }
-            // Share extension between the bays either side of the sand dome,
-            // preserving the opening and the dome's existing rigid translation.
-            // The rear bay stops behind the seam; seam to dome moves rigidly.
-            float rearDelta = delta * ((SandCentre - RearCut) / (FrontCut - RearCut));
-            return new[] { new BodySectionMap(RearCut, SeamRear, rearDelta),
-                new BodySectionMap(DomeFront + rearDelta, FrontCut + rearDelta, delta - rearDelta) };
+            // Lengthening (James, 22 Nov 2026; BODY_STRETCH_SLICES_PLAN.md): four
+            // plain-barrel slices clear of the handrail standoffs (5.75-5.79,
+            // 8.14-8.17), pipe brackets, seam, bell and whistle. Each takes delta
+            // in proportion to its width, so all four stretch by the same scale.
+            // Maps run rear to front; each starts where the earlier ones left it.
+            var maps = new BodySectionMap[ExtensionSlices.Length];
+            float moved = 0f;
+            for (int i = 0; i < maps.Length; i++)
+            {
+                float rear = ExtensionSlices[i].Rear, front = ExtensionSlices[i].Front;
+                float share = i == maps.Length - 1 ? delta - moved : delta * ((front - rear) / ExtensionWidth);
+                maps[i] = new BodySectionMap(rear + moved, front + moved, share);
+                moved += share;
+            }
+            return maps;
         }
+
+        // Car z, measured from the drawn LOD0 and LOD1 split-body vertices
+        // (3.0.8.7 recipe probe): S4 bell-whistle, S3 dome-bell, S2, S1 smokebox.
+        internal static readonly (float Rear, float Front)[] ExtensionSlices =
+            { (4.88f, 5.04f), (5.88f, 6.11f), (8.18f, 8.87f), (9.09f, 9.30f) };
+        internal const float ExtensionWidth = (5.04f - 4.88f) + (6.11f - 5.88f) + (8.87f - 8.18f) + (9.30f - 9.09f);
+        // Front of the stretched region: native geometry ahead of it never moves.
+        internal static float StretchFront(float delta) => delta > 0f ? 9.30f : FrontCut;
     }
 
     // Each result section keeps the original material slots. Cut edges are open:

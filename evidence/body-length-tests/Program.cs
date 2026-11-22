@@ -44,18 +44,53 @@ internal static class Program
             for (float z = BoilerStretch.SeamRear + .005f; z <= BoilerStretch.SeamFront - .005f; z += .01f)
                 Check(Math.Abs((MapAll(maps, z + .001f) - MapAll(maps, z - .001f)) / .002f - 1f) < 1e-2f, "Seam band slope not 1 at delta " + delta);
             // Fixed rear datum, total length change, monotonic mapping.
-            Check(Near(MapAll(maps, BoilerStretch.RearCut - .5f), BoilerStretch.RearCut - .5f), "Rear datum moved at delta " + delta);
-            Check(Math.Abs(MapAll(maps, BoilerStretch.FrontCut + .5f) - (BoilerStretch.FrontCut + .5f + delta)) < 1e-4f, "Front did not follow delta " + delta);
+            float rearDatum = (delta > 0f ? BoilerStretch.ExtensionSlices[0].Rear : BoilerStretch.RearCut) - .5f;
+            float frontDatum = BoilerStretch.StretchFront(delta) + .5f;
+            Check(Near(MapAll(maps, rearDatum), rearDatum), "Rear datum moved at delta " + delta);
+            Check(Math.Abs(MapAll(maps, frontDatum) - (frontDatum + delta)) < 1e-4f, "Front did not follow delta " + delta);
             float previous = float.NegativeInfinity;
-            for (float z = 5f; z < 9.5f; z += .02f) { float next = MapAll(maps, z); Check(next > previous, "Body folded at delta " + delta); previous = next; }
+            for (float z = 4f; z < 10f; z += .02f) { float next = MapAll(maps, z); Check(next > previous, "Body folded at delta " + delta); previous = next; }
+            if (delta > 0f) ExtensionSlices(maps, delta);
             // Lengthening keeps the sand-dome footprint rigid as before.
             if (delta > 0f)
                 Check(Math.Abs((MapAll(maps, 7.9375f) - MapAll(maps, 6.4246f)) - (7.9375f - 6.4246f)) < 1e-4f, "Sand-dome footprint resized at delta " + delta);
             seamChecks++;
         }
+        Check(extensionChecks > 0, "No lengthening delta exercised the four slices");
+        // Before 22 Nov 2026 lengthening used bays 5.65..6.20 and 7.96..8.55, which
+        // crossed the handrail standoffs at 5.75..5.79 and 8.14..8.17.
+        Check(5.65f < 5.75f && 6.20f > 5.79f && 7.96f < 8.14f && 8.55f > 8.17f, "Reproduction: old lengthening bays crossed both standoff pairs");
         // Before 20 Nov 2026 the rear bay ran 5.65..6.40 across the seam.
         float legacyRear = 5.65f + (6.239f - 5.65f) * (.75f + 3.63f) / .75f, legacyFront = 5.65f + (6.284f - 5.65f) * (.75f + 3.63f) / .75f;
         Check(legacyFront - legacyRear > .2f, "Reproduction: old rear bay stretched the 2-10-10-2 seam over 0.2 m");
+    }
+
+    // James, 22 Nov 2026 (BODY_STRETCH_SLICES_PLAN.md): lengthening uses four
+    // measured slices sharing delta by width, so each stretches by the same
+    // scale. Fittings between and around them keep their native length.
+    private static int extensionChecks;
+    private static void ExtensionSlices(BodySectionMap[] maps, float delta)
+    {
+        var slices = new[] { (4.88f, 5.04f), (5.88f, 6.11f), (8.18f, 8.87f), (9.09f, 9.30f) };
+        float width = slices.Sum(s => s.Item2 - s.Item1), scale = 1f + delta / width;
+        float Slope(float z) => (MapAll(maps, z + .001f) - MapAll(maps, z - .001f)) / .002f;
+        foreach (var (rear, front) in slices)
+        {
+            Check(Math.Abs((MapAll(maps, front) - MapAll(maps, rear)) - (front - rear) * scale) < 1e-3f, "Slice " + rear + " not proportional at delta " + delta);
+            for (float z = rear + .005f; z < front - .004f; z += .01f)
+                Check(Math.Abs(Slope(z) / scale - 1f) < 1e-2f, "Slice " + rear + " not uniform at delta " + delta);
+        }
+        // Measured fittings (car z): whistle, bell, pipe-bracket rings, handrail
+        // standoffs, boiler seam, sand dome, smokebox rings.
+        var rigid = new[] { (4.37f, 4.60f), (5.23f, 5.55f), (5.57f, 5.63f), (5.75f, 5.79f), (5.865f, 5.87f), (6.12f, 6.125f),
+            (6.20f, 6.32f), (6.42f, 7.94f), (8.14f, 8.17f), (8.88f, 8.96f), (9.07f, 9.08f) };
+        foreach (var (rear, front) in rigid)
+        {
+            Check(Math.Abs((MapAll(maps, front) - MapAll(maps, rear)) - (front - rear)) < 1e-4f, "Fitting " + rear + " resized at delta " + delta);
+            for (float z = rear + .002f; z < front - .001f; z += .005f)
+                Check(Math.Abs(Slope(z) - 1f) < 1e-2f, "Fitting " + rear + " stretched at delta " + delta);
+        }
+        extensionChecks++;
     }
 
     private static int Main(string[] args)
