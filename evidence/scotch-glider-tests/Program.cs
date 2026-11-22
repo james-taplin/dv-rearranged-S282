@@ -19,7 +19,10 @@ internal static class Program {
       try {
         using var data=JsonDocument.Parse(File.ReadAllText(args[0]));
         var wheels=data.RootElement.GetProperty("wheels").EnumerateArray().Where(w=>w.GetProperty("lod").GetInt32()==0).ToDictionary(w=>w.GetProperty("axle").GetInt32(),w=>ReadVector(w.GetProperty("position")));
-        foreach(float yaw in new[]{0f,47f}) foreach(bool alternateTrailing in new[]{false,true}) {
+        // alternate: the 4-6-2 Alternate (ID 51) shares this geometry with Prairie-sized
+        // 1.11 drivers, native lead wheels and the trailing truck advanced 0.859 m.
+        foreach(bool alternate in new[]{false,true}) foreach(float yaw in new[]{0f,47f}) foreach(bool alternateTrailing in new[]{false,true}) {
+          float s=alternate?WheelRearranger.ReservoirClearDriverScale:WheelRearranger.ScotchDriverScale;
           var m=new GameObject("car").AddComponent<WheelRearranger>();
           m.transform.localPosition=new Vector3(80,5,-130);m.transform.localRotation=Quaternion.Euler(0,yaw,0);
           m.driveL=Child(m.transform,"left",new Vector3(0,0,-2.1f));m.driveR=Child(m.transform,"right",new Vector3(0,0,-2.1f));
@@ -39,19 +42,23 @@ internal static class Program {
           var vanilla=F("vanilla",0,.53f,.1f);var small=F("small",0,.44f,.1f);var support=F("support",0,.6f,.1f);
           m.firstRearAxle=vanilla;m.secondRearAxle=small;m.secondRearAxleSupport=support;
           vanilla.gameObject.SetActive(!alternateTrailing);support.gameObject.SetActive(!alternateTrailing);small.gameObject.SetActive(alternateTrailing);
+          // Native lead truck: two .352 m-per-unit axles at scale 1.25.
+          var lead1=F("lead1",0,.352f*1.25f,9.6f);var lead2=F("lead2",0,.352f*1.25f,10.6f);
+          lead1.localScale=new Vector3(1,1.25f,1.25f);lead2.localScale=new Vector3(1,1.25f,1.25f);m.firstFrontAxle=lead1;m.secondFrontAxle=lead2;
+          var leadBefore=new[]{lead1.localPosition,lead2.localPosition};
           var trailing=alternateTrailing?small:vanilla;var hidden=alternateTrailing?vanilla:small;
           var trailingBefore=trailing.localPosition;var hiddenBefore=hidden.localPosition;var supportBefore=support.localPosition;
           var anchors=new[]{m.leftSecondBrakeCaliper,m.leftThirdBrakeCaliper,m.leftFourthBrakeCaliper,m.rightSecondBrakeCaliper,m.rightThirdBrakeCaliper,m.rightFourthBrakeCaliper,m.spark1L,m.spark1R,m.spark2L,m.spark2R,m.spark3L,m.spark3R};
           var baseline=anchors.Select(t=>m.transform.InverseTransformPoint(t.position)).ToArray();
           float frontBefore=m.transform.InverseTransformPoint(m.secondRightDriveWheel.position).z;
-          m.ApplyScotchFixture();
-          m.Align(49); // Actual shared additional-axle dispatcher, called after geometry.
-          float shift=(1.2879f-1.335f)*wheels[2].z;float lift=(1.335f-1.2879f)*wheels[2].y;
-          Check(Near(m.AppliedRadius,.712f*1.335f),"Physics radius is nominal measured tread radius");
-          Check(Near(m.driveR.localScale,new Vector3(1,1.335f,1.335f))&&Near(m.driveL.localScale,new Vector3(-1,1.335f,1.335f)),"Both native drives grow consistently");
+          if(alternate)m.ApplyAlternateFixture();else m.ApplyScotchFixture();
+          m.Align(alternate?51:49); // Actual shared additional-axle dispatcher, called after geometry.
+          float shift=(1.2879f-s)*wheels[2].z;float lift=(s-1.2879f)*wheels[2].y;
+          Check(Near(m.AppliedRadius,.712f*s),"Physics radius is nominal measured tread radius");
+          Check(Near(m.driveR.localScale,new Vector3(1,s,s))&&Near(m.driveL.localScale,new Vector3(-1,s,s)),"Both native drives grow consistently");
           Check(Near(m.transform.InverseTransformPoint(m.secondRightDriveWheel.position).z,frontBefore),"Front driver datum stays fixed");
           for(int i=0;i<anchors.Length;i++) {
-            var expected=new Vector3(baseline[i].x,baseline[i].y*1.335f/1.2879f,(baseline[i].z+2.1f)*1.335f/1.2879f-2.1f+shift);
+            var expected=new Vector3(baseline[i].x,baseline[i].y*s/1.2879f,(baseline[i].z+2.1f)*s/1.2879f-2.1f+shift);
             Check(Near(m.transform.InverseTransformPoint(anchors[i].position),expected),"Detached brake/spark follows the original drivetrain frame");
           }
           Check(Near(m.splitS282A.Cylinders,new Vector3(0,.21f+lift,shift)),"LMS cylinder, particles and gear use absolute moved frame");
@@ -60,10 +67,22 @@ internal static class Program {
           for(int i=0;i<3;i++)Check(Near(axle[i].position,visual[i].position)&&ReferenceEquals(axle[i].GetComponent<PoweredWheel>().wheelTransform,visual[i]),"Physical axle follows its native visible driver");
           // Fleet rule (18 Nov 2026): the shown trailing option moves 0.12 m back
           // to sit 40 cm behind the enlarged rear driver; hidden parts stay put.
-          Check(Near(trailing.localPosition,trailingBefore+new Vector3(0,0,WheelRearranger.ScotchTrailingShiftM))&&WheelRearranger.ScotchTrailingShiftM==-.12f,"Shown trailing option moves 0.12 m back");
+          // The Alternate advances it a further 0.859 m (BodyPhysicsProfile).
+          float truck=WheelRearranger.ScotchTrailingShiftM+(alternate?.859f:0f);
+          Check(WheelRearranger.ScotchTrailingShiftM==-.12f&&BodyPhysicsProfile.AlternateTrailingAdvanceM==.859f,"Trailing truck rule values");
+          Check(Near(trailing.localPosition,trailingBefore+new Vector3(0,0,truck)),"Shown trailing option follows the truck rule");
           Check(Near(hidden.localPosition,hiddenBefore),"Hidden trailing option is not repositioned");
-          Check(Near(support.localPosition,alternateTrailing?supportBefore:supportBefore+new Vector3(0,0,-.12f)),"Trailing frame follows only the shown vanilla axle");
-          try {m.ApplyScotchFixture();throw new Exception("Repeated apply without stock restore was accepted");} catch(InvalidOperationException) {Check(true,"Repeated apply must first restore Pacific");}
+          Check(Near(support.localPosition,alternateTrailing?supportBefore:supportBefore+new Vector3(0,0,truck)),"Trailing frame follows only the shown vanilla axle");
+          // 65f751a6 (22 Nov 2026): Scotch lead axles shrink 1.25 -> .98 and sit on the
+          // rail (.352 m per unit scale) at their native x/z; the Alternate keeps them.
+          float leadScale=alternate?1.25f:WheelRearranger.ScotchLeadWheelScale;
+          Check(WheelRearranger.ScotchLeadWheelScale==.98f,"Scotch lead wheel scale");
+          var leads=new[]{lead1,lead2};
+          for(int i=0;i<2;i++){
+            Check(Near(leads[i].localScale,new Vector3(1,leadScale,leadScale)),"Lead axle scale");
+            Check(Near(leads[i].localPosition,new Vector3(leadBefore[i].x,.352f*leadScale,leadBefore[i].z)),"Lead axle stays on the rail at its native position");
+          }
+          try {if(alternate)m.ApplyAlternateFixture();else m.ApplyScotchFixture();throw new Exception("Repeated apply without stock restore was accepted");} catch(InvalidOperationException) {Check(true,"Repeated apply must first restore Pacific");}
         }
         var report=new {passed=true,checks,arrangementId=49,driverRadiusM=.712f*1.335f,driverScale=1.335f,driveOffsetZ=-2.1f+(1.2879f-1.335f)*wheels[2].z,scope="Actual Scotch partial and native axle helper with managed transform and LMS stand-ins; no Unity player or integrated dispatch."};
         File.WriteAllText(args[1],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(report));return 0;

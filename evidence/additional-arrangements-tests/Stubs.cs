@@ -189,7 +189,11 @@ namespace UnityEngine {
     public sealed class Animator : Behaviour { }
 }
 namespace RearrangedS282 {
-    internal enum WheelArrangementType { s440=0,s280Big=12,s282Big=13,s284Big=14,s260=34,s240=35,s222=36,s262=44,s482Big=48,s462Scotch=49 }
+    internal enum WheelArrangementType { s440=0,s280Big=12,s282Big=13,s284Big=14,s260=34,s240=35,s222=36,s262=44,s482Big=48,s462Scotch=49,s462Alternate=51 }
+    // Mirrors WheelArrangement.IsScotchGliderVariant (81b4188e, 4-6-2 Alternate).
+    internal static class WheelArrangement {
+        internal static bool IsScotchGliderVariant(int id)=>id==(int)WheelArrangementType.s462Scotch||id==(int)WheelArrangementType.s462Alternate;
+    }
     internal sealed class Settings { public float giant222DriverDiameterMetres=2.8f; }
     internal static class Main { public static readonly Settings settings=new(); public static readonly TestLogger Logger=new(); }
     internal sealed class TestLogger { public readonly List<string> Messages=new(); public void Log(string v)=>Messages.Add(v); }
