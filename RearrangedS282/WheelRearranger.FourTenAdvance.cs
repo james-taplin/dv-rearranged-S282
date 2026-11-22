@@ -12,10 +12,10 @@ namespace RearrangedS282
         // radius rods (the drivers stay), and bring the bogie's rear axle back behind them so the
         // truck straddles the block.
         internal const float FourTenCylinderAdvanceM = .9f;
-        internal const float UnionPacificCylinderAdvanceM = .8f;
+        internal const float UnionPacificCylinderAdvanceM = .88f; // .8 + .08 (James, 22 Nov 2026: cylinders and rear lead axle forward together)
         // Local z of the rear lead axle (4-10-x/4-12-2 native 1.45 = car z9.45; Express was 1.65).
         internal const float FourTenLeadRearAxleLocalZ = .3f;
-        internal const float UnionPacificLeadRearAxleLocalZ = .45f; // was .2: the drivers moved .31 m forward with the native-position cylinders
+        internal const float UnionPacificLeadRearAxleLocalZ = .53f; // .45 + .08 with the cylinders (James, 22 Nov 2026); was .2 before the drivers moved .31 m forward
         internal const float ExpressLeadRearAxleLocalZ = .35f;
 
         private static float CylinderAdvance(int id) => IsHighSpeed(id) ? HighSpeedSetbackM : IsFourTen(id) ? FourTenCylinderAdvanceM
