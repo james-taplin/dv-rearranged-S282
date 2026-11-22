@@ -31,9 +31,13 @@ namespace RearrangedS282
         }
         internal static float VolumeRatio(int id,float stockDiameter,float stockLength)
         {float d=Diameter(id,stockDiameter)/stockDiameter;return d*d*(stockLength+Delta(id))/stockLength;}
-        internal static float PilotOffset(int id)
-            => id==6||id==7||id==8||id==18||id==19||id==20||id==27 ? -.47f : 0f;
-        internal static bool NeedsBody(int id) => Delta(id)!=0f || PilotOffset(id)!=0f;
+        // James, 22 Nov 2026: the 0-x-x pilot, steps and front coupling stay at the stock
+        // position (the legacy .47 m setback put the steps inside the advanced cylinders).
+        // The offset remains part of the body-recipe layout; every arrangement now uses 0.
+        internal static float PilotOffset(int id) => 0f;
+        // The seven conventional 0-x-x had a physical body through their pilot setback;
+        // keep them eligible so their saved recipes still restore (the 0-8-4's Delta is 0).
+        internal static bool NeedsBody(int id) => Delta(id)!=0f || PilotOffset(id)!=0f || WheelArrangement.IsZeroLeadingConventional(id);
         internal static float VolumeLitres(float diameter,float length,float capacityMultiplier)
         {
             Positive(diameter);Positive(length);Positive(capacityMultiplier);

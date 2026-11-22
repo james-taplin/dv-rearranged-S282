@@ -390,7 +390,8 @@ internal static class FleetRules
                 float rearOffset = frontOffset + scale * Native[2] - radius - .1f - scale * 10.22f;
                 foreach (float offset in new[] { frontOffset, rearOffset })
                     D(radius, offset + scale * (Native[1] + pitch), offset + scale * Native[1], offset + scale * Native[2]);
-                L.CylFront = 10.82f;
+                // 22 Nov 2026: front cylinders drawn back on shorter rods for the front-step clearance (drivers unchanged).
+                L.CylFront = 10.82f - Const("TrucklessMalletFrontCylinderSetbackM");
                 L.CylRear = L.CylFront - scale * CylLength;
                 L.ExpectDriverDiameter = 1.284f;
                 L.Source = "source";

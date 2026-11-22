@@ -79,7 +79,7 @@ public static partial class BodyRecipeProbe
         foreach(int id in Enumerable.Range(0,FleetDelta.Length))
         {
             Mark("physics "+id);
-            float delta=FleetDelta[id],pilot=new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0;
+            float delta=FleetDelta[id],pilot=0f; // 22 Nov 2026: every 0-x-x keeps the stock pilot
             Near((float)Call("BodyPhysicsProfile","Delta",id),delta,"Approved fleet delta "+id);
             Near((float)Call("BodyPhysicsProfile","PilotOffset",id),pilot,"Existing pilot offset "+id);
             var car=Rig(template);var boiler=AddSimulation(car);var definition=car.GetComponent<BoilerDefinition>();

@@ -299,7 +299,7 @@ public static partial class BodyRecipeProbe
                 if(recipe!=null)
                 {
                     var owner=loco.GetComponent(T("BodyLengthRestoration"));Call(owner.GetType(),"AssertCommitted",owner);
-                    Near(loco.FrontCouplerAnchor.localPosition.z,12.225f+(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0),"Committed front anchor after actual preparation "+id);
+                    Near(loco.FrontCouplerAnchor.localPosition.z,12.225f,"Committed front anchor after actual preparation "+id);
                     var committedChain=frontChain.localPosition;
                     Check(((Vector3)resetPoint.GetValue(chainReset)-committedChain).sqrMagnitude<1e-8f,"Native chain reset point follows the committed mount "+id);
                     resetOnEnable.Invoke(chainReset,null);
@@ -320,15 +320,15 @@ public static partial class BodyRecipeProbe
                         var committed=loco.FrontCouplerAnchor.localPosition;loco.FrontCouplerAnchor.localPosition=committed+Vector3.forward*.47f;
                         string error=null;try{Call(owner.GetType(),"AssertCommitted",owner);}catch(InvalidOperationException ex){error=ex.Message;}
                         finally{loco.FrontCouplerAnchor.localPosition=committed;}
-                        Check(error!=null&&error.Contains("front anchor")&&error.Contains("11.755")&&error.Contains("12.225"),"Front-anchor failure names field and actual/expected values");
+                        Check(error!=null&&error.Contains("front anchor")&&error.Contains("12.695")&&error.Contains("12.225"),"Front-anchor failure names field and actual/expected values");
                         Call(owner.GetType(),"AssertCommitted",owner);checkedDiagnostic=true;
                     }
                 }
                 if(id==6)Check(checkedSaveHeal,"0-8-0 save heal case ran");
-                var pilot=Vector3.forward*(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0);
+                var pilot=Vector3.zero; // stock pilot on every arrangement (22 Nov 2026)
                 Check((frontChain.position-originalChain-pilot).sqrMagnitude<1e-8f,"Repeated chain mount follows pilot without drift "+id);
                 Check((frontHose.position-originalHose-pilot).sqrMagnitude<1e-8f,"Repeated hose mount follows pilot without drift "+id);
-                Near(loco.InterCouplerDistance,13.56f+delta+(new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0),"Repeated coupling distance "+id);
+                Near(loco.InterCouplerDistance,13.56f+delta,"Repeated coupling distance "+id);
                 Near(tender.rb.position.z,original.z-delta,"Repeated tender placement "+id);
                 Check(a.coupledTo==b&&b.coupledTo==a&&a.GetAirHoseConnectedTo()==b,"Repeated native connections "+id);
                 var vessel=(LocoSim.Implementations.WaterPressureVessel)Get(boiler,"vessel");

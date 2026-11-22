@@ -25,7 +25,7 @@ namespace RearrangedS282
 
         private sealed class MalletSpec
         {
-            internal int Front, Rear; internal bool Leading, Trailing; internal float FrontExtra; internal string Name;
+            internal int Front, Rear; internal bool Leading, Trailing; internal float FrontExtra, FrontCylinderSetback; internal string Name;
         }
 
         // James, 20 Nov 2026: the 0-8-8-0 and 2-10-10-2 take the 2-6-6-2's 1.07 m drivers
@@ -40,6 +40,12 @@ namespace RearrangedS282
         // The 0-8-8-0 Angus likewise takes 1.2 m drivers (James, 20 Nov 2026); its front cylinders keep their .6 m advance.
         internal const float AngusDriverScale = .8426f;
         internal const float TrucklessMalletDriverSizeFactor = 1.07f;
+        // James, 22 Nov 2026: at least 5 cm between the front cylinders and the front steps on every 0-x-x.
+        // The front engine's cylinders, guides and cocks are drawn this far (body metres) back toward its
+        // drivers on shorter main and radius rods; drivers, rear engine and body stay. Measured by
+        // evidence/step-clearance-tests (the scaled casing's top meets the step platform first).
+        internal const float AngusFrontCylinderSetbackM = .16f;
+        internal const float TrucklessMalletFrontCylinderSetbackM = .12f;
         private static bool UsesFixedDriverScale(WheelArrangementType kind) =>
             kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s0660 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680;
         private static float FixedDriverScale(WheelArrangementType kind) =>
@@ -51,8 +57,8 @@ namespace RearrangedS282
         {
             switch (kind)
             {
-                case WheelArrangementType.s08880: return new MalletSpec { Front = 4, Rear = 4, FrontExtra = .6f, Name = "0-8-8-0" };
-                case WheelArrangementType.s0660: return new MalletSpec { Front = 3, Rear = 3, FrontExtra = .6f, Name = "0-6-6-0" };
+                case WheelArrangementType.s08880: return new MalletSpec { Front = 4, Rear = 4, FrontExtra = .6f, FrontCylinderSetback = AngusFrontCylinderSetbackM, Name = "0-8-8-0" };
+                case WheelArrangementType.s0660: return new MalletSpec { Front = 3, Rear = 3, FrontExtra = .6f, FrontCylinderSetback = TrucklessMalletFrontCylinderSetbackM, Name = "0-6-6-0" };
                 case WheelArrangementType.s2680: return new MalletSpec { Front = 3, Rear = 4, Leading = true, Name = "2-6-8-0" };
                 case WheelArrangementType.s28882: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Name = "2-8-8-8-2 (loco 2-8-8-0)" };
                 case WheelArrangementType.s2660: return new MalletSpec { Front = 3, Rear = 3, Leading = true, Name = "2-6-6-0" };
@@ -68,6 +74,8 @@ namespace RearrangedS282
             internal float Scale, FrontOffset, RearOffset, FrontLastDriver, RearCylinderFront, RearLastDriver, Radius, PinZ, FirstDriverShift, TrailingZ;
             internal Matrix4x4 Front => EngineMap(FrontOffset, Scale);
             internal Matrix4x4 Rear => EngineMap(RearOffset, Scale);
+            // Front engine cylinder side (cylinders, guides, cocks, cylinder colliders and outlets).
+            internal Matrix4x4 FrontCylinders => EngineMap(FrontOffset - Spec.FrontCylinderSetback, Scale);
         }
 
         private sealed class BigMalletAssets
@@ -164,17 +172,17 @@ namespace RearrangedS282
             {
                 PrepareEngineStatic(part, part, spec.Front);
                 part.gameObject.SetActive(true);
-                MapMalletPart(part, bigMallet.Front);
+                MapMalletPart(part, IsBigMalletCylinderSide(part) ? bigMallet.FrontCylinders : bigMallet.Front);
             }
             var colliders = MalletColliders.Select(path => transform.Find(path)).Where(t => t != null).ToArray();
-            foreach (var collider in colliders) MapMalletPart(collider, bigMallet.Front);
+            foreach (var collider in colliders) MapMalletPart(collider, bigMallet.FrontCylinders);
 
             foreach (var asset in bigMalletStatics[kind].Statics) if (asset != null) asset.gameObject.SetActive(true);
             var rearL = BigMalletRearDrive(spec.Rear, true); var rearR = BigMalletRearDrive(spec.Rear, false);
             rearL.localPosition = rearR.localPosition = new Vector3(0f, 0f, bigMallet.RearOffset);
             rearL.localScale = new Vector3(-1f, s, s); rearR.localScale = new Vector3(1f, s, s);
             rearL.gameObject.SetActive(true); rearR.gameObject.SetActive(true);
-            scaledEngineMaps = new[] { bigMallet.Front, bigMallet.Rear };
+            scaledEngineMaps = new[] { bigMallet.FrontCylinders, bigMallet.Rear };
             BindScaledEngineAnimation(rearL, rearR);
             BindEngineBrakeHeat(new[] { rearL, rearR }, Enumerable.Range(1, spec.Rear).ToArray());
 
@@ -204,11 +212,17 @@ namespace RearrangedS282
             BindArticulatedLods();
             if (spec.Front == 3) { HoldMalletDriverPitch(driveL); HoldMalletDriverPitch(driveR); }
             if (spec.Rear == 3) { HoldMalletDriverPitch(rearL); HoldMalletDriverPitch(rearR); }
+            if (spec.FrontCylinderSetback != 0f)
+                foreach (var drive in new[] { driveL, driveR })
+                    DriveRetarget.Bind(drive, -spec.FrontCylinderSetback / s, DriveRetarget.NativeWalschaertsRole, transform);
             Main.Logger.Log($"Articulated S282 {spec.Name}: scale {s:0.000}, {2f * bigMallet.Radius:0.00} m drivers; " +
                 $"engines at {bigMallet.FrontOffset:0.00}/{bigMallet.RearOffset:0.00}, pin {bigMallet.PinZ:0.00}, " +
-                $"rear cylinders {bigMallet.RearCylinderFront:0.00}, last driver {bigMallet.RearLastDriver:0.00}" +
+                $"front cylinders {bigMallet.FrontOffset - spec.FrontCylinderSetback + s * MeasureNativeCylinderFront():0.00}, rear cylinders {bigMallet.RearCylinderFront:0.00}, last driver {bigMallet.RearLastDriver:0.00}" +
                 (spec.Trailing ? $", trailing axle {bigMallet.TrailingZ:0.00}" : "") + " (body z).");
         }
+
+        private bool IsBigMalletCylinderSide(Transform part) =>
+            part == lfCylinder || part == rfCylinder || part == cylinderCocks || part == lfCrossheadBracket || part == rfCrossheadBracket;
 
         // LMS static pieces of one engine with n coupled drivers.
         private Transform[] EngineStaticParts(int coupled)

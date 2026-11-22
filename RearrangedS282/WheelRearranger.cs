@@ -1045,22 +1045,8 @@ namespace RearrangedS282
 
 			FixExplodedModel();
 
-			//if we're currently on a locomotive with no leading axles, that means
-			//we've moved the pilot back already. We need to move it forward before
-			//we forget.
-			switch (oldWA)
-			{
-				case WheelArrangementType.s080:
-				case WheelArrangementType.s082:
-				case WheelArrangementType.s084:
-				case WheelArrangementType.s0100:
-				case WheelArrangementType.s0102:
-				case WheelArrangementType.s0104:
-				case WheelArrangementType.s0120:
-					MoveArrangementPilot(new Vector2(0, 0.47f));
-					frontHandrail.gameObject.SetActive(true);
-					break;
-			}
+			// James, 22 Nov 2026: the 0-x-x keep the stock pilot, steps and front
+			// handrail (BodyPhysicsProfile.PilotOffset); nothing to undo here.
 
 			//select leading axle configuration
 			switch (waType)
@@ -1072,8 +1058,6 @@ namespace RearrangedS282
 				case WheelArrangementType.s0102:
 				case WheelArrangementType.s0104:
 				case WheelArrangementType.s0120:
-					MoveArrangementPilot(new Vector2(0, -0.47f));
-					frontHandrail.gameObject.SetActive(false);
 					break;
 				case WheelArrangementType.s280:
 				case WheelArrangementType.s282:
@@ -1352,22 +1336,8 @@ namespace RearrangedS282
 
 
 			
-			//if we're currently on a locomotive with no leading axles, that means
-			//we've moved the pilot back already. We need to move it forward before
-			//we forget.
-			switch (oldWA)
-			{
-				case WheelArrangementType.s080:
-				case WheelArrangementType.s082:
-				case WheelArrangementType.s084:
-				case WheelArrangementType.s0100:
-				case WheelArrangementType.s0102:
-				case WheelArrangementType.s0104:
-				case WheelArrangementType.s0120:
-					MoveArrangementPilot(new Vector2(0, 0.47f));
-					frontHandrail.gameObject.SetActive(true);
-					break;
-			}
+			// James, 22 Nov 2026: the 0-x-x keep the stock pilot, steps and front
+			// handrail (BodyPhysicsProfile.PilotOffset); nothing to undo here.
 
 			//select leading axle configuration
 			switch (waType)
@@ -1379,8 +1349,6 @@ namespace RearrangedS282
 				case WheelArrangementType.s0102:
 				case WheelArrangementType.s0104:
 				case WheelArrangementType.s0120:
-					MoveArrangementPilot(new Vector2(0, -0.47f));
-					frontHandrail.gameObject.SetActive(false);
 					break;
 				case WheelArrangementType.s260:
 				case WheelArrangementType.s262:

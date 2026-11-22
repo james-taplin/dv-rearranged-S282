@@ -6,9 +6,11 @@ $source=Get-Content (Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.Tri
 function Extract([string]$marker){$a=$source.IndexOf($marker);if($a -lt 0){throw $marker};$b=$source.IndexOf('{',$a);$depth=0;for($i=$b;$i -lt $source.Length;$i++){if($source[$i] -eq '{'){$depth++};if($source[$i] -eq '}'){$depth--;if($depth -eq 0){return $source.Substring($a,$i-$a+1)}}};throw $marker}
 $layout=(Extract 'private sealed class TriplexLayout').Replace('private sealed','internal sealed')
 $measure=Extract 'private TriplexLayout MeasureTriplex'
+$frontSetback=[regex]::Match($source,'TrucklessFrontCylinderSetbackM\s*=\s*([0-9.]+)f').Groups[1].Value
+if(-not $frontSetback){throw 'TrucklessFrontCylinderSetbackM'}
 $helpers=@"
 using System;using UnityEngine;namespace RearrangedS282 { internal sealed class WheelRearranger {
-private const float TriplexShortenNative=.45f,TriplexFrontExtra=.25f,TrucklessFrontExtra=.6f,TriplexEngineGap=.08f,TrucklessEngineGap=.25f,MalletTrailingRadius=.355f,MalletEngineGap=.1f,MalletTrailingGap=.41f;
+private const float TriplexShortenNative=.45f,TriplexFrontExtra=.25f,TrucklessFrontExtra=.6f,TriplexEngineGap=.08f,TrucklessEngineGap=.25f,MalletTrailingRadius=.355f,MalletEngineGap=.1f,MalletTrailingGap=.41f,TrucklessFrontCylinderSetbackM=$($frontSetback)f;
 private static readonly Vector3 TriplexOwnTrailingLimit=new(0,.36f,-3.7f);
 private readonly Transform body=new GameObject("body").transform, rearBogie=new GameObject("rear").transform, secondLeftDriveWheel=new GameObject("driver2").transform;
 private Transform MalletBody=>body;

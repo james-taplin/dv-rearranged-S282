@@ -31,6 +31,10 @@ namespace RearrangedS282
         // front cylinders sit further forward, the engines further apart, and the
         // last driver's rear edge ends where the 2-2-2-2-2's trailing wheel does.
         private const float TrucklessFrontExtra = .6f, TrucklessEngineGap = .25f;
+        // James, 22 Nov 2026: at least 5 cm between the front cylinders and the front steps on every 0-x-x.
+        // The 0-2-2-2-0's front cylinder block is drawn this much (body metres) closer to its driver on a
+        // shorter main rod; drivers, engines and body stay. evidence/step-clearance-tests measures the gap.
+        internal const float TrucklessFrontCylinderSetbackM = .03f;
         private const string FranklinDriveState = "LocoS282A_AnimationDriveGear";
         // ShowTwoTrailingWheelsFor12Coupled's trailing axle: the rearmost proven
         // position. The triplex's trailing axle sits there, behind its last driver.
@@ -53,13 +57,15 @@ namespace RearrangedS282
             internal bool Trucks, TwoCoupled;
             internal float Scale, Radius, FrontPinZ, MiddlePinZ, TrailingZ;
             internal float Shorten => TwoCoupled ? .10f : TriplexShortenNative;
+            // Native metres the cylinder side of one engine is drawn toward its driver.
+            internal float ShortenFor(int engine) => Shorten + (engine == 0 && !Trucks && !TwoCoupled ? TrucklessFrontCylinderSetbackM / Scale : 0f);
             internal readonly float[] Offsets = new float[3], CylinderFronts = new float[3], Drivers = new float[3];
             // Driver side (drives, brakes, springs).
             internal Matrix4x4 Front => EngineMap(Offsets[0], Scale);
             internal Matrix4x4 Middle => EngineMap(Offsets[1], Scale);
             internal Matrix4x4 Rear => EngineMap(Offsets[2], Scale);
             // Cylinder side (guides, cylinder colliders, cylinder outlets).
-            internal Matrix4x4 Cylinders(int engine) => EngineMap(Offsets[engine] - Scale * Shorten, Scale);
+            internal Matrix4x4 Cylinders(int engine) => EngineMap(Offsets[engine] - Scale * ShortenFor(engine), Scale);
         }
 
         // Largest uniform scale at which three engines, the gaps between them and
@@ -203,9 +209,11 @@ namespace RearrangedS282
             MoveArticulatedPart(articulatedPin, articulatedMiddleRoot);
             BindArticulatedLods();
             // Cylinder side drawn closer to each driver; main rod and middle shaft shortened.
-            foreach (var drive in TriplexDrives()) DriveRetarget.Bind(drive, -triplex.Shorten, DriveRetarget.FranklinRole, transform);
+            var triplexDrives = TriplexDrives();
+            for (int i = 0; i < triplexDrives.Length; i++)
+                DriveRetarget.Bind(triplexDrives[i], -triplex.ShortenFor(i / 2), DriveRetarget.FranklinRole, transform);
             Main.Logger.Log($"Articulated S282 {(twoCoupled ? "2-4-4-4-0" : trucks ? "2-2-2-2-2" : "0-2-2-2-0")}: scale {s:0.000}, {2f * triplex.Radius:0.00} m drivers at " +
-                $"{triplex.Drivers[0]:0.00}/{triplex.Drivers[1]:0.00}/{triplex.Drivers[2]:0.00}, cylinders {triplex.CylinderFronts[0]:0.00}, " +
+                $"{triplex.Drivers[0]:0.00}/{triplex.Drivers[1]:0.00}/{triplex.Drivers[2]:0.00}, cylinders {triplex.CylinderFronts[0] - s * (triplex.ShortenFor(0) - triplex.Shorten):0.00}, " +
                 $"pins {triplex.FrontPinZ:0.00}/{triplex.MiddlePinZ:0.00}" + (trucks ? $", trailing axle {triplex.TrailingZ:0.00}" : ", no trucks") + " (body z).");
         }
 
