@@ -379,7 +379,13 @@ internal static class FleetRules
                 L.CylFront = 10.22f - back; L.CylRear = L.CylFront - ls * CylLength; L.LeadAheadOfCylinders = true;
                 break;
             }
-            case 45: D(.63f, -.22f); break;
+            case 45:
+                D(.63f, -.22f);
+                // James, 22 Nov 2026: pony 5 cm forward of ShowTwoLeadingWheels' 10.55, front cylinder face 3 cm
+                // ahead of the native 10.22 (logged scale .63/.7121); checked against those values below.
+                L.Lead.Add(new Wheel(10.55f + Const("SixSixLeadForwardM"), .36f));
+                L.CylFront = 10.22f + Const("SixSixFrontCylinderAdvanceM"); L.CylRear = L.CylFront - .63f / Tread * CylLength;
+                break;
             case 41: D(.7121f * Const("AngusDriverScale"), BigRear(4, 4, .6f, false, "AngusDriverScale")); break; // 1.2 m drivers
             case 52:
             {
@@ -497,6 +503,8 @@ internal static class FleetRules
             row["driverDiameter"] = R3(2f * rear.R);
             if (Math.Abs(2f * rear.R - L.ExpectDriverDiameter) > .002f) faults.Add($"drivers are {R3(2f * rear.R)} m, not {L.ExpectDriverDiameter}");
         }
+        if (L.Id == 45 && (L.Lead.Count != 1 || Math.Abs(L.Lead[0].Z - 10.60f) > .001f || L.CylFront is not float c45 || Math.Abs(c45 - 10.25f) > .001f))
+            faults.Add("2-6-6-0 lead axle must sit at z10.60 and the front cylinder face at z10.25 (James, 22 Nov 2026)");
         if (L.Id == 0 || L.Id == 1 || L.Id == 2 || L.Id == 35)
         {   // James, 22 Nov 2026: the Show4Drivers lubricator box clear of the raised four-coupled casing.
             // Native box (LMS lubricatorLimit, car frame): y1.79..2.01, z8.66..8.95. Casing top y2.264

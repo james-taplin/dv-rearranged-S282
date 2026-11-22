@@ -25,7 +25,7 @@ namespace RearrangedS282
 
         private sealed class MalletSpec
         {
-            internal int Front, Rear; internal bool Leading, Trailing; internal float FrontExtra, FrontCylinderSetback; internal string Name;
+            internal int Front, Rear; internal bool Leading, Trailing; internal float FrontExtra, FrontCylinderSetback, LeadForward; internal string Name;
         }
 
         // James, 20 Nov 2026: the 0-8-8-0 and 2-10-10-2 take the 2-6-6-2's 1.07 m drivers
@@ -46,6 +46,9 @@ namespace RearrangedS282
         // evidence/step-clearance-tests (the scaled casing's top meets the step platform first).
         internal const float AngusFrontCylinderSetbackM = .16f;
         internal const float TrucklessMalletFrontCylinderSetbackM = .12f;
+        // James, 22 Nov 2026 (2-6-6-0): front cylinders 3 cm forward on longer rods (guides follow),
+        // lead axle 5 cm forward; nothing else changes.
+        internal const float SixSixFrontCylinderAdvanceM = .03f, SixSixLeadForwardM = .05f;
         private static bool UsesFixedDriverScale(WheelArrangementType kind) =>
             kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s0660 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680;
         private static float FixedDriverScale(WheelArrangementType kind) =>
@@ -61,7 +64,8 @@ namespace RearrangedS282
                 case WheelArrangementType.s0660: return new MalletSpec { Front = 3, Rear = 3, FrontExtra = .6f, FrontCylinderSetback = TrucklessMalletFrontCylinderSetbackM, Name = "0-6-6-0" };
                 case WheelArrangementType.s2680: return new MalletSpec { Front = 3, Rear = 4, Leading = true, Name = "2-6-8-0" };
                 case WheelArrangementType.s28882: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Name = "2-8-8-8-2 (loco 2-8-8-0)" };
-                case WheelArrangementType.s2660: return new MalletSpec { Front = 3, Rear = 3, Leading = true, Name = "2-6-6-0" };
+                case WheelArrangementType.s2660: return new MalletSpec { Front = 3, Rear = 3, Leading = true,
+                    FrontCylinderSetback = -SixSixFrontCylinderAdvanceM, LeadForward = SixSixLeadForwardM, Name = "2-6-6-0" };
                 case WheelArrangementType.s210102: return new MalletSpec { Front = 5, Rear = 5, Leading = true, Trailing = true, Name = "2-10-10-2" };
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
@@ -141,7 +145,13 @@ namespace RearrangedS282
             EnsureBigMalletAssets(bigMallet);
             float s = bigMallet.Scale;
             ResetBody(); ResetToFourCoupled(); HideLeadingWheels(); HideTrailingWheels();
-            if (spec.Leading) ShowTwoLeadingWheels();
+            if (spec.Leading)
+            {
+                ShowTwoLeadingWheels();
+                if (spec.LeadForward != 0f)
+                    foreach (var part in new[] { firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD })
+                        part.localPosition += Vector3.forward * spec.LeadForward;
+            }
             if (spec.Trailing)
             {
                 ShowTwoTrailingWheelsFor12Coupled();
