@@ -2245,11 +2245,8 @@ namespace RearrangedS282
 			// 0.52 m further back (z .1 -> -.42): its front ends 3.5 cm behind the casing's rear
 			// face. Its drive rod, sight glass, oil lines and cab controls follow
 			// lubricator.localPosition (HiddenLinkages fixed endpoint). Height: its base (native
-			// y1.798) seated flush on the running board top (y2.224, z4.77..9.33). James: the
-			// drive connection comes up through the board from underneath: 5 cm inboard
-			// (x -.01 -> -.06) puts the lever (x1.147) and its rod pin (x1.111, y2.129, under
-			// the board's y2.187 underside) inside the board's x.785..1.164.
-			lubricator.localPosition = new Vector3(-0.06f, 0.426f, -0.42f);
+			// y1.798) seated flush on the running board top (y2.224, z4.77..9.33).
+			lubricator.localPosition = new Vector3(-0.01f, 0.426f, -0.42f);
 			lubricatorSupport.gameObject.SetActive(false);
 			lubricatorSightGlass.localPosition += lubricator.localPosition;
 			rOilLines.localPosition = lubricator.localPosition;
