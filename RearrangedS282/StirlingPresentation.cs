@@ -44,6 +44,14 @@ namespace RearrangedS282
                             name.StartsWith("s282_locomotive_smokebox_door", StringComparison.Ordinal) || name.StartsWith("s282_bell_hammer", StringComparison.Ordinal) ||
                             name.StartsWith("s282a_handrail_", StringComparison.Ordinal))
                             owner.Narrow(car, filter, name != "s282a_body");
+                        // LocoMeshSplitter hides the native door and draws its
+                        // own door and lamp-hood split clones (3.0.8.6 Player.log:
+                        // visible at native 1.78 m width). Narrow them as the door.
+                        else if (name == "s282a_smokebox_door" || name == "s282a_headlight")
+                        {
+                            if (filter.sharedMesh != null && filter.sharedMesh.isReadable) owner.Narrow(car, filter, true);
+                            else Main.Logger?.Log("2-2-2: split " + name + " mesh is unreadable; left at native width.");
+                        }
                     }
                 }
                 var headlight = car.transform.Find("LocoS282A_Headlights/FrontSide");
