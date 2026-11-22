@@ -1,4 +1,23 @@
-## CURRENT — 22 November 2026: 3.0.8.7-indev built, validated and installed (not pushed or published)
+## CURRENT — 22 November 2026: 3.0.8.7-indev rebuilt from 84a92aa3, staged and validated (not installed, pushed or published)
+
+The rebuild adds b22c5455 (2-2-2 LocoMeshSplitter smokebox door and lamp clones narrowed) and
+a2181b4d (high-speed 2-8-x tanks on the running board; drivers, cab and trailing truck back
+1.75 m). Package: release/3.0.8.7-indev/candidate (ZIP SHA256 7B172F59…7D26), also on the Desktop.
+Stage 3 build: 0 warnings, 0 errors. It is staged only; the game still has the a1770cfd build below.
+
+The first full run failed recipes ("Approved fleet delta 12") and transitions ("Unexpected
+rear-coupling change"): the body-length fixture still had the pre-a2181b4d 2-8-x deltas.
+74d1a2ab updates it (DLLs unchanged), and the rerun passed. All 22 offline suites now pass on
+this build: recipes 582,118, transitions 6,220, contact frames 5,537, tender 5,140. See
+build/candidate-3.0.8.7/full-offline-validation.txt and the release validation-receipt.json.
+Delta passes only with another session's uncommitted fixture hunk in the working tree.
+The new LocoMeshSplitter clone branch is not exercised offline. Not game-tested.
+
+## 22 November 2026: 3.0.8.7-indev (a1770cfd) built, validated and installed — the build currently in the game
+
+Its build and release folders are now build/candidate-3.0.8.7-superseded-a1770cfd and
+release/3.0.8.7-indev-superseded-a1770cfd; the paths under build/candidate-3.0.8.7 below
+(validation log, 3.0.8.6 install backup) are in that superseded build folder.
 
 Built from 3.X.X-dev at a1770cfd: every commit since 3.0.8.6 (14de50d2) up to and including the
 6-8-6 Easy Rider (4e549298), plus a default-off Easy Rider random-spawn toggle (28b5d34e) and the
