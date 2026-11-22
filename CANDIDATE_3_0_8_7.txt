@@ -4,8 +4,8 @@ New arrangements
 - 4-6-2 Alternate with Prairie-sized drivers.
 - Truckless 0-6-6-0 articulated Mallet.
 - 6-8-6 Easy Rider.
-  The Alternate and 0-6-6-0 have random-spawn toggles in the UMM settings;
-  both are off by default.
+  The Alternate, 0-6-6-0 and Easy Rider have random-spawn toggles in the UMM settings;
+  all are off by default.
 
 Changed
 - The high-speed 2-8-x are back on the radio and their UMM options return.
