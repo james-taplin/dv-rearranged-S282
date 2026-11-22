@@ -1,3 +1,22 @@
+## CURRENT — 22 November 2026: 3.0.8.7-indev built, validated and installed (not pushed or published)
+
+Built from 3.X.X-dev at a1770cfd: every commit since 3.0.8.6 (14de50d2) up to and including the
+6-8-6 Easy Rider (4e549298), plus a default-off Easy Rider random-spawn toggle (28b5d34e) and the
+54-ID random-lifecycle fixture (8be5085d). See CANDIDATE_3_0_8_7.txt for the game test notes.
+The first 3.0.8.7 build (869b2678, without the toggle) was never installed; it is set aside as
+build/candidate-3.0.8.7-superseded-869b2678 and release/3.0.8.7-indev-superseded-869b2678.
+
+Stage 3 build: 0 warnings, 0 errors. The 13 fast offline suites passed on the candidate DLLs
+before install; after install all 22 offline release suites passed, including recipes (582,118
+checks), transitions (6,220), contact frames (5,537) and tender (5,140). Results are in
+build/candidate-3.0.8.7/full-offline-validation.txt. Delta passes only with another session's
+uncommitted fixture hunk in the working tree. All 66 installed package files match the ZIP and
+Settings.xml was preserved; the 3.0.8.6 install is backed up under
+build/candidate-3.0.8.7/install-backups. Game testing is pending with James.
+
+Not in this build: b22c5455 (2-2-2 smokebox door and lamp clones) and a2181b4d (high-speed tanks,
+drivers, cab and trailing truck moved back 1.75 m), committed by other sessions after it.
+
 ## CURRENT — 22 November 2026: Mallet reverser link rod (source checkpoint) and the gear-light bulb (outstanding)
 
 **Reverser link rod (source checkpoint; not built into a package, installed, pushed or published; not game-tested).**
