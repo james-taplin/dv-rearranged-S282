@@ -1,5 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
@@ -32,16 +33,49 @@ namespace RearrangedS282
             carField = AccessTools.Field(change, "TrainCar");
             if (apply == null || reset == null || baseApply == null || baseReset == null || hide == null ||
                 configField == null || bodyField == null || carField == null)
-                throw new InvalidOperationException("Delta compatibility could not find the supported Model Tweaks / Car Changer APIs.");
-            // Base apply runs first. Suppress only the Delta body's own automatic
-            // hiding, so geometry snapshots never inherit temporary hidden flags.
-            harmony.Patch(baseApply, prefix: Hook(nameof(BeginApply)), finalizer: Hook(nameof(EndApply)));
-            harmony.Patch(hide, prefix: Hook(nameof(AllowNativeHiding)));
-            harmony.Patch(apply, prefix: Hook(nameof(ApplyDelta)));
-            harmony.Patch(baseReset, prefix: Hook(nameof(RemoveDelta)));
-            harmony.Patch(reset, prefix: Hook(nameof(AllowNativeReset)));
+            {
+                Disable("this Model Tweaks / Car Changer version is not the supported one", null);
+                return;
+            }
+            // Model Tweaks is optional. A failure here turns off only this integration,
+            // not the whole mod, and never leaves part of the hook set behind.
+            var patched = new List<KeyValuePair<MethodBase, string>>();
+            try
+            {
+                // Base apply runs first. Suppress only the Delta body's own automatic
+                // hiding, so geometry snapshots never inherit temporary hidden flags.
+                harmony.Patch(baseApply, prefix: Hook(nameof(BeginApply)), finalizer: Hook(nameof(EndApply)));
+                patched.Add(new KeyValuePair<MethodBase, string>(baseApply, nameof(BeginApply)));
+                patched.Add(new KeyValuePair<MethodBase, string>(baseApply, nameof(EndApply)));
+                harmony.Patch(hide, prefix: Hook(nameof(AllowNativeHiding)));
+                patched.Add(new KeyValuePair<MethodBase, string>(hide, nameof(AllowNativeHiding)));
+                harmony.Patch(apply, prefix: Hook(nameof(ApplyDelta)));
+                patched.Add(new KeyValuePair<MethodBase, string>(apply, nameof(ApplyDelta)));
+                harmony.Patch(baseReset, prefix: Hook(nameof(RemoveDelta)));
+                patched.Add(new KeyValuePair<MethodBase, string>(baseReset, nameof(RemoveDelta)));
+                harmony.Patch(reset, prefix: Hook(nameof(AllowNativeReset)));
+            }
+            catch (Exception error)
+            {
+                foreach (var hook in patched)
+                {
+                    try { harmony.Unpatch(hook.Key, AccessTools.Method(typeof(DeltaTrailingTruckCompatibility), hook.Value)); }
+                    catch (Exception undo) { Main.Logger.LogException("Could not remove a Delta compatibility hook", undo); }
+                }
+                Disable("its hooks could not be installed", error);
+                return;
+            }
             Status = "Delta trailing truck compatibility enabled (single trailing axle).";
             Main.Logger.Log(Status);
+        }
+
+        private static void Disable(string reason, Exception error)
+        {
+            configField = bodyField = carField = null;
+            Status = "Delta trailing truck compatibility is off: " + reason +
+                ". Do not fit the Delta trailing truck to a rearranged S282; other features are unaffected.";
+            if (error == null) Main.Logger.Warning(Status);
+            else Main.Logger.LogException(Status, error);
         }
 
         private static HarmonyMethod Hook(string name) => new HarmonyMethod(typeof(DeltaTrailingTruckCompatibility), name);

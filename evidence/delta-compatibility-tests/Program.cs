@@ -96,6 +96,8 @@ internal static partial class Program {
         try {
             var absent=new Harmony();AccessTools.OptionalAvailable=false;DeltaTrailingTruckCompatibility.Register(absent);
             Check(absent.Calls.Count==0,"No optional mod present: no Harmony hooks registered");
+            var failing=new Harmony{FailAt=3};AccessTools.OptionalAvailable=true;DeltaTrailingTruckCompatibility.Register(failing);
+            Check(failing.Calls.Count==0&&DeltaTrailingTruckCompatibility.Status.Contains("is off"),"A hook that fails to install removes the earlier hooks and turns off only Delta compatibility");
             var harmony=new Harmony();AccessTools.OptionalAvailable=true;DeltaTrailingTruckCompatibility.Register(harmony);
             Check(harmony.Calls.Count==5,"Supported optional API receives five narrow integration hooks");
             Check(harmony.Calls.Any(c=>c.Original.DeclaringType==typeof(S282ModelTweaks.PatchAppliedChange)&&c.Original.Name=="ApplyS282730A"&&c.Prefix.Name=="ApplyDelta"),"Delta hook targets the static Model Tweaks callback");

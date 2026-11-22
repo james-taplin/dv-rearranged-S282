@@ -225,7 +225,10 @@ namespace HarmonyLib {
     public sealed class Harmony {
         public sealed class PatchCall {public MethodBase Original;public HarmonyMethod Prefix,Finalizer;}
         public readonly List<PatchCall> Calls=new();
-        public void Patch(MethodBase original,HarmonyMethod prefix=null,HarmonyMethod postfix=null,HarmonyMethod transpiler=null,HarmonyMethod finalizer=null)=>Calls.Add(new PatchCall {Original=original,Prefix=prefix,Finalizer=finalizer});
+        public int FailAt=-1;
+        public void Patch(MethodBase original,HarmonyMethod prefix=null,HarmonyMethod postfix=null,HarmonyMethod transpiler=null,HarmonyMethod finalizer=null)
+        {if(Calls.Count==FailAt)throw new InvalidOperationException("fixture hook failure");Calls.Add(new PatchCall {Original=original,Prefix=prefix,Finalizer=finalizer});}
+        public void Unpatch(MethodBase original,MethodInfo patch)=>Calls.RemoveAll(c=>c.Original==original&&(c.Prefix?.Name==patch.Name||c.Finalizer?.Name==patch.Name));
     }
     public static class AccessTools {
         public static bool OptionalAvailable;
