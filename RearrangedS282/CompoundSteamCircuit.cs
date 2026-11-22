@@ -98,7 +98,7 @@ namespace RearrangedS282
         private bool[] lpActive,lpCracks;
         private readonly Dictionary<ReciprocatingSteamEngine,Port> temperatures=new Dictionary<ReciprocatingSteamEngine,Port>();
         private readonly Dictionary<ReciprocatingSteamEngine,Port> qualities=new Dictionary<ReciprocatingSteamEngine,Port>();
-        internal static bool Supports(int id)=>id==37||id==41||id==42||id==43||id==45||id==46;
+        internal static bool Supports(int id)=>id==37||id==41||id==42||id==43||id==45||id==46||id==52;
         internal void Bind(ReciprocatingSteamEngine front,ArticulatedRearEngine rear,ArticulatedRearEngine middle,Boiler source)
         {
             main=front;hp=rear;tender=middle;boiler=source;rear.Compound=this;middle.Compound=this;

@@ -188,3 +188,12 @@ Z8.84 face datum. The existing retarget fits the rods and extends the guide
 toward its original rear plate. The driver centres, lead and trailing trucks
 and body delta keep their existing values. Stage 3 and the structural matrix
 passed. In-game fit is pending.
+
+### 0-6-6-0 articulated Mallet
+
+Radio ID 52 is named 0-6-6-0. It uses the Angus front cylinder datum and
+compound steam setup, with the existing three-axle Mallet gear on each
+engine. Six powered axles replace the Angus's eight with no carrying
+trucks. The 1.07 diameter factor gives approximately 1.284 m drivers.
+Delta 1.572 m preserves the Angus's approximately 0.188 m tread-to-cab gap.
+Check the front and rear engine motion on curves in Derail Valley.

@@ -381,6 +381,21 @@ internal static class FleetRules
             }
             case 45: D(.63f, -.22f); break;
             case 41: D(.7121f * Const("AngusDriverScale"), BigRear(4, 4, .6f, false, "AngusDriverScale")); break; // 1.2 m drivers
+            case 52:
+            {
+                float scale = Const("AngusDriverScale") * Const("TrucklessMalletDriverSizeFactor");
+                float radius = Tread * scale;
+                float pitch = Native[1] - Native[2];
+                float frontOffset = 10.82f - scale * 10.22f;
+                float rearOffset = frontOffset + scale * Native[2] - radius - .1f - scale * 10.22f;
+                foreach (float offset in new[] { frontOffset, rearOffset })
+                    D(radius, offset + scale * (Native[1] + pitch), offset + scale * Native[1], offset + scale * Native[2]);
+                L.CylFront = 10.82f;
+                L.CylRear = L.CylFront - scale * CylLength;
+                L.ExpectDriverDiameter = 1.284f;
+                L.Source = "source";
+                break;
+            }
             case 42:
             {   // The Great Northern has a 50 cm visible gap without a trailing truck.
                 float gs = Const("GreatNorthernDriverScale");

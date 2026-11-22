@@ -67,7 +67,7 @@ public static partial class BodyRecipeProbe
     }
     static void Refuse(Action action,string label)
     {bool refused=false;try{action();}catch(Exception){refused=true;}Check(refused,label);}
-    static readonly float[] FleetDelta={-1,.15f,.95f,.10f,.56f,2.135f,-1.75f,-.50f,0,-1.23f,0,.5f,1.969f,3.169f,3.669f,.27f,.7f,1.29f,-.18f,.50f,1f,.32f,1,1.5f,1.52f,2.2f,2.7f,.17f,.67f,1.25f,2.15f,1.14f,1.54f,0,-2.276f,-1,-2,2.145f,1.6f,3.77f,2,3.461f,2.992f,2,-1.618f,2,6.883f,2,1.66f,.70f,3.769f,-.159f};
+    static readonly float[] FleetDelta={-1,.15f,.95f,.10f,.56f,2.135f,-1.75f,-.50f,0,-1.23f,0,.5f,1.969f,3.169f,3.669f,.27f,.7f,1.29f,-.18f,.50f,1f,.32f,1,1.5f,1.52f,2.2f,2.7f,.17f,.67f,1.25f,2.15f,1.14f,1.54f,0,-2.276f,-1,-2,2.145f,1.6f,3.77f,2,3.461f,2.992f,2,-1.618f,2,6.883f,2,1.66f,.70f,3.769f,-.159f,1.572f};
     static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
@@ -76,7 +76,7 @@ public static partial class BodyRecipeProbe
         if(massOnly){rows.Merge(RunMassCases(template));yield break;}
         Mark("mass start");rows.Merge(RunMassCases(template));Mark("mass complete");
         float stockVolume=Mathf.PI*.85f*.85f*8.8f*.85f*1000;
-        foreach(int id in Enumerable.Range(0,51))
+        foreach(int id in Enumerable.Range(0,FleetDelta.Length))
         {
             Mark("physics "+id);
             float delta=FleetDelta[id],pilot=new[]{6,7,8,18,19,20,27}.Contains(id)?-.47f:0;
@@ -175,7 +175,7 @@ public static partial class BodyRecipeProbe
         Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,4,4,2},.712f,0f),6500,"Second engine adds fixed equipment allowance");
         Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,8,2},1.424f,0f),27600,"Double driver diameter changes wheel area, not rod or axle count");
         Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{4,0,4},.712f,0f),-14300,"Unpowered novelty removes driving gear");
-        foreach(int id in Enumerable.Range(0,51))
+        foreach(int id in Enumerable.Range(0,FleetDelta.Length))
         {
             Set(massCar.SimController.drivingForce,"wheelRadius",id==36?1.4f:.712f);
             Call(owner.GetType(),"Apply",owner,id);float dry=massCar.massController.CarMass,rated=(float)Get(owner,"RatedMass");

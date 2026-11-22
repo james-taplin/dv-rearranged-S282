@@ -397,6 +397,7 @@ namespace RearrangedS282
                     yield return Make("rear engine", malletRearL, articulatedRearRoot, null);
                     break;
                 case WheelArrangementType.s08880:
+                case WheelArrangementType.s0660:
                 case WheelArrangementType.s2680:
                 case WheelArrangementType.s28882:
                 case WheelArrangementType.s2660:

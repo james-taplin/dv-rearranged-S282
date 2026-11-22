@@ -7,7 +7,7 @@ namespace RearrangedS282
     {
         // Only the front LP position of the Mallets and Erie. Simple duplexes
         // and fictional triplexes retain the authored native sound profile.
-        internal static bool HasLowPressureFront(int id) => id == 37 || id == 41 || id == 42 || id == 43 || id == 45 || id == 46;
+        internal static bool HasLowPressureFront(int id) => id == 37 || id == 41 || id == 42 || id == 43 || id == 45 || id == 46 || id == 52;
         private const float PressureSpan = .85f;
 
         // Keep atmospheric zero and sub-atmospheric authored key positions.

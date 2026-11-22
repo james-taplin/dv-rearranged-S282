@@ -13,6 +13,7 @@ namespace RearrangedS282
     // far the front cylinders reach forward; the scale is solved so the engines
     // fill the frame up to the 2-2-2-2-2's trailing-wheel position:
     // - 0-8-8-0 "Angus": 4+4, no trucks, cylinders forward over the absent pony.
+    // - 0-6-6-0: 3+3 at 7% above the Angus driver diameter, no trucks.
     // - 2-6-8-0 Great Northern: 3+4 with a leading truck.
     // - 2-8-8-0: the Erie 2-8-8-8-2's locomotive half (TenderEngine adds the third).
     // - 2-6-6-0: 3+3 with a leading truck.
@@ -38,10 +39,12 @@ namespace RearrangedS282
         internal const float GreatNorthernDriverScale = .8426f;
         // The 0-8-8-0 Angus likewise takes 1.2 m drivers (James, 20 Nov 2026); its front cylinders keep their .6 m advance.
         internal const float AngusDriverScale = .8426f;
+        internal const float TrucklessMalletDriverSizeFactor = 1.07f;
         private static bool UsesFixedDriverScale(WheelArrangementType kind) =>
-            kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680;
+            kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s0660 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680;
         private static float FixedDriverScale(WheelArrangementType kind) =>
             kind == WheelArrangementType.s210102 ? TenTenDriverScale : kind == WheelArrangementType.s2680 ? GreatNorthernDriverScale
+            : kind == WheelArrangementType.s0660 ? AngusDriverScale * TrucklessMalletDriverSizeFactor
             : kind == WheelArrangementType.s08880 ? AngusDriverScale : BigMalletDriverScale;
 
         private static MalletSpec SpecFor(WheelArrangementType kind)
@@ -49,6 +52,7 @@ namespace RearrangedS282
             switch (kind)
             {
                 case WheelArrangementType.s08880: return new MalletSpec { Front = 4, Rear = 4, FrontExtra = .6f, Name = "0-8-8-0" };
+                case WheelArrangementType.s0660: return new MalletSpec { Front = 3, Rear = 3, FrontExtra = .6f, Name = "0-6-6-0" };
                 case WheelArrangementType.s2680: return new MalletSpec { Front = 3, Rear = 4, Leading = true, Name = "2-6-8-0" };
                 case WheelArrangementType.s28882: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Name = "2-8-8-8-2 (loco 2-8-8-0)" };
                 case WheelArrangementType.s2660: return new MalletSpec { Front = 3, Rear = 3, Leading = true, Name = "2-6-6-0" };
@@ -79,7 +83,7 @@ namespace RearrangedS282
         private BigMalletLayout bigMallet;
 
         internal static bool IsBigMallet(int id) => id == (int)WheelArrangementType.s08880 || id == (int)WheelArrangementType.s2680 ||
-            id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s210102;
+            id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s0660 || id == (int)WheelArrangementType.s210102;
 
         // Extra powered axles in use by the current layout (for the powered list).
         private IEnumerable<Transform> BigMalletExtraAxles() => bigMalletFrontAxles.Concat(bigMalletRearAxles).Where(t => t != null);

@@ -61,6 +61,7 @@ namespace RearrangedS282
 		s462Scotch = 49,
 		s4664LittleBoy = 50,
 		s462Alternate = 51,
+		s0660 = 52,
 		/*s2680,
 		s4664*/
 	}
@@ -83,9 +84,9 @@ namespace RearrangedS282
 			id == (int)WheelArrangementType.s2662 || id == (int)WheelArrangementType.s22222 || id == (int)WheelArrangementType.s02220 ||
 			id == (int)WheelArrangementType.s08880 || id == (int)WheelArrangementType.s2680 || id == (int)WheelArrangementType.s28882 ||
 			id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s210102 || id == (int)WheelArrangementType.s24440 ||
-			id == (int)WheelArrangementType.s4664LittleBoy;
+			id == (int)WheelArrangementType.s4664LittleBoy || id == (int)WheelArrangementType.s0660;
 		public static bool IsSupportedId(int id) => IsConventionalId(id) || IsArticulatedId(id) || id == (int)WheelArrangementType.s404;
-		public const int SupportedCount = 52;
+		public const int SupportedCount = 53;
 
 		// Wheels physically on the locomotive car. The 2-8-8-8-2's third engine
 		// and trailing truck ride under the tender, a separate car.
@@ -179,6 +180,7 @@ namespace RearrangedS282
 			"4-6-2 Scotch Glider",
 			"4-6-6-4 Little Boy",
 			"4-6-2 Alternate",
+			"0-6-6-0",
 			/*"2-6-8-0",
 			"4-6-6-4 Challenger"*/
 		};
@@ -237,6 +239,7 @@ namespace RearrangedS282
 			6,//"4-6-2 Scotch Glider",
 			8,//"4-6-6-4 Little Boy",
 			6,//"4-6-2 Alternate",
+			0,//"0-6-6-0",
 		};
 	}
 }
