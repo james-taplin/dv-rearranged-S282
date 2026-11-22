@@ -361,8 +361,31 @@ namespace RearrangedS282
 			lubricatorSightGlass = transform.Find("LocoS282A_Body/Static_LOD0/s282_gauge_lubricator_glass");
 			rOilLines = splitLoco.Find("s282a_oil_lines_r");
 			fOilLines = splitLoco.Find("s282a_oil_lines_f");
-			loco.ExternalInteractableLoaded += LoadExternalInteractables;
-			loco.ExternalInteractableAboutToBeUnloaded += UnloadExternalInteractables;
+			loco.ExternalInteractableLoaded += OnExternalInteractablesLoaded;
+			loco.ExternalInteractableAboutToBeUnloaded += OnExternalInteractablesUnloading;
+		}
+
+		// DV raises these inside TrainCar.Load/UnloadExternalInteractables, each time the
+		// player comes near. A throw would skip later subscribers and fail DV's own call, so
+		// the event path logs once per locomotive instead. Setup still calls
+		// LoadExternalInteractables directly and lets it throw, so the setup rolls back.
+		private bool externalInteractablesFailureLogged;
+		private void OnExternalInteractablesLoaded(GameObject externalInteractables)
+		{
+			try { LoadExternalInteractables(externalInteractables); }
+			catch (Exception ex) { ReportExternalInteractablesFailure("loading", ex); }
+		}
+		private void OnExternalInteractablesUnloading(GameObject externalInteractables)
+		{
+			try { UnloadExternalInteractables(externalInteractables); }
+			catch (Exception ex) { ReportExternalInteractablesFailure("unloading", ex); }
+		}
+		private void ReportExternalInteractablesFailure(string stage, Exception ex)
+		{
+			if (externalInteractablesFailureLogged) return;
+			externalInteractablesFailureLogged = true;
+			Main.Logger.LogException("S282 external controls may be incomplete after an error while " + stage +
+				" them; later errors on this locomotive are not logged", ex);
 		}
 
 		private Transform lubricatorControlPivot, airValveControl;
@@ -418,11 +441,18 @@ namespace RearrangedS282
 
 		private void UnloadExternalInteractables(GameObject externalInteractables)
 		{
+			try
+			{
 #if B99_ALL_STANDARD
-			ClearBigEndCups(externalInteractables);
+				ClearBigEndCups(externalInteractables);
 #endif
-			lubricatorLabel = null; lubricatorOilLevel = null; lubricatorControlPivot = null;
-			airValveLabel = null; airValveControl = null;
+			}
+			finally
+			{
+				// The prefab instance is destroyed next; never keep its transforms.
+				lubricatorLabel = null; lubricatorOilLevel = null; lubricatorControlPivot = null;
+				airValveLabel = null; airValveControl = null;
+			}
 		}
 
 		private void SetupAir()

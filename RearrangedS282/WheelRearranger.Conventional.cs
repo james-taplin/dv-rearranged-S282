@@ -458,8 +458,8 @@ namespace RearrangedS282
             // Unity may destroy the TrainCar component before this owner. Mesh
             // assets still need explicit cleanup even when the car compares null.
             if (loco == null) return;
-            loco.ExternalInteractableLoaded -= LoadExternalInteractables;
-            loco.ExternalInteractableAboutToBeUnloaded -= UnloadExternalInteractables;
+            loco.ExternalInteractableLoaded -= OnExternalInteractablesLoaded;
+            loco.ExternalInteractableAboutToBeUnloaded -= OnExternalInteractablesUnloading;
         }
 
         private void OnDisable()
