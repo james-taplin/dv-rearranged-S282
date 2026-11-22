@@ -35,6 +35,10 @@ namespace RearrangedS282
         // The 0-2-2-2-0's front cylinder block is drawn this much (body metres) closer to its driver on a
         // shorter main rod; drivers, engines and body stay. evidence/step-clearance-tests measures the gap.
         internal const float TrucklessFrontCylinderSetbackM = .03f;
+        // James, 22 Nov 2026 (2-4-4-4-0): the pony wheel clipped the front Franklin cylinder. Measured
+        // window for a .40 m flange radius: axle z10.564 (cylinder) .. z10.788 (cowcatcher); centred
+        // at z10.675, 12.5 cm ahead of ShowTwoLeadingWheels' z10.55.
+        internal const float CompactTriplexLeadForwardM = .125f;
         private const string FranklinDriveState = "LocoS282A_AnimationDriveGear";
         // ShowTwoTrailingWheelsFor12Coupled's trailing axle: the rearmost proven
         // position. The triplex's trailing axle sits there, behind its last driver.
@@ -134,6 +138,9 @@ namespace RearrangedS282
             if (trucks)
             {
                 ShowTwoLeadingWheels();
+                if (twoCoupled)
+                    foreach (var part in new[] { firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD })
+                        part.localPosition += Vector3.forward * CompactTriplexLeadForwardM;
                 if (!twoCoupled) {
                 ShowTwoTrailingWheelsFor12Coupled();
                 float trailingLocal = rearBogie.InverseTransformPoint(MalletBody.TransformPoint(new Vector3(0f, 0f, triplex.TrailingZ))).z;

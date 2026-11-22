@@ -418,7 +418,10 @@ internal static class FleetRules
             }
             case 38: D(.60f, 7.53f, 4.04f, .55f); T(-.50f); break;
             case 40: D(.65f, 7.65f, 3.72f, -.21f); break;
-            case 47: D(.595f, 7.25f, 3.50f, -.26f); break;
+            case 47:
+                D(.595f, 7.25f, 3.50f, -.26f);
+                L.Lead.Add(new Wheel(10.55f + Const("CompactTriplexLeadForwardM"), .36f));
+                break;
             default: L.Source = "unmodelled"; break; // 2-4-4-2, 4-4-4-4, 2-2-2, 2-6-2: runtime report only
         }
         return L;
@@ -502,6 +505,12 @@ internal static class FleetRules
         {   // James, 20 Nov 2026: driver diameter as set (tread radius 2x), within 2 mm.
             row["driverDiameter"] = R3(2f * rear.R);
             if (Math.Abs(2f * rear.R - L.ExpectDriverDiameter) > .002f) faults.Add($"drivers are {R3(2f * rear.R)} m, not {L.ExpectDriverDiameter}");
+        }
+        if (L.Id == 47 && L.Lead.Count == 1)
+        {   // James, 22 Nov 2026: pony clear of the front Franklin cylinder and the cowcatcher. Measured axle
+            // window (.40 m flange radius; native Franklin and pilot meshes at the compact-triplex scale .8366).
+            float az = L.Lead[0].Z; row["ponyToCylinder"] = R3(az - 10.564f); row["ponyToCowcatcher"] = R3(10.788f - az);
+            if (az < 10.564f + .05f || az > 10.788f - .05f) faults.Add($"pony axle z{R3(az)} is within 5 cm of the cylinder (10.564) or cowcatcher (10.788) limit");
         }
         if (L.Id == 45 && (L.Lead.Count != 1 || Math.Abs(L.Lead[0].Z - 10.60f) > .001f || L.CylFront is not float c45 || Math.Abs(c45 - 10.25f) > .001f))
             faults.Add("2-6-6-0 lead axle must sit at z10.60 and the front cylinder face at z10.25 (James, 22 Nov 2026)");
