@@ -324,7 +324,7 @@ public static partial class BodyRecipeProbe
         foreach(int id in new[]{36,0,34,10,39,46})
         {
             Mark("body "+id);
-            var car=Rig(template);float delta=id==10?0:(float)Call("BodyPhysicsProfile","Delta",id); // production value (fleet rules changed 34 to -.05)
+            var car=Rig(template);float delta=id==10?0:(float)Call("BodyPhysicsProfile","Delta",id); // production value (34 is -2.276 since 6ff56545 shortened the Mogul)
             Mark("body rig ready "+id);
             var anchors=car.FrontCouplerAnchor.localPosition;var rear=car.RearCouplerAnchor.localPosition;
             var sourceMeshes=car.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh);
@@ -353,7 +353,9 @@ public static partial class BodyRecipeProbe
                 Near(windowBody.position.z,.809f-delta,"Window rigidbody follows coherent root exactly once");
                 Near(compressor.localPosition.z,9.919f,"Front compressor control stays fixed");
                 Near(fireAudio.localPosition.z,-delta,"Coherent fire audio follows cab");Near(layeredFire.localPosition.z,0,"Layered fire source retains parent-relative pose");
-                Near(bellAudio.localPosition.z,-delta+(id==36?-.3f:0),"Bell audio follows fitting");Near(fixedAudio.localPosition.z,0,"Wheel audio stays fixed");
+                // BodyLengthLayout.BellShift: bodies shortened by more than 1.5 m set the bell back a further 0.3 m
+                // (the 2-2-2 Super Single, and the 2-6-0 since 6ff56545 shortened it to -2.276 m).
+                Near(bellAudio.localPosition.z,-delta+(delta<-1.5f?-.3f:0),"Bell audio follows fitting");Near(fixedAudio.localPosition.z,0,"Wheel audio stays fixed");
                 Check(car.interior.position==interiorPosition&&car.frontCoupler.visualCoupler.chain.position==chainPosition,"Interior parent and front coupling mounts stay fixed");
                 Near(car.InterCouplerDistance,13.56f+delta,"Measured physical coupling distance");Near(car.logicCar.length,car.InterCouplerDistance,"Native logic length follows anchors");
                 Check(car.FrontCouplerAnchor.localPosition==anchors,"Front anchor fixed");Near(car.RearCouplerAnchor.localPosition.z,rear.z-delta,"Rear anchor follows body");
@@ -388,8 +390,8 @@ public static partial class BodyRecipeProbe
                         return 6.32f+rs+(z-6.32f-rs)*(2.23f+delta-rs)/2.23f-7.1785125f-delta;
                     }
                     if(filter.name=="s282a_sand_dome"){float shift=DomeShift();lo=before.min.z+shift;hi=before.max.z+shift;}
-                    if(filter.name=="s282a_bell"){lo=before.min.z-delta+(id==36?-.3f:0);hi=before.max.z-delta+(id==36?-.3f:0);}
-                    if(filter.name=="s282a_bell_air_line"){lo=before.min.z-delta;hi=before.max.z-delta+(id==36?-.3f:0);}
+                    if(filter.name=="s282a_bell"){lo=before.min.z-delta+(delta<-1.5f?-.3f:0);hi=before.max.z-delta+(delta<-1.5f?-.3f:0);}
+                    if(filter.name=="s282a_bell_air_line"){lo=before.min.z-delta;hi=before.max.z-delta+(delta<-1.5f?-.3f:0);}
                     if(filter.name=="s282a_body"&&delta<0)
                     {
                         // Fixed rear wheel/suspension islands can still set the
