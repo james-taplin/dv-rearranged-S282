@@ -64,13 +64,17 @@ namespace RearrangedS282
         // Apply after the coupling pitch has been seated and registered in LODs.
         // A positive setting moves the whole driver group rearward; compensating
         // retargeting keeps the rendered crosshead/valve side at its old position.
+        internal const float MogulGuideRearStretchM = .08f;
+
         internal static float RequestedDriverRearwardM(int id)
         {
             switch ((WheelArrangementType)id)
             {
                 // 18 Nov 2026 fleet rule: Mogul drivers 0.30 m forward on shorter rods
                 // (was .12 rearward) so its rear driver clears the cab.
-                case WheelArrangementType.s260: return -.30f;
+                // 22 Nov 2026 (James): drivers 8 cm back (-.30 -> -.22) for more room between
+                // the cylinders and the first driver; rods retargeted, cylinders stay.
+                case WheelArrangementType.s260: return -.22f;
                 // 18 Nov 2026 (James): drivers 0.36 m forward of the native rod
                 // length, so the -1 m body keeps a 20 cm cab gap (was .14 rearward).
                 case WheelArrangementType.s240: return -.36f;
@@ -140,6 +144,10 @@ namespace RearrangedS282
                     else
                         DriveRetarget.BindNativePrecision(drive, amount / scale, transform, MeshFinder.Instance.ReadableRetargetMesh);
                 }
+                // 22 Nov 2026 (James): the Mogul's drivers went 8 cm back; stretch the native guide
+                // rearward by the same amount so its rear plate stays between drivers 1 and 2.
+                if (id == (int)WheelArrangementType.s260)
+                    StretchGuidesRearward(NativeCrossheadGuides().ToList(), MogulGuideRearStretchM);
                 Main.Logger.Log("Main connecting-rod spacing: " + WheelArrangement.WheelArrangementNames[id] +
                     "; driver group rearward " + amount.ToString("F2") +
                     " m; cylinder/guide position, coupled pitch, wheel size and native motion retained.");

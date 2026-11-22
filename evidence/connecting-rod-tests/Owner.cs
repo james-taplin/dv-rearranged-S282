@@ -10,6 +10,10 @@ namespace RearrangedS282
         internal void CacheConnectingFixture(){CacheOilCupMounts();CacheConnectingRodSpacing();}
         internal void ApplyConnectingFixture(int id){currentWA=(WheelArrangementType)id;ApplyConnectingRodSpacing(id);ApplyOilCupMounts();}
         private readonly List<FixtureDriverFitting> prairieDriverFittings=new();
+        // Native guide stretch (GuideClearance.cs is outside this fixture): record the Mogul's request.
+        internal float fixtureGuideStretch;
+        private IEnumerable<Transform> NativeCrossheadGuides()=>Array.Empty<Transform>();
+        private void StretchGuidesRearward(IEnumerable<Transform> guides,float advance){fixtureGuideStretch+=advance;}
         private sealed class FixtureDriverFitting { internal void Apply(Transform drive){} }
         internal void PrepareStockCylinderFixture(int id)
         {

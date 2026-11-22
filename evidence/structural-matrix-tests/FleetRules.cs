@@ -475,7 +475,11 @@ internal static class FleetRules
             float front = ordered[0].Z, middle = ordered[1].Z;
             if (Math.Abs(front - (GuideRearZ + GuideFrontZ) * .5f) > .05f)
                 faults.Add("first driver is more than 5 cm from the native guide midpoint");
-            if (front - ordered[0].R < GuideRearZ + GuidePlate || middle + ordered[1].R >= GuideRearZ)
+            // 22 Nov 2026: the Mogul's native guide is stretched rearward by MogulGuideRearStretchM with its drivers.
+            float stretch = L.Id == 34 ? Const("MogulGuideRearStretchM") : 0f;
+            float plateRear = GuideRearZ - stretch, plateFront = plateRear + GuidePlate * (GuideFrontZ - plateRear) / (GuideFrontZ - GuideRearZ);
+            row["guidePlateRear"] = R3(plateRear); row["guidePlateToFrontTyre"] = R3(front - ordered[0].R - plateFront); row["guidePlateToSecondTyre"] = R3(plateRear - middle - ordered[1].R);
+            if (front - ordered[0].R < plateFront || middle + ordered[1].R >= plateRear)
                 faults.Add("native guide plate is outside the space between drivers 1 and 2");
             if (L.Lead.Count != 1 || Math.Abs(L.Lead[0].Z - 10.55f) > .001f)
                 faults.Add("lead axle moved from Z10.55");
