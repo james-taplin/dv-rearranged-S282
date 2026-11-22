@@ -118,7 +118,11 @@ namespace RearrangedS282
         // flattest sub-patch instead: lowest worst-case variation across the
         // base, DVRTNew, Museum New/Abandoned albedos and base/Primer normals.
         private static readonly Rect GreenSource = Rect.MinMaxRect(.225f, .270f, .300f, .310f);
-        private static readonly Rect GreenClean = Rect.MinMaxRect(.2627f, .2983f, .2744f, .3032f);
+        // James, 22 Nov 2026: that .0117 x .0049 patch left a featureless shaded slab. Use the larger
+        // streak-free top band of the role instead (u.2665..2965 v.2958..3098, ~6x the area, aspect
+        // near the source's): it keeps the mottled weathering (stock) and rust (Museum Abandoned)
+        // above the vertical streaks (v<.2924) and clear of the diagonal grime bands at its sides.
+        private static readonly Rect GreenClean = Rect.MinMaxRect(.2665f, .2958f, .2965f, .3098f);
         private readonly List<Mesh> ownedMeshes = new List<Mesh>();
         private void CleanPaintPatch()
         {
