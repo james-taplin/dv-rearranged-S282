@@ -18,6 +18,16 @@ namespace RearrangedS282
         private readonly HashSet<Joint> ownedJoints=new HashSet<Joint>();
         private sealed class JointPose
         {internal Vector3 Anchor;internal bool Auto;}
+        // Scan runs every LateUpdate while the body is lengthened, to catch parts and
+        // joints that native controls create later. Keep it allocation-free: fixed path
+        // tables, reused buffers and no LINQ or captured lambdas on the per-frame path.
+        private static readonly string[] BodyPaths={"[internal area]","[interior LOD]","[cab lights] - gearlights",
+            "StuffThatCanBeDisabledWhenNotClose/DryVolumeCab","StuffThatCanBeDisabledWhenNotClose/DryVolumeFirebox"};
+        private static readonly string[] EngineSounds={"CoalDump","Fire","FireboxWind","Injector","CrownSheetBoiling","Dynamo","Whistle","SteamSafetyRelease"};
+        private static readonly string[] BellSounds={"Bell_Layered","Bell_Pump"};
+        private static readonly string[] ExternalPaths={"Interactables/WindowL","Interactables/WindowR","Interactables/C_Dynamo","LocoS282A_ExternalInteractables_Labels/Dynamo"};
+        private readonly List<Transform> scanRoots=new List<Transform>(), movedChildren=new List<Transform>();
+        private readonly List<Joint> scanJoints=new List<Joint>();
         internal static void Set(TrainCar car,float shift,float bellShift=0f)
         {
             var owner=car.GetComponent<BodyLengthCab>();
@@ -59,10 +69,17 @@ namespace RearrangedS282
             if(joint.autoConfigureConnectedAnchor)joint.autoConfigureConnectedAnchor=false;
             if(!alreadyMoved)joint.connectedAnchor=original+offset;
         }
+        private bool InsideMoved(Transform part)
+        {
+            foreach(var root in poses.Keys)if(root!=null&&part.IsChildOf(root))return true;
+            return false;
+        }
         private void Move(Transform part,float? offset=null)
         {
-            if(part==null||poses.ContainsKey(part)||poses.Keys.Any(t=>t!=null&&part.IsChildOf(t)))return;
-            foreach(var child in poses.Keys.Where(t=>t!=null&&t.IsChildOf(part)).ToArray())
+            if(part==null||poses.ContainsKey(part)||InsideMoved(part))return;
+            movedChildren.Clear();
+            foreach(var root in poses.Keys)if(root!=null&&root.IsChildOf(part))movedChildren.Add(root);
+            foreach(var child in movedChildren)
             {child.localPosition=poses[child];poses.Remove(child);}
             poses.Add(part,part.localPosition);owned.Add(part);
             var displacement=car.transform.TransformVector(Vector3.forward*(offset??shift));
@@ -72,30 +89,40 @@ namespace RearrangedS282
         private void Scan()
         {
             if(car==null||shift==0)return;
-            foreach(var dead in poses.Keys.Where(t=>t==null).ToArray())poses.Remove(dead);
+            scanRoots.Clear();
+            foreach(var root in poses.Keys)if(root==null)scanRoots.Add(root);
+            foreach(var dead in scanRoots)poses.Remove(dead);
             owned.RemoveWhere(t=>t==null);
-            foreach(string path in new[]{"[internal area]","[interior LOD]","[cab lights] - gearlights",
-                "StuffThatCanBeDisabledWhenNotClose/DryVolumeCab","StuffThatCanBeDisabledWhenNotClose/DryVolumeFirebox"})Move(car.transform.Find(path));
+            foreach(string path in BodyPaths)Move(car.transform.Find(path));
             if(car.interior!=null)
             {
                 Move(car.interior.Find("[cab]"));Move(car.interior.Find("[persistent interior]"));
-                foreach(var audio in car.interior.Cast<Transform>().Where(t=>t.name.StartsWith("LocoS282A_Audio",StringComparison.Ordinal)))
+                for(int i=0;i<car.interior.childCount;i++)
                 {
+                    var audio=car.interior.GetChild(i);
+                    if(!audio.name.StartsWith("LocoS282A_Audio",StringComparison.Ordinal))continue;
                     var engine=audio.Find("[sim] Engine");if(engine==null)continue;
-                    foreach(string name in new[]{"CoalDump","Fire","FireboxWind","Injector","CrownSheetBoiling","Dynamo","Whistle","SteamSafetyRelease"})Move(engine.Find(name));
-                    foreach(string name in new[]{"Bell_Layered","Bell_Pump"})Move(engine.Find(name),bellShift);
+                    foreach(string name in EngineSounds)Move(engine.Find(name));
+                    foreach(string name in BellSounds)Move(engine.Find(name),bellShift);
                 }
             }
             Move(car.loadedInterior!=null?car.loadedInterior.transform:null);
-            foreach(var external in new[]{car.loadedExternalInteractables,car.loadedDummyExternalInteractables})
+            MoveExternal(car.loadedExternalInteractables);
+            MoveExternal(car.loadedDummyExternalInteractables);
+            scanRoots.Clear();
+            foreach(var root in poses.Keys)if(root!=null)scanRoots.Add(root);
+            var displacement=car.transform.TransformVector(Vector3.forward*shift);
+            foreach(var root in scanRoots)
             {
-                var root=external!=null?external.transform:null;
-                if(root==null)continue;
-                foreach(string path in new[]{"Interactables/WindowL","Interactables/WindowR","Interactables/C_Dynamo","LocoS282A_ExternalInteractables_Labels/Dynamo"})Move(root.Find(path));
+                root.GetComponentsInChildren(true,scanJoints);
+                foreach(var joint in scanJoints)RememberJoint(joint,root,displacement,true);
             }
-            foreach(var root in poses.Keys.Where(t=>t!=null).ToArray())
-            foreach(var joint in root.GetComponentsInChildren<Joint>(true))
-                RememberJoint(joint,root,car.transform.TransformVector(Vector3.forward*shift),true);
+        }
+        private void MoveExternal(GameObject external)
+        {
+            var root=external!=null?external.transform:null;
+            if(root==null)return;
+            foreach(string path in ExternalPaths)Move(root.Find(path));
         }
         private void OnDestroy()
         {RestorePoses();if(car!=null){car.InteriorLoaded-=Loaded;car.ExternalInteractableLoaded-=Loaded;car.OnCarAboutToBeDestroyed-=RestorePoses;}}
