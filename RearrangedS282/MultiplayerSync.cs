@@ -56,6 +56,9 @@ namespace RearrangedS282
         internal static long SessionEpoch => sessionEpoch;
         internal static bool IsHost => role == Role.Host;
         internal static bool IsClient => role == Role.Client || role == Role.Blocked;
+        // A connected (or host-rejected) client. Not the uncertain lock held while the
+        // optional bridge fails to start: that is usually single player.
+        internal static bool IsConfirmedClient => role == Role.Client || role == Role.Blocked && !bridgeStartupBlocked;
         internal static bool IsSimulationAuthority => role == Role.Offline || role == Role.Host;
         internal static bool ApplyingRemote => applyingCar != null;
         internal static bool InSession => role != Role.Offline;

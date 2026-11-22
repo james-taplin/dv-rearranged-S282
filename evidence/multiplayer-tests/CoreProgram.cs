@@ -59,6 +59,7 @@ static class Program
         MultiplayerSync.AcceptClient(false,"locked");Check(!MultiplayerSync.RequestChange(car,20,out _)&&sent==0,"Accepted locked client cannot send request");
         MultiplayerSync.AcceptClient(true,"allowed");Check(MultiplayerSync.RequestChange(car,20,out _)&&sent==1&&Wheels(car).Attempts==1,"Permitted guest sends request without local mutation");
         MultiplayerSync.RejectClient("mismatch");Check(MultiplayerSync.IsClient&&MultiplayerSync.DeferAutomatic(car)&&!MultiplayerSync.RequestChange(car,20,out _),"Rejected client remains locally locked");
+        Check(MultiplayerSync.IsConfirmedClient,"Rejected client is still a confirmed client for saved-world loading");
         MultiplayerSync.EndSession();Check(!MultiplayerSync.IsClient&&MultiplayerSync.IsSimulationAuthority,"Disconnect restores offline authority");
     }
     static void AbsentAndDisabledFallback()
@@ -271,6 +272,7 @@ static class Program
     {
         cases++;Reset();string path=Core.ModPath;Core.ModPath=Path.Combine(Path.GetTempPath(),"s282-no-adapter-"+Guid.NewGuid().ToString("N"));
         UnityModManagerNet.UnityModManager.CurrentMod=new UnityModManagerNet.UnityModManager.ModEntry{Active=true};MultiplayerSync.Initialize();Check(MultiplayerSync.IsClient&&!MultiplayerSync.IsSimulationAuthority,"Failed optional startup locks uncertain multiplayer integration");
+        Check(!MultiplayerSync.IsConfirmedClient,"Uncertain startup lock does not refuse single-player saved worlds");
         for(int attempt=0;attempt<15;attempt++){Time.unscaledTime+=2;Tick();}
         Check(MultiplayerSync.Status.Contains("RearrangedS282.Multiplayer.dll")&&!MultiplayerSync.Status.Contains("complete matching test package"),"Exhausted missing-adapter retries identify the missing DLL rather than imply a peer mismatch");
         var describe=typeof(MultiplayerSync).GetMethod("BridgeFailureReason",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);

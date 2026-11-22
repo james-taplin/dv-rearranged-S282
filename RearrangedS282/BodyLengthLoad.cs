@@ -39,7 +39,10 @@ namespace RearrangedS282
             var cars=saved?["carsData"] as JArray;
             if(cars==null)return null; // Retain native handling of malformed legacy data.
             if(!cars.OfType<JObject>().Any(c=>BodyLengthRecipe.HasPayload(BodyLengthRecipe.Payload(Arrangement(c)))||Arrangement(c)?[BodyBoilerPhysics.SaveMember]!=null||Arrangement(c)?[BodyMassPhysics.SaveMember]!=null))return null;
-            if(nativeWorld&&MultiplayerSync.IsClient)throw new Aborted("Only the host can load a saved world.");
+            // A client with a working bridge never reaches here (NativeClientReplacesSavedWorld), and DV
+            // Multiplayer itself skips CarsSaveManager.Load on clients. Only refuse a confirmed client,
+            // so a Multiplayer install whose bridge failed does not lock single-player saves.
+            if(nativeWorld&&MultiplayerSync.IsConfirmedClient)throw new Aborted("Only the host can load a saved world.");
             var batch=new Batch();var seen=new HashSet<string>(StringComparer.Ordinal);
             foreach(var token in cars)
             {
