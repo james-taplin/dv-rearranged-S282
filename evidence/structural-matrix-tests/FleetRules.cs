@@ -497,6 +497,16 @@ internal static class FleetRules
             row["driverDiameter"] = R3(2f * rear.R);
             if (Math.Abs(2f * rear.R - L.ExpectDriverDiameter) > .002f) faults.Add($"drivers are {R3(2f * rear.R)} m, not {L.ExpectDriverDiameter}");
         }
+        if (L.Id == 0 || L.Id == 1 || L.Id == 2 || L.Id == 35)
+        {   // James, 22 Nov 2026: the Show4Drivers lubricator box clear of the raised four-coupled casing.
+            // Native box (LMS lubricatorLimit, car frame): y1.79..2.01, z8.66..8.95. Casing top y2.264
+            // (fourcoupled-full casing, build/cylinder-casing-validation preview geometry).
+            var lm = Regex.Match(Method("Show4Drivers").Groups["b"].Value, @"lubricator\.localPosition = new Vector3\((?<x>-?[0-9.]+)f, (?<y>-?[0-9.]+)f, (?<z>-?[0-9.]+)f\)");
+            float boxFront = 8.95f + F(lm.Groups["z"].Value), boxBottom = 1.79f + F(lm.Groups["y"].Value);
+            row["lubricatorBoxFront"] = R3(boxFront);
+            if (L.CylRear is float lcr && boxFront > lcr - .02f && boxBottom < 2.264f + .02f)
+                faults.Add($"lubricator box front z{R3(boxFront)} sits over the casing (rear face z{R3(lcr)}) below its top");
+        }
         if ((L.Id == 34 || L.Id == 42) && rear != null)
         {   // The visible cab side ends at native Z.844734, and the native driver 4 flange radius is .758579 m.
             float cabFace = .844734f - BodyPhysicsProfile.Delta(L.Id);

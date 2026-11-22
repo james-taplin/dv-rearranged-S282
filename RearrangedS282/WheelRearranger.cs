@@ -2241,7 +2241,11 @@ namespace RearrangedS282
 			rCrosshead.localScale = new Vector3(1, 0.7f, 1);
 
 			//lubrication
-			lubricator.localPosition = new Vector3(-0.01f, 0.42f, 0.1f);
+			// James, 22 Nov 2026: on the raised x-4-x casing the box sat 5 cm into the casing top.
+			// 0.52 m further back (z .1 -> -.42): its front ends 3.5 cm behind the casing's rear
+			// face. Its drive rod, sight glass, oil lines and cab controls follow
+			// lubricator.localPosition (HiddenLinkages fixed endpoint).
+			lubricator.localPosition = new Vector3(-0.01f, 0.42f, -0.42f);
 			lubricatorSupport.gameObject.SetActive(false);
 			lubricatorSightGlass.localPosition += lubricator.localPosition;
 			rOilLines.localPosition = lubricator.localPosition;
