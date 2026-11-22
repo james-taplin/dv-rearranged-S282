@@ -1,0 +1,35 @@
+REARRANGED S282 B99 FORK 3.0.8.8-indev - test notes (22 November 2026)
+
+Changes since the installed 3.0.8.7 (a1770cfd).
+
+Lengthened boilers
+- Lengthened bodies now stretch in four slices: one through the smokebox,
+  one ahead of the sand dome, one between the dome and the bell, and one
+  between the bell and the whistle. The handrail standoffs, pipe brackets,
+  boiler seam, bell and whistle no longer stretch. Shortened bodies are
+  unchanged. Check the smokebox slice against its bolts, the lubricator and
+  air-pump pipe next to the smokebox joint ring, and the boiler texture in
+  each slice. The bell air line should stay on its clamps.
+
+Layout changes
+- High-speed 2-8-0/2-8-2/2-8-4: tanks and number plates sit on the running
+  board; drivers, cab and trailing truck come back 1.75 m.
+- Mogul and Prairie: drivers 8 cm back from the cylinders, with guide/plate,
+  trailing truck and cab following.
+- 2-6-8-0 Great Northern: cab 30 cm further back.
+- 2-6-6-0: lead axle 5 cm and front cylinders 3 cm forward.
+- 2-4-4-4-0: pony axle 12.5 cm forward, clear of the cylinder and cowcatcher.
+- 4-12-2: cylinders and rear lead axle 8 cm forward together.
+- 4-8-2 Express: front lead axle mirrors the rear axle about the cylinders.
+- Every 0-x-x: at least 5 cm between the front cylinders and front steps.
+- Scotch Glider: smaller lead truck wheels clear the cowcatcher.
+- Little Boy: the 6-8-6's two-axle bogie frames on both trucks.
+- 6-8-6 Easy Rider: cab back so the rear single sits under its front half.
+- x-4-x lubricator box 52 cm back and flush on the running board; its crank
+  and reach rod stay on the box and cab when the drivetrain moves.
+
+2-2-2 Super Single
+- LocoMeshSplitter's smokebox door and lamp clones are narrowed to match.
+- Fender paint sampled from a larger streak-free patch.
+
+The previous candidate notes still apply where those parts are unchanged.
