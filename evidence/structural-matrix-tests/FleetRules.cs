@@ -675,6 +675,11 @@ internal static class FleetRules
         if (lead - small <= 10.22f || f + frontHalf + pony >= CylNativeRear) faults.Add("Carrying wheels do not straddle the stock cylinders.");
         float delta = BodyPhysicsProfile.Delta(id);
         if (tail >= .844734f - delta || tail <= -2.258f - delta) faults.Add("Rear single is outside the cab roof.");
+        // James, 22 Nov 2026: the rear single sits under the front half of the cab (visible side .844734 .. rear wall
+        // -1.04, less delta) and the rear bogie's wheels stay ahead of the cab front, under the firebox.
+        float cabFace = .844734f - delta, cabHalf = (.844734f + 1.04f) * .5f;
+        if (tail > cabFace || tail < cabFace - cabHalf) faults.Add("Rear single is not under the front half of the cab.");
+        if (r - rearHalf - small < CabFront - delta + .05f) faults.Add("Rear bogie wheel is not ahead of the cab front (under the firebox).");
         return new JObject {
             ["id"] = id, ["name"] = WheelArrangement.WheelArrangementNames[id], ["source"] = "source",
             ["axles"] = new JArray(z.Select(v => (object)R3(v))),
