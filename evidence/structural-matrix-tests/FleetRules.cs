@@ -520,7 +520,16 @@ internal static class FleetRules
             if (rearAx > cr32 - StraddleClear - .005f) faults.Add($"rear lead axle {R3(cr32 - rearAx)} m behind the cylinders (needs {StraddleClear})");
             if (frontAx < cf32 + StraddleClear - .005f) faults.Add($"front lead axle {R3(frontAx - cf32)} m ahead of the cylinders (needs {StraddleClear})");
         }
-        if (L.GuideMapped && L.Drivers.Count > 0 && L.Source == "source")
+        if (L.Id >= 12 && L.Id <= 14 && L.Drivers.Count > 0)
+        {   // James 22 Nov 2026: the high-speed front driver sits under the crosshead guide; its tank sits on the board.
+            float guideRear = L.Off + L.Scale * GuideRearZ, frontZ = L.Drivers.Max(w => w.Z), radius = L.Drivers[0].R;
+            row["frontDriverUnderGuide"] = R3(frontZ - guideRear);
+            if (frontZ < guideRear - .005f) faults.Add($"front driver z{R3(frontZ)} is {R3(guideRear - frontZ)} m behind the crosshead guide's rear plate (z{R3(guideRear)}); it should sit under the guide");
+            float tankBottom = 1.61f + Const("HighSpeedTankLiftM");
+            bool overlap = L.Drivers.Any(w => w.Z - w.R < 8.948f && w.Z + w.R > 6.935f);
+            row["tankBottomOverWheelTop"] = R3(tankBottom - 2f * radius);
+            if (overlap && tankBottom < 2f * radius + .10f) faults.Add($"air tank bottom (Y{R3(tankBottom)}) is {R3(tankBottom - 2f * radius)} m over the wheel tops under it (needs .10): raise it onto the running board");
+        }        if (L.GuideMapped && L.Drivers.Count > 0 && L.Source == "source")
         {   // The native crosshead guide has a 0.14 m rear plate at z7.07 (front z8.92). The Hudson
             // mapping carries it to Off + Scale * z, so on the 4-coupled layouts, whose drivers sit
             // ahead of it, the plate lands inside the front driver. ShortenCrossheadGuides holds the

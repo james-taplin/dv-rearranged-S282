@@ -28,12 +28,12 @@ for w in r['wheels']:
  profile=pr[np.clip(np.round(p[:,0]*1000).astype(int),0,len(pr)-1)]
  profiles[i]=np.maximum(profiles.get(i,np.zeros_like(profile)),profile)
 
-def gap(s,kind,anchor=True,back=0.):
+def gap(s,kind,anchor=True,back=0.,lift=0.):
  front=2 if kind=='prairie' else 1; old=1.2879 if kind=='prairie' else 1.198
  offset=-2.1+prairieForward if kind=='prairie' else -1.5
  if anchor:offset+=(old-s)*wheels[front]['position'][2]
  offset-=back
- tank=p.copy();tank[:,2]-=.1 if kind=='prairie' else 0
+ tank=p.copy();tank[:,2]-=.1 if kind=='prairie' else 0;tank[:,1]+=lift
  out=np.inf
  for i in range(front,5):
   w=wheels[i];profile=profiles[1 if i==2 and kind=='prairie' else i]
@@ -52,8 +52,9 @@ if __name__=='__main__':
  # James, 20 Nov 2026: the high-speed engines take 1.2765 drivers (15% bigger) with the group set back.
  hs=Path('RearrangedS282/WheelRearranger.HighSpeedDrivers.cs').read_text()
  hsScale=float(re.search(r'HighSpeedDriverScale = ([.0-9]+)f',hs).group(1));hsBack=float(re.search(r'HighSpeedSetbackM = ([.0-9]+)f',hs).group(1))
- held,moved=gap(hsScale,'highspeed'),gap(hsScale,'highspeed',back=hsBack)
+ tanks=Path('RearrangedS282/WheelRearranger.HighSpeedTanks.cs').read_text();hsLift=float(re.search(r'HighSpeedTankLiftM = ([.0-9]+)f',tanks).group(1))
+ held,moved=gap(hsScale,'highspeed'),gap(hsScale,'highspeed',back=hsBack,lift=hsLift)
  assert held<0 and moved>.018,('highspeed15',held,moved)
- rows.append(dict(layout='highspeed-15pc',scale=hsScale,setbackM=hsBack,gapWithoutSetbackM=held,gapWithSetbackM=moved,diameterM=2*.7121*hsScale))
+ rows.append(dict(layout='highspeed-15pc',scale=hsScale,setbackM=hsBack,gapWithoutSetbackM=held,gapWithSetbackAndLiftM=moved,tankLiftM=hsLift,diameterM=2*.7121*hsScale))
  report=dict(passed=True,sampledReservoirPoints=len(p),reservoirLODs=2,wheelLODs=2,rows=rows,limitations='Actual native reservoir triangles and wheel meshes with full rotational envelopes, 12 mm tank-face sampling and 1 mm conservative radial profile bins. No game rendering, suspension or live transforms. Prairie translated 0.70 m rearward from 1.13.5; the 1.11 high-speed row is the layout before 20 Nov 2026; native layout tank offset included.')
  out=Path('build/prairie-rearward-1.13.6');out.mkdir(parents=True,exist_ok=True);(out/'geometry.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))

@@ -12,7 +12,7 @@ namespace RearrangedS282
         private static readonly float[] deltas = {
             // 18 Nov 2026 fleet rules (James): set from evidence/structural-matrix-tests
             // FleetRules.cs. Keep previously saved recipes eligible in NeedsBody.
-            -1f,.15f,.95f,.10f,.56f,1.79f+HudsonTrailingSetbackM,-1.25f,0f,.5f,-1.23f,0f,.5f,1.969f,3.169f,3.669f,.27f, // 0..15
+            -1f,.15f,.95f,.10f,.56f,1.79f+HudsonTrailingSetbackM,-1.25f,0f,.5f,-1.23f,0f,.5f,.219f,1.419f,1.919f,.27f, // 0..15
             .7f,1.29f,.32f,1f,1.5f,.32f,1f,1.5f,1.52f,2.2f,2.7f,.67f,.67f,1.25f,2.15f,1.14f, // 16..31 (31: 2-4-4-2, cab above the rear truck)
             1.54f,0f,-2.276f,-1f,-2f,2.145f,1.6f,3.77f,2f,3.461f,2.992f,2f,-1.618f,2f,6.883f,2f,1.66f,.70f,3.769f,.70f-AlternateTrailingAdvanceM,1.572f,.967f
         };

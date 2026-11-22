@@ -47,7 +47,8 @@ namespace RearrangedS282
         {
             guideAdvanceM = 0f;
             float back = ExpressSetback(id);
-            if (back == 0f) return;
+            if (IsHighSpeed(id)) ApplyHighSpeedTanks(id);
+            if (back == 0f && !IsHighSpeed(id)) return;
             bool twelve = id == (int)WheelArrangementType.s4122, ten = IsFourTen(id);
             var fittings = new[] { leftFirstBrakeCaliper, leftSecondBrakeCaliper, leftThirdBrakeCaliper, leftFourthBrakeCaliper,
                 rightFirstBrakeCaliper, rightSecondBrakeCaliper, rightThirdBrakeCaliper, rightFourthBrakeCaliper,

@@ -15,8 +15,8 @@ namespace RearrangedS282
         // The trailing truck follows the rear driver's edge: setback plus the bigger wheels' own
         // shift of that edge (BodyPhysicsProfile.Delta grows by HighSpeedTrailingSetbackM).
         internal const float HighSpeedDriverScale = 1.2765f;
-        internal const float HighSpeedSetbackM = 1.75f;
-        internal const float HighSpeedTrailingSetbackM = 2.669f;
+        internal const float HighSpeedSetbackM = 0f;
+        internal const float HighSpeedTrailingSetbackM = .919f;
 
         internal static bool IsHighSpeed(int id) => id == (int)WheelArrangementType.s280Big ||
             id == (int)WheelArrangementType.s282Big || id == (int)WheelArrangementType.s284Big;

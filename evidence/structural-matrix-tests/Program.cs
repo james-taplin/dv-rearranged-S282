@@ -71,7 +71,7 @@ internal static class Program {
    // so the native z3.1960 rear wheel lands at z2.7518, radius .7905.
    const float cabFront=.9558f,bigScale=1.11f,bigOffset=-1.5f+(1.198f-bigScale)*8.0019f;
    // High-speed 2-8-0 (James, 20 Nov 2026): 1.2765 drivers (15% bigger), group set back 1.75 m (HighSpeedSetbackM).
-   const float hsScale=1.2765f,hsBack=1.75f;
+   const float hsScale=1.2765f,hsBack=0f;
    // 2-10-0 Decapod (James, same day): cab 30 cm behind the rear driver; its
    // fifth driver is the cloned fourth wheel at drive-group z1.65 (scale 1).
    // 2-12-0 (James, same day): same 30 cm gap. Show12SmallDrivers scales the

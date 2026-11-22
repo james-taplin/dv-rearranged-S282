@@ -265,3 +265,29 @@ on both sides, with zero group translation and its native physical axle binding.
 The driver-layout fixture passed 35,361 checks with both layouts included.
 James's in-game check is the front pin seated in its rod eye through a full
 rotation on both sides.
+
+## 22 Nov 2026: high-speed 2-8-0 / 2-8-2 / 2-8-4 tanks on the running board, drivers back under the guide
+
+James: the three high-speed variants were too long because the front driver no longer sat under the crosshead
+guide (the 1.75 m setback that cleared the air tanks). Move the air tank and info board onto the running board,
+then move the drivers forward and the cab front and trailing axle forward in proportion.
+
+- `WheelRearranger.HighSpeedTanks.cs` (new, called from `ApplyExpressSetback`): both LODs' `s282a_air_tank_l/_r`
+  and `[car plate anchor1/2]` (the number plates) go up `HighSpeedTankLiftM` .49 and out `HighSpeedTankOutboardM` .14,
+  the 2-2-2's seating (`StirlingPresentation.FitReservoirPoint`: native tank bottom Y1.61 to the board top Y2.10).
+  Pump pipes keep their native height beneath the board.
+- `HighSpeedSetbackM` 1.75 to 0: the driver group is back with its front driver held (z8.086), under the guide
+  (rear plate z6.9..7.05, in the gap between drivers 1 and 2); the cylinder advance that compensated the setback
+  is 0 too, so the rods are back to normal length. `HighSpeedTrailingSetbackM` 2.669 to .919: the trailing truck keeps
+  only the shift of the rear driver's edge from the bigger wheels. `BodyPhysicsProfile.Delta[12..14]` fall 1.75
+  (1.969/3.169/3.669 to .219/1.419/1.919), so the cab front moves 1.75 m forward with the drivers and the cab and
+  trailing gaps stay .306 / 1.506 / 2.006 and .762/.932 (2-8-2), .442 (2-8-4). Lengths session: this edits their table.
+- Validators: `FleetRules.cs` gains two rules for ids 12-14: the front driver axle must be at or ahead of the guide's rear
+  plate, and the tank bottom must be at least .10 m over the wheel tops under it. Both failed before (front driver
+  0.56 m behind the guide plate; tank bottom -0.208 m over the wheel tops) and pass after (1.19 m under the guide;
+  tank 0.282 m over the wheel tops). `evidence/wheel-clearance-tests/measure.py` now measures the native tank with the
+  lift: gap -0.223 m held, +0.267 m lifted (lift only; the outboard move is not counted, so it is conservative).
+  `Program.cs` hsBack is 0. 
+- Not game-tested. Look at: the lifted tank against the boiler barrel (the standard barrel is wider than the
+  2-2-2's, so the tank's inner edge sits about .13 m inside it), the pump pipes under the raised tanks, the number
+  plates on the tank's outer face, the cylinders .11 m ahead of the front tyre, and the guide with its plate in the gap.
