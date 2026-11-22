@@ -87,7 +87,7 @@ namespace RearrangedS282
             wheel.gameObject.SetActive(true);
         }
 
-        private void AddInspectionTruckFrame(Transform bogie, float halfWheelbase, float radius)
+        private void AddInspectionTruckFrame(Transform bogie, float halfWheelbase, float radius, float centreZ = 0f)
         {
             if (!Globals.G.Types.TryGetLivery("LocoS282B", out var tender) || tender.prefab == null)
                 throw new InvalidOperationException("The native S282 tender bogie frame is unavailable.");
@@ -97,6 +97,8 @@ namespace RearrangedS282
             inspectionOwned.Add(clone.gameObject);
             clone.name = "[Rearranged Easy Rider bogie frame]";
             clone.localScale = new Vector3(1f, radius / .456f, halfWheelbase / .995f);
+            // Centred between its axle pair (bogie-local z); the Easy Rider's sits on the pivot.
+            clone.localPosition += Vector3.forward * centreZ;
             clone.gameObject.SetActive(true);
         }
 

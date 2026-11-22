@@ -36,6 +36,23 @@ namespace RearrangedS282
             secondRearAxle.localPosition += delta;
             thirdRearAxle.localPosition += delta;
             secondRearAxleSupport.localPosition += delta;
+
+            // James, 22 Nov 2026: the lead and trailing trucks become the 6-8-6's proper two-axle
+            // bogies: the native tender bogie frame, scaled to each axle pair's wheelbase and wheel
+            // radius and centred between them, in place of the pony-style supports. Axle positions,
+            // wheel size and the physical bogies are unchanged. Frames are owned like the Easy
+            // Rider's (removed by SuspendEasyRiderGeometry on every switch).
+            foreach (var support in new[] { firstFrontAxleSupport, firstFrontAxleSupportLOD, secondFrontAxleSupport,
+                secondFrontAxleSupportLOD, secondRearAxleSupport })
+                support.gameObject.SetActive(false);
+            AddLittleBoyTruckFrame(frontBogie, firstFrontAxle, secondFrontAxle);
+            AddLittleBoyTruckFrame(rearBogie, secondRearAxle, thirdRearAxle);
+        }
+
+        private void AddLittleBoyTruckFrame(Transform bogie, Transform a, Transform b)
+        {
+            float half = System.Math.Abs(a.localPosition.z - b.localPosition.z) * .5f;
+            AddInspectionTruckFrame(bogie, half, a.localPosition.y, (a.localPosition.z + b.localPosition.z) * .5f);
         }
     }
 }

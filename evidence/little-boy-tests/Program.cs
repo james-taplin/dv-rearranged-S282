@@ -41,6 +41,9 @@ namespace RearrangedS282
         private MalletLayout mallet;
         private float cylinderFront;
         private int nativeMalletCalls;
+        // EasyRider.cs (native tender bogie frame clone) is outside this fixture: record its placements.
+        private readonly System.Collections.Generic.List<(Transform bogie,float half,float radius,float centre)> truckFrames=new();
+        private void AddInspectionTruckFrame(Transform bogie,float halfWheelbase,float radius,float centreZ=0f)=>truckFrames.Add((bogie,halfWheelbase,radius,centreZ));
         private object loco;
         private ArticulatedSimulation articulatedSimulation;
         private float MeasureNativeCylinderFront()=>cylinderFront;
@@ -74,7 +77,11 @@ namespace RearrangedS282
             void Near(float actual,float expected,string message){Check(Math.Abs(actual-expected)<.0001f,message+": "+actual+" vs "+expected);}
             Check(nativeMalletCalls==1&&articulatedSimulation!=null,"Actual ID50 dispatcher did not select the native Mallet wrapper exactly once");
             Check(firstFrontAxle.gameObject.activeSelf&&secondFrontAxle.gameObject.activeSelf&&secondRearAxle.gameObject.activeSelf&&thirdRearAxle.gameObject.activeSelf,"Four-wheel carrying trucks not active");
-            Check(firstFrontAxleSupport.gameObject.activeSelf&&secondFrontAxleSupport.gameObject.activeSelf&&secondRearAxleSupport.gameObject.activeSelf,"Native truck supports not active");
+            // James, 22 Nov 2026: the 6-8-6 two-axle bogie frames replace the native pony-style supports.
+            Check(!firstFrontAxleSupport.gameObject.activeSelf&&!secondFrontAxleSupport.gameObject.activeSelf&&!secondRearAxleSupport.gameObject.activeSelf,"Native truck supports still shown under the bogie frames");
+            Check(truckFrames.Count==2&&truckFrames[0].bogie==frontBogie&&truckFrames[1].bogie==rearBogie,"Little Boy lead and trailing bogie frames");
+            foreach(var (fb,a,b) in new[]{(truckFrames[0],firstFrontAxle,secondFrontAxle),(truckFrames[1],secondRearAxle,thirdRearAxle)})
+            {Near(fb.half,Math.Abs(a.localPosition.z-b.localPosition.z)*.5f,"Bogie frame fits its axle pair");Near(fb.centre,(a.localPosition.z+b.localPosition.z)*.5f,"Bogie frame centred between its axles");Near(fb.radius,a.localPosition.y,"Bogie frame scaled to the wheel radius");}
             Near(mallet.FrontOffset,cylinder*(1f-LittleBoyDriverScale)-LittleBoyEngineBackM,"Both engines move back by LittleBoyEngineBackM (James, 19 Nov 2026)");
             Near(mallet.Scale,LittleBoyDriverScale,"Little Boy engines use LittleBoyDriverScale");Check(Math.Abs(2f*.7121f*mallet.Scale-1.2f)<.002f,"Little Boy drivers are 1.2 m (James, 20 Nov 2026)");
             Check(LittleBoyEngineBackM>0f,"Little Boy engines are set back so the leading truck sits ahead of the cylinders");

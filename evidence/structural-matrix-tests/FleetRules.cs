@@ -507,6 +507,12 @@ internal static class FleetRules
             row["driverDiameter"] = R3(2f * rear.R);
             if (Math.Abs(2f * rear.R - L.ExpectDriverDiameter) > .002f) faults.Add($"drivers are {R3(2f * rear.R)} m, not {L.ExpectDriverDiameter}");
         }
+        if (L.Id == 50)
+        {   // James, 22 Nov 2026: Little Boy trucks are the 6-8-6's two-axle bogie frames over both axle pairs.
+            var lb = Method("ApplyLittleBoyGeometry").Groups["b"].Value;
+            if (!lb.Contains("AddLittleBoyTruckFrame(frontBogie, firstFrontAxle, secondFrontAxle)") || !lb.Contains("AddLittleBoyTruckFrame(rearBogie, secondRearAxle, thirdRearAxle)"))
+                faults.Add("Little Boy lead and trailing trucks must use the two-axle bogie frames");
+        }
         if (L.Id == 49 && L.Lead.Count == 2)
         {   // James, 22 Nov 2026: Scotch Glider front lead wheel clear of the cowcatcher. Measured (native pilot
             // below its beam, wheel on the rail at z10.80, flange ~1.09x tread): clear for a tread radius <= .354 m.
