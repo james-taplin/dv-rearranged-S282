@@ -506,6 +506,11 @@ internal static class FleetRules
             row["driverDiameter"] = R3(2f * rear.R);
             if (Math.Abs(2f * rear.R - L.ExpectDriverDiameter) > .002f) faults.Add($"drivers are {R3(2f * rear.R)} m, not {L.ExpectDriverDiameter}");
         }
+        if (L.Id == 48 && L.Lead.Count == 2 && L.CylRear is float r48 && L.CylFront is float f48)
+        {   // James, 22 Nov 2026: the Express front axle as far ahead of the cylinders as the rear axle is behind.
+            float ahead = L.Lead.Max(w => w.Z) - f48, behind = r48 - L.Lead.Min(w => w.Z);
+            if (Math.Abs(ahead - behind) > .005f) faults.Add($"Express lead axles {R3(behind)} m behind / {R3(ahead)} m ahead of the cylinders (must match)");
+        }
         if (L.Id == 47 && L.Lead.Count == 1)
         {   // James, 22 Nov 2026: pony clear of the front Franklin cylinder and the cowcatcher. Measured axle
             // window (.40 m flange radius; native Franklin and pilot meshes at the compact-triplex scale .8366).

@@ -2057,7 +2057,9 @@ namespace RearrangedS282
 			=> id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462 ||
 				id == (int)WheelArrangementType.s462Alternate || id == (int)WheelArrangementType.s462Scotch ? 2.80f
 				: id == (int)WheelArrangementType.s460 ? 2.85f
-				: id == (int)WheelArrangementType.s482Big ? 2.95f : float.NaN;
+				// 4-8-2 Express (James, 22 Nov 2026): front axle as far ahead of the cylinders (z10.216) as the
+				// rear axle is behind them (z8.799 - 8.35 = .449): z10.665, clear of the cowcatcher (was 2.95).
+				: id == (int)WheelArrangementType.s482Big ? 2.665f : float.NaN;
 
 		private void ApplyScaledLeadBogie(int id)
 		{
