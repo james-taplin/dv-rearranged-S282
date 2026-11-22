@@ -513,6 +513,12 @@ internal static class FleetRules
             if (!lb.Contains("AddLittleBoyTruckFrame(frontBogie, firstFrontAxle, secondFrontAxle)") || !lb.Contains("AddLittleBoyTruckFrame(rearBogie, secondRearAxle, thirdRearAxle)"))
                 faults.Add("Little Boy lead and trailing trucks must use the two-axle bogie frames");
         }
+        if (WheelArrangement.IsZeroLeadingConventional(L.Id) && L.Id != 27 || L.Id >= 24 && L.Id <= 26)
+        {   // James, 22 Nov 2026: layouts that move the drivetrain keep the lubricator crank and reach rod on their
+            // body anchors (HiddenLinkages fixed endpoints), not on the moved drive.
+            var hl = Regex.Match(src, @"bool HasHiddenNativeLinkages\(int id\)[\s\S]*?return true;").Value;
+            if (!Regex.IsMatch(hl, @"case " + L.Id + @":")) faults.Add("lubricator crank and reach rod ride on the moved drive instead of the box and cab");
+        }
         if (L.Id == 49 && L.Lead.Count == 2)
         {   // James, 22 Nov 2026: Scotch Glider front lead wheel clear of the cowcatcher. Measured (native pilot
             // below its beam, wheel on the rail at z10.80, flange ~1.09x tread): clear for a tread radius <= .354 m.
