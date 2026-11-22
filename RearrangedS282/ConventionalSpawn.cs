@@ -210,7 +210,21 @@ namespace RearrangedS282
                 var owner = candidate?.GetComponent<ConventionalSpawn>();
                 if (owner == null || !string.Equals(owner.state.Guid, candidate.CarGUID, StringComparison.Ordinal))
                     owner = For(candidate);
-                if (owner != null) __result[ConventionalArrangementState.SaveKey] = BodyMassPhysics.Save(candidate,BodyBoilerPhysics.Save(candidate,BodyLengthRestoration.SaveApplied(candidate,owner.state.SavePayload())));
+                if (owner == null) return;
+                JToken saved;
+                try { saved = BodyMassPhysics.Save(candidate,BodyBoilerPhysics.Save(candidate,BodyLengthRestoration.SaveApplied(candidate,owner.state.SavePayload()))); }
+                catch (Exception ex)
+                {
+                    // One car's physical identity check must not abort the whole world save.
+                    // Still never write a payload for the wrong car: keep the arrangement and
+                    // drop all three physical members together, because a boiler or mass
+                    // profile without its body recipe makes the load refuse the world.
+                    saved = owner.state.SavePayload();
+                    if (saved is JObject data)
+                    { data.Remove(BodyLengthRecipe.SaveMember); data.Remove(BodyBoilerPhysics.SaveMember); data.Remove(BodyMassPhysics.SaveMember); }
+                    Main.Logger.LogException("Saving " + candidate.ID + " without its physical body, boiler and mass profile; it reloads at the legacy body length", ex);
+                }
+                __result[ConventionalArrangementState.SaveKey] = saved;
             }
         }
 

@@ -62,6 +62,9 @@ static class Program {
         var owner=normal.GetComponent<ConventionalSpawn>();
         ConventionalSpawn.RecordApplied(normal,35);
         Check((int)Save(normal)[ConventionalArrangementState.SaveKey]["arrangement"]==35,"Normal manual arrangement saved");
+        BodyBoilerPhysics.FailSave=true;var refused=Save(normal)[ConventionalArrangementState.SaveKey] as JObject;BodyBoilerPhysics.FailSave=false;
+        Check(refused!=null&&(int)refused["arrangement"]==35&&refused[BodyLengthRecipe.SaveMember]==null&&refused[BodyBoilerPhysics.SaveMember]==null&&refused[BodyMassPhysics.SaveMember]==null,
+            "A refused physical payload keeps the world save and the arrangement, and drops every physical member");
         var reload=Car(); Hook("LoadingCarState","Postfix",reload,Save(normal)); var reloaded=reload.GetComponent<ConventionalSpawn>();
         Check(State(reloaded).PendingId==35,"Normal arrangement restored as pending");
         var queued=reloaded.Started.Single().Routine; queued.MoveNext(); queued.MoveNext();
