@@ -1,0 +1,32 @@
+REARRANGED S282 B99 FORK 3.0.8.7-indev - test notes (22 November 2026)
+
+New arrangements
+- 4-6-2 Alternate with Prairie-sized drivers.
+- Truckless 0-6-6-0 articulated Mallet.
+- 6-8-6 Easy Rider.
+  The Alternate and 0-6-6-0 have random-spawn toggles in the UMM settings;
+  both are off by default.
+
+Changed
+- The high-speed 2-8-x are back on the radio and their UMM options return.
+- The option to hide the crosshead guide's rear plate is removed.
+- LOD1 crosshead guides, cylinder casings and the Pacific/Hudson dry-pipe
+  sockets are measured from the vertices they draw. Check them at a
+  distance as well as close up.
+- Conventional 0-x-x running gear is advanced and the steam branches are
+  reversed. The 4-8-2 Express cylinders are back at the native position.
+- The two reversing gears on the Walschaerts Mallets are linked by a second
+  reach rod.
+- Compounds show the HP chests on the CHEST dial and add a 0-8 bar LP
+  receiver dial.
+
+Load and save safety
+- A save still loads when the installed LocoOwnership differs, when Model
+  Tweaks does not match (only the Delta integration turns off), and in
+  single player when the Multiplayer bridge cannot start.
+- A refused or aborted physical-body load backs up the latest save first.
+  A car whose physical payload is refused no longer stops the world save.
+- S282 external-control errors no longer escape into DV's interactable
+  events. The lengthened-cab scan no longer allocates every frame.
+
+The previous candidate notes still apply where those parts are unchanged.

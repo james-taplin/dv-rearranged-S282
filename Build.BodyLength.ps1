@@ -1,14 +1,14 @@
 ﻿param(
     [string]$GamePath='B:\SteamLibrary\steamapps\common\Derail Valley',
     [string]$MultiplayerApiPath='B:\GitHub repo\dads-decals\lib\MultiplayerAPI.dll',
-    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/candidate-3.0.8.6/final-build'),
-    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.8.6-indev/candidate'),
-    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.8.6-indev',
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/candidate-3.0.8.7/final-build'),
+    [string]$PackageDirectory=(Join-Path $PSScriptRoot 'release/3.0.8.7-indev/candidate'),
+    [string]$DesktopDirectory='C:\Users\james\Desktop\Derail Valley Mods\REARRANGED S282 3.0.8.7-indev',
     [string]$CompiledCandidate
 )
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
-$version='3.0.8.6-indev'
+$version='3.0.8.7-indev'
 $seed=Join-Path $root 'release/2.1.1/REARRANGED S282 B99 FORK 2.1.1.zip'
 if((Get-FileHash -LiteralPath $seed).Hash -ne 'D0CAB5F3B762E23BE32EA2A37BB6EE82D5B63B44780B50A48B912B7309C100F4'){
     throw 'Verified final 2.1.1 seed changed'
@@ -74,12 +74,14 @@ Copy-Item -LiteralPath (Join-Path $candidate 'RearrangedS282.dll'),(Join-Path $c
     (Join-Path $root 'Info.json'),(Join-Path $root 'BODY_LENGTH_TEST_3_0_3.txt'),
     (Join-Path $root 'BODY_PHYSICS_FLEET_PLAN.md'),(Join-Path $root 'BODY_PHYSICS_3_0_3.md'),(Join-Path $root 'SIMPLE_MASS_3_0_3.md'),
     (Join-Path $root 'SUPER_SINGLE_3_0_3.md'),(Join-Path $root 'REVIEW_FIXES_3_0_4.txt'),
-    (Join-Path $root 'BODY_CONTACT_FRAME_3_0_5.txt'),(Join-Path $root 'TENDER_READINESS_3_0_6.txt'),(Join-Path $root 'SINGLE_MESH_3_0_7.txt'),(Join-Path $root 'TENDER_TIMING_3_0_7_1.txt'),(Join-Path $root 'REVIEW_REPAIRS_3_0_7_2.txt'),(Join-Path $root 'OWNERSHIP_STORAGE_MP_3_0_7_3.txt'),(Join-Path $root 'CANDIDATE_3_0_7_4.txt'),(Join-Path $root 'CANDIDATE_3_0_7_5.txt'),(Join-Path $root 'CANDIDATE_3_0_7_6.txt'),(Join-Path $root 'CANDIDATE_3_0_7_7.txt'),(Join-Path $root 'CANDIDATE_3_0_7_8.txt'),(Join-Path $root 'CANDIDATE_3_0_7_9.txt'),(Join-Path $root 'CANDIDATE_3_0_8_6.txt'),(Join-Path $root 'CANDIDATE_3_0_8_5.txt'),(Join-Path $root 'CANDIDATE_3_0_8_4.txt'),(Join-Path $root 'CANDIDATE_3_0_8_3.txt'),(Join-Path $root 'CANDIDATE_3_0_8_2.txt'),(Join-Path $root 'CANDIDATE_3_0_8_1.txt'),(Join-Path $root 'CANDIDATE_3_0_8_0.txt') -Destination $mod
+    (Join-Path $root 'BODY_CONTACT_FRAME_3_0_5.txt'),(Join-Path $root 'TENDER_READINESS_3_0_6.txt'),(Join-Path $root 'SINGLE_MESH_3_0_7.txt'),(Join-Path $root 'TENDER_TIMING_3_0_7_1.txt'),(Join-Path $root 'REVIEW_REPAIRS_3_0_7_2.txt'),(Join-Path $root 'OWNERSHIP_STORAGE_MP_3_0_7_3.txt'),(Join-Path $root 'CANDIDATE_3_0_7_4.txt'),(Join-Path $root 'CANDIDATE_3_0_7_5.txt'),(Join-Path $root 'CANDIDATE_3_0_7_6.txt'),(Join-Path $root 'CANDIDATE_3_0_7_7.txt'),(Join-Path $root 'CANDIDATE_3_0_7_8.txt'),(Join-Path $root 'CANDIDATE_3_0_7_9.txt'),(Join-Path $root 'CANDIDATE_3_0_8_7.txt'),(Join-Path $root 'CANDIDATE_3_0_8_6.txt'),(Join-Path $root 'CANDIDATE_3_0_8_5.txt'),(Join-Path $root 'CANDIDATE_3_0_8_4.txt'),(Join-Path $root 'CANDIDATE_3_0_8_3.txt'),(Join-Path $root 'CANDIDATE_3_0_8_2.txt'),(Join-Path $root 'CANDIDATE_3_0_8_1.txt'),(Join-Path $root 'CANDIDATE_3_0_8_0.txt') -Destination $mod
 foreach($name in @('README.txt','CHANGELOG.txt')){
     $path=Join-Path $mod $name
     $baseline=Get-Content -LiteralPath $path -Raw
     $header=@"
-REARRANGED S282 B99 FORK $version — 21 November 2026
+REARRANGED S282 B99 FORK $version — 22 November 2026
+3.0.8.7 adds the 4-6-2 Alternate, 0-6-6-0 and 6-8-6 Easy Rider, restores
+the high-speed 2-8-x and removes the guide-plate option. Read CANDIDATE_3_0_8_7.txt.
 3.0.8.6 updates the Mogul, Prairie, Hudson, 4-14-4, Great Northern,
 Atlantic, Reading and Super Single. Read CANDIDATE_3_0_8_6.txt.
 3.0.8.5 puts the 4-6-2 / Scotch Glider / 4-6-4 cylinders back at the stock
@@ -221,7 +223,7 @@ if(($installedBefore | ConvertTo-Json -Compress) -ne ($installedAfter | ConvertT
 $receipt=[ordered]@{
     version=$version;branch=(& git -C $root branch --show-current);head=(& git -C $root rev-parse HEAD)
     inheritedDirtyBaseline=(Join-Path $root 'build/body-length-0.3.0/baseline/working-tree.txt');sourceSnapshot=$snapshot;sourceHashes=$sourceHashes
-    buildLog=$log;reusedCompiledCandidate=$CompiledCandidate;liveBodyResizingActive=$true;status='3.0.8.6 candidate; validation recorded separately'
+    buildLog=$log;reusedCompiledCandidate=$CompiledCandidate;liveBodyResizingActive=$true;status='3.0.8.7 candidate; validation recorded separately'
     superSingleBundleSHA256=$assetReport.bundleSha256
     coreSHA256=(Get-FileHash -LiteralPath (Join-Path $candidate 'RearrangedS282.dll')).Hash
     bridgeSHA256=(Get-FileHash -LiteralPath (Join-Path $candidate 'RearrangedS282.Multiplayer.dll')).Hash
