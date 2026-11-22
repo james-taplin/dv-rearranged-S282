@@ -17,6 +17,8 @@ namespace RearrangedS282
 
         // Invoked only after the existing Pacific geometry on a restored car.
         // GeometryState owns the modified native transforms and wheel bindings.
+        internal const float ScotchLeadWheelScale = .98f;
+
         private void ApplyScotchGliderGeometry(bool alternate = false)
         {
             float oldScale = driveR.localScale.z;
@@ -30,6 +32,15 @@ namespace RearrangedS282
             float liftY = (scale - oldScale) * secondRightDriveWheel.localPosition.y;
 
             ScaleSixCoupledDrive(scale, shiftZ);
+            if (!alternate)
+            {   // James, 22 Nov 2026: both lead axles smaller (1.25 -> .98) so the front wheel clears the
+                // cowcatcher; positions kept, wheels stay on the rail (axle height = .352 m per unit scale).
+                foreach (var axle in new[] { firstFrontAxle, secondFrontAxle })
+                {
+                    axle.localScale = new Vector3(1f, ScotchLeadWheelScale, ScotchLeadWheelScale);
+                    var p = axle.localPosition; axle.localPosition = new Vector3(p.x, .352f * ScotchLeadWheelScale, p.z);
+                }
+            }
 
             // LMS applies absolute cylinder offsets, including both native
             // casing LODs and particle outlets. The common Pacific casing and

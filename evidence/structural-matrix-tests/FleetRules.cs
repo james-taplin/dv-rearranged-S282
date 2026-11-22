@@ -141,6 +141,7 @@ internal static class FleetRules
             if (n == "s462Alternate") firstZ = 2.80f;
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
+            if (n == "s462Scotch") foreach (var w in L.Lead) w.R = .352f * Const("ScotchLeadWheelScale"); // ApplyScotchGliderGeometry
         }
         // Drivers.
         string group; int[] wheels;
@@ -505,6 +506,12 @@ internal static class FleetRules
         {   // James, 20 Nov 2026: driver diameter as set (tread radius 2x), within 2 mm.
             row["driverDiameter"] = R3(2f * rear.R);
             if (Math.Abs(2f * rear.R - L.ExpectDriverDiameter) > .002f) faults.Add($"drivers are {R3(2f * rear.R)} m, not {L.ExpectDriverDiameter}");
+        }
+        if (L.Id == 49 && L.Lead.Count == 2)
+        {   // James, 22 Nov 2026: Scotch Glider front lead wheel clear of the cowcatcher. Measured (native pilot
+            // below its beam, wheel on the rail at z10.80, flange ~1.09x tread): clear for a tread radius <= .354 m.
+            var front = L.Lead.OrderByDescending(w => w.Z).First(); row["leadWheelRadiusFront"] = R3(front.R);
+            if (front.Z > 10.795f && front.R > .354f) faults.Add($"Scotch Glider lead wheel radius {R3(front.R)} clips the cowcatcher (max .354)");
         }
         if (L.Id == 48 && L.Lead.Count == 2 && L.CylRear is float r48 && L.CylFront is float f48)
         {   // James, 22 Nov 2026: the Express front axle as far ahead of the cylinders as the rear axle is behind.
