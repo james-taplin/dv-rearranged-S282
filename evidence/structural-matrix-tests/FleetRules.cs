@@ -504,6 +504,11 @@ internal static class FleetRules
             var lm = Regex.Match(Method("Show4Drivers").Groups["b"].Value, @"lubricator\.localPosition = new Vector3\((?<x>-?[0-9.]+)f, (?<y>-?[0-9.]+)f, (?<z>-?[0-9.]+)f\)");
             float boxFront = 8.95f + F(lm.Groups["z"].Value), boxBottom = 1.79f + F(lm.Groups["y"].Value);
             row["lubricatorBoxFront"] = R3(boxFront);
+            // James, 22 Nov 2026: it sits on the running board (top y2.224, z4.77..9.33); native box base y1.7978.
+            float seat = 1.7978f + F(lm.Groups["y"].Value) - 2.224f, boxRear = 8.6672f + F(lm.Groups["z"].Value);
+            row["lubricatorSeat"] = R3(seat);
+            if (Math.Abs(seat) > .003f || boxRear < 4.77f || boxFront > 9.33f)
+                faults.Add($"lubricator box base is {R3(seat)} m from the running board top or off its length");
             if (L.CylRear is float lcr && boxFront > lcr - .02f && boxBottom < 2.264f + .02f)
                 faults.Add($"lubricator box front z{R3(boxFront)} sits over the casing (rear face z{R3(lcr)}) below its top");
         }
