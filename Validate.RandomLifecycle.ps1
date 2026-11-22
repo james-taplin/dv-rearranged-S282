@@ -39,8 +39,8 @@ namespace RearrangedS282 {
    Check(typeof(Settings).GetFields().All(f=>!(Attribute.GetCustomAttribute(f,typeof(UnityModManagerNet.DrawAttribute)) is UnityModManagerNet.DrawAttribute d && d.Type==UnityModManagerNet.DrawType.Slider)),"No temporary resize sliders remain exposed");
    Check(settings.polishedPacificHudsonValveGear && !settings.show6CoupledValveGear,"Pacific/Hudson polish default must not change saved global six-coupled default");
    Check((int)WheelArrangementType.s24440==47 && WheelArrangement.IsArticulatedId(47) && string.Join("-",WheelArrangement.LocomotiveWheels(47))=="2-4-4-4-0", "New six-axle locomotive triplex appends save ID47");
-   Check(settings.PoweredTenderEnabled(43) && Enumerable.Range(0,51).Where(i=>i!=43).All(i=>!settings.PoweredTenderEnabled(i)), "Only Erie keeps powered tender by default");
-   for(int id=-1;id<=51;id++)Check(PoweredTenderPolicy.Supports(id)==(id>=0&&id<51&&!new[]{33,36,38,40,47,50}.Contains(id)), "Tender compatibility is explicit for ID"+id);
+   Check(settings.PoweredTenderEnabled(43) && Enumerable.Range(0,WheelArrangement.SupportedCount).Where(i=>i!=43).All(i=>!settings.PoweredTenderEnabled(i)), "Only Erie keeps powered tender by default");
+   for(int id=-1;id<=WheelArrangement.SupportedCount;id++)Check(PoweredTenderPolicy.Supports(id)==(id>=0&&id<WheelArrangement.SupportedCount&&!new[]{33,36,38,40,47,50}.Contains(id)), "Tender compatibility is explicit for ID"+id);
    settings.poweredTenderArrangements=new[]{0,10,37,43,47};
    Check(settings.PoweredTenderEnabled(0)&&settings.PoweredTenderEnabled(10)&&settings.PoweredTenderEnabled(37)&&!settings.PoweredTenderEnabled(47),"Rigid and duplex hosts opt in without stealing a third locomotive engine");
    var tenderSerializer=new XmlSerializer(typeof(Settings));var tenderWriter=new StringWriter();tenderSerializer.Serialize(tenderWriter,settings);
@@ -59,7 +59,9 @@ namespace RearrangedS282 {
    for(int id=0;id<oldNames.Length;id++)Check((int)Enum.Parse(typeof(WheelArrangementType),oldNames[id])==id,"Legacy save ID moved: "+oldNames[id]);
    Check((int)WheelArrangementType.s260==34 && (int)WheelArrangementType.s240==35 && (int)WheelArrangementType.s222==36,"New conventional IDs must append at34/35/36");
    Check((int)WheelArrangementType.s2662==37 && (int)WheelArrangementType.s22222==38 && (int)WheelArrangementType.s4144==39 && (int)WheelArrangementType.s02220==40 && (int)WheelArrangementType.s08880==41 && (int)WheelArrangementType.s2680==42 && (int)WheelArrangementType.s28882==43 && (int)WheelArrangementType.s262==44 && (int)WheelArrangementType.s2660==45 && (int)WheelArrangementType.s210102==46,"Mallet, triplex, 4-14-4, 0-2-2-2-0, 0-8-8-0, 2-6-8-0, 2-8-8-8-2, 2-6-2, 2-6-6-0 and 2-10-10-2 must append at37..46");
-   Check(WheelArrangement.SupportedCount==51 && WheelArrangement.WheelArrangementNames.Length==51 && WheelArrangement.NumOfNondrivenWheels.Length==51,"Catalogue metadata must contain all 51 IDs");
+   Check(WheelArrangement.SupportedCount==53 && WheelArrangement.WheelArrangementNames.Length==53 && WheelArrangement.NumOfNondrivenWheels.Length==53,"Catalogue metadata must contain all 53 IDs");
+   Check((int)WheelArrangementType.s462Alternate==51 && WheelArrangement.WheelArrangementNames[51]=="4-6-2 Alternate" && WheelArrangement.NumOfNondrivenWheels[51]==6 && WheelArrangement.IsConventionalId(51) && !WheelArrangement.IsArticulatedId(51) && string.Join("-",WheelArrangement.LocomotiveWheels(51))=="4-6-2","4-6-2 Alternate appends conventional ID51");
+   Check((int)WheelArrangementType.s0660==52 && WheelArrangement.WheelArrangementNames[52]=="0-6-6-0" && WheelArrangement.NumOfNondrivenWheels[52]==0 && WheelArrangement.IsArticulatedId(52) && !WheelArrangement.IsConventionalId(52) && string.Join("-",WheelArrangement.LocomotiveWheels(52))=="0-6-6-0","0-6-6-0 appends articulated ID52 with no carrying wheels");
    Check(WheelArrangement.IsConventionalId(44) && !WheelArrangement.IsArticulatedId(44) && WheelArrangement.IsArticulatedId(45) && WheelArrangement.IsArticulatedId(46) && string.Join("-",WheelArrangement.LocomotiveWheels(46))=="2-10-10-2","Prairie conventional; 2-6-6-0 and 2-10-10-2 articulated");
    Check(WheelArrangement.WheelArrangementNames[43]=="2-8-8-8-2 Erie Triplex" && WheelArrangement.IsArticulatedId(43) && string.Join("-",WheelArrangement.LocomotiveWheels(43))=="2-8-8-0" && string.Join("-",WheelArrangement.LocomotiveWheels(10))=="2-8-2","Erie triplex keeps its tender engine off the locomotive axle count");
    Check(WheelArrangement.WheelArrangementNames[41]=="0-8-8-0 Angus" && WheelArrangement.NumOfNondrivenWheels[41]==0 && WheelArrangement.IsArticulatedId(41) && WheelArrangement.WheelArrangementNames[42]=="2-6-8-0 Gt. Northern" && WheelArrangement.NumOfNondrivenWheels[42]==2 && WheelArrangement.IsArticulatedId(42),"0-8-8-0 and 2-6-8-0 are parseable articulated entries");
@@ -69,22 +71,23 @@ namespace RearrangedS282 {
    Check(WheelArrangement.WheelArrangementNames[37]=="2-6-6-2 Articulated Mallet" && WheelArrangement.NumOfNondrivenWheels[37]==4,"Mallet name must keep a parseable Whyte prefix and4 non-driven wheels");
    Check(WheelArrangement.WheelArrangementNames[34]=="2-6-0 Mogul" && WheelArrangement.WheelArrangementNames[35]=="2-4-0" && WheelArrangement.WheelArrangementNames[36]=="2-2-2 Super Single","New names must retain parseable Whyte prefixes");
    Check(WheelArrangement.NumOfNondrivenWheels[34]==2 && WheelArrangement.NumOfNondrivenWheels[35]==2 && WheelArrangement.NumOfNondrivenWheels[36]==4,"New non-driven wheel counts are2/2/4");
-   for(int id=0;id<51;id++)Check(WheelArrangement.IsStandardId(id)==(id<=30),"Historical IsStandardId semantics changed");
+   for(int id=0;id<WheelArrangement.SupportedCount;id++)Check(WheelArrangement.IsStandardId(id)==(id<=30),"Historical IsStandardId semantics changed");
    Check(WheelArrangement.IsConventionalId(34) && WheelArrangement.IsConventionalId(35) && WheelArrangement.IsConventionalId(36) && !WheelArrangement.IsConventionalId(31) && !WheelArrangement.IsConventionalId(32) && !WheelArrangement.IsConventionalId(33) && !WheelArrangement.IsConventionalId(37) && !WheelArrangement.IsConventionalId(38),"New conventional helper must keep articulated/novelty classification separate");
    Check(WheelArrangement.IsArticulatedId(31) && WheelArrangement.IsArticulatedId(32) && WheelArrangement.IsArticulatedId(37) && WheelArrangement.IsArticulatedId(38) && !WheelArrangement.IsArticulatedId(36),"Mallet and triplex must be classified articulated");
    var fields=typeof(Settings).GetFields().Where(f=>f.FieldType==typeof(bool) && f.Name.StartsWith("spawn") && f.Name!="spawnRandomWA").ToArray();
-   Check(fields.Length==51,"Every supported arrangement needs one pool toggle");
-   Check(!settings.spawn2442 && !settings.spawn4444 && !settings.spawn2662 && !settings.spawn22222 && !settings.spawn02220 && !settings.spawn08880 && !settings.spawn2680 && !settings.spawn28882 && !settings.spawn2660 && !settings.spawn210102 && !settings.spawn4144 && !settings.spawn404,"Articulated and novelty random choices must be opt-in");
+   Check(fields.Length==WheelArrangement.SupportedCount,"Every supported arrangement needs one pool toggle");
+   Check(!settings.spawn2442 && !settings.spawn4444 && !settings.spawn2662 && !settings.spawn22222 && !settings.spawn02220 && !settings.spawn08880 && !settings.spawn2680 && !settings.spawn28882 && !settings.spawn2660 && !settings.spawn210102 && !settings.spawn4144 && !settings.spawn404 && !settings.spawn0660,"Articulated and novelty random choices must be opt-in");
    for(int id=0;id<WheelArrangement.SupportedCount;id++){
     Check(WheelArrangement.IsRuntimeId(id),"Radio catalogue excludes supported arrangement");
     int next=WheelArrangement.NextRuntimeId(id,1);
     Check(WheelArrangement.NextRuntimeId(next,-1)==id,"Radio forward/reverse traversal lost an ID");
    }
-   Check(WheelArrangement.IsRuntimeId(48) && WheelArrangement.IsRuntimeId(49) && WheelArrangement.IsRuntimeId(50) && !WheelArrangement.IsRuntimeId(51),"IDs 48–50 selectable; unknown ID51 rejected");
+   Check(WheelArrangement.IsRuntimeId(48) && WheelArrangement.IsRuntimeId(49) && WheelArrangement.IsRuntimeId(50) && WheelArrangement.IsRuntimeId(51) && WheelArrangement.IsRuntimeId(52) && !WheelArrangement.IsRuntimeId(53),"IDs 48–52 selectable; unknown ID53 rejected");
    Check((int)WheelArrangementType.s482Big==48 && WheelArrangement.WheelArrangementNames[48]=="4-8-2 Express" && WheelArrangement.IsConventionalId(48) && !WheelArrangement.IsArticulatedId(48) && WheelArrangement.NumOfNondrivenWheels[48]==6,"Express appends ID48 without replacing Mountain");
    var expressSettings=new Settings{spawn482Big=true};expressSettings.OnChange();Check(expressSettings.RandomWAs.Contains(WheelArrangementType.s482Big) && !new Settings().spawn482Big,"Express pool is opt-in");
    var added=new Settings();added.OnChange();
    Check(!added.spawn462Scotch && !added.spawn4664LittleBoy && !added.RandomWAs.Contains(WheelArrangementType.s462Scotch) && !added.RandomWAs.Contains(WheelArrangementType.s4664LittleBoy),"Both new random-spawn options default off and stay outside the default pool");
+   Check(!added.spawn462Alternate && !added.spawn0660 && !added.RandomWAs.Contains(WheelArrangementType.s462Alternate) && !added.RandomWAs.Contains(WheelArrangementType.s0660),"4-6-2 Alternate and 0-6-6-0 random-spawn options default off and stay outside the default pool");
    added.spawn462Scotch=true;added.spawn4664LittleBoy=true;added.OnChange();
    Check(added.RandomWAs.Contains(WheelArrangementType.s462Scotch) && added.RandomWAs.Contains(WheelArrangementType.s4664LittleBoy),"Both new random-spawn options can be opted in");
    var addedXml=new StringWriter();new XmlSerializer(typeof(Settings)).Serialize(addedXml,added);
@@ -121,7 +124,7 @@ namespace RearrangedS282 {
     Check(roundtrip.LoadPayload(value) && roundtrip.PendingId==id,"Supported save ID rejected: "+id);
     roundtrip.RecordApplied(id);Check(JToken.DeepEquals(value,roundtrip.SavePayload()),"Saved ID did not round-trip: "+id);
    }
-   foreach(var invalid in new JToken[]{new JObject{["version"]=2,["arrangement"]=30,["future"]=true},new JObject{["version"]=1,["arrangement"]=51},new JObject{["version"]=1,["arrangement"]=-1},new JObject{["version"]=1,["arrangement"]="30"},JToken.Parse("[1,2,3]"),JToken.Parse("{\"version\":1,\"arrangement\":9999999999999999999999999999999}")}){
+   foreach(var invalid in new JToken[]{new JObject{["version"]=2,["arrangement"]=30,["future"]=true},new JObject{["version"]=1,["arrangement"]=WheelArrangement.SupportedCount},new JObject{["version"]=1,["arrangement"]=-1},new JObject{["version"]=1,["arrangement"]="30"},JToken.Parse("[1,2,3]"),JToken.Parse("{\"version\":1,\"arrangement\":9999999999999999999999999999999}")}){
     var value=new ConventionalArrangementState();value.BeginIdentity("invalid");
     Check(!value.LoadPayload(invalid) && value.PendingId==null,"Invalid/future metadata was applied");value.SelectInitial(settings,random);
     Check(JToken.DeepEquals(invalid,value.SavePayload()),"Unknown metadata must survive unchanged");
