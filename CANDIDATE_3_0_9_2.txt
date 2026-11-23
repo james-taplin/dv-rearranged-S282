@@ -1,0 +1,24 @@
+REARRANGED S282 B99 FORK 3.0.9.2-indev - test notes (23 November 2026)
+
+Changes since 3.0.9.1-indev (cd219899). Layout refits only; the steam
+simulation is unchanged from 3.0.9.1.
+
+Layout changes
+- Switchers, Mallets, Mogul and Prairie: the stock gap between the tyres
+  and the cylinder casings is kept.
+- 4-6-0 Ten-Wheeler: rear driver and cab 50 cm back, main rod lengthened.
+- 6-8-6 Easy Rider: lead wheel moved back to mirror the near pony wheel.
+- 2-8-8-8-2 Erie: lead axle 7 cm forward.
+- 4-14-4: cylinders midway between its two lead axles.
+- 2-6-6-2 Mallet: lead axle 5 cm forward.
+- 4-4-4-4: lead wheels 65 cm diameter, 69 cm tread.
+- 4-8-0 and 4-8-2: lead wheels 69 cm tread.
+- 2-12-0 and 2-12-2: cylinders 10 cm forward.
+- High-speed 2-8-x: pony wheel smaller and centred between the cylinders
+  and the cowcatcher.
+
+What to check
+- Each changed arrangement: wheels clear of cylinders, cowcatcher and cab.
+- The structural test, then the 3.0.9.0 driving checks.
+
+The previous candidate notes still apply where those parts are unchanged.
