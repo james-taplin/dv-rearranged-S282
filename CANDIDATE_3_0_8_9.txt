@@ -1,0 +1,28 @@
+REARRANGED S282 B99 FORK 3.0.8.9-indev - test notes (23 November 2026)
+
+Changes since the installed 3.0.8.8 (797f781b).
+
+Lengthened boilers
+- Extra length is now spread across nine measured strips (1.32 m in total):
+  three between the rear dome and the dynamo, two forward of the whistle,
+  two around the sand dome and two in the smokebox. Texture stretch at the
+  longest body (+6.883 m) drops to about 6x. Shortened bodies are unchanged.
+- The whistle, safety valves and their steam and sound now move with the
+  boiler. The exterior whistle cord stretches from the cab to its first guide.
+- Check: handrail standoffs and brackets inside the strips stay their native
+  size; paint weathering inside the strips; whistle cord, whistle and safety
+  valve position and sound; the bell and its air line.
+
+Layout changes
+- Angled front steps cleared on all 0-x-x arrangements.
+- American, Atlantic and Reading: cylinders centred on their lead bogies.
+- Pacific and Hudson: lead wheels clear the cowcatcher; the 4-6-2
+  Alternate gets the same lead bogie clearance.
+- Ten-Wheeler: cylinders, guides and lead bogie refitted.
+- 6-8-6 Easy Rider: front bogie moved back and its guide plates hidden.
+- 2-2-2-2-2 Triplex: lead axle centred.
+
+2-2-2 Super Single
+- Fenders sample the marked S282 tender panel.
+
+The previous candidate notes still apply where those parts are unchanged.
