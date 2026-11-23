@@ -25,7 +25,7 @@ internal static class FleetRules
         internal float? CylRear, CylFront;
         internal float GuideAdvance;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock, CylindersMidAxles;
-        internal float ExpectDriverDiameter; internal float? LeadTreadDiameter;
+        internal float ExpectDriverDiameter; internal float? LeadTreadDiameter; internal float ExpectLeadTread = .65f;
         internal float? ExpectCylRear, ShortGapAllowed;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
@@ -257,6 +257,11 @@ internal static class FleetRules
             if (w == 2 && n != "s460") z += pitch;
             if (w == 4 && (n == "s260" || n == "s262" || n == "s460")) z -= pitch; // three-driver pitch: driver 4 moves back (Ten-Wheeler: only driver 4)
             L.Drivers.Add(new Wheel(z, scale * Tread));
+        }
+        if (n == "s480" || n == "s482")
+        {   // James, 23 Nov 2026: 69 cm tread lead wheels (proper bogie .44375 m radius x EightCoupledLeadWheelScaleFactor).
+            var wsf8 = Regex.Match(src, @"EightCoupledLeadWheelScaleFactor = (?<a>[0-9.]+)f / (?<b>[0-9.]+)f");
+            L.LeadTreadDiameter = 2f * .44375f * (wsf8.Success ? F(wsf8.Groups["a"].Value) / F(wsf8.Groups["b"].Value) : 1f); L.ExpectLeadTread = .69f;
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
         if (wheels.Length > 0)
@@ -675,7 +680,7 @@ internal static class FleetRules
         }
         if (L.LeadTreadDiameter is float ltd)
         {   row["leadTreadDiameter"] = R3(ltd);
-            if (Math.Abs(ltd - .65f) > .001f) faults.Add($"lead wheels are {R3(ltd)} m tread diameter, not .65"); }
+            if (Math.Abs(ltd - L.ExpectLeadTread) > .001f) faults.Add($"lead wheels are {R3(ltd)} m tread diameter, not {L.ExpectLeadTread}"); }
         if (L.Id == 32 && L.CylRear is float cr32 && L.CylFront is float cf32 && L.Lead.Count == 2)
         {   // James 19 Nov 2026: the 4-4-4-4's lead bogie straddles the front cylinders (axle centres clear of each end).
             float rearAx = L.Lead.Min(w => w.Z), frontAx = L.Lead.Max(w => w.Z);

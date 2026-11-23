@@ -37,6 +37,12 @@ namespace RearrangedS282
             }
         }
 
+        // James, 23 Nov 2026 (4-8-0 Twelve-Wheeler, 4-8-2 Mountain): the bogie's lead wheels are 69 cm tread diameter
+        // (the proper 4-wheel bogie's native-scaled wheel is .44375 m radius).
+        internal const float EightCoupledLeadWheelScaleFactor = .345f / .44375f;
+        private const float EightCoupledLeadRollingRadiusM = .345f;
+        private static bool UsesSmallerEightCoupledLeadWheels(int id) => id == (int)WheelArrangementType.s480 || id == (int)WheelArrangementType.s482;
+
         internal const float SixCoupledLeadWheelScale = .98f;
         // James, 23 Nov 2026: the 4-4-4-4's two lead wheels are 65 cm tread diameter (native small wheel .355 m radius; 69 cm until James's 23 Nov 2026 follow-up).
         internal const float FourFourFourFourLeadWheelScaleFactor = .325f / .355f;
