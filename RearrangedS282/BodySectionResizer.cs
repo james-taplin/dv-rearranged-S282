@@ -69,30 +69,31 @@ namespace RearrangedS282
                 return new[] { new BodySectionMap(RearCut, SeamRear, rearShare),
                     new BodySectionMap(SeamFront + rearShare, FrontCut + rearShare, delta - rearShare) };
             }
-            // Lengthening (James, 22 Nov 2026; BODY_STRETCH_SLICES_PLAN.md): four
-            // plain-barrel slices clear of the handrail standoffs (5.75-5.79,
-            // 8.14-8.17), pipe brackets, seam, bell and whistle. Each takes delta
-            // in proportion to its width, so all four stretch by the same scale.
-            // Maps run rear to front; each starts where the earlier ones left it.
+            // Share extension by width so all four clear strips stretch by the
+            // same scale. Each map starts where the earlier maps left it.
+            float width = 0f;
+            foreach (var (rear, front) in ExtensionSlices)
+                width += front - rear;
             var maps = new BodySectionMap[ExtensionSlices.Length];
             float moved = 0f;
             for (int i = 0; i < maps.Length; i++)
             {
                 float rear = ExtensionSlices[i].Rear, front = ExtensionSlices[i].Front;
-                float share = i == maps.Length - 1 ? delta - moved : delta * ((front - rear) / ExtensionWidth);
+                float share = i == maps.Length - 1 ? delta - moved : delta * ((front - rear) / width);
                 maps[i] = new BodySectionMap(rear + moved, front + moved, share);
                 moved += share;
             }
             return maps;
         }
 
-        // Car z, measured from the drawn LOD0 and LOD1 split-body vertices
-        // (3.0.8.7 recipe probe): S4 bell-whistle, S3 dome-bell, S2, S1 smokebox.
+        // Car z, rear to front. Registered to James's magenta marks and checked
+        // against both sides of the stock LOD0/1 normal map and the split meshes.
+        // Keep the smokebox joint's mapped rivets (8.809..8.861) and the two
+        // lower bolts flanking S1 (9.013..9.057 and 9.185..9.223) outside the cuts.
         internal static readonly (float Rear, float Front)[] ExtensionSlices =
-            { (4.88f, 5.04f), (5.88f, 6.11f), (8.18f, 8.87f), (9.09f, 9.30f) };
-        internal const float ExtensionWidth = (5.04f - 4.88f) + (6.11f - 5.88f) + (8.87f - 8.18f) + (9.30f - 9.09f);
+            { (4.907f, 5.017f), (5.928f, 6.096f), (8.390f, 8.610f), (9.092f, 9.159f) };
         // Front of the stretched region: native geometry ahead of it never moves.
-        internal static float StretchFront(float delta) => delta > 0f ? 9.30f : FrontCut;
+        internal static float StretchFront(float delta) => delta > 0f ? ExtensionSlices[ExtensionSlices.Length - 1].Front : FrontCut;
     }
 
     // Each result section keeps the original material slots. Cut edges are open:

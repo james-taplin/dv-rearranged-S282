@@ -65,13 +65,14 @@ internal static class Program
         Check(legacyFront - legacyRear > .2f, "Reproduction: old rear bay stretched the 2-10-10-2 seam over 0.2 m");
     }
 
-    // James, 22 Nov 2026 (BODY_STRETCH_SLICES_PLAN.md): lengthening uses four
+    // Lengthening uses the four strips in James's annotated side render,
     // measured slices sharing delta by width, so each stretches by the same
     // scale. Fittings between and around them keep their native length.
     private static int extensionChecks;
     private static void ExtensionSlices(BodySectionMap[] maps, float delta)
     {
-        var slices = new[] { (4.88f, 5.04f), (5.88f, 6.11f), (8.18f, 8.87f), (9.09f, 9.30f) };
+        var slices = new[] { (4.907f, 5.017f), (5.928f, 6.096f), (8.390f, 8.610f), (9.092f, 9.159f) };
+        Check(maps.Length == slices.Length, "Lengthened bodies must use all four strips");
         float width = slices.Sum(s => s.Item2 - s.Item1), scale = 1f + delta / width;
         float Slope(float z) => (MapAll(maps, z + .001f) - MapAll(maps, z - .001f)) / .002f;
         foreach (var (rear, front) in slices)
@@ -80,10 +81,10 @@ internal static class Program
             for (float z = rear + .005f; z < front - .004f; z += .01f)
                 Check(Math.Abs(Slope(z) / scale - 1f) < 1e-2f, "Slice " + rear + " not uniform at delta " + delta);
         }
-        // Measured fittings (car z): whistle, bell, pipe-bracket rings, handrail
-        // standoffs, boiler seam, sand dome, smokebox rings.
-        var rigid = new[] { (4.37f, 4.60f), (5.23f, 5.55f), (5.57f, 5.63f), (5.75f, 5.79f), (5.865f, 5.87f), (6.12f, 6.125f),
-            (6.20f, 6.32f), (6.42f, 7.94f), (8.14f, 8.17f), (8.88f, 8.96f), (9.07f, 9.08f) };
+        // Both sides of the stock body normal map plus the native fitting meshes.
+        var rigid = new[] { (8.80f, 8.96f), (9.18f, 9.23f), (9.01f, 9.08f),
+            (4.37f, 4.60f), (4.85f, 4.88f), (5.04f, 5.08f), (5.23f, 5.55f), (5.57f, 5.63f),
+            (5.75f, 5.79f), (5.86f, 5.89f), (6.11f, 6.14f), (6.20f, 6.32f), (6.42f, 7.94f), (8.14f, 8.17f) };
         foreach (var (rear, front) in rigid)
         {
             Check(Math.Abs((MapAll(maps, front) - MapAll(maps, rear)) - (front - rear)) < 1e-4f, "Fitting " + rear + " resized at delta " + delta);

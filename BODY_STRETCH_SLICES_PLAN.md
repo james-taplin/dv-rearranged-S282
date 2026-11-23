@@ -1,4 +1,7 @@
-# Boiler stretch: four slices for lengthened bodies (design, not implemented)
+# Original four-slice boiler stretch design
+
+The widths below describe the 22 November design shipped in 3.0.8.8. See
+`CURRENT_HANDOVER.md` for the revised strips measured against the native normal map.
 
 Agreed with James on 22 November 2026 from read-only research. No source code
 has changed. Car z is metres in the native car frame, front = higher z (front

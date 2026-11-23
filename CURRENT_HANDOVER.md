@@ -1,3 +1,23 @@
+## 23 November 2026: precise boiler stretch strips (3.X.X-dev)
+
+The 3.0.8.8 bands crossed the mapped smokebox joint rivets at car Z
+8.809–8.861 m and the lower smokebox bolt at 9.185–9.223 m. The four
+lengthening strips now follow James's annotated side render. From the front
+they are 9.092–9.159 m (between the lower bolts), 8.390–8.610 m (behind the
+joint), 5.928–6.096 m (steam header to bell), and 4.907–5.017 m (bell to
+whistle). The boundaries were checked against the stock LOD0/1 normal map on
+both sides and the native split-mesh fitting positions. Each strip takes a
+share of the extension by width. The two shortening bays still apply to
+negative Delta.
+
+The focused fixture reproduced the old joint-rivet stretch at +0.15 m.
+A private Unity comparison of the old and revised LOD0 at +3.77 m shows the
+lower bolts and rivet rows keeping their shape on both sides. Some underlying
+paint and weathering still elongates inside the four strips. Render evidence
+is in `build/boiler-slice-precision`. Stage 3 core built with zero warnings
+or errors. BodyLength passed 41,150 checks, native BodyRecipes passed 641,023
+and native contact frames passed 5,537. In-game visual acceptance awaits James.
+
 ## CURRENT — 22 November 2026: 3.0.8.8-indev built, validated and installed (not pushed or published)
 
 Built from 3.X.X-dev at 797f781b: the 26 commits since the installed 3.0.8.7 (a1770cfd),
