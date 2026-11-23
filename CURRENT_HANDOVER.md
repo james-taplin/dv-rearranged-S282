@@ -1,4 +1,14 @@
-## CURRENT — 23 November 2026: 3.0.9.1-indev built, validated, installed and structurally tested (not pushed or published)
+## CURRENT — 23 November 2026: 3.0.9.2-indev built, validated and installed (not pushed or published)
+
+Built from 994ef237: the layout refits c7ffa400..a2121c91 on top of 3.0.9.1. Sim unchanged.
+Core 28D606A8…; 0 warnings and 0 errors. The 17 fast suites, PhysicsGate and the full 26-suite set
+passed after install (transitions 594 s and 6,220 checks; matrix 5,877; body-length 67,701). The
+scotch-glider and additional fixtures first failed to compile because the shared stub enum lacked s460
+(used by 594ce7e4); fixed in 9e7c360b. Installed files are verified, Settings.xml is preserved and
+3.0.9.1 is backed up. Not in this build: 659d7dfe (the 2-2-2 polish checkpoint), committed later by
+another session. Structural and driving tests are pending with James.
+
+## 23 November 2026: 3.0.9.1-indev built, validated, installed and structurally tested (not pushed or published)
 
 James's 3.0.9.0 structural run failed on the 4-4-2 and 4-4-4, with and without tender: "Main
 connecting-rod spacing does not match the selected setting". The rods were right but the test was
