@@ -403,9 +403,10 @@ internal static class FleetRules
                 L.Trailing.Add(("only", new List<Wheel> { new Wheel(RearBogie + t2.z - backT, t2.y), new Wheel(RearBogie + t3.z - backT, t3.y) }));
                 L.Lead.Add(new Wheel(FrontBogie + 2.75f, .36f)); L.Lead.Add(new Wheel(FrontBogie + leadRear, .36f));
                 L.CylRear = 9.244f; L.CylFront = 10.436f;
-                // 23 Nov 2026: lead wheels 65 cm tread diameter (native .355 m radius x FourFourFourFourLeadWheelScaleFactor).
+                // Lead wheels use the native .355 m radius times the 4-4-4-4 scale factor.
                 var wsf = Regex.Match(src, @"FourFourFourFourLeadWheelScaleFactor = (?<a>[0-9.]+)f / (?<b>[0-9.]+)f");
                 L.LeadTreadDiameter = 2f * .355f * (wsf.Success ? F(wsf.Groups["a"].Value) / F(wsf.Groups["b"].Value) : 1f);
+                L.ExpectLeadTread = .62f;
                 L.Source = "source";
                 break;
             }

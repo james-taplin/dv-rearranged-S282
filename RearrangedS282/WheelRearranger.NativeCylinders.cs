@@ -60,8 +60,8 @@ namespace RearrangedS282
 
         internal const float SixCoupledLeadWheelScale = .98f;
         // James, 23 Nov 2026: the 4-4-4-4's two lead wheels are 65 cm tread diameter (native small wheel .355 m radius; 69 cm until James's 23 Nov 2026 follow-up).
-        internal const float FourFourFourFourLeadWheelScaleFactor = .325f / .355f;
-        private const float FourFourFourFourLeadRollingRadiusM = .325f;
+        internal const float FourFourFourFourLeadWheelScaleFactor = .31f / .355f;
+        private const float FourFourFourFourLeadRollingRadiusM = .31f;
         private const float SixCoupledLeadRollingRadiusM = .355f * SixCoupledLeadWheelScale;
         // Midpoint of the drawn native casing (LOD0 Z8.802825..10.220049).
         // Full casing normalization retains this length about the rear datum.
