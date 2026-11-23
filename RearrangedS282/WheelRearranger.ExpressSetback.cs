@@ -83,7 +83,11 @@ namespace RearrangedS282
         private void ApplyZeroLeadingRunningGear(int id)
         {
             bool twelve = id == (int)WheelArrangementType.s0120;
-            float advance = BodyPhysicsProfile.ZeroLeadingAdvanceM + (twelve ? ZeroTwelveForwardM : 0f);
+            float cylinderAdvance = BodyPhysicsProfile.ZeroLeadingAdvanceM + (twelve ? ZeroTwelveForwardM : 0f);
+            // James, 23 Nov 2026: the drivers (with the brake gear, sparks and carrying wheels) sit DriverSetback behind the
+            // cylinders' advance, so the front tyre keeps the native .089 m to the casing; the cab follows through Delta.
+            float driverSetback = BodyPhysicsProfile.ZeroDriverSetback(id);
+            float advance = cylinderAdvance - driverSetback;
             var offset = Vector3.forward * advance;
             var world = transform.TransformVector(offset);
             driveL.position += world;
@@ -104,17 +108,19 @@ namespace RearrangedS282
                 if (axles[i].gameObject.activeSelf) AlignAdditionalAxle(axles[i], wheels[i]);
 
             float cylinderBack = twelve ? ZeroTwelveCylinderSetbackM : ZeroLeadingCylinderSetbackM;
-            var cylinderShift = transform.TransformVector(Vector3.back * cylinderBack);
+            // Cylinder side relative to the drivers: where it is (cylinderAdvance - cylinderBack) less where they are (advance).
+            float cylinderSide = (cylinderAdvance - cylinderBack) - advance;
+            var cylinderShift = transform.TransformVector(Vector3.forward * cylinderSide);
             foreach (var drive in new[] { driveL, driveR })
             {
                 float scale = drive.TransformVector(Vector3.forward).magnitude;
-                DriveRetarget.Bind(drive, -cylinderBack / scale, DriveRetarget.NativeWalschaertsRole, transform);
+                DriveRetarget.Bind(drive, cylinderSide / scale, DriveRetarget.NativeWalschaertsRole, transform);
                 Move4144CrossheadCup(drive, cylinderShift);
             }
             // The 12-coupled path applies its scaled hardware after this step.
             // Stock-size engines use the same frame mapping without changing
             // their existing valve gear visibility.
-            splitS282A.MoveCylinders(new Vector3(0f, twelve ? -.11f : 0f, advance - cylinderBack));
+            splitS282A.MoveCylinders(new Vector3(0f, twelve ? -.11f : 0f, cylinderAdvance - cylinderBack));
             if (!twelve) MapConventionalCylinderHardware(keepPipeMeshes: true);
         }
     }

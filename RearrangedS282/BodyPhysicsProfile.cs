@@ -8,19 +8,28 @@ namespace RearrangedS282
         internal const int Revision = 1;
         internal const float AlternateTrailingAdvanceM = .859f;
         internal const float ZeroLeadingAdvanceM = .50f;
+        // James, 23 Nov 2026: the 0-x-x switchers' drivers (and everything behind them, with the cab) sit this far
+        // back from the advanced cylinders, so the front tyre keeps at least the native S282's .089 m to the casing.
+        internal const float ZeroLeadingDriverSetbackM = .18f, ZeroTwelveDriverSetbackM = .124f;
+        internal static float ZeroDriverSetback(int id) => !WheelArrangement.IsZeroLeadingConventional(id) ? 0f
+            : id == (int)WheelArrangementType.s0120 ? ZeroTwelveDriverSetbackM : ZeroLeadingDriverSetbackM;
         internal const float HudsonTrailingSetbackM = .345f;
+        // James, 23 Nov 2026: Mogul and Prairie drivers 4 cm further back (front tyre to casing .057 -> .097 m; the rod spacing rounds to 1 cm); cab follows.
+        internal const float MogulDriversBackM = .04f, PrairieDriversBackM = .04f;
+        // The 0-8-8-0 and 0-6-6-0 move their engines this far back from the front cylinders (which stay) for the same gap.
+        internal const float AngusDriversBackM = .225f, TrucklessMalletDriversBackM = .25f;
         private static readonly float[] deltas = {
             // 18 Nov 2026 fleet rules (James): set from evidence/structural-matrix-tests
             // FleetRules.cs. Keep previously saved recipes eligible in NeedsBody.
             -1f,.15f,.95f,.10f,.56f,1.79f+HudsonTrailingSetbackM,-1.25f,0f,.5f,-1.23f,0f,.5f,.219f,1.419f,1.919f,.27f, // 0..15
             .7f,1.29f,.32f,1f,1.5f,.32f,1f,1.5f,1.52f,2.2f,2.7f,.67f,.67f,1.25f,2.15f,1.14f, // 16..31 (31: 2-4-4-2, cab above the rear truck)
-            1.54f,0f,-2.196f,-1f,-2f,2.145f,1.6f,3.77f,2f,3.461f,3.292f,2f,-1.538f,2f,6.883f,2f,1.66f,.70f,3.769f,.70f-AlternateTrailingAdvanceM,1.572f,2.706f
+            1.54f,0f,-2.196f+MogulDriversBackM,-1f,-2f,2.145f,1.6f,3.77f,2f,3.461f+AngusDriversBackM,3.292f,2f,-1.538f+PrairieDriversBackM,2f,6.883f,2f,1.66f,.70f,3.769f,.70f-AlternateTrailingAdvanceM,1.572f+TrucklessMalletDriversBackM,2.706f
         };
         internal static float Delta(int id)
         {
             if (!WheelArrangement.IsSupportedId(id) || id >= deltas.Length)
                 throw new ArgumentOutOfRangeException(nameof(id));
-            return deltas[id] - (WheelArrangement.IsZeroLeadingConventional(id) ? ZeroLeadingAdvanceM : 0f);
+            return deltas[id] - (WheelArrangement.IsZeroLeadingConventional(id) ? ZeroLeadingAdvanceM : 0f) + ZeroDriverSetback(id);
         }
         internal static float Diameter(int id,float stockDiameter)
         {

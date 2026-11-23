@@ -34,6 +34,8 @@ internal static class Program {
    Check(all.Contains("ReservoirClearDriverScale = 1.11f")&&all.Contains("ScotchDriverScale = 1.335f"),"Fleet model scale constants match production");
    // James, 21 Nov 2026: Hudson main rod drives the last (rearmost) coupled axle; the model cannot see rod pins.
    Check(all.Contains("MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464")&&all.Contains("fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z")&&all.Contains("transform, pivot, MeshFinder.Instance.ReadableRetargetMesh);"),"Hudson main rod wheel end moves to the last driven axle");
+   // The Mogul/Prairie rod spacing literals must equal their old values plus the constants that move the cab.
+   Check(all.Contains("case WheelArrangementType.s260: return "+(-.22f+BodyPhysicsProfile.MogulDriversBackM).ToString("0.###",System.Globalization.CultureInfo.InvariantCulture).Replace("-0.","-.")+"f;")&&all.Contains("case WheelArrangementType.s262: return "+(.20f+BodyPhysicsProfile.PrairieDriversBackM).ToString("0.###",System.Globalization.CultureInfo.InvariantCulture).TrimStart('0')+"f;"),"Mogul/Prairie driver rearward matches the body delta shift");
    var fleet=FleetRules.Run(all);
    int truckless = (int)WheelArrangementType.s0660;
    var added=fleet.OfType<JObject>().Single(row=>(int)row["id"]==truckless);
@@ -93,7 +95,7 @@ internal static class Program {
    // TriplexOwnTrailingLimit -3.7 - MalletTrailingRadius .355 = -0.855
    // (logged in game: last driver -0.22, 1.26 m drivers). Centre/radius are
    // expressed as that edge plus an arbitrary radius.
-   foreach(var (id,centre,radius,target) in new[]{(6,3.2f+BodyPhysicsProfile.ZeroLeadingAdvanceM,.7121f,.28f),(12,-1.5f+(1.198f-hsScale)*8.0019f-hsBack+hsScale*3.1960f,hsScale*.7121f,.3f),
+   foreach(var (id,centre,radius,target) in new[]{(6,3.2f+BodyPhysicsProfile.ZeroLeadingAdvanceM-BodyPhysicsProfile.ZeroDriverSetback(6),.7121f,.28f),(12,-1.5f+(1.198f-hsScale)*8.0019f-hsBack+hsScale*3.1960f,hsScale*.7121f,.3f),
     (21,1.65f,.7121f,.3f),(28,1.1f+.84f*.1f,.84f*.7121f,.3f),(35,-3.935f+1.42f*4.7495f+.36f,1.42f*.7121f,.2f),
     (45,3.2f-3.7f-.355f+.63f,.63f,.19f),
     // 4-4-0 (James, same day): rear driver clipped the cab. Same Show4Drivers

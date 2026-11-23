@@ -66,7 +66,8 @@ namespace RearrangedS282
         // Apply after the coupling pitch has been seated and registered in LODs.
         // A positive setting moves the whole driver group rearward; compensating
         // retargeting keeps the rendered crosshead/valve side at its old position.
-        internal const float MogulGuideRearStretchM = .08f, PrairieGuideRearStretchM = .08f;
+        // .08 + the 23 Nov 2026 .04 (BodyPhysicsProfile.MogulDriversBackM / PrairieDriversBackM).
+        internal const float MogulGuideRearStretchM = .12f, PrairieGuideRearStretchM = .12f;
 
         internal static float RequestedDriverRearwardM(int id)
         {
@@ -76,13 +77,15 @@ namespace RearrangedS282
                 // (was .12 rearward) so its rear driver clears the cab.
                 // 22 Nov 2026 (James): drivers 8 cm back (-.30 -> -.22) for more room between
                 // the cylinders and the first driver; rods retargeted, cylinders stay.
-                case WheelArrangementType.s260: return -.22f;
+                // 23 Nov 2026 (James): another 4 cm back (front tyre to casing .057 -> .097 m; the native S282 gap is .089); cab follows.
+                case WheelArrangementType.s260: return -.18f; // -.22 + BodyPhysicsProfile.MogulDriversBackM (.04)
                 // 18 Nov 2026 (James): drivers 0.36 m forward of the native rod
                 // length, so the -1 m body keeps a 20 cm cab gap (was .14 rearward).
                 case WheelArrangementType.s240: return -.36f;
                 // 22 Nov 2026 (James): Prairie drivers 8 cm further from the cylinders (.12 -> .20);
                 // rods retargeted, guide plate, trailing truck and cab follow.
-                case WheelArrangementType.s262: return .20f;
+                // 23 Nov 2026 (James): +4 cm for the native tyre-to-casing gap.
+                case WheelArrangementType.s262: return .24f; // .20 + BodyPhysicsProfile.PrairieDriversBackM (.04)
                 // 18 Nov 2026 (James): the 4-4-0's rear driver clipped its -1 m
                 // cab; same Show4Drivers layout and fix as the 2-4-0.
                 case WheelArrangementType.s440: return -.36f;

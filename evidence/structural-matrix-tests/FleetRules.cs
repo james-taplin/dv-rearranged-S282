@@ -30,6 +30,8 @@ internal static class FleetRules
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
+    internal const float NativeTyreGap = 8.803f - (8.0019f + .7121f);
+    static readonly int[] TyreGapIds = { 6, 7, 8, 18, 19, 20, 27, 34, 44, 41, 52 };
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
     static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
     // Single trailing axle: no deeper under the cab than the stock 2-8-2 (0.286 m).
@@ -84,17 +86,21 @@ internal static class FleetRules
     {
         var head = Regex.Match(src, @"float " + method + @"\(int id\)\s*\{[\s\S]*?\n\s*\}\s*\n");
         if (!head.Success) throw new Exception("Fleet model cannot find " + method);
-        var m = Regex.Match(head.Value, @"case WheelArrangementType\." + kind + @": return (?<v>-?[0-9.]+)f;");
+        // A literal, optionally plus a BodyPhysicsProfile constant (the same constant that moves the cab).
+        var m = Regex.Match(head.Value, @"case WheelArrangementType\." + kind + @": return (?<v>-?[0-9.]+)f(?:\s*\+\s*BodyPhysicsProfile\.(?<k>\w+))?;");
         if (!m.Success) throw new Exception("Fleet model cannot read " + method + " for " + kind);
-        return F(m.Groups["v"].Value);
+        float v = F(m.Groups["v"].Value);
+        if (m.Groups["k"].Success)
+            v += (float)typeof(BodyPhysicsProfile).GetField(m.Groups["k"].Value, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public).GetRawConstantValue();
+        return v;
     }
 
     // Rear-engine last-driver z of a BigMallet layout at BigMalletDriverScale, from the native datums
     // (MeasureBigMallet): front cylinder face fixed at 10.22 + extra, 0.1 m engine gap.
-    static float BigRear(int front, int rear, float extra, bool trailing, string scaleName = "BigMalletDriverScale")
+    static float BigRear(int front, int rear, float extra, bool trailing, string scaleName = "BigMalletDriverScale", float back = 0f)
     {
         float s = Const(scaleName), r = Tread * s;
-        float FO = 10.22f + extra - s * 10.22f, FL = FO + s * Native[front - 1];
+        float FO = 10.22f + extra - s * 10.22f - back, FL = FO + s * Native[front - 1];
         float RCF = FL - r - .1f, RO = RCF - s * 10.22f;
         return RO + s * Native[rear - 1];
     }
@@ -183,11 +189,13 @@ internal static class FleetRules
         if (highSpeed) { expressBack = Const("HighSpeedSetbackM"); off -= expressBack; }
         if (WheelArrangement.IsZeroLeadingConventional(id))
         {
-            expressBack = -BodyPhysicsProfile.ZeroLeadingAdvanceM;
+            float driverSetback = BodyPhysicsProfile.ZeroDriverSetback(id); // 23 Nov 2026: drivers behind the cylinders' advance
+            expressBack = -(BodyPhysicsProfile.ZeroLeadingAdvanceM - driverSetback);
             if (n == "s0120") { expressBack -= Const("ZeroTwelveForwardM"); L.ShortGapAllowed = .62f; }
             off -= expressBack;
-            zeroLeadingCylinderBack = Const(n == "s0120" ? "ZeroTwelveCylinderSetbackM" : "ZeroLeadingCylinderSetbackM");
-            L.ExpectCylRear = CylNativeRear + BodyPhysicsProfile.ZeroLeadingAdvanceM - zeroLeadingCylinderBack;
+            float rawCylinderBack = Const(n == "s0120" ? "ZeroTwelveCylinderSetbackM" : "ZeroLeadingCylinderSetbackM");
+            zeroLeadingCylinderBack = rawCylinderBack - driverSetback; // cylinders keep their place while the drivers sit back
+            L.ExpectCylRear = CylNativeRear + BodyPhysicsProfile.ZeroLeadingAdvanceM - rawCylinderBack;
         }
         if (n == "s482Big" || n == "s4122" || n == "s4100" || n == "s4102" || n == "s4104")
         {   // ExpressSetbackM / UnionPacificSetbackM: mechanism, cylinders and trailing truck move back together.
@@ -411,16 +419,23 @@ internal static class FleetRules
                 L.Lead.Add(new Wheel(10.55f + Const("SixSixLeadForwardM"), .36f));
                 L.CylFront = 10.22f + Const("SixSixFrontCylinderAdvanceM"); L.CylRear = L.CylFront - .63f / Tread * CylLength;
                 break;
-            case 41: D(.7121f * Const("AngusDriverScale"), BigRear(4, 4, .6f, false, "AngusDriverScale")); break; // 1.2 m drivers
+            case 41:
+            {   // 1.2 m drivers. 23 Nov 2026: engines AngusDriversBackM behind the (unmoved) front cylinders, front tyre at the native gap.
+                float s41 = Const("AngusDriverScale"), back41 = BodyPhysicsProfile.AngusDriversBackM;
+                D(.7121f * s41, 10.82f - s41 * 10.22f - back41 + s41 * Native[0], BigRear(4, 4, .6f, false, "AngusDriverScale", back41));
+                L.CylFront = 10.82f - Const("AngusFrontCylinderSetbackM"); L.CylRear = L.CylFront - s41 * CylLength;
+                break;
+            }
             case 52:
             {
                 float scale = Const("AngusDriverScale") * Const("TrucklessMalletDriverSizeFactor");
                 float radius = Tread * scale;
                 float pitch = Native[1] - Native[2];
-                float frontOffset = 10.82f - scale * 10.22f;
+                float frontOffset = 10.82f - scale * 10.22f - BodyPhysicsProfile.TrucklessMalletDriversBackM;
                 float rearOffset = frontOffset + scale * Native[2] - radius - .1f - scale * 10.22f;
                 foreach (float offset in new[] { frontOffset, rearOffset })
                     D(radius, offset + scale * (Native[1] + pitch), offset + scale * Native[1], offset + scale * Native[2]);
+                D(radius, frontOffset + scale * Native[0]); // front engine's first driver
                 // 22 Nov 2026: front cylinders drawn back on shorter rods for the front-step clearance (drivers unchanged).
                 L.CylFront = 10.82f - Const("TrucklessMalletFrontCylinderSetbackM");
                 L.CylRear = L.CylFront - scale * CylLength;
@@ -502,6 +517,8 @@ internal static class FleetRules
         if (L.CylFront is float cf0 && L.Lead.Count == 2) row["leadRearAxleVsCylFront"] = R3(L.Lead.Min(w => w.Z) - cf0);
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
+        if (L.Drivers.Count > 0 && L.CylRear is float crT)
+        {   var fdT = L.Drivers.OrderByDescending(w => w.Z).First(); row["frontDriverR"] = R3(fdT.R); row["tyreToCylinder"] = R3(crT - (fdT.Z + fdT.R)); }
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
         if (L.Id == 0 || L.Id == 1 || L.Id == 2)
         {
@@ -510,6 +527,14 @@ internal static class FleetRules
                 faults.Add("the cylinder casing is off-centre between the two leading axles");
             if (L.Lead.Any(w => Math.Abs(w.R - .4092f) > .0001f))
                 faults.Add("the lead wheel radius is not 93% of its original size");
+        }
+        // James, 23 Nov 2026: the front driver's tyre keeps at least the native S282's gap to the casing (8.803 - (8.0019 + .7121)).
+        if (TyreGapIds.Contains(L.Id) && L.Drivers.Count > 0 && L.CylRear is float crG)
+        {
+            var fdG = L.Drivers.OrderByDescending(w => w.Z).First();
+            float tg = crG - (fdG.Z + fdG.R);
+            row["tyreToCylinder"] = R3(tg);
+            if (tg < NativeTyreGap - .002f) faults.Add($"front tyre only {R3(tg)} m from the cylinder casing (native {R3(NativeTyreGap)})");
         }
         if (WheelArrangement.IsZeroLeadingConventional(L.Id) && rear != null)
         {
@@ -521,8 +546,8 @@ internal static class FleetRules
         {
             var ordered = L.Drivers.OrderByDescending(w => w.Z).ToArray();
             float front = ordered[0].Z, middle = ordered[1].Z;
-            if (Math.Abs(front - (GuideRearZ + GuideFrontZ) * .5f) > .05f)
-                faults.Add("first driver is more than 5 cm from the native guide midpoint");
+            if (Math.Abs(front - (GuideRearZ + GuideFrontZ) * .5f) > .08f) // 23 Nov 2026: .05 -> .08, the native tyre-to-casing gap comes first
+                faults.Add("first driver is more than 8 cm from the native guide midpoint");
             // 22 Nov 2026: the Mogul's native guide is stretched rearward by MogulGuideRearStretchM with its drivers.
             float stretch = L.Id == 34 ? Const("MogulGuideRearStretchM") : L.Id == 44 ? Const("PrairieGuideRearStretchM") : 0f;
             float plateRear = GuideRearZ - stretch, plateFront = plateRear + GuidePlate * (GuideFrontZ - plateRear) / (GuideFrontZ - GuideRearZ);
