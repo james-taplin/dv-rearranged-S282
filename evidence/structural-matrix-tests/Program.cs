@@ -37,6 +37,9 @@ internal static class Program {
    // The Mogul/Prairie rod spacing literals must equal their old values plus the constants that move the cab.
    Check(all.Contains("case WheelArrangementType.s260: return "+(-.22f+BodyPhysicsProfile.MogulDriversBackM).ToString("0.###",System.Globalization.CultureInfo.InvariantCulture).Replace("-0.","-.")+"f;")&&all.Contains("case WheelArrangementType.s262: return "+(.20f+BodyPhysicsProfile.PrairieDriversBackM).ToString("0.###",System.Globalization.CultureInfo.InvariantCulture).TrimStart('0')+"f;"),"Mogul/Prairie driver rearward matches the body delta shift");
    var fleet=FleetRules.Run(all);
+   // James, 23 Nov 2026: 2-12-0/2-12-2 cylinders 10 cm forward (tyre-to-casing .075 -> .175), drivers and lead axle fixed.
+   foreach(int tw in new[]{28,29}){var twRow=fleet.Cast<JObject>().Single(r=>(int)r["id"]==tw);
+    Check(Math.Abs((float)twRow["tyreToCylinder"]-.175f)<.001f&&Math.Abs((float)((JArray)twRow["leadZ"])[0]-10.55f)<.0005f,WheelArrangement.WheelArrangementNames[tw]+" cylinders are 10 cm forward with the lead axle unchanged");}
    Check(Math.Abs((float)((JArray)fleet.Cast<JObject>().Single(r=>(int)r["id"]==37)["leadZ"])[0]-10.60f)<.0005f,"2-6-6-2 lead axle is 5 cm forward of the stock pony position (z10.60)");
    Check(Math.Abs((float)((JArray)fleet.Cast<JObject>().Single(r=>(int)r["id"]==43)["leadZ"])[0]-10.62f)<.0005f,"Erie lead axle is 7 cm forward of the stock pony position (z10.62)");
    int truckless = (int)WheelArrangementType.s0660;

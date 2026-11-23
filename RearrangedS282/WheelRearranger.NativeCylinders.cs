@@ -20,6 +20,23 @@ namespace RearrangedS282
 
         internal const float FourCoupledLeadWheelScaleFactor = .93f;
         private const float FourCoupledLeadRollingRadiusM = .44375f * FourCoupledLeadWheelScaleFactor;
+        // James, 23 Nov 2026 (2-12-0 and 2-12-2): cylinders 10 cm forward on longer rods; drivers and lead axle stay. The cylinder
+        // frame carries the casings, guides, crossheads, cocks, dry pipes and outlets; the guide's rear plate is held (guideAdvanceM).
+        internal const float TwelveSmallCylinderAdvanceM = .10f;
+        internal static bool UsesTwelveSmallCylinderAdvance(int id) => id == (int)WheelArrangementType.s2120 || id == (int)WheelArrangementType.s2122;
+
+        private void ApplyTwelveSmallCylinderAdvance(int id)
+        {
+            if (!UsesTwelveSmallCylinderAdvance(id)) return;
+            guideAdvanceM = TwelveSmallCylinderAdvanceM;
+            foreach (var drive in new[] { driveL, driveR })
+            {
+                float scale = drive.TransformVector(Vector3.forward).magnitude;
+                DriveRetarget.Bind(drive, TwelveSmallCylinderAdvanceM / scale, DriveRetarget.NativeWalschaertsRole, transform);
+                Move4144CrossheadCup(drive, transform.TransformVector(Vector3.forward * TwelveSmallCylinderAdvanceM));
+            }
+        }
+
         internal const float SixCoupledLeadWheelScale = .98f;
         // James, 23 Nov 2026: the 4-4-4-4's two lead wheels are 65 cm tread diameter (native small wheel .355 m radius; 69 cm until James's 23 Nov 2026 follow-up).
         internal const float FourFourFourFourLeadWheelScaleFactor = .325f / .355f;

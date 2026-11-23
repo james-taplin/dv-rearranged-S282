@@ -245,6 +245,7 @@ namespace RearrangedS282
                             ApplyDriverLayout(id);
                             ApplyConnectingRodSpacing(id, CentreFourCoupledCylinders(id));
                             ApplyNativeCylinders(id);
+                            ApplyTwelveSmallCylinderAdvance(id);
                             if (prairie || mogul)
                                 ApplyPacificHudsonValveGear(prairie ? ArrangementSettings.polishedPacificHudsonValveGear :
                                     ArrangementSettings.show6CoupledValveGear, nativeCylinderHardware: true);

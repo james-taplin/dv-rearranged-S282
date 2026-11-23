@@ -240,6 +240,7 @@ internal static class FleetRules
             throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
         if (id == 30) L.ExpectCylRear = CylNativeRear + .08f; // James, 22 Nov 2026: 4-12-2 cylinders (and rear lead axle) 8 cm ahead of the native face
         if (id == 30) { L.GuideAdvance = Const("UnionPacificCylinderAdvanceM"); L.Off += L.GuideAdvance; }
+        if (id == 28 || id == 29) { L.GuideAdvance = Const("TwelveSmallCylinderAdvanceM"); L.Off += L.GuideAdvance; } // James, 23 Nov 2026: cylinders 10 cm forward
         if (id == 48) { L.ExpectCylRear = CylNativeRear; L.GuideAdvance = 8.84f - (L.Off + L.Scale * 8.84f); L.Off += L.GuideAdvance; }
         if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
         L.GuideMapped = group != null && !stockThreeDriverCylinders;
