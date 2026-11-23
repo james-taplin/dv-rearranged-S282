@@ -108,7 +108,7 @@ internal static partial class Program {
             Check((bool)Hook("AllowNativeHiding",a.Body),"Apply finalizer restores native hiding outside the Delta scope");
             var otherConfig=new LocoS282730AConfig{ModificationId="OtherAxles"};
             Check((bool)Hook("ApplyDelta",a.Owner,otherConfig),"Unrelated axle modifications retain their native callback");
-            foreach(bool unique in new[]{true,false}) {
+            foreach(bool unique in new[]{false}) {
                 var excluded=new Fixture(unique?"Demonstrator":"Custom heavy steam");
                 excluded.Car.uniqueCar=unique;
                 if(!unique)excluded.Car.carLivery=new(){id="LocoS282A"};
@@ -118,6 +118,9 @@ internal static partial class Program {
                 Check((bool)Hook("ApplyDelta",excluded.Owner,excluded.Owner.Config)&&excluded.Visuals==null,"Excluded Delta car retains native callback: "+unique);
                 Check((bool)Hook("AllowNativeReset",excluded.Owner),"Excluded Delta car retains native reset: "+unique);
             }
+            var demonstrator=new Fixture("Demonstrator");demonstrator.Car.uniqueCar=true;demonstrator.Apply();
+            Check(demonstrator.Roots().Length==2,"Canonical unique S282 receives the same per-instance Delta presentation");
+            Hook("AllowNativeReset",demonstrator.Owner);
 
             a.Apply();
             Check(a.Roots().Length==2,"Single active unpowered trailer creates one wheel presentation and one frame presentation");
