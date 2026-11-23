@@ -160,6 +160,81 @@ for side in (-1,1):
     for z in (3.12,4.25,6.80,8.80,10.90):
         cylinder('frame_rivet_'+lab+str(z),(side*.562,1.13,z),.021,.025,'x','steel',segments=10)
 
+def join(objects,name):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects:o.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0];bpy.ops.object.join()
+    o=bpy.context.object;o.name=name;return o
+
+# James, 23 Nov 2026 polish (a Rearranged S282 fusion, not a pure Stirling):
+# tie the boards and the runtime cylinders (StirlingLayout: x1.134 y DriverY
+# z8.875..9.925 r.24) to the frames and boiler, dress the cylinders, and give
+# the outside Walschaerts-style gear its fixed supports and a cab reach rod.
+CYL_X=1.134;CYL_Y=CY;CYL_Z0=8.875;CYL_Z1=9.925;CYL_R=.24
+FRONT_BOARD_Z0=CZ+math.sqrt((R+.105)**2-(BOARDY-CY)**2)
+REAR_BOARD_Z1=CZ-math.sqrt((R+.105)**2-(BOARDY-CY)**2)
+LINK_Z=7.45;LINK_Y=1.80;LINK_X=1.22
+def boiler_x(y,radius=BR):
+    # Half-width of the barrel at height y (the smokebox is .025 m larger).
+    return math.sqrt(max(radius**2-(y-AXIS)**2,0))
+for side in (-1,1):
+    lab='left' if side<0 else 'right'
+    first=len(FIXED)
+    def X(a,b):return tuple(sorted((side*a,side*b)))
+    # Valve chest on the cylinder, reaching up to the board's underside.
+    xa,xb=X(CYL_X-.17,CYL_X+.20)
+    cube('valve_chest_'+lab,(xa,CYL_Y+.19,8.95),(xb,BOARDY-.064,9.85),'green',bevel=.02)
+    xa,xb=X(CYL_X-.18,CYL_X+.21)
+    for z in (8.95,9.85):
+        cube('valve_chest_cover_'+lab+str(z),(xa,CYL_Y+.18,z-.018),(xb,BOARDY-.06,z+.018),'brass',bevel=.006)
+    for z in (9.15,9.40,9.65):
+        cylinder('valve_chest_stud_'+lab+str(z),(side*(CYL_X+.205),CYL_Y+.30,z),.016,.03,'x','steel',segments=10)
+    # Cylinder casting reaching inboard to the plate frame's outer face.
+    xa,xb=X(.548,CYL_X-.10)
+    cube('cylinder_casting_'+lab,(xa,CYL_Y-.22,9.00),(xb,CYL_Y+.21,9.80),'green',bevel=.02)
+    # Lagging bands and cover stud rings on the cylinder; front cover boss.
+    for z in (9.12,9.40,9.68):
+        cylinder('cylinder_band_'+lab+str(z),(side*CYL_X,CYL_Y,z),CYL_R+.012,.035,'z','brass',segments=48)
+    for z,face in ((CYL_Z1+.022,1),(CYL_Z0-.022,-1)):
+        for k in range(16):
+            a=2*math.pi*(k+.5)/16
+            cylinder('cylinder_cover_stud_'+lab+('f' if face>0 else 'r')+str(k),
+                (side*CYL_X+.205*math.cos(a),CYL_Y+.205*math.sin(a),z),.013,.03,'z','steel',segments=8)
+    cylinder('cylinder_front_boss_'+lab,(side*CYL_X,CYL_Y,CYL_Z1+.045),.15,.05,'z','steel',segments=40)
+    cylinder('cylinder_front_nut_'+lab,(side*CYL_X,CYL_Y,CYL_Z1+.08),.06,.035,'z','steel',segments=6)
+    # Boards meet the boiler: infill plates at board level inboard of each board.
+    for title,z0,z1 in (('front',FRONT_BOARD_Z0,10.4972324),('rear',REAR+.07,REAR_BOARD_Z1)):
+        xa,xb=X(boiler_x(BOARDY)-.03,.715)
+        cube('board_infill_'+lab+'_'+title,(xa,BOARDY-.065,z0),(xb,BOARDY,z1),'black',bevel=.006)
+    # Front board knee bracket down to the frame top ahead of the cylinder.
+    xa,xb=X(.548,.86)
+    cube('front_board_bracket_'+lab,(xa,1.23,10.30),(xb,BOARDY-.064,10.36),'black',bevel=.008)
+    # Outside steam pipe from the smokebox side down to the valve chest.
+    top=(side*(boiler_x(2.40,BR+.025)-.02),2.40,9.62);bend=(side*.92,2.30,9.62);foot=(side*.98,BOARDY,9.62)
+    rod('steam_pipe_upper_'+lab,top,bend,.075,'green',FIXED)
+    rod('steam_pipe_lower_'+lab,bend,foot,.075,'green',FIXED)
+    cylinder('steam_pipe_elbow_'+lab,bend,.082,.17,'z','green',segments=24)
+    cylinder('steam_pipe_flange_'+lab,(foot[0],BOARDY+.012,9.62),.11,.024,'y','steel',segments=24)
+    # Expansion-link bracket hung from the front board (motion is runtime).
+    xa,xb=X(LINK_X-.06,LINK_X+.06)
+    cube('link_bracket_'+lab,(xa,LINK_Y-.05,LINK_Z-.035),(xb,BOARDY-.064,LINK_Z+.035),'black',bevel=.006)
+    cylinder('link_trunnion_'+lab,(side*LINK_X,LINK_Y,LINK_Z),.035,.16,'x','steel',segments=16)
+    # One renderer per material per side (the export splits joined materials).
+    parts=FIXED[first:];del FIXED[first:]
+    FIXED.append(join(parts,'cylinder_dressing_'+lab))
+# Reverser: reach rod from the cab front along the right board, over the
+# driver gap, to a lifting-arm stand on the front board (fixed: the reverser
+# position is not yet animated).
+REACH_X,REACH_Y=1.105,2.185
+first=len(FIXED)
+rod('reach_rod_right',(REACH_X,REACH_Y,REAR+.12),(REACH_X,REACH_Y,LINK_Z-.10),.022,'steel',FIXED)
+cube('reach_rod_cab_bracket_right',(REACH_X-.05,BOARDY,REAR+.07),(REACH_X+.05,REACH_Y+.05,REAR+.16),'black',bevel=.006)
+cube('lifting_arm_stand_right',(1.06,BOARDY,LINK_Z-.10),(1.16,2.30,LINK_Z+.02),'black',bevel=.008)
+cylinder('lifting_arm_shaft_right',(1.18,2.24,LINK_Z-.04),.03,.16,'x','steel',segments=16)
+rod('lifting_arm_right',(1.24,2.24,LINK_Z-.04),(1.24,LINK_Y+.12,LINK_Z),.022,'steel',FIXED)
+parts=FIXED[first:];del FIXED[first:]
+FIXED.append(join(parts,'reverser_right'))
+
 # Authored wheel in its own local coordinate frame, x-positive half axle.
 wheelparts=[]
 ring('driver_tyre',.73,.88,R-.105,R,'steel',wheelparts,cy=0,cz=0)
@@ -176,11 +251,6 @@ for i in range(24):
 # Balance mass opposite neutral downward crank, supported across six spokes.
 ring('driver_balance',.835,.874,.72,1.20,'green',wheelparts,start=math.pi/2-.48,end=math.pi/2+.48,cy=0,cz=0,n=32)
 
-def join(objects,name):
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objects:o.select_set(True)
-    bpy.context.view_layer.objects.active=objects[0];bpy.ops.object.join()
-    o=bpy.context.object;o.name=name;return o
 wheel=join(wheelparts,'stirling_driver_right');MOTION=[wheel]
 
 def export(objects,path,split_materials=False):

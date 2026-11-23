@@ -192,6 +192,9 @@ for view in args.views.split(','):
     if view=='side':render(view,(16,yc,zc),(0,yc,zc),scale)
     elif view=='three_quarter':render(view,(13,yc+6,zc+11),(0,yc,zc),scale*1.02)
     elif view=='detail':render(view,(10,4.2,8.0),(0,2.1,5.52603173),5.0)
+    # Front cylinder / running-board / smokebox junction (James, 23 Nov 2026 polish).
+    elif view=='front_detail':render(view,(7.5,3.6,14.5),(.9,1.8,9.4),4.2)
+    elif view=='motion_detail':render(view,(8.5,2.2,6.0),(.9,1.7,7.4),4.6)
     else:raise ValueError('Unknown view '+view)
 report=dict(scope='Actual Unity fixture geometry/UV/material bindings, rendered in Blender; no gameplay acceptance',
     sourceScope=source.get('scope'),input=str(args.input),inputSHA256=sha(args.input),

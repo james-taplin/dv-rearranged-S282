@@ -21,6 +21,8 @@ namespace RearrangedS282
         private bool disposed;
         private readonly Dictionary<Transform,Vector3> oilOriginal=new Dictionary<Transform,Vector3>();
         private Transform crossOil,rodOil;
+        // Walschaerts-style gear and lubricator drive (James, 23 Nov 2026 polish).
+        private Transform eccentricRod, link, die, radiusRod, lever, unionLink, unionArm, valveSpindle, lubricatorArm, lubricatorLink;
         private PositionSyncConsumer crossConsumer,rodConsumer;
         internal void BindOil(PositionSyncProvider provider,PositionSyncConsumer consumer)
         {
@@ -54,6 +56,7 @@ namespace RearrangedS282
                     FranklinRodMesh.CreateWithSection(far, StirlingLayout.RodBigEndRadius, StirlingLayout.RodSmallEndRadius,
                         StirlingLayout.RodWebHalfHeight, .045f, .025f), metalSource);
                 owner.FixedGear(metalSource);
+                owner.ValveGear(presentedWheel, metalSource);
                 owner.crosshead = owner.Show(owner.transform, "Stirling crosshead", Box(new Vector3(.18f, .14f, .22f)), metalSource);
                 var piston = owner.Show(owner.crosshead, "Stirling piston rod",
                     FranklinGearMesh.Cylinder("Stirling piston rod", Vector3.zero, .027f, .027f, .08f, 1.40f), metalSource);
@@ -117,6 +120,99 @@ namespace RearrangedS282
             }
         }
 
+        private void ValveGear(Transform presentedWheel, MeshRenderer metalSource)
+        {
+            // Return crank on the crank pin's outer end, turning with the wheel.
+            var pinEnd = new Vector3(StirlingLayout.ReturnCrankX, -StirlingLayout.CrankThrow, 0f);
+            var returnPin = new Vector3(StirlingLayout.ReturnCrankX, StirlingLayout.ReturnCrankPinY, StirlingLayout.ReturnCrankPinZ);
+            var arm = Show(presentedWheel, "Stirling return crank", Box(new Vector3(.05f, .09f, 1f)), metalSource);
+            Pose(arm, pinEnd, returnPin);
+            var boss = Show(presentedWheel, "Stirling return crank pin",
+                FranklinGearMesh.Cylinder("Stirling return crank pin", Vector3.zero, .045f, .045f,
+                    StirlingLayout.ReturnCrankX - .03f, StirlingLayout.EccentricRodX + .03f), metalSource);
+            boss.localPosition = new Vector3(0f, returnPin.y, returnPin.z);
+            eccentricRod = Show(transform, "Stirling eccentric rod", Box(new Vector3(.035f, .055f, 1f)), metalSource);
+            link = Show(transform, "Stirling expansion link", Box(new Vector3(.05f, 2f * StirlingLayout.LinkHalfLength, .07f)), metalSource);
+            die = Show(transform, "Stirling die block", Box(new Vector3(.06f, .06f, .09f)), metalSource);
+            radiusRod = Show(transform, "Stirling radius rod", Box(new Vector3(.03f, .055f, 1f)), metalSource);
+            lever = Show(transform, "Stirling combination lever", Box(new Vector3(.035f, .06f, 1f)), metalSource);
+            unionArm = Show(transform, "Stirling crosshead drop arm", Box(new Vector3(.035f, .06f, 1f)), metalSource);
+            unionLink = Show(transform, "Stirling union link", Box(new Vector3(.03f, .045f, 1f)), metalSource);
+            valveSpindle = Show(transform, "Stirling valve spindle", Box(new Vector3(.04f, .04f, 1f)), metalSource);
+            lubricatorArm = Show(transform, "Stirling lubricator drive arm", Box(new Vector3(.03f, .04f, 1f)), metalSource);
+            lubricatorLink = Show(transform, "Stirling lubricator drive link", Box(new Vector3(.025f, .025f, 1f)), metalSource);
+        }
+
+        // Unit-length box (local z) posed between two drive-local points.
+        private static void Pose(Transform part, Vector3 a, Vector3 b)
+        {
+            var d = b - a; float length = d.magnitude;
+            part.localPosition = (a + b) * .5f;
+            if (length > 1e-5f) part.localRotation = Quaternion.LookRotation(d / length, Vector3.up);
+            part.localScale = new Vector3(1f, 1f, Mathf.Max(length, 1e-4f));
+        }
+
+        // Link angle (radians, about x) whose foot keeps the eccentric rod's rest length to the return pin.
+        private static float SolveLink(Vector3 returnPin)
+        {
+            float rest = Vector2.Distance(new Vector2(StirlingLayout.LinkPivotY - StirlingLayout.LinkFoot, StirlingLayout.LinkPivotZ),
+                new Vector2(StirlingLayout.DriverY, StirlingLayout.DriverZ));
+            float F(float phi)
+            {
+                float y = StirlingLayout.LinkPivotY - StirlingLayout.LinkFoot * Mathf.Cos(phi);
+                float z = StirlingLayout.LinkPivotZ - StirlingLayout.LinkFoot * Mathf.Sin(phi);
+                return Vector2.Distance(new Vector2(y, z), new Vector2(returnPin.y, returnPin.z)) - rest;
+            }
+            float lo = -1.2f, hi = 1.2f, flo = F(lo);
+            for (int i = 0; i < 30; i++)
+            {
+                float mid = (lo + hi) * .5f, fm = F(mid);
+                if (Mathf.Sign(fm) == Mathf.Sign(flo)) { lo = mid; flo = fm; } else hi = mid;
+            }
+            return (lo + hi) * .5f;
+        }
+
+        private void PoseValveGear(Quaternion rotation, float sliderZ)
+        {
+            if (eccentricRod == null) return;
+            var centre = new Vector3(0f, StirlingLayout.DriverY, StirlingLayout.DriverZ);
+            var returnPin = centre + rotation * new Vector3(0f, StirlingLayout.ReturnCrankPinY, StirlingLayout.ReturnCrankPinZ);
+            returnPin.x = StirlingLayout.EccentricRodX;
+            float phi = SolveLink(returnPin);
+            var pivot = new Vector3(StirlingLayout.LinkX, StirlingLayout.LinkPivotY, StirlingLayout.LinkPivotZ);
+            var down = new Vector3(0f, -Mathf.Cos(phi), -Mathf.Sin(phi));
+            var foot = pivot + down * StirlingLayout.LinkFoot; foot.x = StirlingLayout.EccentricRodX;
+            Pose(eccentricRod, returnPin, foot);
+            link.localPosition = pivot;
+            link.localRotation = Quaternion.AngleAxis(phi * Mathf.Rad2Deg, Vector3.right);
+            var diePoint = pivot - down * StirlingLayout.DieOffset;
+            die.localPosition = diePoint; die.localRotation = link.localRotation;
+            // Radius rod keeps its length to the lever pin; the lever hangs to the union link.
+            var start = new Vector3(StirlingLayout.RadiusRodX, diePoint.y, diePoint.z);
+            float dy = StirlingLayout.RadiusRodPinY - start.y;
+            var pin = new Vector3(StirlingLayout.LeverX, StirlingLayout.RadiusRodPinY,
+                start.z + Mathf.Sqrt(Mathf.Max(StirlingLayout.RadiusRodLength * StirlingLayout.RadiusRodLength - dy * dy, 0f)));
+            Pose(radiusRod, start, new Vector3(StirlingLayout.RadiusRodX, pin.y, pin.z));
+            var armPoint = new Vector3(StirlingLayout.LeverX, StirlingLayout.UnionArmY, sliderZ + StirlingLayout.UnionArmAhead);
+            Pose(unionArm, new Vector3(StirlingLayout.LeverX, StirlingLayout.DriverY, armPoint.z), armPoint);
+            float bz = Mathf.Clamp(armPoint.z + StirlingLayout.UnionLinkLength - pin.z, -.9f * StirlingLayout.LeverBelowPin, .9f * StirlingLayout.LeverBelowPin);
+            var u = new Vector3(0f, -Mathf.Sqrt(StirlingLayout.LeverBelowPin * StirlingLayout.LeverBelowPin - bz * bz), bz).normalized;
+            var bottom = pin + u * StirlingLayout.LeverBelowPin;
+            var top = pin - u * StirlingLayout.LeverAbovePin;
+            Pose(lever, top, bottom);
+            Pose(unionLink, armPoint, bottom);
+            // Valve spindle from the lever top into the chest's rear gland.
+            var gland = new Vector3(StirlingLayout.LeverX, top.y, Mathf.Max(StirlingLayout.ValveChestRearZ + .02f, top.z + .03f));
+            Pose(valveSpindle, top, gland);
+            // Lubricator: short arm at the box, linked to the lever just below its pin.
+            var q = pin + u * .10f;
+            var lp = new Vector3(StirlingLayout.LubricatorArmX, StirlingLayout.LubricatorArmY, StirlingLayout.LubricatorArmZ);
+            float swing = Mathf.Clamp((q.z - lp.z) / StirlingLayout.LubricatorArmLength, -.9f, .9f);
+            var armEnd = lp + new Vector3(0f, -Mathf.Sqrt(1f - swing * swing), swing) * StirlingLayout.LubricatorArmLength;
+            Pose(lubricatorArm, lp, armEnd);
+            Pose(lubricatorLink, armEnd, q);
+        }
+
         private Transform Show(Transform parent, string name, Mesh mesh, MeshRenderer source, bool bodyPaint = false)
         {
             meshes.Add(mesh);
@@ -156,6 +252,7 @@ namespace RearrangedS282
             rod.localPosition = new Vector3(StirlingLayout.RodPlaneX, pinY, pinZ);
             rod.localRotation = Quaternion.AngleAxis(Mathf.Atan2(-dy, dz) * Mathf.Rad2Deg - 15f, Vector3.right);
             crosshead.localPosition = new Vector3(StirlingLayout.CrossheadPlaneX, StirlingLayout.DriverY, sliderZ);
+            PoseValveGear(rotation, sliderZ);
             if(crossOil!=null){crossOil.position=crosshead.TransformPoint(StirlingLayout.CrossheadOilOutboard,StirlingLayout.CrossheadOilHeight,0);crossConsumer?.Sync();}
             if(rodOil!=null){rodOil.position=rod.TransformPoint(Quaternion.Euler(15,0,0)*new Vector3(0,StirlingLayout.RodBigEndRadius,0));rodConsumer?.Sync();}
         }

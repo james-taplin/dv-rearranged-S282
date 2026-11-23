@@ -45,6 +45,20 @@ namespace RearrangedS282
         internal const float CylinderCockFrontZ = CylinderZ + CylinderLength * .5f - .12f;
         internal const float CylinderCockRearZ = CylinderZ - CylinderLength * .5f + .12f;
 
+        // James, 23 Nov 2026 polish: outside Walschaerts-style gear (a Rearranged S282
+        // fusion). Drive-local metres; each plane clears the one inboard of it:
+        // rod big end <=1.095, return crank 1.15, eccentric rod 1.19, link 1.22,
+        // radius rod 1.28, combination lever/union link 1.33 (guide bracket <=1.294).
+        internal const float ReturnCrankX = 1.15f, EccentricRodX = 1.19f, LinkX = 1.22f, RadiusRodX = 1.28f, LeverX = 1.33f;
+        internal const float ReturnCrankPinY = -.06f, ReturnCrankPinZ = .15f;   // wheel-local, from the axle
+        internal const float LinkPivotY = 1.80f, LinkPivotZ = 7.45f, LinkFoot = .18f, DieOffset = .10f, LinkHalfLength = .20f;
+        internal const float RadiusRodPinY = 1.87f, RadiusRodLength = 1.37f;
+        internal const float LeverAbovePin = .08f, LeverBelowPin = .78f, UnionArmY = 1.09f, UnionArmAhead = .13f, UnionLinkLength = .50f; // lever near vertical at mid-stroke
+        internal const float ValveChestRearZ = 8.95f;
+        // The native lubricator box (z8.67..8.95, outer face x1.17) takes its drive
+        // from the combination lever through a short arm and link.
+        internal const float LubricatorArmX = 1.19f, LubricatorArmY = 1.92f, LubricatorArmZ = 8.81f, LubricatorArmLength = .14f;
+
         internal static float SliderZ(float pinY, float pinZ)
         {
             if (float.IsNaN(pinY) || float.IsInfinity(pinY) ||

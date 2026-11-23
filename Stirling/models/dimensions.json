@@ -33,7 +33,7 @@
     "minimumRunningClearance": 0.01,
     "scope": "Native body and continuous closed-to-open lid envelope; functional open-edge notch per side"
   },
-  "fixedObjects": 66,
+  "fixedObjects": 69,
   "motionObjects": 1,
   "nativeGeometryIncluded": false,
   "previewContext": "Original approximate body/cab/fittings/carrying wheels only; runtime uses measured existing 222 donor. Context excluded from mesh kit.",
