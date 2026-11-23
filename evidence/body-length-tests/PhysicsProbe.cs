@@ -130,6 +130,32 @@ public static partial class BodyRecipeProbe
             UnityEngine.Object.DestroyImmediate(car.interior.gameObject);UnityEngine.Object.DestroyImmediate(car.gameObject);
             yield return null;Mark("physics complete "+id);
         }
+        Mark("live resource mass cases");
+        {
+            // Native resource mass sums the boiler water readout only on a 120 s
+            // timer. A conversion must refresh it at once, both ways and on rollback.
+            var car=Rig(template);var boiler=AddSimulation(car);AddMassController(car);var massCtl=car.massController;
+            var reader=car.gameObject.AddComponent<ResourceMassPortReader>();reader.resourceMassPortId=boiler.waterMassReadOut.id;reader.Init(car.SimController.simFlow);
+            var rcc=new ResourceContainerController(car.SimController.simFlow,new[]{reader});
+            car.SimController.resourceContainerController=rcc;massCtl.SetResourceContainerController(rcc);
+            boiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f});
+            // Native load publishes the water readout on the boiler's next tick; run that step.
+            AccessTools.Method(typeof(Boiler),"SimulateWaterLevel").Invoke(boiler,new object[]{0f});massCtl.UpdateTrainCarMass();
+            float stockWater=((WaterPressureVessel)Get(boiler,"vessel")).mass;
+            Near(massCtl.ResourcesMass,stockWater,"Baseline resource mass is the native boiler water");
+            foreach(int id in new[]{46,36,5})
+            {
+                var change=Call("BodyBoilerPhysics","Prepare",car,id);Call(change.GetType(),"Apply",change);
+                float water=((WaterPressureVessel)Get(boiler,"vessel")).mass;
+                Check(Math.Abs(water-stockWater)>100f,"Conversion changes boiler water "+id);
+                Near(massCtl.ResourcesMass,water,"Live resource mass follows converted water at once "+id);
+                Near(massCtl.TotalMass,massCtl.CarMass+water,"Live total mass follows converted water at once "+id);
+                Call(change.GetType(),"Rollback",change);
+                Near(massCtl.ResourcesMass,stockWater,"Rollback restores live resource mass "+id);
+            }
+            UnityEngine.Object.DestroyImmediate(car.interior.gameObject);UnityEngine.Object.DestroyImmediate(car.gameObject);
+            yield return null;
+        }
         Mark("unsafe fill cases");
         var unsafeCar=Rig(template);var unsafeBoiler=AddSimulation(unsafeCar);var originalVessel=Get(unsafeBoiler,"vessel");
         var cold=(WaterPressureVessel)originalVessel;

@@ -1,3 +1,14 @@
+## 23 November 2026: sim repair ledger and live mass after conversion (source checkpoint)
+
+Sim repairs are now tracked in [SIM_REPAIR_LEDGER_3x_2026_11_23.md](SIM_REPAIR_LEDGER_3x_2026_11_23.md).
+Item 1 is done. Live mass, and so grip, previously counted the pre-conversion boiler water for up to
+120 s; the boiler code now refreshes the game's mass after every resize, rollback and restore. The
+recipes physics pass gained a native live-resource-mass case and passed 12,598 checks. The same
+fixture fails on the 3.0.8.9 DLL (2-10-10-2: 11,061 kg counted against 19,712 kg aboard). Stage 3
+core built with zero warnings or errors. Next: item 2 (validation gaps) and item 3 (James: remove the
+normalised-cylinder option and its UMM checkbox; scaled cylinders are the only v3 behaviour).
+Not packaged, installed or game-tested.
+
 ## 23 November 2026: equal engines on the simple articulateds (source checkpoint)
 
 A read-only sim audit found that every articulated rear and middle engine had 48% of the

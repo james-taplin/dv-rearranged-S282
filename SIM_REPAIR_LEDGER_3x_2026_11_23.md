@@ -1,0 +1,44 @@
+# 3.x Sim Repair Ledger (started 23 November 2026)
+
+**Source:** the read-only 3.x sim audit of 23 November 2026, its review, and James's decisions.
+The audit used the installed 3.0.8.8 runtime capture (`Mods/RearrangedS282/stage2-runtime-checks.json`).
+Physics code was unchanged from that build to 3.0.8.9.
+
+**Status:** **DONE** = committed with offline validation. **NEXT** = agreed, not started.
+**LATER** = waits on driving evidence. **OUT** = deliberately out of scope.
+"Committed" never means packaged, installed or game-tested; those are recorded separately.
+
+## Ledger
+
+| # | Item | Decision | Status | Commit | Validation |
+|---|------|----------|--------|--------|------------|
+| 0 | **Equal engines on simple articulateds** (31, 32, 38, 40, 47, 50). Each rear/middle engine had 48% of the front engine's area, flow and chest, so the front group slipped first. | Split the layout's existing total equally between engines. Compounds keep their smaller HP rear engine. | **DONE** | 2d1b8f68 | Validate.EqualEngines: 107 native checks. FleetFeatures native fleet/compound: 22,785. |
+| 1 | **Live mass after a body conversion.** The boiler resize ran after the mass refresh, so the native 120 s resource timer kept the old water weight in grip. | Refresh the game's mass after every boiler resize, rollback and restore, through the native bogie-ready call. | **DONE** | this checkpoint | Recipes physics pass: 12,598 native checks with the fix. The same fixture fails on the 3.0.8.9 DLL (2-10-10-2: 11,061 kg counted against 19,712 kg aboard). |
+| 2 | **Validation gaps.** No physics suite is in the 26-suite release gate. The FleetFeatures truck sub-fixture has not compiled since 5f0d33ee (13 Nov). | Repair the truck fixture. Add Validate.EqualEngines and the FleetFeatures native check to the gate. | **NEXT** | | |
+| 3 | **Remove the normalised (design-adhesion) cylinder option.** | James, 23 Nov: geometry-scaled cylinders are the only v3 behaviour. Remove the "Match working cylinder capacity to cylinder size" UMM checkbox and the reduction-only adhesion calibration path. | **NEXT** | | |
+| 4 | **Erie tender engine grip.** A fixed 0.24 × tender weight × 0.8 clamp: no sand, weather or slip spin-up. | Bring it into the per-group native slip model. | **LATER** | | |
+| 5 | **Driving check.** In game, does the 4-4-4-4 front still break away early, and does a single-axle triplex (38 or 40) start under control? About 4.4× reference pull to grip in cylinder-size mode. | James drives a candidate containing 0–3. The result decides any triplex power change. | **LATER** | | |
+| – | Franklin booster | Not a repair: no booster exists in source. "Franklin" is the Type B valve-gear presentation. Would be a new feature. | **OUT** | | |
+| – | Stock centre of mass; stock-mass fallback for random spawns and pre-3.0.3 saves | Leave alone until a handling or persistence symptom points at either. | **OUT** | | |
+
+## Notes for item 3
+
+- Old item 3 was "compound pull in default mode". It is superseded: with the design-adhesion path removed,
+  no layout uses the parallel-pressure comparison any more.
+- Remove `scaleCylinderCapacity` from Settings and its UMM draw. Old Settings.xml files carry the element;
+  XmlSerializer ignores unknown elements, so check that a 3.0.8.9 Settings.xml still loads.
+- Check whether the multiplayer settings profile (host/guest compatibility) includes this field.
+  If so, update the profile schema and validator rather than leaving a dead member.
+- `CylinderCalibration.Apply` (design FoA) can then go. `ApplyGeometry`, `ApplyTender`, equal-engine bases and
+  `Restore` stay. `TractiveEffortModel` design-FoA helpers stay only if diagnostics or the tender still use them.
+- The tender engine's calibration (`ApplyTender`) is a separate reduction and is not part of this removal unless James decides so.
+- Update the preliminary-physics report fields and limitation text, the Stage2RuntimeChecks capture, README and CHANGELOG.
+
+## Item 1 detail
+
+`BodyBoilerPhysics.PublishContents` runs after every `Write`: conversion, rollback, save restore and pool reset.
+It also runs on multiplayer replica restore. It now calls `TrainCar.UpdateMassRatioWhenBogiesInitialized()` once the
+car has a mass controller and a resource container controller. That native method does nothing until every bogie body
+exists, so an early save load cannot set a half-initialised mass. The native timer remains for ordinary water use.
+Found while writing the fixture: the game's own `Boiler.SetSaveStateData` likewise leaves the water-mass readout stale
+until the boiler's next tick (one frame). That is native behaviour and needs no change.

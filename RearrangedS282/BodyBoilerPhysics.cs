@@ -128,6 +128,11 @@ namespace RearrangedS282
             boiler.enthalpyReadOut.Value=vessel.enthalpy*1000f;
             boiler.normalizedCrownSheetTemperatureReadOut.Value=Mathf.InverseLerp(vessel.waterTemp,(float)CrownLimit.GetValue(boiler),(float)CrownTemperature.GetValue(boiler));
             WaterLevel.Invoke(boiler,new object[]{0f});
+            // Native resource mass reads the water-mass readout only on its 120 s
+            // timer. Refresh now so live weight and grip use the new contents,
+            // through the native call that waits for every bogie body.
+            if(car?.massController!=null&&car.SimController?.resourceContainerController!=null)
+                car.UpdateMassRatioWhenBogiesInitialized();
         }
         internal static WaterPressureVessel ResizeNormalized(WaterPressureVessel source,float sourceVolume,float volume,BoilerDefinition definition,float angle)
         {
