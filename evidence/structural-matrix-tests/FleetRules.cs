@@ -140,11 +140,10 @@ internal static class FleetRules
             var fm = Regex.Match(frontFn, @"(?:id == \(int\)WheelArrangementType\.\w+\s*\|\|\s*)*id == \(int\)WheelArrangementType\." + n + @"\b(?:\s*\|\|\s*id == \(int\)WheelArrangementType\.\w+)*\s*\?\s*(?<v>-?[0-9.]+)f");
             if (fm.Success) firstZ = F(fm.Groups["v"].Value);
             if (n == "s482Big") { var f2 = Regex.Match(src, @"ScaledLeadBogieFrontAxleZ[\s\S]*?WheelArrangementType\.s482Big \? (?<v>-?[0-9.]+)f"); if (f2.Success) firstZ = F(f2.Groups["v"].Value); }
-            if (n == "s462Alternate") firstZ = 2.80f;
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
             if (n == "s462Scotch") foreach (var w in L.Lead) w.R = .352f * Const("ScotchLeadWheelScale"); // ApplyScotchGliderGeometry
-            if (n == "s462" || n == "s464") foreach (var w in L.Lead) w.R *= Const("PacificHudsonLeadWheelScale") / 1.25f;
+            if (n == "s462" || n == "s464" || n == "s462Alternate") foreach (var w in L.Lead) w.R *= Const("PacificHudsonLeadWheelScale") / 1.25f;
             if (centredFourCoupled) foreach (var w in L.Lead) w.R *= Const("FourCoupledLeadWheelScaleFactor");
         }
         // Drivers.
@@ -688,7 +687,7 @@ internal static class FleetRules
                         if (frontAxle - wr < (L.CylFront ?? cr + CylLength) - .005f) faults.Add($"front lead wheel reaches {R3((L.CylFront ?? cr + CylLength) - (frontAxle - wr))} m under the cylinders");
                     }
                     row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (L.CylFront ?? cr + CylLength));
-                    if (L.Id == 4 || L.Id == 5)
+                    if (L.Id == 4 || L.Id == 5 || L.Id == (int)WheelArrangementType.s462Alternate)
                     {
                         if (Math.Abs(cr - rearAxle - (frontAxle - L.CylFront.Value)) > .005f)
                             faults.Add("the lead axles have unequal clearances to the native casing");

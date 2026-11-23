@@ -2052,10 +2052,10 @@ namespace RearrangedS282
 		// block (casings z9.24..10.65: rear axle z9.10, front axle z10.60). Widen the
 		// wheelbase so one axle straddles each end: rear axle to z8.95, front axle
 		// to z10.85. Drivers, cab and trailing truck do not move.
-		// Pacific and Hudson: mirror z8.30 about the native casing centre z9.511437.
+		// Pacific, Hudson and Alternate: mirror z8.30 about the native casing centre z9.511437.
 		internal static float ScaledLeadBogieFrontAxleZ(int id)
-			=> id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462 ? 2.722874f
-				: id == (int)WheelArrangementType.s462Alternate || id == (int)WheelArrangementType.s462Scotch ? 2.80f
+			=> id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s462Alternate ? 2.722874f
+				: id == (int)WheelArrangementType.s462Scotch ? 2.80f
 				: id == (int)WheelArrangementType.s460 ? 2.85f
 				// 4-8-2 Express (James, 22 Nov 2026): front axle as far ahead of the cylinders (z10.216) as the
 				// rear axle is behind them (z8.799 - 8.35 = .449): z10.665, clear of the cowcatcher (was 2.95).

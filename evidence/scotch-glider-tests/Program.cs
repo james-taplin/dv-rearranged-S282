@@ -74,7 +74,8 @@ internal static class Program {
           Check(Near(hidden.localPosition,hiddenBefore),"Hidden trailing option is not repositioned");
           Check(Near(support.localPosition,alternateTrailing?supportBefore:supportBefore+new Vector3(0,0,truck)),"Trailing frame follows only the shown vanilla axle");
           // 65f751a6 (22 Nov 2026): Scotch lead axles shrink 1.25 -> .98 and sit on the
-          // rail (.352 m per unit scale) at their native x/z; the Alternate keeps them.
+          // rail (.352 m per unit scale) at their native x/z. The Alternate's
+          // resize and axle spacing are applied later by conventional dispatch.
           float leadScale=alternate?1.25f:WheelRearranger.ScotchLeadWheelScale;
           Check(WheelRearranger.ScotchLeadWheelScale==.98f,"Scotch lead wheel scale");
           var leads=new[]{lead1,lead2};

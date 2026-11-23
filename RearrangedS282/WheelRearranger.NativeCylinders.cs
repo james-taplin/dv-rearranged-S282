@@ -31,7 +31,7 @@ namespace RearrangedS282
             id == (int)WheelArrangementType.s442 || id == (int)WheelArrangementType.s444;
 
         private static bool UsesSmallerPacificHudsonLeadWheels(int id) =>
-            id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464;
+            id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Alternate;
 
         private float CentreFourCoupledCylinders(int id)
         {

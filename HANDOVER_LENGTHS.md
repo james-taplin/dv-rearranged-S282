@@ -257,3 +257,6 @@ sampled clearance across both pilot LODs at 0°, ±3° and ±6° bogie yaw.
 The sample uses the rotating flange envelope and nominal suspension
 height. Stage 3 and the structural matrix passed. Live clearance is
 pending James's DV check.
+
+The 4-6-2 Alternate uses the same smaller wheels and mirrored front axle.
+Its native casing and pilot share the Pacific's clearance datums.
