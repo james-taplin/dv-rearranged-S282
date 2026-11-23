@@ -1,0 +1,39 @@
+REARRANGED S282 B99 FORK 3.0.9.0-indev - test notes (23 November 2026)
+
+Changes since the installed 3.0.8.9 (58a75a39). This is a steam simulation
+repair build; arrangement geometry and appearance are unchanged.
+
+Equal engines on the simple articulateds
+- 2-4-4-2, 4-4-4-4, 4-6-6-4 Little Boy, 2-2-2-2-2, 0-2-2-2-0 and 2-4-4-4-0:
+  each engine now has the same cylinders, steam flow and steam chest. Before,
+  the rear and middle engines had about half the front engine's cylinder area,
+  so the front engine slipped long before the others.
+- Each layout keeps its previous total cylinder capacity, so total pull and
+  steam use are unchanged; only the split between engines is different.
+- Compound Mallets and the Erie keep their smaller high-pressure rear engine.
+- Each engine group still slips on its own. At low speed the engine whose
+  cranks are in the stronger position lets go first.
+
+Weight after a body change
+- After a body-length conversion, the locomotive's weight and grip now use the
+  new boiler water straight away, instead of up to two minutes later.
+
+Cylinder sizing
+- The "Match working cylinder capacity to cylinder size" option is removed.
+  Every arrangement's working cylinders now follow their visible cylinders.
+  Players who had it off will find some layouts pull harder than before; the
+  old default reduced pull to suit each layout's weight.
+- An existing Settings.xml still loads. Changing a setting now affects a
+  locomotive only the next time you apply an arrangement to it.
+- Multiplayer: every player needs this build; a 3.0.8.9 guest is refused.
+
+What to check
+- 4-4-4-4: does the front engine still break away well before the rear when
+  starting a heavy train?
+- 2-2-2-2-2 or 0-2-2-2-0: can a controlled start be made? These remain the
+  most slip-prone layouts.
+- A long-body conversion (for example the 2-10-10-2): no grip jump in the
+  first two minutes after converting.
+- The UMM panel no longer shows the cylinder capacity checkbox.
+
+The previous candidate notes still apply where those parts are unchanged.

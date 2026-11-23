@@ -4,7 +4,7 @@
     <RootNamespace>RearrangedS282.Multiplayer</RootNamespace>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>9.0</LangVersion>
-    <Version>3.0.8.9-indev</Version>
+    <Version>3.0.9.0-indev</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <GamePath Condition="'$(GamePath)' == ''">B:\SteamLibrary\steamapps\common\Derail Valley</GamePath>
     <ManagedPath>$(GamePath)\DerailValley_Data\Managed</ManagedPath>
