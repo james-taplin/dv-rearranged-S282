@@ -222,18 +222,21 @@ for side in (-1,1):
     # One renderer per material per side (the export splits joined materials).
     parts=FIXED[first:];del FIXED[first:]
     FIXED.append(join(parts,'cylinder_dressing_'+lab))
-# Reverser: reach rod from the cab front along the right board, over the
-# driver gap, to a lifting-arm stand on the front board (fixed: the reverser
-# position is not yet animated).
+# Reverser (James, 24 Nov 2026: animated): the reach rod, lifting arms and lifting
+# links move at runtime (StirlingMotion) with the native reverser. Fixed here: the
+# right-hand cab guide bracket for the reach rod and, on both boards, the
+# weighshaft stand and its shaft end the lifting arm turns on.
 REACH_X,REACH_Y=1.105,2.185
-first=len(FIXED)
-rod('reach_rod_right',(REACH_X,REACH_Y,REAR+.12),(REACH_X,REACH_Y,LINK_Z-.10),.022,'steel',FIXED)
-cube('reach_rod_cab_bracket_right',(REACH_X-.05,BOARDY,REAR+.07),(REACH_X+.05,REACH_Y+.05,REAR+.16),'black',bevel=.006)
-cube('lifting_arm_stand_right',(1.06,BOARDY,LINK_Z-.10),(1.16,2.30,LINK_Z+.02),'black',bevel=.008)
-cylinder('lifting_arm_shaft_right',(1.18,2.24,LINK_Z-.04),.03,.16,'x','steel',segments=16)
-rod('lifting_arm_right',(1.24,2.24,LINK_Z-.04),(1.24,LINK_Y+.12,LINK_Z),.022,'steel',FIXED)
-parts=FIXED[first:];del FIXED[first:]
-FIXED.append(join(parts,'reverser_right'))
+for side in (-1,1):
+    lab='left' if side<0 else 'right'
+    first=len(FIXED)
+    if side>0:
+        cube('reach_rod_cab_bracket_right',(REACH_X-.05,BOARDY,REAR+.07),(REACH_X+.05,REACH_Y+.05,REAR+.16),'black',bevel=.006)
+    xa,xb=sorted((side*1.06,side*1.16))
+    cube('lifting_arm_stand_'+lab,(xa,BOARDY,LINK_Z-.10),(xb,2.30,LINK_Z+.02),'black',bevel=.008)
+    cylinder('lifting_arm_shaft_'+lab,(side*1.18,2.24,LINK_Z-.04),.03,.16,'x','steel',segments=16)
+    parts=FIXED[first:];del FIXED[first:]
+    FIXED.append(join(parts,'reverser_stand_'+lab))
 
 # Authored wheel in its own local coordinate frame, x-positive half axle.
 wheelparts=[]

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using DV.Util;
+using DV.Simulation.Ports;
 using Object = UnityEngine.Object;
 
 namespace RearrangedS282
@@ -122,7 +123,10 @@ namespace RearrangedS282
         // James, 23 Nov 2026: chunky gear. Each link is a forged rod: bossed eyes at both
         // pins joined by a deep web; every joint carries a pin with a washer and nut.
         private struct Link { internal Transform Part; internal float Length; }
-        private Link eccentric, radius, combination, drop, union, lubLink, lubArm;
+        private Link eccentric, radius, combination, drop, union, lubLink, lubArm, liftArm, liftLink, reachRod;
+        private Transform liftShaftPin, liftLinkPin, reachPin;
+        // Native reverser: the drive Animator's Cutoff parameter and the reader that maps the port into it.
+        private Animator cutoffAnimator; private AnimatorPortReader cutoffReader; private bool rightHand;
         private Transform cheekIn, cheekOut, die, valveRod, valveCrosshead;
         private readonly List<Transform> pins = new List<Transform>();
         private Transform footPin, diePin, leverPin, leverTopPin, leverBottomPin, armPin, lubArmPin, lubLinkPin;
@@ -198,6 +202,20 @@ namespace RearrangedS282
             armPin = MakePin(transform, "Stirling union arm pin", StirlingLayout.LeverX, .035f, .05f, metalSource);
             lubArmPin = MakePin(transform, "Stirling lubricator arm pin", StirlingLayout.LubricatorArmX, .022f, .035f, metalSource);
             lubLinkPin = MakePin(transform, "Stirling lubricator link pin", StirlingLayout.LeverX, .022f, .035f, metalSource);
+            // Reverser: lifting arm (with its upper reach-rod arm) on the weighshaft, lifting link to the radius rod.
+            liftArm = MakeLink(transform, "Stirling lifting arm", StirlingLayout.LiftArmLength + StirlingLayout.ReachArmLength, .06f, .05f, .045f, .028f, metalSource);
+            liftLink = MakeLink(transform, "Stirling lifting link", .20f, .045f, .045f, .035f, .022f, metalSource);
+            liftShaftPin = MakePin(transform, "Stirling lifting arm boss", StirlingLayout.LiftArmX, .045f, .04f, metalSource);
+            liftLinkPin = MakePin(transform, "Stirling lifting link pin", StirlingLayout.LiftLinkX, .03f, .05f, metalSource);
+            var drive = transform.parent;
+            rightHand = drive != null && drive.localScale.x > 0f;
+            if (rightHand)
+            {
+                reachRod = MakeLink(transform, "Stirling reach rod", StirlingLayout.LiftShaftZ - StirlingLayout.ReachRodRearZ, .045f, .05f, .03f, .02f, metalSource);
+                reachPin = MakePin(transform, "Stirling reach rod pin", (StirlingLayout.ReachRodX + StirlingLayout.LiftArmX) * .5f, .028f, .08f, metalSource);
+            }
+            cutoffAnimator = drive != null ? drive.GetComponent<Animator>() : null;
+            cutoffReader = drive != null ? drive.GetComponents<AnimatorPortReader>().FirstOrDefault(r => r.parameterName == "Cutoff") : null;
         }
 
         // A link built along +z from its first eye, aimed from a to b (stretched only by any small length drift).
@@ -228,9 +246,18 @@ namespace RearrangedS282
             return (lo + hi) * .5f;
         }
 
+        // -1 full back .. 1 full forward; forward full gear when no native reader exists.
+        private float Reverser()
+        {
+            if (cutoffAnimator == null || cutoffReader == null || Mathf.Abs(cutoffReader.valueMultiplier) < 1e-6f) return 1f;
+            float value = (cutoffAnimator.GetFloat("Cutoff") - cutoffReader.valueOffset) / cutoffReader.valueMultiplier;
+            return float.IsNaN(value) ? 1f : Mathf.Clamp(value, -1f, 1f);
+        }
+
         private void PoseValveGear(Quaternion rotation, float sliderZ)
         {
             if (eccentric.Part == null) return;
+            float reverser = Reverser();
             var centre = new Vector3(0f, StirlingLayout.DriverY, StirlingLayout.DriverZ);
             var returnPin = centre + rotation * new Vector3(0f, StirlingLayout.ReturnCrankPinY, StirlingLayout.ReturnCrankPinZ);
             returnPin.x = StirlingLayout.EccentricRodX;
@@ -247,7 +274,7 @@ namespace RearrangedS282
                 cheek.localPosition = new Vector3(x, linkTop.y, linkTop.z);
                 cheek.localRotation = Quaternion.LookRotation(down, Vector3.forward);
             }
-            var diePoint = pivot - down * StirlingLayout.DieOffset;
+            var diePoint = pivot - down * (StirlingLayout.DieTravel * reverser);
             die.localPosition = diePoint; die.localRotation = Quaternion.LookRotation(Vector3.forward, -down);
             diePin.localPosition = new Vector3(0f, diePoint.y, diePoint.z);
             // Radius rod keeps its length to the lever pin; the lever hangs to the union link.
@@ -257,6 +284,27 @@ namespace RearrangedS282
                 start.z + Mathf.Sqrt(Mathf.Max(StirlingLayout.RadiusRodLength * StirlingLayout.RadiusRodLength - dy * dy, 0f)));
             Aim(radius, start, new Vector3(StirlingLayout.RadiusRodX, pin.y, pin.z), Vector3.up);
             leverPin.localPosition = new Vector3(0f, pin.y, pin.z);
+            // Lifting arm turns with the reverser; its link hangs to the radius rod near the die.
+            float swing = StirlingLayout.LiftArmSwingDeg * Mathf.Deg2Rad * reverser;
+            var shaft = new Vector3(StirlingLayout.LiftArmX, StirlingLayout.LiftShaftY, StirlingLayout.LiftShaftZ);
+            var armDir = new Vector3(0f, -Mathf.Cos(swing), Mathf.Sin(swing));
+            var armLow = shaft + armDir * StirlingLayout.LiftArmLength;
+            var armHigh = shaft - armDir * StirlingLayout.ReachArmLength;
+            Aim(liftArm, armHigh, armLow, Vector3.forward);
+            liftShaftPin.localPosition = new Vector3(0f, shaft.y, shaft.z);
+            var radiusDir = (new Vector3(StirlingLayout.RadiusRodX, pin.y, pin.z) - start).normalized;
+            var hanger = start + radiusDir * StirlingLayout.RadiusRodHanger; hanger.x = StirlingLayout.LiftLinkX;
+            var liftTop = new Vector3(StirlingLayout.LiftLinkX, armLow.y, armLow.z);
+            Aim(liftLink, liftTop, hanger, Vector3.forward);
+            liftLinkPin.localPosition = new Vector3(0f, liftTop.y, liftTop.z);
+            if (reachRod.Part != null)
+            {
+                // The reach rod runs back from the arm's upper end to its cab guide, moving with it.
+                var front = new Vector3(StirlingLayout.ReachRodX, armHigh.y, armHigh.z);
+                var rear = new Vector3(StirlingLayout.ReachRodX, StirlingLayout.ReachRodY, armHigh.z - reachRod.Length);
+                Aim(reachRod, rear, front, Vector3.up);
+                reachPin.localPosition = new Vector3(0f, armHigh.y, armHigh.z);
+            }
             var armPoint = new Vector3(StirlingLayout.LeverX, StirlingLayout.UnionArmY, sliderZ + StirlingLayout.UnionArmAhead);
             Aim(drop, new Vector3(StirlingLayout.LeverX, StirlingLayout.DriverY, armPoint.z), armPoint, Vector3.forward);
             armPin.localPosition = new Vector3(0f, armPoint.y, armPoint.z);
@@ -278,8 +326,8 @@ namespace RearrangedS282
             // Lubricator: short arm at the box, linked to the lever just below its pin.
             var q = pin + u * .10f;
             var lp = new Vector3(StirlingLayout.LubricatorArmX, StirlingLayout.LubricatorArmY, StirlingLayout.LubricatorArmZ);
-            float swing = Mathf.Clamp((q.z - lp.z) / StirlingLayout.LubricatorArmLength, -.9f, .9f);
-            var armEnd = lp + new Vector3(0f, -Mathf.Sqrt(1f - swing * swing), swing) * StirlingLayout.LubricatorArmLength;
+            float lubSwing = Mathf.Clamp((q.z - lp.z) / StirlingLayout.LubricatorArmLength, -.9f, .9f);
+            var armEnd = lp + new Vector3(0f, -Mathf.Sqrt(1f - lubSwing * lubSwing), lubSwing) * StirlingLayout.LubricatorArmLength;
             Aim(lubArm, lp, armEnd, Vector3.forward);
             Aim(lubLink, armEnd, q, Vector3.up);
             lubArmPin.localPosition = new Vector3(0f, lp.y, lp.z);

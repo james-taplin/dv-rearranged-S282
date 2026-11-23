@@ -55,6 +55,14 @@ namespace RearrangedS282
         internal const float RadiusRodPinY = 1.87f, RadiusRodLength = 1.37f;
         internal const float LeverAbovePin = .08f, LeverBelowPin = .78f, UnionArmY = 1.09f, UnionArmAhead = .13f, UnionLinkLength = .50f; // lever near vertical at mid-stroke
         internal const float ValveChestRearZ = 8.95f;
+        // James, 24 Nov 2026: the reverser is animated from the native drive Animator's
+        // "Cutoff" reader (its port value, -1 back .. 1 forward). The die travels this
+        // far either side of the link pivot; the lifting arm turns on the authored
+        // weighshaft (x1.10..1.26, y2.24, z7.41) and lifts the radius rod through a link.
+        internal const float DieTravel = .17f, LiftShaftY = 2.24f, LiftShaftZ = 7.41f, LiftArmX = 1.24f, LiftArmLength = .30f,
+            ReachArmLength = .14f, LiftArmSwingDeg = 32f, LiftLinkX = 1.26f, RadiusRodHanger = .16f;
+        // Right-hand reach rod from the cab guide bracket to the lifting arm's upper end.
+        internal const float ReachRodX = 1.105f, ReachRodY = 2.185f, ReachRodRearZ = 2.95f;
         // The native lubricator box (z8.67..8.95, outer face x1.17) takes its drive
         // from the combination lever through a short arm and link.
         internal const float LubricatorArmX = 1.19f, LubricatorArmY = 1.92f, LubricatorArmZ = 8.81f, LubricatorArmLength = .14f;
