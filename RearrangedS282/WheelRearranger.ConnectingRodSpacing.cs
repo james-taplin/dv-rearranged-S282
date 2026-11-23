@@ -82,6 +82,8 @@ namespace RearrangedS282
                 // 18 Nov 2026 (James): drivers 0.36 m forward of the native rod
                 // length, so the -1 m body keeps a 20 cm cab gap (was .14 rearward).
                 case WheelArrangementType.s240: return -.36f;
+                // The Ten-Wheeler's driver group stays; its rear driver is set back by the layout pitch.
+                case WheelArrangementType.s460: return 0f;
                 // 22 Nov 2026 (James): Prairie drivers 8 cm further from the cylinders (.12 -> .20);
                 // rods retargeted, guide plate, trailing truck and cab follow.
                 // 23 Nov 2026 (James): +4 cm for the native tyre-to-casing gap.

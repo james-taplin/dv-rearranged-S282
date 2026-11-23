@@ -10,7 +10,7 @@ using ModMain=RearrangedS282.Main;
 
 internal static class Program
 {
-    private static bool Three(int id)=>id==34||id==44;
+    private static bool Three(int id)=>id==34||id==44||id==3;
     private static bool Two(int id)=>id==35||id==0||id==1||id==2;
     private static int checks,poses,layoutCases,lifecycleCycles,phaseReapplyCases,switchCases,rollbackCases,phasedInitialCacheCases;
     private static float maximumPinAddedError,maximumSeatedPinErrorYZ,maximumSeatedPinErrorZ,maximumLegacyPinErrorYZ,maximumAddedVerticalPinError,maximumDerivedVerticalBound;
@@ -213,6 +213,11 @@ internal static class Program
             Near(DriverLayout.ClampExtraPitch(pair.Item1),pair.Item2,"Pitch clamp/default/quantization");
         Near(DriverLayout.Create(44,.22f).ExtraCoupledPitchM,.22f,"Prairie requested 22 cm is not clamped to 20 cm");
         Near(DriverLayout.Create(0,.22f).ExtraCoupledPitchM,.20f,"Prairie range extension does not widen other layouts");
+        {   // 4-6-0 Ten-Wheeler (23 Nov 2026): only the rear driver moves, 50 cm back; the setting clamps there.
+            var tw=DriverLayout.Create(3,.5f);
+            Near(tw.DriverOffsetM(2),0f,"Ten-Wheeler front driver fixed");Near(tw.DriverOffsetM(3),0f,"Ten-Wheeler main driver fixed");Near(tw.DriverOffsetM(4),-.5f,"Ten-Wheeler rear driver 50 cm back");
+            Near(DriverLayout.Create(3,.9f).ExtraCoupledPitchM,.5f,"Ten-Wheeler setback clamps at 50 cm");Check(DriverLayout.Create(3,.5f).ThreeDrivers,"Ten-Wheeler has three coupled drivers");
+        }
         foreach(int id in new[]{34,35,44,0})
         {
             var layout=DriverLayout.Create(id,.15f);Near(layout.DriverOffsetM(3),0,"Descriptor main axle fixed");Near(layout.DriverOffsetM(2),.15f,"Descriptor front axle moves forward");
@@ -220,8 +225,8 @@ internal static class Program
         }
     }
     // Independently stated fixed values in metres for each arrangement.
-    private static float ExpectedPitch(int id)=>id switch {34=>.18f,35=>.20f,44=>.22f,0 or 1 or 2=>0f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
-    private static float ExpectedRearward(int id)=>id switch {34=>-.18f,35=>-.36f,44=>.24f,0=>-.36f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
+    private static float ExpectedPitch(int id)=>id switch {3=>.50f,34=>.18f,35=>.20f,44=>.22f,0 or 1 or 2=>0f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
+    private static float ExpectedRearward(int id)=>id switch {3=>0f,34=>-.18f,35=>-.36f,44=>.24f,0=>-.36f,_=>throw new ArgumentOutOfRangeException(nameof(id))};
     private static void LayoutCase(JsonElement rodData,JsonElement anim,JsonElement wheelData,int id,bool rotated,bool sharedLod)
     {
         var rig=new Rig(rodData,anim,wheelData,rotated,sharedLod);rig.Legacy(id);
@@ -402,7 +407,7 @@ internal static class Program
     }
     private static void PhaseReapplyCases(JsonElement rodData,JsonElement anim,JsonElement wheelData)
     {
-        foreach(int id in new[]{34,35,44,0})
+        foreach(int id in new[]{34,35,44,0,3})
         {
             var rig=new Rig(rodData,anim,wheelData,false);rig.Legacy(id);
             rig.owner.ApplyPitch(id);
@@ -429,11 +434,11 @@ internal static class Program
     {
         var rig=new Rig(rodData,anim,wheelData,false);var isolated=new Rig(rodData,anim,wheelData,true);
         var isolation=isolated.owner.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh);
-        foreach(int id in new[]{34,35,44,0,34,35,44,0})
+        foreach(int id in new[]{34,35,44,0,3,34,35,44,0,3})
         {
             rig.Legacy(id);
             rig.owner.ApplyPitch(id);switchCases++;
-            Check(rig.owner.CachedPitchMeshCount<=6,"Arrangement switching leaves more than six cached rod variants");
+            Check(rig.owner.CachedPitchMeshCount<=8,"Arrangement switching leaves more than eight cached rod variants (34 and 44: two each, 3: two, 35 and 0: one each)");
             var meshes=rig.owner.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f=>f,f=>f.sharedMesh);
             int count=rig.owner.DriverLayoutPresentationCount;
             rig.owner.ApplyPitch(4); // Pacific remains outside this tuning trial.
@@ -444,7 +449,7 @@ internal static class Program
             rig.owner.SuspendPitch();
             Check(rig.owner.ResolvePresentedWheel(rig.owner.secondRightDriveWheel)==rig.owner.secondRightDriveWheel,"Suspended resolver retains stale presentation");
         }
-        Check(rig.owner.CachedPitchMeshCount==6,"Four layouts did not retain exactly their six reusable rod variants");
+        Check(rig.owner.CachedPitchMeshCount==8,"Five layouts did not retain exactly their eight reusable rod variants");
         rig.owner.DisposePitch();isolated.owner.DisposePitch();
 
         var failed=new Rig(rodData,anim,wheelData,false);failed.Legacy(34);
@@ -478,7 +483,7 @@ internal static class Program
     }
     private static void PhasedInitialCacheCases(JsonElement rodData,JsonElement anim,JsonElement wheelData)
     {
-        foreach(int id in new[]{34,35,44,0})foreach(bool rotated in new[]{false,true})
+        foreach(int id in new[]{34,35,44,0,3})foreach(bool rotated in new[]{false,true})
         {
             var rig=new Rig(rodData,anim,wheelData,rotated,false,true);
             var canonical=rig.owner.loco.carLivery.prefab.GetComponentsInChildren<Transform>(true).ToDictionary(t=>t,t=>t.localPosition);
@@ -517,7 +522,7 @@ internal static class Program
         PhasedInitialCacheCases(r.RootElement,a.RootElement,w.RootElement);
         if(args.Length==4)
         {
-            foreach(int id in new[]{34,35,44,0,1,2})foreach(bool rotated in new[]{false,true})foreach(bool sharedLod in new[]{false,true})
+            foreach(int id in new[]{34,35,44,0,3,1,2})foreach(bool rotated in new[]{false,true})foreach(bool sharedLod in new[]{false,true})
                 LayoutCase(r.RootElement,a.RootElement,w.RootElement,id,rotated,sharedLod);
             PhaseReapplyCases(r.RootElement,a.RootElement,w.RootElement);
             ScopeAndRollbackCases(r.RootElement,a.RootElement,w.RootElement);

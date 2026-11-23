@@ -244,7 +244,7 @@ internal static class FleetRules
         if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
         L.GuideMapped = group != null && !stockThreeDriverCylinders;
         float pitch = 0f, rearward = 0f;
-        if (n == "s260" || n == "s240" || n == "s440" || n == "s262")
+        if (n == "s260" || n == "s240" || n == "s440" || n == "s262" || n == "s460")
         {
             pitch = Switch("RequestedDriverPitchM", n) is float p ? p : 0f;
             rearward = Switch("RequestedDriverRearwardM", n);
@@ -253,8 +253,8 @@ internal static class FleetRules
         {
             float local = w == 2 ? local2 : Native[w - 1];
             float z = off + scale * local - rearward;
-            if (w == 2) z += pitch;
-            if (w == 4 && (n == "s260" || n == "s262")) z -= pitch; // three-driver pitch: driver 4 moves back
+            if (w == 2 && n != "s460") z += pitch;
+            if (w == 4 && (n == "s260" || n == "s262" || n == "s460")) z -= pitch; // three-driver pitch: driver 4 moves back (Ten-Wheeler: only driver 4)
             L.Drivers.Add(new Wheel(z, scale * Tread));
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
@@ -527,6 +527,14 @@ internal static class FleetRules
                 faults.Add("the cylinder casing is off-centre between the two leading axles");
             if (L.Lead.Any(w => Math.Abs(w.R - .4092f) > .0001f))
                 faults.Add("the lead wheel radius is not 93% of its original size");
+        }
+        if (L.Id == 3 && L.Drivers.Count == 3)
+        {   // James, 23 Nov 2026: the Ten-Wheeler's rear driver is DriverLayout.TenWheelerRearSetbackM behind its native place; the other drivers stay.
+            var d = L.Drivers.OrderByDescending(w => w.Z).ToArray();
+            float nativeFront = L.Scale * (Native[1] - Native[2]), nativeRear = L.Scale * (Native[2] - Native[3]);
+            row["rearDriverSetback"] = R3((d[1].Z - d[2].Z) - nativeRear);
+            if (Math.Abs((d[0].Z - d[1].Z) - nativeFront) > .005f) faults.Add("the first two drivers moved from their native spacing");
+            if (Math.Abs((d[1].Z - d[2].Z) - nativeRear - .50f) > .005f) faults.Add($"rear driver is {R3((d[1].Z - d[2].Z) - nativeRear)} m behind its native place (needs .50)");
         }
         // James, 23 Nov 2026: the front driver's tyre keeps at least the native S282's gap to the casing (8.803 - (8.0019 + .7121)).
         if (TyreGapIds.Contains(L.Id) && L.Drivers.Count > 0 && L.CylRear is float crG)

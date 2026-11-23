@@ -120,6 +120,8 @@ namespace RearrangedS282
             switch ((WheelArrangementType)id)
             {
                 case WheelArrangementType.s260: return .18f;
+                // 23 Nov 2026 (James): the rear driver 50 cm back, the other drivers fixed (DriverLayout.TenWheelerRearSetbackM).
+                case WheelArrangementType.s460: return .50f;
                 case WheelArrangementType.s240: return .20f;
                 case WheelArrangementType.s262: return .22f;
                 case WheelArrangementType.s440: return 0f;

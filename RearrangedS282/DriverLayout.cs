@@ -10,6 +10,9 @@ namespace RearrangedS282
     {
         internal const float DefaultExtraPitchM = .15f, MaximumExtraPitchM = .20f;
         internal const float MaximumPrairieExtraPitchM = .22f;
+        // James, 23 Nov 2026: the 4-6-0 Ten-Wheeler's rear driver sits this far behind its native place; the other two stay.
+        internal const float TenWheelerRearSetbackM = .50f;
+        internal const int TenWheelerId = 3;
         internal const int MainDriverNumber = 3;
         private readonly IReadOnlyList<int> drivers;
 
@@ -17,8 +20,8 @@ namespace RearrangedS282
         internal float ExtraCoupledPitchM { get; }
         internal IReadOnlyList<int> Drivers => drivers;
         internal bool ThreeDrivers => IsThreeDriverId(ArrangementId);
-        internal static bool Supports(int id) => id == 34 || id == 35 || id == 0 || id == 1 || id == 2 || id == 44;
-        internal static bool IsThreeDriverId(int id) => id == 34 || id == 44;
+        internal static bool Supports(int id) => id == 34 || id == 35 || id == 0 || id == 1 || id == 2 || id == 44 || id == TenWheelerId;
+        internal static bool IsThreeDriverId(int id) => id == 34 || id == 44 || id == TenWheelerId;
 
         private DriverLayout(int id, float pitch)
         {
@@ -36,13 +39,14 @@ namespace RearrangedS282
         internal static float ClampExtraPitch(float requestedPitchM, int id = -1)
         {
             if (float.IsNaN(requestedPitchM) || float.IsInfinity(requestedPitchM)) requestedPitchM = DefaultExtraPitchM;
-            return Math.Max(0f, Math.Min(id == 44 ? MaximumPrairieExtraPitchM : MaximumExtraPitchM,
+            return Math.Max(0f, Math.Min(id == TenWheelerId ? TenWheelerRearSetbackM : id == 44 ? MaximumPrairieExtraPitchM : MaximumExtraPitchM,
                 (float)Math.Round(requestedPitchM * 100d, MidpointRounding.AwayFromZero) / 100f));
         }
 
         internal float DriverOffsetM(int number)
         {
-            if (number == 2) return ExtraCoupledPitchM;
+            // The Ten-Wheeler's setting is its rear driver's setback alone: the front and main drivers stay.
+            if (number == 2) return ArrangementId == TenWheelerId ? 0f : ExtraCoupledPitchM;
             if (number == 3) return 0f;
             if (number == 4 && ThreeDrivers) return -ExtraCoupledPitchM;
             throw new ArgumentOutOfRangeException(nameof(number));
