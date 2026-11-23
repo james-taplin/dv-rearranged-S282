@@ -25,13 +25,14 @@ internal static class FleetRules
         internal float? CylRear, CylFront;
         internal float GuideAdvance;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock, CylindersMidAxles;
-        internal float ExpectDriverDiameter; internal float? LeadTreadDiameter; internal float ExpectLeadTread = .65f;
+        internal bool LeadCentredOnPilot; internal float ExpectDriverDiameter; internal float? LeadTreadDiameter; internal float ExpectLeadTread = .65f;
         internal float? ExpectCylRear, ShortGapAllowed;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
 
     internal const float NativeTyreGap = 8.803f - (8.0019f + .7121f);
     static readonly int[] TyreGapIds = { 6, 7, 8, 18, 19, 20, 27, 34, 44, 41, 52 };
+    internal const float PilotBeamRearZ = 11.23f; // lowest vertices of the LMS s282a_pilot_frame (z11.23..11.36, y < .3)
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
     static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
     // Single trailing axle: no deeper under the cab than the stock 2-8-2 (0.286 m).
@@ -123,6 +124,14 @@ internal static class FleetRules
         var hide = Method("HideLeadingWheels").Groups["b"].Value;
         var firstLead = Axle(hide, "firstFrontAxle").Value;
         if (pony.Contains(n)) L.Lead.Add(new Wheel(FrontBogie + firstLead.z, firstLead.y));
+        if (n == "s280Big" || n == "s282Big" || n == "s284Big")
+        {   // James, 23 Nov 2026: 65 cm tread pony wheel, midway between the cylinders' front face and the cowcatcher's rear cross-member.
+            var hsf = Regex.Match(src, @"HighSpeedLeadWheelScaleFactor = (?<a>[0-9.]+)f / (?<b>[0-9.]+)f");
+            float factor = hsf.Success ? F(hsf.Groups["a"].Value) / F(hsf.Groups["b"].Value) : 1f;
+            var m = Regex.Match(src, @"HighSpeedLeadForwardM = (?<v>[0-9.]+)f");
+            L.Lead[0].Z += m.Success ? F(m.Groups["v"].Value) : 0f; L.Lead[0].R *= factor;
+            L.LeadTreadDiameter = 2f * .355f * factor; L.ExpectLeadTread = .65f; L.LeadCentredOnPilot = true;
+        }
         foreach (var (list, method) in new[] { (four, "ShowFourLeadingWheels"), (proper, "ShowProper4LeadingWheels") })
         {
             if (!list.Contains(n)) continue;
@@ -678,6 +687,9 @@ internal static class FleetRules
             row["leadAheadOfCylinders"] = R3(ahead);
             if (ahead < .41f - .005f) faults.Add($"lead truck rear axle only {R3(ahead)} m ahead of the cylinder front (needs .41)");
         }
+        if (L.LeadCentredOnPilot && L.CylFront is float cfP && L.Lead.Count == 1)
+        {   float mid = (cfP + PilotBeamRearZ) * .5f; row["leadVsCylinderPilotMid"] = R3(L.Lead[0].Z - mid);
+            if (Math.Abs(L.Lead[0].Z - mid) > .004f) faults.Add($"lead wheel is {R3(L.Lead[0].Z - mid)} m from midway between the cylinders and the cowcatcher"); }
         if (L.LeadTreadDiameter is float ltd)
         {   row["leadTreadDiameter"] = R3(ltd);
             if (Math.Abs(ltd - L.ExpectLeadTread) > .001f) faults.Add($"lead wheels are {R3(ltd)} m tread diameter, not {L.ExpectLeadTread}"); }

@@ -233,6 +233,7 @@ namespace RearrangedS282
                             else if (UsesSmallerEightCoupledLeadWheels(id)) ResizeLeadingWheels(EightCoupledLeadWheelScaleFactor);
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             ApplyHighSpeedDriverScale(id, sim.drivingForce.wheelRadius);
+                            ApplyHighSpeedLead(id);
                             ApplyExpressSetback(id);
                             if (WheelArrangement.IsZeroLeadingConventional(id)) ApplyZeroLeadingRunningGear(id);
                             bool prairie = id == (int)WheelArrangementType.s262;

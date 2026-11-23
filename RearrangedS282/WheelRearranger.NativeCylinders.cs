@@ -43,6 +43,21 @@ namespace RearrangedS282
         private const float EightCoupledLeadRollingRadiusM = .345f;
         private static bool UsesSmallerEightCoupledLeadWheels(int id) => id == (int)WheelArrangementType.s480 || id == (int)WheelArrangementType.s482;
 
+        // James, 23 Nov 2026 (all three high-speed arrangements): the pony wheel is 65 cm tread diameter and sits midway between the
+        // cylinders' front face (z10.526) and the cowcatcher's rear cross-member (z11.23, LMS pilot frame, lowest vertices): z10.878,
+        // .328 m forward of the stock pony. Its support frame goes with it.
+        internal const float HighSpeedLeadWheelScaleFactor = .325f / .355f;
+        internal const float HighSpeedLeadForwardM = .328f;
+        private const float HighSpeedLeadRollingRadiusM = .325f;
+
+        private void ApplyHighSpeedLead(int id)
+        {
+            if (!IsHighSpeed(id)) return;
+            ResizeLeadingWheels(HighSpeedLeadWheelScaleFactor);
+            foreach (var part in new[] { firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD })
+                part.localPosition += Vector3.forward * HighSpeedLeadForwardM;
+        }
+
         internal const float SixCoupledLeadWheelScale = .98f;
         // James, 23 Nov 2026: the 4-4-4-4's two lead wheels are 65 cm tread diameter (native small wheel .355 m radius; 69 cm until James's 23 Nov 2026 follow-up).
         internal const float FourFourFourFourLeadWheelScaleFactor = .325f / .355f;
