@@ -448,7 +448,7 @@ internal static class FleetRules
                 float gs = Const("GreatNorthernDriverScale");
                 D(.7121f * gs, BigRear(3, 4, 0f, false, "GreatNorthernDriverScale")); L.ShortGapAllowed = .80f; break;
             }
-            case 43: D(.505f, -.35f); break;
+            case 43: D(.505f, -.35f); L.Lead.Add(new Wheel(10.55f + Const("ErieLeadForwardM"), .36f)); break; // 23 Nov 2026: lead axle 7 cm forward of ShowTwoLeadingWheels' 10.55
             case 46:
             {   // 1.2 m drivers (TenTenDriverScale), front cylinders at the stock face (no FrontExtra), rear engine and
                 // trailing truck following; the cab front meets the front of the trailing wheel (James, 20 Nov 2026).

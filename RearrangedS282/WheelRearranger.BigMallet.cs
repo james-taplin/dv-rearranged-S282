@@ -49,6 +49,8 @@ namespace RearrangedS282
         // James, 22 Nov 2026 (2-6-6-0): front cylinders 3 cm forward on longer rods (guides follow),
         // lead axle 5 cm forward; nothing else changes.
         internal const float SixSixFrontCylinderAdvanceM = .03f, SixSixLeadForwardM = .05f;
+        // James, 23 Nov 2026 (2-8-8-8-2 Erie): lead axle 7 cm forward; nothing else changes.
+        internal const float ErieLeadForwardM = .07f;
         private static bool UsesFixedDriverScale(WheelArrangementType kind) =>
             kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s0660 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680;
         private static float FixedDriverScale(WheelArrangementType kind) =>
@@ -63,7 +65,7 @@ namespace RearrangedS282
                 case WheelArrangementType.s08880: return new MalletSpec { Front = 4, Rear = 4, FrontExtra = .6f, FrontCylinderSetback = AngusFrontCylinderSetbackM, DriversBack = BodyPhysicsProfile.AngusDriversBackM, Name = "0-8-8-0" };
                 case WheelArrangementType.s0660: return new MalletSpec { Front = 3, Rear = 3, FrontExtra = .6f, FrontCylinderSetback = TrucklessMalletFrontCylinderSetbackM, DriversBack = BodyPhysicsProfile.TrucklessMalletDriversBackM, Name = "0-6-6-0" };
                 case WheelArrangementType.s2680: return new MalletSpec { Front = 3, Rear = 4, Leading = true, Name = "2-6-8-0" };
-                case WheelArrangementType.s28882: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Name = "2-8-8-8-2 (loco 2-8-8-0)" };
+                case WheelArrangementType.s28882: return new MalletSpec { Front = 4, Rear = 4, Leading = true, LeadForward = ErieLeadForwardM, Name = "2-8-8-8-2 (loco 2-8-8-0)" };
                 case WheelArrangementType.s2660: return new MalletSpec { Front = 3, Rear = 3, Leading = true,
                     FrontCylinderSetback = -SixSixFrontCylinderAdvanceM, LeadForward = SixSixLeadForwardM, Name = "2-6-6-0" };
                 case WheelArrangementType.s210102: return new MalletSpec { Front = 5, Rear = 5, Leading = true, Trailing = true, Name = "2-10-10-2" };
