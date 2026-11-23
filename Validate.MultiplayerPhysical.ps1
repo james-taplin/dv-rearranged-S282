@@ -21,7 +21,7 @@ if($LASTEXITCODE -ne 0){throw 'Native multiplayer boundary fixture did not compi
 $run=Join-Path $out ('native-player-'+[Guid]::NewGuid().ToString('N'))
 & (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName NativePhysicalProbe.dll -TypeName NativePhysicalProbe -OutputDirectory $run -TimeoutSeconds 120 -MaxWorkingSetMB 2048
 $result=Get-Content -LiteralPath (Join-Path $run 'result.json') -Raw|ConvertFrom-Json
-$result|Add-Member -NotePropertyName binaryHashes -NotePropertyValue @(@($ProductionCore,$ProductionBridge,(Join-Path $NativeMultiplayer 'Multiplayer.dll'),(Join-Path $NativeMultiplayer 'MultiplayerAPI.dll'))|Get-FileHash|Select-Object Path,Hash)
+$result|Add-Member -NotePropertyName binaryHashes -NotePropertyValue @(Get-FileHash -LiteralPath @($ProductionCore,$ProductionBridge,(Join-Path $NativeMultiplayer 'Multiplayer.dll'),(Join-Path $NativeMultiplayer 'MultiplayerAPI.dll'))|Select-Object Path,Hash)
 $result|Add-Member -NotePropertyName fixtureHash -NotePropertyValue (Get-FileHash -LiteralPath $source).Hash
 $result|ConvertTo-Json -Depth 12|Set-Content -LiteralPath (Join-Path $out 'validation.json') -Encoding utf8
 if(-not $result.compatibilityPassed){throw 'Native multiplayer boundary checks failed'}

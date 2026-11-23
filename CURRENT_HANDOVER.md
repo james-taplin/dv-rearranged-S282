@@ -1,3 +1,29 @@
+## CURRENT — 23 November 2026: 3.0.9.0-indev built, validated and installed (not pushed or published)
+
+Built from 3.X.X-dev at 8972562f. It contains the sim repair commits since the installed 3.0.8.9
+(58a75a39): equal engines on the simple articulateds (2d1b8f68), live weight after a body change
+(0aafbd3c), and casing-sized cylinders with the checkbox removed (119dd99f). It also carries the
+physics gate and fixture repairs (0f4daf33, 072dcd59). See CANDIDATE_3_0_9_0.txt for the game
+test notes. Arrangement geometry is unchanged from 3.0.8.9.
+
+The Stage 3 build had 0 warnings and 0 errors (core 22BB3293…, bridge 3F2EB8EE…, ZIP 640269BA…;
+release/3.0.9.0-indev/candidate, also on the Desktop). Before install, the 17 fast offline suites and
+Validate.PhysicsGate passed on the candidate. Their check counts are identical to 3.0.8.9, and the
+gate gave equal-engines 101, fleet-compound 22,785 and fleet-truck 18. After install, the full
+26-suite set passed against the installed DLLs. Recipes rose to 926,208 checks (+13 from the
+live-mass case); transitions 6,220, contact frames 5,537, tender 5,140, restore 1,946, mp-policy
+219/225, mp-physical 103 and LO lifecycle 1,044 in both orders. Results are in
+build/candidate-3.0.9.0/full-offline-validation.txt.
+
+Validate.MultiplayerPhysical and Validate.LocoOwnershipLifecycle first failed under Windows
+PowerShell 5.1 after their probes had passed. Their receipt step piped path strings to Get-FileHash,
+which 5.1 cannot bind; PowerShell 7 is not installed. Both now pass the paths with -LiteralPath,
+and their reruns passed.
+
+All 69 installed package files match the ZIP. Settings.xml was preserved byte-for-byte; its leftover
+`scaleCylinderCapacity` element is ignored on load. The 3.0.8.9 install is backed up under
+build/candidate-3.0.9.0/install-backups. Game testing (sim ledger item 5) is pending with James.
+
 ## 23 November 2026: physics release gate (sim ledger item 2, source checkpoint)
 
 From the next candidate, run `Validate.PhysicsGate.ps1` after the Stage 3 build alongside the 26-suite

@@ -25,7 +25,7 @@ Copy-Item -LiteralPath (Join-Path $mods 'LocoMeshSplitter/LocoMeshSplitter.dll')
 $run=Join-Path $out ('native-player-'+[Guid]::NewGuid().ToString('N'))
 & (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName LocoOwnershipLifecycleProbe.dll -TypeName LocoOwnershipLifecycleProbe -OutputDirectory $run -TimeoutSeconds 180 -MaxWorkingSetMB 2048
 $result=Get-Content (Join-Path $run 'result.json') -Raw|ConvertFrom-Json
-$result|Add-Member -NotePropertyName binaryHashes -NotePropertyValue @(@($ProductionCore,$OwnershipDll,(Join-Path $managed 'Assembly-CSharp.dll'))|Get-FileHash|Select-Object Path,Hash)
+$result|Add-Member -NotePropertyName binaryHashes -NotePropertyValue @(Get-FileHash -LiteralPath @($ProductionCore,$OwnershipDll,(Join-Path $managed 'Assembly-CSharp.dll'))|Select-Object Path,Hash)
 $result|Add-Member -NotePropertyName fixtureHashes -NotePropertyValue @(@('Validate.LocoOwnershipLifecycle.ps1','evidence/body-length-tests/RestoreProbe.cs','evidence/body-length-tests/RestoreLoadChecks.cs','evidence/loco-ownership-tests/LifecycleProbe.cs')|ForEach-Object {[ordered]@{path=$_;sha256=(Get-FileHash (Join-Path $PSScriptRoot $_)).Hash}})
 $result|ConvertTo-Json -Depth 10|Set-Content (Join-Path $out 'validation.json') -Encoding utf8
 $result|Select-Object passed,compatibilityPassed,checks,findings,scope|ConvertTo-Json -Depth 5
