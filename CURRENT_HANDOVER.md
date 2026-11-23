@@ -1,3 +1,18 @@
+## CURRENT — 23 November 2026: 3.0.8.9-indev built, validated and installed (not pushed or published)
+
+Built from 3.X.X-dev at 58a75a39: the commits since the installed 3.0.8.8 (797f781b),
+including the nine-strip boiler stretch with the whistle following the barrel (6b4a8612),
+lead-truck, cylinder and step refits, and the Stirling fender panel. See
+CANDIDATE_3_0_8_9.txt for the game test notes.
+
+Stage 3 build: 0 warnings, 0 errors. 17 fast offline suites passed on the candidate DLLs
+before install; after install the full 26-suite set passed, including body-length 63,588,
+recipes 926,195, transitions 6,220, contact frames 5,537, tender 5,140 and the Scotch suites.
+Delta now passes from committed code (e0ec526b). Results are in
+build/candidate-3.0.8.9/full-offline-validation.txt. All 68 installed package files match the
+ZIP and Settings.xml was preserved; the 3.0.8.8 install is backed up under
+build/candidate-3.0.8.9/install-backups. Game testing is pending with James.
+
 ## 23 November 2026 - Nine measured strips for lengthened boilers
 
 The positive-length stretch width is 1.320 m across nine strips. The original
