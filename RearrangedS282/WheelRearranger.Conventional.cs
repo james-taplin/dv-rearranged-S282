@@ -203,7 +203,13 @@ namespace RearrangedS282
                     if (WheelArrangement.IsArticulatedId(id))
                     {
                         articulatedSimulation = ArticulatedSimulation.Ensure(loco);
-                        if (id == (int)WheelArrangementType.s2662) ApplyMalletGeometry(0f, Mallet262DriverScale);
+                        if (id == (int)WheelArrangementType.s2662)
+                        {
+                            ApplyMalletGeometry(0f, Mallet262DriverScale);
+                            // James, 23 Nov 2026: lead axle 5 cm forward; nothing else changes (the Little Boy shares the geometry call, not this).
+                            foreach (var part in new[] { firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD })
+                                part.localPosition += Vector3.forward * Mallet262LeadForwardM;
+                        }
                         else if (id == (int)WheelArrangementType.s4664LittleBoy) ApplyLittleBoyGeometry();
                         else if (id == (int)WheelArrangementType.s22222) ApplyTriplexGeometry(true);
                         else if (id == (int)WheelArrangementType.s02220) ApplyTriplexGeometry(false);

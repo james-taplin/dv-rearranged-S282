@@ -25,6 +25,7 @@ namespace RearrangedS282
         // MalletTrailingGap: fleet rule (James, 18 Nov 2026), trailing wheels at least
         // 40 cm behind the last driver. Only the trailing truck moves; engine
         // scales, pins and the engine-to-cylinder gap keep MalletEngineGap.
+        internal const float Mallet262LeadForwardM = .05f;
         private const float MalletEngineGap = .1f, MalletTrailingRadius = .355f, MalletTrailingGap = .41f; // .355 layout radius vs .36 wheel: .405 m clear
         // The 2-6-6-2's front crank/main rod reaches the next cylinder nose at
         // 15 degrees of articulation with a .10 m gap. Keep the native engine

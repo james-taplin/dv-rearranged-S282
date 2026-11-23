@@ -37,6 +37,7 @@ internal static class Program {
    // The Mogul/Prairie rod spacing literals must equal their old values plus the constants that move the cab.
    Check(all.Contains("case WheelArrangementType.s260: return "+(-.22f+BodyPhysicsProfile.MogulDriversBackM).ToString("0.###",System.Globalization.CultureInfo.InvariantCulture).Replace("-0.","-.")+"f;")&&all.Contains("case WheelArrangementType.s262: return "+(.20f+BodyPhysicsProfile.PrairieDriversBackM).ToString("0.###",System.Globalization.CultureInfo.InvariantCulture).TrimStart('0')+"f;"),"Mogul/Prairie driver rearward matches the body delta shift");
    var fleet=FleetRules.Run(all);
+   Check(Math.Abs((float)((JArray)fleet.Cast<JObject>().Single(r=>(int)r["id"]==37)["leadZ"])[0]-10.60f)<.0005f,"2-6-6-2 lead axle is 5 cm forward of the stock pony position (z10.60)");
    Check(Math.Abs((float)((JArray)fleet.Cast<JObject>().Single(r=>(int)r["id"]==43)["leadZ"])[0]-10.62f)<.0005f,"Erie lead axle is 7 cm forward of the stock pony position (z10.62)");
    int truckless = (int)WheelArrangementType.s0660;
    var added=fleet.OfType<JObject>().Single(row=>(int)row["id"]==truckless);

@@ -395,7 +395,9 @@ internal static class FleetRules
             {   // 1.2 m drivers (Mallet262DriverScale): MeasureMallet at that scale, front cylinder face at the native z10.22.
                 float ms = Const("Mallet262DriverScale"), mr = Tread * ms;
                 float mFO = 10.22f * (1f - ms), mFL = mFO + ms * Native[2], mRCF = mFL - mr - .15f, mRO = mRCF - ms * 10.22f, mRL = mRO + ms * Native[2];
-                D(mr, mRL); T(mRL - mr - .355f - .41f - tShift); L.ExpectDriverDiameter = 1.2f; break;
+                D(mr, mRL); T(mRL - mr - .355f - .41f - tShift); L.ExpectDriverDiameter = 1.2f;
+                L.Lead.Add(new Wheel(10.55f + Const("Mallet262LeadForwardM"), .36f)); // 23 Nov 2026: lead axle 5 cm forward of ShowTwoLeadingWheels' 10.55
+                break;
             }
             case 50:
             {   // Little Boy: logged 3.0.7.5 layout, then both engines (and the trucks hung off them)
