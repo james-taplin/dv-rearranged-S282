@@ -9,7 +9,7 @@ namespace RearrangedS282
     // traction routing and rail followers remain owned by the game.
     internal sealed class EasyRiderBogiePlacement : MonoBehaviour
     {
-        internal const float FrontPivotZ = 7.78f, RearPivotZ = -.88f;
+        internal const float FrontPivotZ = 7.73f, RearPivotZ = -.88f;
         private float stockFrontZ, stockRearZ;
         internal static bool IsSelected(int id) => id == (int)WheelArrangementType.s686;
 

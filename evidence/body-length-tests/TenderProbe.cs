@@ -76,15 +76,15 @@ public static partial class BodyRecipeProbe
             Near(bogie.transform.localPosition.z, z, "Native bogie reset uses the chosen pivot");
         }
         Move(true)();
-        Verify(car.FrontBogie, 7.78f); Verify(car.RearBogie, -.88f);
+        Verify(car.FrontBogie, 7.73f); Verify(car.RearBogie, -.88f);
         Check(Move(true) == null, "Easy Rider reapply does not move the bogies again");
         Move(false)();
         Verify(car.FrontBogie, 8f); Verify(car.RearBogie, 3.2f);
 
-        car.FrontBogie.traveller.MoveToSpan(107.78d);
+        car.FrontBogie.traveller.MoveToSpan(107.73d);
         car.RearBogie.traveller.MoveToSpan(99.12d);
         Move(true, saved: true)();
-        Verify(car.FrontBogie, 7.78f); Verify(car.RearBogie, -.88f);
+        Verify(car.FrontBogie, 7.73f); Verify(car.RearBogie, -.88f);
         UnityEngine.Object.DestroyImmediate(car.gameObject);
         UnityEngine.Object.DestroyImmediate(track.gameObject);
     }

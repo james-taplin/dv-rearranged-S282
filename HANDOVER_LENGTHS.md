@@ -272,3 +272,11 @@ The lead axles now sit at Z8.30 m and Z10.723 m, 503 mm from their
 respective casing faces. Both wheelsets use radial scale 0.98 in place
 of 1.25. The setup shares the Pacific's native pilot and wheel envelope.
 Visual rod and guide travel is pending James's DV check.
+
+### Easy Rider front bogie and guide rear plate
+
+The front two-axle bogie's pivot moves 50 mm aft to Z7.73 m. Its axles
+are at Z8.42 and Z7.04 m. The separately pinned front single remains at
+Z10.80 m. Easy Rider removes the rear plates from its own guide meshes
+at both LODs, retaining the native guide bars and their four end-cap
+faces per guide. The original meshes return on an arrangement switch.

@@ -16,6 +16,7 @@ namespace RearrangedS282
         internal const float InspectionPonyRadiusM = .31f, InspectionSmallRadiusM = .355f;
         internal const float InspectionLeadZ = 10.8f, InspectionTailZ = -2.45f;
         internal const float InspectionGuideRearZ = 7.50f;
+        private const float InspectionGuidePlateDepthM = .25f;
 
         private readonly List<GameObject> inspectionOwned = new List<GameObject>();
         private readonly List<Action> inspectionRestore = new List<Action>();
@@ -37,11 +38,12 @@ namespace RearrangedS282
             foreach (var drive in new[] { driveL, driveR })
                 DriveRetarget.BindCylinderFrame(drive, drive.worldToLocalMatrix * StockCylinderFrame(drive),
                     transform, 0f, MeshFinder.Instance.ReadableRetargetMesh, DriveRetarget.StockGuideWalschaertsRole);
-            // Keep the native front guide end at the cylinder. The carrying
-            // bogie's aft wheel needs clearance behind the shortened plate.
+            // Keep the bars fitted at the cylinder with their existing guide
+            // transform. Hide the rear plate on these meshes alone.
             foreach (var guide in NativeCrossheadGuides())
             {
-                var mesh = guide.GetComponent<MeshFilter>()?.sharedMesh;
+                var filter = guide.GetComponent<MeshFilter>();
+                var mesh = filter != null ? filter.sharedMesh : null;
                 if (!DrawnMesh.TryZRange(mesh, out float min, out float max)) continue;
                 var end = new Vector3(0f, 0f, max);
                 float rear = transform.InverseTransformPoint(guide.TransformPoint(new Vector3(0f, 0f, min))).z;
@@ -51,6 +53,7 @@ namespace RearrangedS282
                 scale.z *= (front - InspectionGuideRearZ) / (front - rear);
                 guide.localScale = scale;
                 guide.position += point - guide.TransformPoint(end);
+                HideInspectionGuidePlate(filter, mesh, min + InspectionGuidePlateDepthM);
             }
 
             var axles = new[] { driveAxle1, driveAxle2, driveAxle3, driveAxle4 };
@@ -77,6 +80,58 @@ namespace RearrangedS282
             if (capsules.Length != 2) throw new InvalidOperationException("The two native Easy Rider bogie capsules are unavailable.");
             PlaceInspectionCapsule(capsules[0], EasyRiderBogiePlacement.RearPivotZ, InspectionSmallRadiusM);
             PlaceInspectionCapsule(capsules[1], EasyRiderBogiePlacement.FrontPivotZ, InspectionPonyRadiusM);
+        }
+
+        private void HideInspectionGuidePlate(MeshFilter filter, Mesh source, float plateEnd)
+        {
+            var vertices = source.vertices;
+            var submeshes = Enumerable.Range(0, source.subMeshCount).Select(source.GetTriangles).ToArray();
+            var bars = WithoutInspectionGuidePlate(vertices, submeshes, plateEnd);
+            var copy = Instantiate(source);
+            try
+            {
+                copy.name = "[Easy Rider guide without rear plate] " + source.name;
+                for (int sub = 0; sub < bars.Length; sub++) copy.SetTriangles(bars[sub], sub, false);
+                copy.RecalculateBounds();
+                inspectionRestore.Add(() =>
+                {
+                    if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = source;
+                    Destroy(copy);
+                });
+                filter.sharedMesh = copy;
+            }
+            catch { Destroy(copy); throw; }
+        }
+
+        private static int[][] WithoutInspectionGuidePlate(Vector3[] vertices, int[][] submeshes, float plateEnd)
+        {
+            // Native cap and bar triangles may have separate indices at the
+            // same position. Find the bar ends across all material sections.
+            var barEnds = new HashSet<Vector3>();
+            foreach (var triangles in submeshes)
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                var a = vertices[triangles[i]];
+                var b = vertices[triangles[i + 1]];
+                var c = vertices[triangles[i + 2]];
+                if (a.z <= plateEnd && b.z <= plateEnd && c.z <= plateEnd) continue;
+                if (a.z <= plateEnd) barEnds.Add(a);
+                if (b.z <= plateEnd) barEnds.Add(b);
+                if (c.z <= plateEnd) barEnds.Add(c);
+            }
+            return submeshes.Select(triangles =>
+            {
+                var kept = new List<int>(triangles.Length);
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+                    bool inSlab = vertices[a].z <= plateEnd && vertices[b].z <= plateEnd && vertices[c].z <= plateEnd;
+                    bool cap = inSlab && barEnds.Contains(vertices[a]) && barEnds.Contains(vertices[b]) && barEnds.Contains(vertices[c]);
+                    if (inSlab && !cap) continue;
+                    kept.Add(a); kept.Add(b); kept.Add(c);
+                }
+                return kept.ToArray();
+            }).ToArray();
         }
 
         private static void TruckWheel(Transform wheel, float z, float radius)
