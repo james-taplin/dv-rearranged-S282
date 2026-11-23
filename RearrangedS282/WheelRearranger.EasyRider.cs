@@ -135,11 +135,20 @@ namespace RearrangedS282
 
         private void LateUpdate()
         {
-            if (inspectionLeadPin == null || loco == null || loco.derailed) return;
-            SteerInspectionSingle(inspectionLeadPin, loco.FrontBogie, InspectionLeadLinkM);
-            SteerInspectionSingle(inspectionTailPin, loco.RearBogie, InspectionTailLinkM);
+            if (loco == null || loco.derailed) return;
+            if (inspectionLeadPin != null)
+            {
+                SteerInspectionSingle(inspectionLeadPin, loco.FrontBogie, InspectionLeadLinkM);
+                SteerInspectionSingle(inspectionTailPin, loco.RearBogie, InspectionTailLinkM);
+                SpinLeadingWheels(InspectionPonyRadiusM);
+            }
+            else if (CentresFourCoupledCylinders((int)currentWA)) SpinLeadingWheels(FourCoupledLeadRollingRadiusM);
+        }
+
+        private void SpinLeadingWheels(float radius)
+        {
             float slide = loco.adhesionController?.wheelSlide ?? 0f;
-            float spin = loco.GetForwardSpeed() * (1f - Mathf.Clamp01(slide)) * Mathf.Rad2Deg * Time.deltaTime / InspectionPonyRadiusM;
+            float spin = loco.GetForwardSpeed() * (1f - Mathf.Clamp01(slide)) * Mathf.Rad2Deg * Time.deltaTime / radius;
             var rotation = Quaternion.AngleAxis(spin, Vector3.right);
             firstFrontAxle.localRotation *= rotation;
             secondFrontAxle.localRotation *= rotation;

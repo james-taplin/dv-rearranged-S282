@@ -8,7 +8,7 @@ namespace RearrangedS282
         internal Transform lfCrossheadBracket,rfCrossheadBracket;
         internal WheelArrangementType currentWA=WheelArrangementType.s260;
         internal void CacheConnectingFixture(){CacheOilCupMounts();CacheConnectingRodSpacing();}
-        internal void ApplyConnectingFixture(int id){currentWA=(WheelArrangementType)id;ApplyConnectingRodSpacing(id);ApplyOilCupMounts();}
+        internal void ApplyConnectingFixture(int id,float cylinderAdvance=0f){currentWA=(WheelArrangementType)id;ApplyConnectingRodSpacing(id,cylinderAdvance);ApplyOilCupMounts();}
         private readonly List<FixtureDriverFitting> prairieDriverFittings=new();
         // Native guide stretch (GuideClearance.cs is outside this fixture): record the Mogul's request.
         internal float fixtureGuideStretch;

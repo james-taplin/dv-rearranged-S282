@@ -236,7 +236,7 @@ namespace RearrangedS282
                             }
                             if (prairie) ApplyPrairieTrailingTruck();
                             ApplyDriverLayout(id);
-                            ApplyConnectingRodSpacing(id);
+                            ApplyConnectingRodSpacing(id, CentreFourCoupledCylinders(id));
                             ApplyNativeCylinders(id);
                             if (prairie || mogul)
                                 ApplyPacificHudsonValveGear(prairie ? ArrangementSettings.polishedPacificHudsonValveGear :

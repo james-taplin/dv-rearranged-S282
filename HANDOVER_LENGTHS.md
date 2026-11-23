@@ -231,3 +231,16 @@ deltas stay at their 3.0.8.8 settings. The revised mesh check measures
 71–76 mm of sampled clearance at rest. Stage 3, structural matrix and
 Compact Triplex checks passed. Final rendered fit and animated rod travel
 are pending James's DV check.
+
+### 4-4-0 American, 4-4-2 Atlantic and 4-4-4 Reading
+
+Centre the normalized cylinder casing at Z9.45 m between the existing
+leading axles at Z8.30 and Z10.60 m. This advances the cylinder frame
+about 161 mm. The precision retarget refits the main and radius rods and
+the guide adjustment holds the rear plate datum. The American's existing
+driver advance is included in its rod fit.
+
+Both leading wheelsets use 93% of their former radial scale. The axle
+heights and rolling radius follow that scale. Stage 3 compilation, the
+structural matrix and 24 connecting rod fixture cases passed. Visual fit
+and rolling on track are pending James's DV check.

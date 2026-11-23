@@ -90,7 +90,7 @@ namespace RearrangedS282
             }
         }
 
-        private void ApplyConnectingRodSpacing(int id)
+        private void ApplyConnectingRodSpacing(int id, float cylinderAdvanceM = 0f)
         {
             if (!DriverLayout.Supports(id)) return;
             if (connectingRodSpacingPreparationError != null)
@@ -105,7 +105,7 @@ namespace RearrangedS282
             DriverGroupRearwardM = amount;
             curveGroups = null;
             bool stockCylinders = id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s260;
-            if (amount == 0f && !stockCylinders) return;
+            if (amount == 0f && cylinderAdvanceM == 0f && !stockCylinders) return;
             try
             {
                 var delta = -transform.TransformDirection(Vector3.forward).normalized * amount;
@@ -144,7 +144,7 @@ namespace RearrangedS282
                         DriveRetarget.BindCylinderFrame(drive, drive.worldToLocalMatrix * StockCylinderFrame(drive),
                             transform, 0f, MeshFinder.Instance.ReadableRetargetMesh, DriveRetarget.StockGuideWalschaertsRole);
                     else
-                        DriveRetarget.BindNativePrecision(drive, amount / scale, transform, MeshFinder.Instance.ReadableRetargetMesh);
+                        DriveRetarget.BindNativePrecision(drive, (amount + cylinderAdvanceM) / scale, transform, MeshFinder.Instance.ReadableRetargetMesh);
                 }
                 // 22 Nov 2026 (James): the Mogul's drivers went 8 cm back; stretch the native guide
                 // rearward by the same amount so its rear plate stays between drivers 1 and 2.
@@ -153,7 +153,7 @@ namespace RearrangedS282
                         id == (int)WheelArrangementType.s260 ? MogulGuideRearStretchM : PrairieGuideRearStretchM);
                 Main.Logger.Log("Main connecting-rod spacing: " + WheelArrangement.WheelArrangementNames[id] +
                     "; driver group rearward " + amount.ToString("F2") +
-                    " m; cylinder/guide position, coupled pitch, wheel size and native motion retained.");
+                    " m; cylinder advance " + cylinderAdvanceM.ToString("F3") + " m; existing coupled pitch and driver size retained.");
             }
             catch { SuspendConnectingRodSpacing(); throw; }
         }

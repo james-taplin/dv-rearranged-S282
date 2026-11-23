@@ -138,27 +138,28 @@ internal static partial class Program
     }
     private static void ConnectingCase(JsonElement rods,JsonElement animation,JsonElement wheelData,JsonElement motion,JsonElement guides,int id,bool rotated,bool sharedLod,string output)
     {
-        float rearward=ExpectedRearward(id);
-        bool stockCylinders=id==34||id==44, retargets=stockCylinders||Math.Abs(rearward)>.0001f;
+        float rearward=id==1||id==2?0f:ExpectedRearward(id);
+        float cylinderAdvance=id==0||id==1||id==2?.160763f:0f;
+        bool stockCylinders=id==34||id==44, retargets=stockCylinders||Math.Abs(rearward)>.0001f||cylinderAdvance!=0f;
         var f=new ConnectingRig(rods,animation,wheelData,motion,guides,rotated,sharedLod,output,stockCylinders);var r=f.rig;r.Legacy(id);
         if(stockCylinders)r.owner.PrepareStockCylinderFixture(id);
         f.NativeLodMetadata(motion);
         r.owner.ApplyPitch(id);
         if(sharedLod)r.body.Find("Static_LOD1").gameObject.SetActive(false);
         if(sharedLod)r.sparks[0][0].gameObject.SetActive(false); // Selected spark can be presentation-hidden.
+        var axis=r.owner.transform.TransformDirection(Vector3.forward);
         var cylinderFrames=r.sides.ToDictionary(d=>d,d=>stockCylinders
             ? r.moving.localToWorldMatrix*Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(d.localScale.x,1,1))
-            : d.localToWorldMatrix);
+            : Matrix4x4.TRS(axis*cylinderAdvance,Quaternion.identity,Vector3.one)*d.localToWorldMatrix);
         var fixedPositions=f.fixedParts.ToDictionary(t=>t,t=>t.position);var supportBase=f.supports.ToDictionary(t=>t,t=>(position:t.position,active:t.gameObject.activeSelf));
         var fittingBase=r.fittings.ToDictionary(p=>p.t,p=>p.t.position);var sparkBase=r.sparks.SelectMany(s=>s).ToDictionary(t=>t,t=>t.position);
         var wheelBase=r.wheels.SelectMany(s=>s).ToDictionary(t=>t,t=>r.owner.ResolvePresentedWheel(t).position);
         var lodBaseline=r.groups.ToDictionary(g=>g,g=>(lods:g.GetLODs(),point:g.localReferencePoint,size:g.size,worldToLocal:g.transform.worldToLocalMatrix));
         var sourceFilters=f.motions.ToDictionary(m=>m.source.GetComponent<MeshFilter>(),m=>m.mesh);
         var sourceFrames=f.motions.ToDictionary(m=>m.source,m=>(position:m.source.localPosition,rotation:m.source.localRotation,scale:m.source.localScale));
-        r.owner.ApplyConnectingFixture(id);connectingCases++;
+        r.owner.ApplyConnectingFixture(id,cylinderAdvance);connectingCases++;
         Check(r.owner.ConnectingRodSpacingActive,"Connecting spacing active state not set");Near(r.owner.DriverGroupRearwardM,rearward,"Requested whole-group rearward distance");
         Check(r.owner.ConnectingRodSpacingRetargetCount==(retargets?2:0),"Unexpected precision retarget count");
-        var axis=r.owner.transform.TransformDirection(Vector3.forward);
         foreach(var frame in cylinderFrames)foreach(var point in new[]{Vector3.zero,new Vector3(1.08f,.71f,8.8f),new Vector3(-1.08f,.4f,9.4f),new Vector3(0,1,6)})
             Near(r.owner.CylinderFrameForFixture(frame.Key).MultiplyPoint3x4(point),frame.Value.MultiplyPoint3x4(point),"Actual cylinder-frame helper did not cancel driver root/countershift",.0001f);
         foreach(var part in fixedPositions)Near(part.Key.position,part.Value,"Accepted cylinder/guide static position changed");
@@ -167,7 +168,9 @@ internal static partial class Program
         foreach(var spark in r.sparks.SelectMany(s=>s.Take(r.owner.ActiveDriverLayout.Drivers.Count)))Near(spark.position,sparkBase[spark]-axis*rearward,"Selected visible/hidden spark did not follow whole group exactly once");
         foreach(var wheel in wheelBase)Near(r.owner.ResolvePresentedWheel(wheel.Key).position,wheel.Value-axis*rearward,"Whole driver presentation does not follow group");
         r.owner.AlignPitch(id);
-        foreach(int n in r.owner.ActiveDriverLayout.Drivers)Near(r.axles[n-1].position,r.owner.ResolvePresentedWheel(r.wheels[1][n-1]).position,"Physical axle resolver missed whole group translation");
+        // Atlantic and Reading keep their native axle bindings because only the cylinder side moves.
+        if(id!=1&&id!=2)
+            foreach(int n in r.owner.ActiveDriverLayout.Drivers)Near(r.axles[n-1].position,r.owner.ResolvePresentedWheel(r.wheels[1][n-1]).position,"Physical axle resolver missed whole group translation");
         foreach(var cup in f.cups)r.owner.BindOilCupPresentation(cup.provider,cup.consumer);
         var ownedMeshes=new HashSet<Mesh>();
         foreach(var clip in animation.GetProperty("clips").EnumerateArray())
@@ -285,7 +288,7 @@ internal static partial class Program
         foreach(var part in fixedPositions)Near(part.Key.position,part.Value,"Connecting cleanup moved static cylinder/guide");
         for(int repeat=0;repeat<2;repeat++)
         {
-            r.owner.ApplyConnectingFixture(id);foreach(var cup in f.cups)r.owner.BindOilCupPresentation(cup.provider,cup.consumer);
+            r.owner.ApplyConnectingFixture(id,cylinderAdvance);foreach(var cup in f.cups)r.owner.BindOilCupPresentation(cup.provider,cup.consumer);
             r.owner.SuspendConnectingFixture();Check(r.owner.DriverLayoutPresentationCount==(Three(id)?6:4),"Connecting suspend removed coupling pitch presentation");
         }
         r.owner.DisposeConnectingFixture();r.owner.SuspendPitch();r.owner.DisposePitch();
@@ -317,7 +320,7 @@ internal static partial class Program
         using var rods=JsonDocument.Parse(File.ReadAllText(args[0]));using var animation=JsonDocument.Parse(File.ReadAllText(args[1]));using var wheels=JsonDocument.Parse(File.ReadAllText(args[2]));using var motion=JsonDocument.Parse(File.ReadAllText(args[3]));using var guides=JsonDocument.Parse(File.ReadAllText(args[6]));
         foreach(int id in new[]{34,35,44,0}){Near(WheelRearranger.RequestedDriverPitchM(id),ExpectedPitch(id),"Fixed pitch for named layout");Near(WheelRearranger.RequestedDriverRearwardM(id),ExpectedRearward(id),"Fixed rearward distance for named layout");}
         IntoBufferCases(motion.RootElement);
-        foreach(int id in new[]{34,35,44,0})foreach(bool turned in new[]{false,true})foreach(bool sharedLod in new[]{false,true})
+        foreach(int id in new[]{34,35,44,0,1,2})foreach(bool turned in new[]{false,true})foreach(bool sharedLod in new[]{false,true})
             ConnectingCase(rods.RootElement,animation.RootElement,wheels.RootElement,motion.RootElement,guides.RootElement,id,turned,sharedLod,args[5]);
         ConnectingRollback(rods.RootElement,animation.RootElement,wheels.RootElement,motion.RootElement,guides.RootElement,args[5]);
         Check(Dummiesman.OBJLoader.Requests.Contains("s282_mech_push_rod_to_connect"),"Unreadable native main did not use existing readable export");

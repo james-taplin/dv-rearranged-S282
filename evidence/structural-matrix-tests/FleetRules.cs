@@ -24,6 +24,7 @@ internal static class FleetRules
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
         internal float ExpressGuideAdvance;
+        internal float FourCoupledCylinderAdvance;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock;
         internal float ExpectDriverDiameter;
         internal float? ExpectCylRear, ShortGapAllowed;
@@ -113,6 +114,7 @@ internal static class FleetRules
         string[] pony = { "s260", "s262", "s240", "s280", "s282", "s284", "s280Big", "s282Big", "s284Big", "s2100", "s2102", "s2104", "s2120", "s2122" };
         string[] four = { "s4100", "s4102", "s4104", "s4122", "s482Big" };
         string[] proper = { "s404", "s440", "s442", "s444", "s460", "s462", "s462Scotch", "s462Alternate", "s464", "s480", "s482", "s484" };
+        bool centredFourCoupled = n == "s440" || n == "s442" || n == "s444";
         var hide = Method("HideLeadingWheels").Groups["b"].Value;
         var firstLead = Axle(hide, "firstFrontAxle").Value;
         if (pony.Contains(n)) L.Lead.Add(new Wheel(FrontBogie + firstLead.z, firstLead.y));
@@ -142,6 +144,7 @@ internal static class FleetRules
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
             if (n == "s462Scotch") foreach (var w in L.Lead) w.R = .352f * Const("ScotchLeadWheelScale"); // ApplyScotchGliderGeometry
+            if (centredFourCoupled) foreach (var w in L.Lead) w.R *= Const("FourCoupledLeadWheelScaleFactor");
         }
         // Drivers.
         string group; int[] wheels;
@@ -249,6 +252,16 @@ internal static class FleetRules
         }
         // The casing normalises about the native face, so its rear lands on the native cylinder (z8.803) exactly.
         if (nativeCylinders && wheels.Length > 0) { L.CylRear = CylNativeRear; L.CylFront = CylNativeRear + CylLength; }
+        if (centredFourCoupled)
+        {
+            const float normalizeAbout = 8.84f;
+            float target = L.Lead.Average(w => w.Z);
+            float mappedFace = L.Off + L.Scale * normalizeAbout;
+            L.FourCoupledCylinderAdvance = target - (mappedFace + Const("NativeCasingMidpointZ") - normalizeAbout);
+            L.CylRear = mappedFace + CylNativeRear - normalizeAbout + L.FourCoupledCylinderAdvance;
+            L.CylFront = L.CylRear + CylLength;
+            L.Off += L.FourCoupledCylinderAdvance;
+        }
         // 4-10-x: the 19 Nov "truck ahead of the cylinders" rule became "straddle them" on 20 Nov (FourTenAdvance).
         string leadKey = id >= 24 && id <= 26 ? "FourTen" : id == 30 ? "UnionPacific" : id == 48 ? "Express" : null;
         if (leadKey != null && L.Lead.Count == 2) L.Lead.OrderBy(w => w.Z).First().Z = FrontBogie + Const(leadKey + "LeadRearAxleLocalZ");
@@ -479,6 +492,14 @@ internal static class FleetRules
         if (L.CylRear is float crd && L.CylFront is float cfd) { row["cylRear"] = R3(crd); row["cylFront"] = R3(cfd); }
         if (L.Drivers.Count > 0) row["frontDriverZ"] = R3(L.Drivers.Max(w => w.Z));
         if (L.Lead.Count > 0) row["leadZ"] = new JArray(L.Lead.OrderBy(w => w.Z).Select(w => (object)R3(w.Z)));
+        if (L.Id == 0 || L.Id == 1 || L.Id == 2)
+        {
+            row["leadRadius"] = new JArray(L.Lead.Select(w => (object)R3(w.R)));
+            if (L.Lead.Count != 2 || Math.Abs(L.Lead.Average(w => w.Z) - (L.CylFront.Value + L.CylRear.Value) * .5f) > .001f)
+                faults.Add("the cylinder casing is off-centre between the two leading axles");
+            if (L.Lead.Any(w => Math.Abs(w.R - .4092f) > .0001f))
+                faults.Add("the lead wheel radius is not 93% of its original size");
+        }
         if (WheelArrangement.IsZeroLeadingConventional(L.Id) && rear != null)
         {
             float baselineGap = L.Id switch { 6 => .278f, 7 => 1.528f, 8 => 2.028f, 18 => .302f, 19 => .982f, 20 => 1.482f, _ => .609f };
@@ -602,6 +623,11 @@ internal static class FleetRules
             // ahead of it, the plate lands inside the front driver. ShortenCrossheadGuides holds the
             // guide's front end and pulls its rear end forward to clear the front tyre.
             float rearPlate = L.Off + L.Scale * GuideRearZ, frontEnd = L.Off + L.Scale * GuideFrontZ, plate = L.Scale * GuidePlate;
+            if (L.FourCoupledCylinderAdvance != 0f)
+            {
+                plate *= (frontEnd - rearPlate + L.FourCoupledCylinderAdvance) / (frontEnd - rearPlate);
+                rearPlate -= L.FourCoupledCylinderAdvance;
+            }
             if (id30or48(L.Id))
             {   // ApplyCylinderAdvance: the guide is stretched rearward so its rear plate stays put.
                 float adv = L.Id == 30 ? Const("UnionPacificCylinderAdvanceM") : L.ExpressGuideAdvance;
