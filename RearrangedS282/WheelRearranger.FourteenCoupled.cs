@@ -79,14 +79,19 @@ namespace RearrangedS282
             layout.Scale = s * FourteenDriverSizeFactor;
             layout.Radius = layout.Scale * radius;
             float forwardOffset = cylinderFront * (1f - s);
-            layout.Offset = forwardOffset - FourteenEngineBackM + FourteenCylinderAdvanceM;
-            layout.DriveOffset = layout.Offset - FourteenDriverShift - FourteenCylinderAdvanceM
+            // Cylinder offset with the cylinders at the stock face; the drivers and the lead truck are placed from it.
+            float stockOffset = forwardOffset - FourteenEngineBackM + FourteenCylinderAdvanceM;
+            layout.DriveOffset = stockOffset - FourteenDriverShift - FourteenCylinderAdvanceM
                 + (s - layout.Scale) * layout.DriverZ[0];
             // Leading truck stays where the native-front engine put it; the engine
             // moves back from it (FourteenEngineBackM).
             layout.Lead2 = forwardOffset + s * (layout.DriverZ[0] + radius) + MalletTrailingRadius + FourteenLeadingGap;
             layout.Lead1 = layout.Lead2 + FourteenLeadSpacing - FourteenLeadBackM;
-            layout.Lead2 = layout.Offset + s * NativeCylinderRearZ - FourteenLeadBehindCylinderM;
+            layout.Lead2 = stockOffset + s * NativeCylinderRearZ - FourteenLeadBehindCylinderM;
+            // James, 23 Nov 2026: the cylinders go forward (longer rods, pipes and guides follow the cylinder map) until their
+            // middle is exactly midway between the two leading axles; drivers and axles stay where they are.
+            float cylinderMiddle = stockOffset + s * (NativeCylinderRearZ + cylinderFront) * .5f;
+            layout.Offset = stockOffset + (layout.Lead1 + layout.Lead2) * .5f - cylinderMiddle;
             for (int i = 0; i < 7; i++) layout.Drivers[i] = layout.DriveOffset + layout.Scale * layout.DriverZ[i];
             layout.Trail2 = body.InverseTransformPoint(rearBogie.TransformPoint(FourteenTrailingLimit)).z;
             layout.Trail1 = layout.Trail2 + FourteenTruckSpacing;

@@ -62,6 +62,8 @@ internal static class Program {
    Check(((JArray)hudson["leadZ"]).Values<float>().SequenceEqual(new[]{8.3f,10.723f}),"Hudson front lead axle mirrors the retained rear axle about the casing");
    Check(Math.Abs((float)hudson["cabOverLastTrailingAxle"]+.004f)<.001f,"Hudson cab maintains its offset from the rear trailing axle");
    var fourteen=fleet.OfType<JObject>().Single(row=>(int)row["id"]==39);
+   // James, 23 Nov 2026: the 4-14-4 cylinders' middle is placed midway between its two lead axles (computed from the layout at run time).
+   Check(all.Contains("layout.Offset = stockOffset + (layout.Lead1 + layout.Lead2) * .5f - cylinderMiddle")&&Math.Abs((float)fourteen["cylMiddleVsAxleMiddle"])<.003f,"4-14-4 cylinders sit midway between the lead axles");
    Check(Math.Abs(BodyPhysicsProfile.Delta(39)-3.77f)<.001f,"4-14-4 body delta stays at 3.77 m");
    Check(((JArray)fourteen["leadZ"]).Values<float>().SequenceEqual(new[]{8.747f,10.865f}),"4-14-4 leading axle positions are retained");
    Check(Math.Abs((float)fourteen["cabVsTrailingMid"])<.001f,"4-14-4 trailing truck stays centred under its cab");

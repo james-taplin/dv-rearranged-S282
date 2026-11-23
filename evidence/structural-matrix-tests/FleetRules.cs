@@ -24,7 +24,7 @@ internal static class FleetRules
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
         internal float GuideAdvance;
-        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock;
+        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock, CylindersMidAxles;
         internal float ExpectDriverDiameter;
         internal float? ExpectCylRear, ShortGapAllowed;
         internal float Off, Scale = 1; internal bool GuideMapped;
@@ -357,6 +357,9 @@ internal static class FleetRules
                 L.Lead.Add(new Wheel(lead2Old + spacing - Const("FourteenLeadBackM"), .36f));
                 L.Lead.Add(new Wheel(L.CylRear.Value - Const("FourteenLeadBehindCylinderM"), .36f));
                 L.CabBetweenTrailingAxles = true; L.CylinderAtStock = true;
+                // 23 Nov 2026: the cylinders then advance until their middle is midway between the two lead axles.
+                float mid = (L.Lead[0].Z + L.Lead[1].Z) * .5f, cylMid = (L.CylRear.Value + L.CylFront.Value) * .5f;
+                L.CylRear += mid - cylMid; L.CylFront += mid - cylMid; L.CylindersMidAxles = true;
                 break;
             }
             case 31:
@@ -731,9 +734,11 @@ internal static class FleetRules
                         if (lg < .15f - .005f) faults.Add($"rear lead wheel only {R3(lg)} m ahead of the front driver tyre (needs .15)");
                     }
                     if (L.CylinderAtStock && L.CylFront is float cfs)
-                    {   // James, 20 Nov 2026: 4-14-4 cylinders at the stock face (z10.22), lead truck rear axle .41 m behind their rear face.
-                        row["cylFrontVsStock"] = R3(cfs - 10.22f);
-                        if (Math.Abs(cfs - 10.22f) > .005f) faults.Add($"cylinders {R3(cfs - 10.22f)} m from the stock position");
+                    {   // James, 20 Nov 2026: lead truck rear axle .41 m behind the 4-14-4 cylinders' rear face. 23 Nov 2026: the cylinders
+                        // sit midway between the two lead axles (they were at the stock face, z10.22).
+                        float cmid = (cfs + cr) * .5f, amid = (L.Lead[0].Z + L.Lead[1].Z) * .5f;
+                        row["cylMiddleVsAxleMiddle"] = R3(cmid - amid);
+                        if (L.CylindersMidAxles && Math.Abs(cmid - amid) > .003f) faults.Add($"cylinder middle is {R3(cmid - amid)} m from the middle of the lead axles");
                         if (cr - rearAxle < .41f - .005f) faults.Add($"rear lead axle only {R3(cr - rearAxle)} m behind the cylinders (needs .41)");
                     }
                     if (L.Id == 3 || L.Id == 4 || L.Id == 5 || WheelArrangement.IsScotchGliderVariant(L.Id))

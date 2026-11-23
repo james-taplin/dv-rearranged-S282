@@ -150,7 +150,8 @@ namespace SpacingFixture
                 var now = newRig.Capture();
                 Near(now.Scale, old.Scale * 1.07f, "Driver scale grows by 7 percent");
                 Near(now.Radius, old.Radius * 1.07f, "Driver radius grows by 7 percent");
-                Near(now.Offset, old.Offset, "Cylinder longitudinal origin stays fixed");
+                // James, 23 Nov 2026: the cylinders' middle (scale .75 about the origin) is midway between the two lead axles.
+                Near(now.Offset, (now.Lead1 + now.Lead2) * .5f - .75f * (8.803f + 10.22f) * .5f, "Cylinder middle is midway between the lead axles", .001f);
                 Near(now.CylinderScale, old.CylinderScale, "Cylinder physical scale stays fixed");
                 Near(now.Lead1, old.Lead1, "Front leading axle stays fixed");
                 Near(now.Lead2, old.Lead2, "Rear leading axle stays fixed");
@@ -178,7 +179,8 @@ namespace SpacingFixture
                 var now = new AnimatedRig(data, anim, candidate, left);
                 old.root.localPosition = now.root.localPosition = new(250, 6, -410);
                 old.root.localRotation = now.root.localRotation = Quaternion.AngleAxis(-71, Vector3.up);
-                var cylinderShift = old.root.TransformVector(Vector3.forward * old.shift);
+                // The cylinders also moved forward to the middle of the lead axles (23 Nov 2026): candidate.Offset - baseline.Offset.
+                var cylinderShift = old.root.TransformVector(Vector3.forward * (old.shift + candidate.Offset - baseline.Offset));
                 var originalVertices = now.originals.ToDictionary(x => x.Key, x => x.Value.vertices.ToArray());
                 var cup = now.drive.Find("s282_mech_push_rod/Oiling1");
                 var cupLocal = cup.localPosition;
