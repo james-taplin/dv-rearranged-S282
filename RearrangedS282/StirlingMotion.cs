@@ -22,7 +22,6 @@ namespace RearrangedS282
         private readonly Dictionary<Transform,Vector3> oilOriginal=new Dictionary<Transform,Vector3>();
         private Transform crossOil,rodOil;
         // Walschaerts-style gear and lubricator drive (James, 23 Nov 2026 polish).
-        private Transform eccentricRod, link, die, radiusRod, lever, unionLink, unionArm, valveSpindle, lubricatorArm, lubricatorLink;
         private PositionSyncConsumer crossConsumer,rodConsumer;
         internal void BindOil(PositionSyncProvider provider,PositionSyncConsumer consumer)
         {
@@ -120,43 +119,100 @@ namespace RearrangedS282
             }
         }
 
+        // James, 23 Nov 2026: chunky gear. Each link is a forged rod: bossed eyes at both
+        // pins joined by a deep web; every joint carries a pin with a washer and nut.
+        private struct Link { internal Transform Part; internal float Length; }
+        private Link eccentric, radius, combination, drop, union, lubLink, lubArm;
+        private Transform cheekIn, cheekOut, die, valveRod, valveCrosshead;
+        private readonly List<Transform> pins = new List<Transform>();
+        private Transform footPin, diePin, leverPin, leverTopPin, leverBottomPin, armPin, lubArmPin, lubLinkPin;
+
+        private static Mesh LinkMesh(string name, float length, float r0, float r1, float web, float half)
+        {
+            var parts = new List<CombineInstance>();
+            void Add(Mesh m) => parts.Add(new CombineInstance { mesh = m, transform = Matrix4x4.identity });
+            Add(FranklinGearMesh.Cylinder(name + " eye", Vector3.zero, r0, r0, -half, half));
+            Add(FranklinGearMesh.Cylinder(name + " eye", new Vector3(0f, 0f, length), r1, r1, -half, half));
+            // Boss faces stand proud of the web; the web tapers from eye to eye.
+            Add(FranklinGearMesh.Cylinder(name + " boss", Vector3.zero, r0 * .62f, r0 * .62f, -half - .012f, half + .012f));
+            Add(FranklinGearMesh.Cylinder(name + " boss", new Vector3(0f, 0f, length), r1 * .62f, r1 * .62f, -half - .012f, half + .012f));
+            var web0 = Box(new Vector3(half * 1.4f, web * 2f, length));
+            var v = web0.vertices;
+            for (int i = 0; i < v.Length; i++)
+            {
+                float t = v[i].z / length + .5f; // 0 at the first eye, 1 at the second
+                v[i] = new Vector3(v[i].x, v[i].y * Mathf.Lerp(1f, .78f, t), v[i].z + length * .5f);
+            }
+            web0.vertices = v; web0.RecalculateNormals(); web0.RecalculateBounds();
+            Add(web0);
+            var mesh = new Mesh { name = name };
+            mesh.CombineMeshes(parts.ToArray(), true, true);
+            mesh.RecalculateBounds();
+            foreach (var part in parts) Object.Destroy(part.mesh);
+            return mesh;
+        }
+
+        private Link MakeLink(Transform parent, string name, float length, float r0, float r1, float web, float half, MeshRenderer source)
+            => new Link { Part = Show(parent, name, LinkMesh(name, length, r0, r1, web, half), source), Length = length };
+
+        private Transform MakePin(Transform parent, string name, float x, float radius, float span, MeshRenderer source)
+        {
+            var pin = Show(parent, name, FranklinGearMesh.Cylinder(name, Vector3.zero, radius, radius, x - span, x + span), source);
+            Show(pin, name + " washer", FranklinGearMesh.Cylinder(name + " washer", Vector3.zero, radius * 1.7f, radius * 1.7f, x + span - .012f, x + span), source);
+            Show(pin, name + " nut", FranklinGearMesh.Cylinder(name + " nut", Vector3.zero, radius * 1.25f, radius * 1.25f, x + span, x + span + .022f), source);
+            pins.Add(pin);
+            return pin;
+        }
+
         private void ValveGear(Transform presentedWheel, MeshRenderer metalSource)
         {
             // Return crank on the crank pin's outer end, turning with the wheel.
             var pinEnd = new Vector3(StirlingLayout.ReturnCrankX, -StirlingLayout.CrankThrow, 0f);
             var returnPin = new Vector3(StirlingLayout.ReturnCrankX, StirlingLayout.ReturnCrankPinY, StirlingLayout.ReturnCrankPinZ);
-            var arm = Show(presentedWheel, "Stirling return crank", Box(new Vector3(.05f, .09f, 1f)), metalSource);
-            Pose(arm, pinEnd, returnPin);
-            var boss = Show(presentedWheel, "Stirling return crank pin",
-                FranklinGearMesh.Cylinder("Stirling return crank pin", Vector3.zero, .045f, .045f,
-                    StirlingLayout.ReturnCrankX - .03f, StirlingLayout.EccentricRodX + .03f), metalSource);
-            boss.localPosition = new Vector3(0f, returnPin.y, returnPin.z);
-            eccentricRod = Show(transform, "Stirling eccentric rod", Box(new Vector3(.035f, .055f, 1f)), metalSource);
-            link = Show(transform, "Stirling expansion link", Box(new Vector3(.05f, 2f * StirlingLayout.LinkHalfLength, .07f)), metalSource);
-            die = Show(transform, "Stirling die block", Box(new Vector3(.06f, .06f, .09f)), metalSource);
-            radiusRod = Show(transform, "Stirling radius rod", Box(new Vector3(.03f, .055f, 1f)), metalSource);
-            lever = Show(transform, "Stirling combination lever", Box(new Vector3(.035f, .06f, 1f)), metalSource);
-            unionArm = Show(transform, "Stirling crosshead drop arm", Box(new Vector3(.035f, .06f, 1f)), metalSource);
-            unionLink = Show(transform, "Stirling union link", Box(new Vector3(.03f, .045f, 1f)), metalSource);
-            valveSpindle = Show(transform, "Stirling valve spindle", Box(new Vector3(.04f, .04f, 1f)), metalSource);
-            lubricatorArm = Show(transform, "Stirling lubricator drive arm", Box(new Vector3(.03f, .04f, 1f)), metalSource);
-            lubricatorLink = Show(transform, "Stirling lubricator drive link", Box(new Vector3(.025f, .025f, 1f)), metalSource);
+            var crank = MakeLink(presentedWheel, "Stirling return crank", Vector3.Distance(pinEnd, returnPin), .10f, .075f, .06f, .04f, metalSource);
+            crank.Part.localPosition = pinEnd;
+            crank.Part.localRotation = Quaternion.LookRotation(returnPin - pinEnd, Vector3.up);
+            var rp = MakePin(presentedWheel, "Stirling return crank pin", StirlingLayout.EccentricRodX, .04f, .055f, metalSource);
+            rp.localPosition = new Vector3(0f, returnPin.y, returnPin.z);
+
+            float eccentricLength = Vector2.Distance(new Vector2(StirlingLayout.LinkPivotY - StirlingLayout.LinkFoot, StirlingLayout.LinkPivotZ),
+                new Vector2(StirlingLayout.DriverY, StirlingLayout.DriverZ));
+            eccentric = MakeLink(transform, "Stirling eccentric rod", eccentricLength, .085f, .06f, .045f, .03f, metalSource);
+            // Expansion link: two curved-faced cheeks either side of the die.
+            cheekIn = Show(transform, "Stirling expansion link cheek", LinkMesh("Stirling expansion link cheek", 2f * StirlingLayout.LinkHalfLength, .06f, .06f, .055f, .015f), metalSource);
+            cheekOut = Show(transform, "Stirling expansion link cheek", LinkMesh("Stirling expansion link cheek", 2f * StirlingLayout.LinkHalfLength, .06f, .06f, .055f, .015f), metalSource);
+            die = Show(transform, "Stirling die block", Box(new Vector3(.05f, .075f, .11f)), metalSource);
+            radius = MakeLink(transform, "Stirling radius rod", StirlingLayout.RadiusRodLength, .065f, .06f, .045f, .028f, metalSource);
+            combination = MakeLink(transform, "Stirling combination lever", StirlingLayout.LeverAbovePin + StirlingLayout.LeverBelowPin, .06f, .065f, .05f, .03f, metalSource);
+            drop = MakeLink(transform, "Stirling crosshead drop arm", StirlingLayout.DriverY - StirlingLayout.UnionArmY, .075f, .06f, .055f, .032f, metalSource);
+            union = MakeLink(transform, "Stirling union link", StirlingLayout.UnionLinkLength, .055f, .055f, .04f, .025f, metalSource);
+            valveRod = Show(transform, "Stirling valve spindle", FranklinGearMesh.Cylinder("Stirling valve spindle", Vector3.zero, .03f, .03f, -.5f, .5f), metalSource);
+            valveCrosshead = Show(transform, "Stirling valve crosshead", Box(new Vector3(.08f, .10f, .13f)), metalSource);
+            lubArm = MakeLink(transform, "Stirling lubricator drive arm", StirlingLayout.LubricatorArmLength, .04f, .032f, .025f, .018f, metalSource);
+            lubLink = MakeLink(transform, "Stirling lubricator drive link", .30f, .032f, .032f, .02f, .015f, metalSource);
+            footPin = MakePin(transform, "Stirling link foot pin", StirlingLayout.EccentricRodX, .035f, .05f, metalSource);
+            diePin = MakePin(transform, "Stirling die pin", StirlingLayout.RadiusRodX, .035f, .05f, metalSource);
+            leverPin = MakePin(transform, "Stirling lever pin", StirlingLayout.LeverX, .035f, .05f, metalSource);
+            leverTopPin = MakePin(transform, "Stirling lever top pin", StirlingLayout.LeverX, .03f, .045f, metalSource);
+            leverBottomPin = MakePin(transform, "Stirling lever bottom pin", StirlingLayout.LeverX, .035f, .05f, metalSource);
+            armPin = MakePin(transform, "Stirling union arm pin", StirlingLayout.LeverX, .035f, .05f, metalSource);
+            lubArmPin = MakePin(transform, "Stirling lubricator arm pin", StirlingLayout.LubricatorArmX, .022f, .035f, metalSource);
+            lubLinkPin = MakePin(transform, "Stirling lubricator link pin", StirlingLayout.LeverX, .022f, .035f, metalSource);
         }
 
-        // Unit-length box (local z) posed between two drive-local points.
-        private static void Pose(Transform part, Vector3 a, Vector3 b)
+        // A link built along +z from its first eye, aimed from a to b (stretched only by any small length drift).
+        private static void Aim(Link link, Vector3 a, Vector3 b, Vector3 up)
         {
             var d = b - a; float length = d.magnitude;
-            part.localPosition = (a + b) * .5f;
-            if (length > 1e-5f) part.localRotation = Quaternion.LookRotation(d / length, Vector3.up);
-            part.localScale = new Vector3(1f, 1f, Mathf.Max(length, 1e-4f));
+            link.Part.localPosition = a;
+            if (length > 1e-5f) link.Part.localRotation = Quaternion.LookRotation(d / length, up);
+            link.Part.localScale = new Vector3(1f, 1f, length > 1e-5f ? length / link.Length : 1f);
         }
 
         // Link angle (radians, about x) whose foot keeps the eccentric rod's rest length to the return pin.
-        private static float SolveLink(Vector3 returnPin)
+        private float SolveLink(Vector3 returnPin)
         {
-            float rest = Vector2.Distance(new Vector2(StirlingLayout.LinkPivotY - StirlingLayout.LinkFoot, StirlingLayout.LinkPivotZ),
-                new Vector2(StirlingLayout.DriverY, StirlingLayout.DriverZ));
+            float rest = eccentric.Length;
             float F(float phi)
             {
                 float y = StirlingLayout.LinkPivotY - StirlingLayout.LinkFoot * Mathf.Cos(phi);
@@ -174,7 +230,7 @@ namespace RearrangedS282
 
         private void PoseValveGear(Quaternion rotation, float sliderZ)
         {
-            if (eccentricRod == null) return;
+            if (eccentric.Part == null) return;
             var centre = new Vector3(0f, StirlingLayout.DriverY, StirlingLayout.DriverZ);
             var returnPin = centre + rotation * new Vector3(0f, StirlingLayout.ReturnCrankPinY, StirlingLayout.ReturnCrankPinZ);
             returnPin.x = StirlingLayout.EccentricRodX;
@@ -182,35 +238,52 @@ namespace RearrangedS282
             var pivot = new Vector3(StirlingLayout.LinkX, StirlingLayout.LinkPivotY, StirlingLayout.LinkPivotZ);
             var down = new Vector3(0f, -Mathf.Cos(phi), -Mathf.Sin(phi));
             var foot = pivot + down * StirlingLayout.LinkFoot; foot.x = StirlingLayout.EccentricRodX;
-            Pose(eccentricRod, returnPin, foot);
-            link.localPosition = pivot;
-            link.localRotation = Quaternion.AngleAxis(phi * Mathf.Rad2Deg, Vector3.right);
+            Aim(eccentric, returnPin, foot, Vector3.up);
+            footPin.localPosition = new Vector3(0f, foot.y, foot.z);
+            // Cheeks run from the link's top to its foot end, either side of the die.
+            var linkTop = pivot - down * StirlingLayout.LinkHalfLength;
+            foreach (var (cheek, x) in new[] { (cheekIn, StirlingLayout.LinkX - .04f), (cheekOut, StirlingLayout.LinkX + .04f) })
+            {
+                cheek.localPosition = new Vector3(x, linkTop.y, linkTop.z);
+                cheek.localRotation = Quaternion.LookRotation(down, Vector3.forward);
+            }
             var diePoint = pivot - down * StirlingLayout.DieOffset;
-            die.localPosition = diePoint; die.localRotation = link.localRotation;
+            die.localPosition = diePoint; die.localRotation = Quaternion.LookRotation(Vector3.forward, -down);
+            diePin.localPosition = new Vector3(0f, diePoint.y, diePoint.z);
             // Radius rod keeps its length to the lever pin; the lever hangs to the union link.
             var start = new Vector3(StirlingLayout.RadiusRodX, diePoint.y, diePoint.z);
             float dy = StirlingLayout.RadiusRodPinY - start.y;
             var pin = new Vector3(StirlingLayout.LeverX, StirlingLayout.RadiusRodPinY,
                 start.z + Mathf.Sqrt(Mathf.Max(StirlingLayout.RadiusRodLength * StirlingLayout.RadiusRodLength - dy * dy, 0f)));
-            Pose(radiusRod, start, new Vector3(StirlingLayout.RadiusRodX, pin.y, pin.z));
+            Aim(radius, start, new Vector3(StirlingLayout.RadiusRodX, pin.y, pin.z), Vector3.up);
+            leverPin.localPosition = new Vector3(0f, pin.y, pin.z);
             var armPoint = new Vector3(StirlingLayout.LeverX, StirlingLayout.UnionArmY, sliderZ + StirlingLayout.UnionArmAhead);
-            Pose(unionArm, new Vector3(StirlingLayout.LeverX, StirlingLayout.DriverY, armPoint.z), armPoint);
+            Aim(drop, new Vector3(StirlingLayout.LeverX, StirlingLayout.DriverY, armPoint.z), armPoint, Vector3.forward);
+            armPin.localPosition = new Vector3(0f, armPoint.y, armPoint.z);
             float bz = Mathf.Clamp(armPoint.z + StirlingLayout.UnionLinkLength - pin.z, -.9f * StirlingLayout.LeverBelowPin, .9f * StirlingLayout.LeverBelowPin);
             var u = new Vector3(0f, -Mathf.Sqrt(StirlingLayout.LeverBelowPin * StirlingLayout.LeverBelowPin - bz * bz), bz).normalized;
             var bottom = pin + u * StirlingLayout.LeverBelowPin;
             var top = pin - u * StirlingLayout.LeverAbovePin;
-            Pose(lever, top, bottom);
-            Pose(unionLink, armPoint, bottom);
-            // Valve spindle from the lever top into the chest's rear gland.
-            var gland = new Vector3(StirlingLayout.LeverX, top.y, Mathf.Max(StirlingLayout.ValveChestRearZ + .02f, top.z + .03f));
-            Pose(valveSpindle, top, gland);
+            Aim(combination, top, bottom, Vector3.forward);
+            leverTopPin.localPosition = new Vector3(0f, top.y, top.z);
+            leverBottomPin.localPosition = new Vector3(0f, bottom.y, bottom.z);
+            Aim(union, armPoint, bottom, Vector3.up);
+            // Valve crosshead on the lever top; spindle into the chest's rear gland.
+            valveCrosshead.localPosition = top;
+            var gland = new Vector3(StirlingLayout.LeverX, top.y, Mathf.Max(StirlingLayout.ValveChestRearZ + .02f, top.z + .07f));
+            valveRod.localPosition = new Vector3(0f, top.y, (top.z + gland.z) * .5f);
+            valveRod.localRotation = Quaternion.Euler(0f, -90f, 0f);
+            valveRod.localScale = new Vector3(Mathf.Max(gland.z - top.z, .02f), 1f, 1f);
+            valveRod.localPosition = new Vector3(StirlingLayout.LeverX, top.y, (top.z + gland.z) * .5f);
             // Lubricator: short arm at the box, linked to the lever just below its pin.
             var q = pin + u * .10f;
             var lp = new Vector3(StirlingLayout.LubricatorArmX, StirlingLayout.LubricatorArmY, StirlingLayout.LubricatorArmZ);
             float swing = Mathf.Clamp((q.z - lp.z) / StirlingLayout.LubricatorArmLength, -.9f, .9f);
             var armEnd = lp + new Vector3(0f, -Mathf.Sqrt(1f - swing * swing), swing) * StirlingLayout.LubricatorArmLength;
-            Pose(lubricatorArm, lp, armEnd);
-            Pose(lubricatorLink, armEnd, q);
+            Aim(lubArm, lp, armEnd, Vector3.forward);
+            Aim(lubLink, armEnd, q, Vector3.up);
+            lubArmPin.localPosition = new Vector3(0f, lp.y, lp.z);
+            lubLinkPin.localPosition = new Vector3(0f, q.y, q.z);
         }
 
         private Transform Show(Transform parent, string name, Mesh mesh, MeshRenderer source, bool bodyPaint = false)
