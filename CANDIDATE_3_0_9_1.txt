@@ -1,0 +1,15 @@
+REARRANGED S282 B99 FORK 3.0.9.1-indev - test notes (23 November 2026)
+
+Changes since 3.0.9.0-indev (8972562f).
+
+Structural test
+- The 3.0.9.0 structural test failed on the 4-4-2 Atlantic and 4-4-4
+  Reading: "Main connecting-rod spacing does not match the selected
+  setting." The rods were correct; the test had not been updated when those
+  cylinders were centred on their lead bogies (in 3.0.8.9). It now expects
+  the rod adjustment that centring applies.
+- Nothing you drive or see has changed from 3.0.9.0.
+
+What to check
+- Run the structural test again; all cases should pass.
+- Then the 3.0.9.0 driving checks in CANDIDATE_3_0_9_0.txt.
