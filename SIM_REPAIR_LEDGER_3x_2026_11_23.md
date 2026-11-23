@@ -33,6 +33,12 @@ validation receipt. Coverage is split as follows:
 - **`recipes` (already in the 26):** boiler conversion and the native live-resource-mass case from item 1.
 - **`mp-policy` / Validate.Multiplayer (already in the 26):** legacy Settings.xml and no automatic reapply (item 3).
 
+`Validate.FleetFeatures.ps1` and `evidence/fleet-feature-tests/NativeChecks.cs` had been untracked on this branch
+(preserved only on checkpoint e1dac99f) and are now committed so the gate runs from a clean checkout. One
+local prerequisite stays out of git as extracted game data:
+`build/b99-power-inspection/ReciprocatingSteamEngineDefinition.json`, the native S282 engine definition. It
+is shared with the older native validators, and the gate fails loudly if it is missing.
+
 Still uncovered offline: live TrainCar slip per engine group and driving feel. Those wait for the in-game
 structural capture (diagnostics build) and James's item 5 driving check.
 
