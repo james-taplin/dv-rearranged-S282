@@ -1,4 +1,32 @@
-## CURRENT — 23 November 2026: 3.0.9.0-indev built, validated and installed (not pushed or published)
+## CURRENT — 23 November 2026: 3.0.9.1-indev built, validated, installed and structurally tested (not pushed or published)
+
+James's 3.0.9.0 structural run failed on the 4-4-2 and 4-4-4, with and without tender: "Main
+connecting-rod spacing does not match the selected setting". The rods were right but the test was
+stale. be8dc9fb (in 3.0.8.9) centred those cylinders on their lead bogies, which correctly retargets
+both main rods with no rearward driver move. 2f7c0a67 records the applied cylinder advance and makes
+the test mirror production; replayed over the failed capture, that gave 0 mismatches in 103 cases.
+
+3.0.9.1-indev was built from cd219899 (gameplay identical to 3.0.9.0) with 0 warnings and 0 errors:
+core AD850CE4…, release/3.0.9.1-indev/candidate. The 17 fast suites and the physics gate passed before
+install. After install, all 26 suites passed against the installed DLLs. Results are in
+build/candidate-3.0.9.1/full-offline-validation.txt.
+
+**James's structural test on 3.0.9.1 passed (19:01).** All 102 arrangement cases and 148 body
+conversions passed, final stock, mechanical and attitude restoration held, and tender preferences
+were unchanged. In game, equalisedEngines was 2 on 31, 32 and 50, 3 on 38, 40 and 47, and 0 elsewhere.
+His following play session (Player.log, normal quit 21:37) logged no Rearranged errors.
+
+Validation notes:
+- `restore` took 4.4 h only because the PC slept mid-run; it passed.
+- Validate.BodyRecipes' native time limits were too tight. Transitions ran ~3.5–5.5 s per step,
+  and two runs timed out at 600 s after 153 and 113 of ~160 steps, with no errors. At James's
+  direction the limits are now 1,200 s for transitions and 900 s for the other passes. Transitions
+  then passed in 564 s with 6,220 checks.
+
+Settings.xml was preserved, and 3.0.9.0 is backed up under build/candidate-3.0.9.1/install-backups.
+Driving check (sim ledger item 5) is next.
+
+## 23 November 2026: 3.0.9.0-indev built, validated and installed (superseded by 3.0.9.1)
 
 Built from 3.X.X-dev at 8972562f. It contains the sim repair commits since the installed 3.0.8.9
 (58a75a39): equal engines on the simple articulateds (2d1b8f68), live weight after a body change

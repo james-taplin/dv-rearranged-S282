@@ -33,7 +33,7 @@ if(-not(Test-Path -LiteralPath $mod)){
 @{core=[IO.Path]::GetFullPath($ProductionCore);managed=$managed;lms=$lms;mod=$mod;native=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/measurement/native.json');compatibilityOnly=[bool]$CompatibilityOnly;physicsOnly=[bool]$PhysicsOnly;massOnly=[bool]$MassOnly;transitionsOnly=[bool]$TransitionsOnly;contactFramesOnly=[bool]$ContactFramesOnly;tenderOnly=[bool]$TenderOnly;cc='B:/SteamLibrary/steamapps/common/Derail Valley/Mods/DVCarChanger'} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bin 'recipe-config.json') -Encoding utf8
 $run=Join-Path $out ('native-player-'+[Guid]::NewGuid().ToString('N'))
-& (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName BodyRecipeProbe.dll -TypeName BodyRecipeProbe -OutputDirectory $run -MaxWorkingSetMB 4096 -TimeoutSeconds $(if($TransitionsOnly){600}else{420}) # ~150 transitions at ~2.5 s each
+& (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName BodyRecipeProbe.dll -TypeName BodyRecipeProbe -OutputDirectory $run -MaxWorkingSetMB 4096 -TimeoutSeconds $(if($TransitionsOnly){1200}else{900}) # ~160 transitions at 3.5-5.5 s each on this machine; was 600/420 (timed out on slower runs, 23 Nov 2026)
 $result=Get-Content -LiteralPath (Join-Path $run 'result.json') -Raw | ConvertFrom-Json
 if(-not $result.passed){throw 'Measured recipe fixture failed'}
 $result | Add-Member -NotePropertyName productionCoreSHA256 -NotePropertyValue (Get-FileHash -LiteralPath $ProductionCore).Hash
