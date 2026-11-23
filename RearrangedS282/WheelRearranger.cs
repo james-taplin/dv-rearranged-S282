@@ -2038,7 +2038,7 @@ namespace RearrangedS282
 			switch ((WheelArrangementType)id)
 			{
 				// Rear axle at z8.30 to keep the wheel behind the native casing.
-				case WheelArrangementType.s460: return .95f; // Ten-Wheeler: unchanged by the 21 Nov native-cylinder work
+				case WheelArrangementType.s460: return .30f;
 				case WheelArrangementType.s462: return .30f;
 				case WheelArrangementType.s464: return .30f;
 				case WheelArrangementType.s482Big: return 1.65f; // 4-8-2 Express: bogie .2 m forward (see ExpressSetbackM)
@@ -2052,11 +2052,11 @@ namespace RearrangedS282
 		// block (casings z9.24..10.65: rear axle z9.10, front axle z10.60). Widen the
 		// wheelbase so one axle straddles each end: rear axle to z8.95, front axle
 		// to z10.85. Drivers, cab and trailing truck do not move.
-		// Pacific, Hudson and Alternate: mirror z8.30 about the native casing centre z9.511437.
+		// Ten-Wheeler, Pacific, Hudson and Alternate: mirror z8.30 about the native casing centre z9.511437.
 		internal static float ScaledLeadBogieFrontAxleZ(int id)
-			=> id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s462Alternate ? 2.722874f
+			=> id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s464 ||
+				id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s462Alternate ? 2.722874f
 				: id == (int)WheelArrangementType.s462Scotch ? 2.80f
-				: id == (int)WheelArrangementType.s460 ? 2.85f
 				// 4-8-2 Express (James, 22 Nov 2026): front axle as far ahead of the cylinders (z10.216) as the
 				// rear axle is behind them (z8.799 - 8.35 = .449): z10.665, clear of the cowcatcher (was 2.95).
 				: id == (int)WheelArrangementType.s482Big ? 2.665f : float.NaN;

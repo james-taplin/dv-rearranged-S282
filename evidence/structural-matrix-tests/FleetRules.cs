@@ -23,8 +23,7 @@ internal static class FleetRules
         internal List<Wheel> Lead = new(), Drivers = new();
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
-        internal float ExpressGuideAdvance;
-        internal float FourCoupledCylinderAdvance;
+        internal float GuideAdvance;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock;
         internal float ExpectDriverDiameter;
         internal float? ExpectCylRear, ShortGapAllowed;
@@ -143,7 +142,8 @@ internal static class FleetRules
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
             if (n == "s462Scotch") foreach (var w in L.Lead) w.R = .352f * Const("ScotchLeadWheelScale"); // ApplyScotchGliderGeometry
-            if (n == "s462" || n == "s464" || n == "s462Alternate") foreach (var w in L.Lead) w.R *= Const("PacificHudsonLeadWheelScale") / 1.25f;
+            if (n == "s460" || n == "s462" || n == "s464" || n == "s462Alternate")
+                foreach (var w in L.Lead) w.R *= Const("SixCoupledLeadWheelScale") / 1.25f;
             if (centredFourCoupled) foreach (var w in L.Lead) w.R *= Const("FourCoupledLeadWheelScaleFactor");
         }
         // Drivers.
@@ -221,13 +221,18 @@ internal static class FleetRules
         // so the mapping z -> Off + Scale * z moves by (8.84 - (Off + Scale * 8.84)). Read the id set from the source.
         var nativeCyl = Regex.Match(src, @"UsesNativeCylinders\(int id\) =>[^;]*;");
         bool nativeCylinders = nativeCyl.Success && Regex.IsMatch(nativeCyl.Value, @"WheelArrangementType\." + n + @"\b");
-        if (id == 4 || id == 5 || stockThreeDriverCylinders || WheelArrangement.IsScotchGliderVariant(id)) L.ExpectCylRear = CylNativeRear;
-        if (nativeCylinders) L.Off += 8.84f - (L.Off + L.Scale * 8.84f);
+        if (id == 3 || id == 4 || id == 5 || stockThreeDriverCylinders || WheelArrangement.IsScotchGliderVariant(id)) L.ExpectCylRear = CylNativeRear;
+        if (nativeCylinders)
+        {
+            float nativeShift = 8.84f - (L.Off + L.Scale * 8.84f);
+            L.Off += nativeShift;
+            if (id == 3) L.GuideAdvance = nativeShift;
+        }
         if (id >= 24 && id <= 26 && !Regex.IsMatch(src, @"MoveCylinders\(new Vector3\(0f, 0f, IsFourTen\(id\) \? 0f : advance\)\)"))
             throw new Exception("Fleet model: the 4-10-x cylinders are no longer set to the native offset in ApplyCylinderAdvance");
         if (id == 30) L.ExpectCylRear = CylNativeRear + .08f; // James, 22 Nov 2026: 4-12-2 cylinders (and rear lead axle) 8 cm ahead of the native face
-        if (id == 30) L.Off += Const("UnionPacificCylinderAdvanceM");
-        if (id == 48) { L.ExpectCylRear = CylNativeRear; L.ExpressGuideAdvance = 8.84f - (L.Off + L.Scale * 8.84f); L.Off += L.ExpressGuideAdvance; }
+        if (id == 30) { L.GuideAdvance = Const("UnionPacificCylinderAdvanceM"); L.Off += L.GuideAdvance; }
+        if (id == 48) { L.ExpectCylRear = CylNativeRear; L.GuideAdvance = 8.84f - (L.Off + L.Scale * 8.84f); L.Off += L.GuideAdvance; }
         if (highSpeed) L.Off += Const("HighSpeedSetbackM"); // cylinders advance by the setback: they keep their place
         L.GuideMapped = group != null && !stockThreeDriverCylinders;
         float pitch = 0f, rearward = 0f;
@@ -257,10 +262,10 @@ internal static class FleetRules
             const float normalizeAbout = 8.84f;
             float target = L.Lead.Average(w => w.Z);
             float mappedFace = L.Off + L.Scale * normalizeAbout;
-            L.FourCoupledCylinderAdvance = target - (mappedFace + Const("NativeCasingMidpointZ") - normalizeAbout);
-            L.CylRear = mappedFace + CylNativeRear - normalizeAbout + L.FourCoupledCylinderAdvance;
+            L.GuideAdvance = target - (mappedFace + Const("NativeCasingMidpointZ") - normalizeAbout);
+            L.CylRear = mappedFace + CylNativeRear - normalizeAbout + L.GuideAdvance;
             L.CylFront = L.CylRear + CylLength;
-            L.Off += L.FourCoupledCylinderAdvance;
+            L.Off += L.GuideAdvance;
         }
         // 4-10-x: the 19 Nov "truck ahead of the cylinders" rule became "straddle them" on 20 Nov (FourTenAdvance).
         string leadKey = id >= 24 && id <= 26 ? "FourTen" : id == 30 ? "UnionPacific" : id == 48 ? "Express" : null;
@@ -623,16 +628,10 @@ internal static class FleetRules
             // ahead of it, the plate lands inside the front driver. ShortenCrossheadGuides holds the
             // guide's front end and pulls its rear end forward to clear the front tyre.
             float rearPlate = L.Off + L.Scale * GuideRearZ, frontEnd = L.Off + L.Scale * GuideFrontZ, plate = L.Scale * GuidePlate;
-            if (L.FourCoupledCylinderAdvance != 0f)
+            if (L.GuideAdvance != 0f)
             {
-                plate *= (frontEnd - rearPlate + L.FourCoupledCylinderAdvance) / (frontEnd - rearPlate);
-                rearPlate -= L.FourCoupledCylinderAdvance;
-            }
-            if (id30or48(L.Id))
-            {   // ApplyCylinderAdvance: the guide is stretched rearward so its rear plate stays put.
-                float adv = L.Id == 30 ? Const("UnionPacificCylinderAdvanceM") : L.ExpressGuideAdvance;
-                float oldLength = frontEnd - rearPlate;
-                rearPlate -= adv; plate *= (frontEnd - rearPlate) / oldLength;
+                plate *= (frontEnd - rearPlate + L.GuideAdvance) / (frontEnd - rearPlate);
+                rearPlate -= L.GuideAdvance;
             }
             var fd = L.Drivers.OrderByDescending(w => w.Z).First();
             float limit = fd.Z + fd.R + GuideDriverClearance;
@@ -679,7 +678,7 @@ internal static class FleetRules
                         if (Math.Abs(cfs - 10.22f) > .005f) faults.Add($"cylinders {R3(cfs - 10.22f)} m from the stock position");
                         if (cr - rearAxle < .41f - .005f) faults.Add($"rear lead axle only {R3(cr - rearAxle)} m behind the cylinders (needs .41)");
                     }
-                    if (L.Id == 4 || L.Id == 5 || WheelArrangement.IsScotchGliderVariant(L.Id))
+                    if (L.Id == 3 || L.Id == 4 || L.Id == 5 || WheelArrangement.IsScotchGliderVariant(L.Id))
                     {   // James, 21 Nov 2026: native cylinders; each lead wheel's edge (radius of the bogie axle) clears the casing.
                         float wr = L.Lead.Max(w => w.R);
                         row["leadWheelRadius"] = R3(wr);
@@ -687,7 +686,7 @@ internal static class FleetRules
                         if (frontAxle - wr < (L.CylFront ?? cr + CylLength) - .005f) faults.Add($"front lead wheel reaches {R3((L.CylFront ?? cr + CylLength) - (frontAxle - wr))} m under the cylinders");
                     }
                     row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (L.CylFront ?? cr + CylLength));
-                    if (L.Id == 4 || L.Id == 5 || L.Id == (int)WheelArrangementType.s462Alternate)
+                    if (L.Id == 3 || L.Id == 4 || L.Id == 5 || L.Id == (int)WheelArrangementType.s462Alternate)
                     {
                         if (Math.Abs(cr - rearAxle - (frontAxle - L.CylFront.Value)) > .005f)
                             faults.Add("the lead axles have unequal clearances to the native casing");
@@ -703,7 +702,6 @@ internal static class FleetRules
         row["faults"] = faults;
         return row;
     }
-    static bool id30or48(int id) => id == 30 || id == 48;
     static float R3(float v) => (float)Math.Round(v, 3);
 
     private static JObject Inspection(int id)

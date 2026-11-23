@@ -260,3 +260,15 @@ pending James's DV check.
 
 The 4-6-2 Alternate uses the same smaller wheels and mirrored front axle.
 Its native casing and pilot share the Pacific's clearance datums.
+
+### 4-6-0 Ten-Wheeler cylinder, guide and lead bogie fit
+
+The cylinder frame moves aft about 445 mm to the native rear datum.
+The existing retarget shortens the main and radius rods. Both guide LODs
+shorten at the cylinder end and hold their rear plate position. The
+structural model puts the guide at about 1.94 m, down from 2.38 m.
+
+The lead axles now sit at Z8.30 m and Z10.723 m, 503 mm from their
+respective casing faces. Both wheelsets use radial scale 0.98 in place
+of 1.25. The setup shares the Pacific's native pilot and wheel envelope.
+Visual rod and guide travel is pending James's DV check.

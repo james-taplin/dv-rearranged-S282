@@ -7,12 +7,11 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
-        // James, 21 Nov 2026 (4-6-4 Hudson, 4-6-2 Pacific, Scotch Glider; the 4-6-0 Ten-Wheeler shares the layout but was not asked for and is left as it was): these
-        // six-coupled layouts scale the whole native mechanism 1.2879 (Scotch 1.335) about the drive group, which
+        // These six-coupled layouts scale the native mechanism about the drive group, which
         // carried the cylinders .43-.56 m forward of the native face (rear face z8.84) and left the lead truck's
         // axles tight on them. Draw the cylinder side (cylinders, guides, crossheads, valve gear) back at the
         // native position and shorten the main and radius rods to suit; the drivers do not move.
-        internal static bool UsesNativeCylinders(int id) => id == (int)WheelArrangementType.s462 ||
+        internal static bool UsesNativeCylinders(int id) => id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 ||
             id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch || id == (int)WheelArrangementType.s462Alternate;
 
         // Hudson only: the main rod's wheel end moves back to the rearmost (last driven) axle.
@@ -21,8 +20,8 @@ namespace RearrangedS282
 
         internal const float FourCoupledLeadWheelScaleFactor = .93f;
         private const float FourCoupledLeadRollingRadiusM = .44375f * FourCoupledLeadWheelScaleFactor;
-        internal const float PacificHudsonLeadWheelScale = .98f;
-        private const float PacificHudsonLeadRollingRadiusM = .355f * PacificHudsonLeadWheelScale;
+        internal const float SixCoupledLeadWheelScale = .98f;
+        private const float SixCoupledLeadRollingRadiusM = .355f * SixCoupledLeadWheelScale;
         // Midpoint of the drawn native casing (LOD0 Z8.802825..10.220049).
         // Full casing normalization retains this length about the rear datum.
         internal const float NativeCasingMidpointZ = 9.511437f;
@@ -30,7 +29,7 @@ namespace RearrangedS282
         private static bool CentresFourCoupledCylinders(int id) => id == (int)WheelArrangementType.s440 ||
             id == (int)WheelArrangementType.s442 || id == (int)WheelArrangementType.s444;
 
-        private static bool UsesSmallerPacificHudsonLeadWheels(int id) =>
+        private static bool UsesSmallerSixCoupledLeadWheels(int id) => id == (int)WheelArrangementType.s460 ||
             id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Alternate;
 
         private float CentreFourCoupledCylinders(int id)
@@ -73,6 +72,8 @@ namespace RearrangedS282
         {
             if (!UsesNativeCylinders(id) || DriverLayout.Supports(id)) return;
             float shift = NativeCylinderSideShiftM(id);
+            // Retract the cylinder end of the guide while holding its rear plate.
+            if (id == (int)WheelArrangementType.s460) guideAdvanceM = shift;
             if (MainRodOnLastAxle(id))
             {
                 ApplyHudsonDrivers(shift);

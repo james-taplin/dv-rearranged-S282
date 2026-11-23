@@ -143,7 +143,7 @@ namespace RearrangedS282
                 SpinLeadingWheels(InspectionPonyRadiusM);
             }
             else if (CentresFourCoupledCylinders((int)currentWA)) SpinLeadingWheels(FourCoupledLeadRollingRadiusM);
-            else if (UsesSmallerPacificHudsonLeadWheels((int)currentWA)) SpinLeadingWheels(PacificHudsonLeadRollingRadiusM);
+            else if (UsesSmallerSixCoupledLeadWheels((int)currentWA)) SpinLeadingWheels(SixCoupledLeadRollingRadiusM);
         }
 
         private void SpinLeadingWheels(float radius)

@@ -19,6 +19,7 @@ namespace RearrangedS282
         // James, 20 Nov 2026: where the cylinders were drawn forward (ApplyCylinderAdvance) the guide
         // is stretched rearward by the same amount, so its rear plate stays where it was, in the gap
         // between the first two drivers, instead of moving into the front tyre.
+        // A negative advance on the Ten-Wheeler shortens the guide at the cylinder end.
         private float guideAdvanceM;
 
         private void StretchGuidesRearward(IEnumerable<Transform> guides, float advance)
@@ -37,8 +38,8 @@ namespace RearrangedS282
                 var before = guide.TransformPoint(frontPoint);
                 var scale = guide.localScale; scale.z *= (length + advance) / length; guide.localScale = scale;
                 guide.position += before - guide.TransformPoint(frontPoint);
-                Main.Logger.Log("Crosshead guide " + guide.name + " lengthened from " + length.ToString("F2") + " to " +
-                    (length + advance).ToString("F2") + " m, rear plate held with the cylinders drawn forward.");
+                Main.Logger.Log("Crosshead guide " + guide.name + " length adjusted from " + length.ToString("F2") + " to " +
+                    (length + advance).ToString("F2") + " m with its rear plate held.");
             }
         }
 
