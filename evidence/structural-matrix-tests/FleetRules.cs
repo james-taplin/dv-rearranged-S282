@@ -775,6 +775,8 @@ internal static class FleetRules
         for (int i = 1; i < z.Length; i++)
             if (z[i - 1] - radius[i - 1] < z[i] + radius[i] + .04f) faults.Add("Axles " + i + " and " + (i + 1) + " lack clearance.");
         if (lead - small <= 10.22f || f + frontHalf + pony >= CylNativeRear) faults.Add("Carrying wheels do not straddle the stock cylinders.");
+        float leadAhead = lead - 10.22f, ponyBehind = CylNativeRear - (f + frontHalf);
+        if (Math.Abs(leadAhead - ponyBehind) > .005f) faults.Add($"Lead wheel is {R3(leadAhead)} m ahead of the cylinders but the near pony wheel is {R3(ponyBehind)} m behind them (James, 23 Nov 2026: equal).");
         float delta = BodyPhysicsProfile.Delta(id);
         if (tail >= .844734f - delta || tail <= -2.258f - delta) faults.Add("Rear single is outside the cab roof.");
         // James, 22 Nov 2026: the rear single sits under the front half of the cab (visible side .844734 .. rear wall

@@ -50,8 +50,8 @@ internal static class Program {
     ((JArray)easyRider["axles"]).Count==10 && ((JArray)easyRider["bogiePivots"]).Count==2,
     "Easy Rider has ten axle positions and two carrying bogie pivots");
    Check(((JArray)easyRider["bogiePivots"]).Values<float>().SequenceEqual(new[]{7.73f,-.88f}) &&
-    ((JArray)easyRider["axles"]).Values<float>().Take(3).SequenceEqual(new[]{10.8f,8.42f,7.04f}),
-    "Easy Rider's front bogie moves aft 50 mm and its front single stays at Z10.8");
+    ((JArray)easyRider["axles"]).Values<float>().Take(3).SequenceEqual(new[]{10.603f,8.42f,7.04f}),
+    "Easy Rider's front bogie moves aft 50 mm and its front single sits at Z10.603 (as far ahead of the cylinders as the near pony wheel is behind them)");
    var tenWheeler=fleet.OfType<JObject>().Single(row=>(int)row["id"]==3);
    Check(Math.Abs((float)tenWheeler["guideRear"]-7.005f)<.002f && Math.Abs((float)tenWheeler["guideLength"]-1.938f)<.003f,
     $"Ten-Wheeler guide shortens at the cylinder end and holds its rear plate: rear {tenWheeler["guideRear"]}, length {tenWheeler["guideLength"]}");

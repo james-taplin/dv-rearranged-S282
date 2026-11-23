@@ -14,7 +14,9 @@ namespace RearrangedS282
         internal const float InspectionFrontHalfWheelbaseM = .69f;
         internal const float InspectionRearHalfWheelbaseM = .45f;
         internal const float InspectionPonyRadiusM = .31f, InspectionSmallRadiusM = .355f;
-        internal const float InspectionLeadZ = 10.8f, InspectionTailZ = -2.45f;
+        // James, 23 Nov 2026: the lead wheel sits as far ahead of the stock cylinders' front face (z10.22) as the near pony wheel
+        // (FrontPivotZ + half wheelbase = 8.42) sits behind their rear face (z8.803): .383 m each, centre to face (was 10.8, .58 m).
+        internal const float InspectionLeadZ = 10.603f, InspectionTailZ = -2.45f;
         internal const float InspectionGuideRearZ = 7.50f;
         private const float InspectionGuidePlateDepthM = .25f;
 
