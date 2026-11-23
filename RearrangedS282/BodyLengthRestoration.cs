@@ -60,7 +60,7 @@ namespace RearrangedS282
             catch{owner.nativePhysical?.Dispose();owner.nativePhysical=null;throw;}
             owner.committedBounds=car.Bounds;
             owner.applied=recipe;owner.PresentationComplete=false;owner.stockRestored=false;
-            if(recipe.Layout!=null)BodyLengthCab.Set(car,recipe.Layout.RearShift,recipe.Layout.BellShift);
+            if(recipe.Layout!=null)BodyLengthCab.Set(car,recipe.Layout.RearShift,recipe.Layout.BellShift,recipe.Layout.WhistleSectionShift);
             BodyLengthGadgets.Set(car,recipe.Layout,BodyLengthLoad.Restoring);
             BodyLengthNativePlacement.Refresh(car);
             return owner;

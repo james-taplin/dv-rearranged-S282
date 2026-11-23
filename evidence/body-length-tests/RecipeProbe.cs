@@ -347,6 +347,8 @@ public static partial class BodyRecipeProbe
                 var audio=Child(car.interior,"LocoS282A_Audio(Clone)");var engineAudio=Child(audio,"[sim] Engine");
                 var fireAudio=Child(engineAudio,"Fire");var layeredFire=Child(Child(fireAudio,"Fire_Layered"),"fireWeakSource");
                 var bellAudio=Child(engineAudio,"Bell_Layered");var fixedAudio=Child(engineAudio,"Wheels");
+                var whistleAudio=Child(engineAudio,"Whistle");
+                var safetyAudio=Child(engineAudio,"SteamSafetyRelease");
                 var owner=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
                 Mark("body physical ready "+id);
                 Near(cab.localPosition.z,-delta,"Loaded cab follows rear body");Near(window.localPosition.z,.809f-delta,"Rear external control follows cab");
@@ -354,14 +356,18 @@ public static partial class BodyRecipeProbe
                 Near(windowBody.position.z,.809f-delta,"Window rigidbody follows coherent root exactly once");
                 Near(compressor.localPosition.z,9.919f,"Front compressor control stays fixed");
                 Near(fireAudio.localPosition.z,-delta,"Coherent fire audio follows cab");Near(layeredFire.localPosition.z,0,"Layered fire source retains parent-relative pose");
-                // Independent mirror of the four measured extension strips.
-                var slices = new[] { (4.907f, 5.017f), (5.928f, 6.096f), (8.390f, 8.610f), (9.092f, 9.159f) };
+                // Independent mirror of the measured extension strips.
+                var slices = new[] { (2.160f, 2.300f), (2.500f, 2.790f), (3.045f, 3.100f),
+                    (4.907f, 5.017f), (5.660f, 5.720f), (5.928f, 6.096f),
+                    (8.220f, 8.610f), (9.092f, 9.159f), (9.245f, 9.285f) };
                 float width=slices.Sum(s=>s.Item2-s.Item1);
                 float Extended(float z)=>z-delta+delta*slices.Sum(s=>Mathf.Clamp(z-s.Item1,0f,s.Item2-s.Item1))/width;
-                // The bell is ahead of the rear strip. The shortening rule also
-                // sets it back a further 0.3 m for bodies shortened over 1.5 m.
+                // Shortening sets the bell back another 0.3 m beyond 1.5 m.
                 float bellShift=delta>0f?Extended(5.39f)-5.39f:-delta+(delta<-1.5f?-.3f:0);
+                float whistleShift = delta > 0f ? Extended(4.49f) - 4.49f : -delta;
                 Near(bellAudio.localPosition.z,bellShift,"Bell audio follows fitting");Near(fixedAudio.localPosition.z,0,"Wheel audio stays fixed");
+                Near(whistleAudio.localPosition.z, whistleShift, "Whistle audio follows fitting");
+                Near(safetyAudio.localPosition.z, whistleShift, "Safety valve audio follows the same rigid boiler span");
                 Check(car.interior.position==interiorPosition&&car.frontCoupler.visualCoupler.chain.position==chainPosition,"Interior parent and front coupling mounts stay fixed");
                 Near(car.InterCouplerDistance,13.56f+delta,"Measured physical coupling distance");Near(car.logicCar.length,car.InterCouplerDistance,"Native logic length follows anchors");
                 Check(car.FrontCouplerAnchor.localPosition==anchors,"Front anchor fixed");Near(car.RearCouplerAnchor.localPosition.z,rear.z-delta,"Rear anchor follows body");
@@ -385,7 +391,7 @@ public static partial class BodyRecipeProbe
                     var original=sourceMeshes[filter];var before=UsedBounds(original,filter.transform,car.transform,minHeight);var after=UsedBounds(mesh,filter.transform,car.transform,minHeight);
                     float Expected(float z)=>delta>0f?Extended(z):(z<=5.65f?z:z>=8.55f?z+delta:5.65f+(z-5.65f)*(2.9f+delta)/2.9f)-delta;
                     float lo=Expected(before.min.z),hi=Expected(before.max.z);
-                    // The dome sits between the two front and two rear slices.
+                    // The sand dome sits within a rigid stretch of the barrel.
                     // Shortening: 5.65..6.20 and 6.32..8.55 shrink in proportion to their lengths.
                     float DomeShift()
                     {
@@ -440,13 +446,27 @@ public static partial class BodyRecipeProbe
                 var split=car.transform.Find("LocoS282A_Body/Static_LOD0/s282a_split_body(Clone)");
                 var fittingPoses=new Dictionary<Transform,Vector3>();
                 var cabPoses=new Dictionary<Transform,Vector3>();
+                var whistlePoses = new Dictionary<Transform, Vector3>();
                 foreach(int lod in new[]{0,1})foreach(string name in new[]{"s282a_air_tank_l","s282a_air_tank_r","s282a_air_pump","s282a_air_pump_input_pipe"})
                 {var part=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)/"+name);fittingPoses.Add(part,part.localPosition);}
                 foreach(int lod in new[]{0,1})
-                {var part=car.transform.Find("LocoS282A_Body/Static_LOD"+lod+"/s282a_split_body(Clone)/s282a_cab");cabPoses.Add(part,part.position);}
+                {
+                    var body = car.transform.Find("LocoS282A_Body/Static_LOD" + lod + "/s282a_split_body(Clone)");
+                    var part = body.Find("s282a_cab");
+                    cabPoses.Add(part, part.position);
+                    var whistle = body.Find("s282a_whistle");
+                    whistlePoses.Add(whistle, whistle.position);
+                }
+                foreach (string name in new[] { "Whistle", "SteamSafetyRelease" })
+                {
+                    var steam = car.transform.Find("LocoS282A_Particles/" + name);
+                    if (steam != null) whistlePoses.Add(steam, steam.position);
+                }
                 Call(T("WheelRearranger"),"FinishBodyFittings",runner,presentation,layout);
                 foreach(var pose in fittingPoses)Check((pose.Key.localPosition-pose.Value).sqrMagnitude<1e-8f,"Body length retains front reservoir/compressor poses");
                 foreach(var pose in cabPoses)Check((pose.Key.position-(pose.Value-car.transform.TransformVector(Vector3.forward*delta))).sqrMagnitude<1e-8f,"Cab overhang follows body delta with unchanged bogies");
+                foreach (var pose in whistlePoses)
+                    Near(car.transform.InverseTransformVector(pose.Key.position - pose.Value).z, whistleShift, "Whistle fitting or steam follows the barrel");
                 Mark("body export start "+id);
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"arranged-"+id+".json"),Geometry(car,id).ToString(Newtonsoft.Json.Formatting.None));
                 Mark("body export complete "+id);
@@ -473,6 +493,8 @@ public static partial class BodyRecipeProbe
                 Near(hinge.connectedAnchor.z,hingeAnchor.z,"Native window hinge anchor restores");
                 Near(lateJoint.connectedAnchor.z,.25f,"Late native joint restores stock anchor");
                 Near(fireAudio.localPosition.z,0,"Cab audio restores original pose");Near(bellAudio.localPosition.z,0,"Bell audio restores original pose");
+                Near(whistleAudio.localPosition.z, 0, "Whistle audio restores original pose");
+                Near(safetyAudio.localPosition.z, 0, "Safety valve audio restores original pose");
                 Near(car.logicCar.length,13.56f,"Exact original stock length restored");
                 Check(car.FrontCouplerAnchor.localPosition==anchors,"Original front anchor restored");
                 Check(car.RearCouplerAnchor.localPosition==rear,"Original rear anchor restored");

@@ -41,7 +41,21 @@ namespace RearrangedS282
                             float scale=(bounds.max.z+1.365f)/bounds.size.z;
                             Transform(section,Matrix4x4.Translate(Vector3.forward*(bounds.max.z*(1f-scale)))*Matrix4x4.Scale(new Vector3(1,1,scale)));
                         }
-                        Add(section,shift);
+                        if (layout.Delta > 0f && part == "s282a_body" && IsCabWhistleCord(bounds))
+                        {
+                            // Stretch the free run continuously between the cab and
+                            // first guide. Mapping it through the barrel cuts would
+                            // flatten the sloping cord locally and kink it at each cut.
+                            float rear = bounds.min.z;
+                            float span = bounds.size.z;
+                            float rearShift = layout.MapZ(rear) - rear;
+                            float frontShift = layout.MapZ(bounds.max.z) - bounds.max.z;
+                            float scale = 1f + (frontShift - rearShift) / span;
+                            Transform(section, Matrix4x4.Translate(Vector3.forward * (rearShift + rear * (1f - scale))) *
+                                Matrix4x4.Scale(new Vector3(1f, 1f, scale)));
+                            pieces.Add(section);
+                        }
+                        else Add(section,shift);
                     }
                 }
                 else
@@ -78,6 +92,12 @@ namespace RearrangedS282
             }
             finally{foreach(var mesh in owned)if(mesh!=null)Object.Destroy(mesh);}
         }
+
+        // Welded free run in both split body LODs, from car z .799/.804 to
+        // 3.472/3.477. The first guide and the next pieces are separate islands.
+        private static bool IsCabWhistleCord(Bounds bounds) =>
+            bounds.min.z > .78f && bounds.min.z < .83f && bounds.max.z > 3.45f && bounds.max.z < 3.49f &&
+            bounds.min.y > 3.38f && bounds.max.y < 4f && bounds.min.x > .18f && bounds.max.x < .79f;
 
         // Preserve native cylinder/guide, suspension/brake and connected
         // wheel-side islands inside composite contact/body meshes.

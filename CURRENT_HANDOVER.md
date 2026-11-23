@@ -1,3 +1,26 @@
+## 23 November 2026 - Nine measured strips for lengthened boilers
+
+The positive-length stretch width is 1.320 m across nine strips. The original
+strip behind the smokebox joint widens toward the handrail standoff. Two new
+strips sit forward of the whistle, and three sit between the rear dome and
+dynamo. James's widened middle rear strip runs from car Z 2.500 to 2.790 m,
+with about 40 mm of clearance to the boiler seam in both detailed LODs.
+The nominal texture stretch at +6.883 m drops from 13.2x to 6.2x.
+
+The free exterior whistle cord is stretched continuously from the cab to its
+first guide in LOD0 and LOD1. The guide and whistle assembly follow the mapped
+barrel, as do the whistle and safety valve steam and audio sources. Native
+geometry exports at +6.883 m confirmed the cord placement in both LODs and
+the rigid lower brackets within the widened span. The two shortening bays
+continue to handle negative length changes.
+
+The Stage 3 build passed without warnings. The focused map fixture passed
+63,588 checks and native contact frames passed 5,537. Both sides of the
++6.883 m body are shown in the four-versus-nine Unity renders under
+`build/boiler-slice-survey/full-length-render`. Some paint weathering still
+elongates inside the strips. In-game appearance and whistle behaviour await
+James's verification.
+
 ## 23 November 2026: 2-2-2 fenders sample the tender side panel
 
 The fender faces and caps sample the inside of James's marked S282 tender

@@ -63,13 +63,16 @@ namespace RearrangedS282
             {
                 var container=car.transform.Find("LocoS282A_Body/Static_LOD"+lod);
                 var root=container.Cast<Transform>().First(t=>t.name.StartsWith("s282a_split_body",StringComparison.Ordinal));
-                foreach(string name in new[]{"s282a_cab","s282a_whistle","s282a_dynamo","s282a_dynamo_bracket","s282a_mud_ring","s282a_blowdown"})
+                foreach(string name in new[]{"s282a_cab","s282a_dynamo","s282a_dynamo_bracket","s282a_mud_ring","s282a_blowdown"})
                     Move(car,root.Find(name),layout.RearShift);
+                Move(car,root.Find("s282a_whistle"),layout.WhistleSectionShift);
                 Move(car,container.Find(lod==0?"s282_glass":"s282_glass_LOD1"),layout.RearShift);
                 Move(car,container.Find(lod==0?"s282_bell_hammer":"s282_bell_hammer_LOD1"),layout.BellShift);
             }
-            foreach(string name in new[]{"Blowdown","Whistle","SteamSafetyRelease","DynamoSteam","BlowbackParticles"})
+            foreach(string name in new[]{"Blowdown","DynamoSteam","BlowbackParticles"})
                 Move(car,car.transform.Find("LocoS282A_Particles/"+name),layout.RearShift);
+            Move(car,car.transform.Find("LocoS282A_Particles/Whistle"),layout.WhistleSectionShift);
+            Move(car,car.transform.Find("LocoS282A_Particles/SteamSafetyRelease"),layout.WhistleSectionShift);
             BodyLengthCab.Refresh(car);
             foreach(var lod in car.GetComponentsInChildren<LODGroup>(true))lod.RecalculateBounds();
             complete=true;

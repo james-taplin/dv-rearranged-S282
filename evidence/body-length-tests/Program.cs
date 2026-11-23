@@ -49,14 +49,14 @@ internal static class Program
             Check(Near(MapAll(maps, rearDatum), rearDatum), "Rear datum moved at delta " + delta);
             Check(Math.Abs(MapAll(maps, frontDatum) - (frontDatum + delta)) < 1e-4f, "Front did not follow delta " + delta);
             float previous = float.NegativeInfinity;
-            for (float z = 4f; z < 10f; z += .02f) { float next = MapAll(maps, z); Check(next > previous, "Body folded at delta " + delta); previous = next; }
+            for (float z = 2f; z < 10f; z += .02f) { float next = MapAll(maps, z); Check(next > previous, "Body folded at delta " + delta); previous = next; }
             if (delta > 0f) ExtensionSlices(maps, delta);
             // Lengthening keeps the sand-dome footprint rigid as before.
             if (delta > 0f)
                 Check(Math.Abs((MapAll(maps, 7.9375f) - MapAll(maps, 6.4246f)) - (7.9375f - 6.4246f)) < 1e-4f, "Sand-dome footprint resized at delta " + delta);
             seamChecks++;
         }
-        Check(extensionChecks > 0, "No lengthening delta exercised the four slices");
+        Check(extensionChecks > 0, "No lengthening delta exercised the extension strips");
         // Before 22 Nov 2026 lengthening used bays 5.65..6.20 and 7.96..8.55, which
         // crossed the handrail standoffs at 5.75..5.79 and 8.14..8.17.
         Check(5.65f < 5.75f && 6.20f > 5.79f && 7.96f < 8.14f && 8.55f > 8.17f, "Reproduction: old lengthening bays crossed both standoff pairs");
@@ -65,14 +65,15 @@ internal static class Program
         Check(legacyFront - legacyRear > .2f, "Reproduction: old rear bay stretched the 2-10-10-2 seam over 0.2 m");
     }
 
-    // Lengthening uses the four strips in James's annotated side render,
-    // measured slices sharing delta by width, so each stretches by the same
-    // scale. Fittings between and around them keep their native length.
+    // The stock side reference gives each strip a share of delta by width.
+    // Fittings between and around them keep their native length.
     private static int extensionChecks;
     private static void ExtensionSlices(BodySectionMap[] maps, float delta)
     {
-        var slices = new[] { (4.907f, 5.017f), (5.928f, 6.096f), (8.390f, 8.610f), (9.092f, 9.159f) };
-        Check(maps.Length == slices.Length, "Lengthened bodies must use all four strips");
+        var slices = new[] { (2.160f, 2.300f), (2.500f, 2.790f), (3.045f, 3.100f),
+            (4.907f, 5.017f), (5.660f, 5.720f), (5.928f, 6.096f),
+            (8.220f, 8.610f), (9.092f, 9.159f), (9.245f, 9.285f) };
+        Check(maps.Length == slices.Length, "Lengthened bodies must use all nine strips");
         float width = slices.Sum(s => s.Item2 - s.Item1), scale = 1f + delta / width;
         float Slope(float z) => (MapAll(maps, z + .001f) - MapAll(maps, z - .001f)) / .002f;
         foreach (var (rear, front) in slices)
@@ -84,7 +85,8 @@ internal static class Program
         // Both sides of the stock body normal map plus the native fitting meshes.
         var rigid = new[] { (8.80f, 8.96f), (9.18f, 9.23f), (9.01f, 9.08f),
             (4.37f, 4.60f), (4.85f, 4.88f), (5.04f, 5.08f), (5.23f, 5.55f), (5.57f, 5.63f),
-            (5.75f, 5.79f), (5.86f, 5.89f), (6.11f, 6.14f), (6.20f, 6.32f), (6.42f, 7.94f), (8.14f, 8.17f) };
+            (5.75f, 5.79f), (5.86f, 5.89f), (6.11f, 6.14f), (6.20f, 6.32f), (6.42f, 7.94f), (8.14f, 8.17f),
+            (1.74f, 2.13f), (2.33f, 2.47f), (2.83f, 3.03f), (3.14f, 4.36f) };
         foreach (var (rear, front) in rigid)
         {
             Check(Math.Abs((MapAll(maps, front) - MapAll(maps, rear)) - (front - rear)) < 1e-4f, "Fitting " + rear + " resized at delta " + delta);

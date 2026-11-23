@@ -69,7 +69,7 @@ namespace RearrangedS282
                 return new[] { new BodySectionMap(RearCut, SeamRear, rearShare),
                     new BodySectionMap(SeamFront + rearShare, FrontCut + rearShare, delta - rearShare) };
             }
-            // Share extension by width so all four clear strips stretch by the
+            // Share extension by width so all clear strips stretch by the
             // same scale. Each map starts where the earlier maps left it.
             float width = 0f;
             foreach (var (rear, front) in ExtensionSlices)
@@ -86,12 +86,17 @@ namespace RearrangedS282
             return maps;
         }
 
-        // Car z, rear to front. Registered to James's magenta marks and checked
-        // against both sides of the stock LOD0/1 normal map and the split meshes.
+        // Car z, rear to front. Includes James's widened strip at 2.500..2.790,
+        // ending just forward of the rear barrel seam. Keep the dome footprints,
+        // side pipe clamps and handrail standoffs between strips.
         // Keep the smokebox joint's mapped rivets (8.809..8.861) and the two
         // lower bolts flanking S1 (9.013..9.057 and 9.185..9.223) outside the cuts.
         internal static readonly (float Rear, float Front)[] ExtensionSlices =
-            { (4.907f, 5.017f), (5.928f, 6.096f), (8.390f, 8.610f), (9.092f, 9.159f) };
+        {
+            (2.160f, 2.300f), (2.500f, 2.790f), (3.045f, 3.100f),
+            (4.907f, 5.017f), (5.660f, 5.720f), (5.928f, 6.096f),
+            (8.220f, 8.610f), (9.092f, 9.159f), (9.245f, 9.285f)
+        };
         // Front of the stretched region: native geometry ahead of it never moves.
         internal static float StretchFront(float delta) => delta > 0f ? ExtensionSlices[ExtensionSlices.Length - 1].Front : FrontCut;
     }

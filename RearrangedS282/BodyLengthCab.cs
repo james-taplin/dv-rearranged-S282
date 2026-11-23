@@ -12,6 +12,7 @@ namespace RearrangedS282
         private TrainCar car;
         private float shift;
         private float bellShift;
+        private float whistleSectionShift;
         private readonly Dictionary<Transform,Vector3> poses=new Dictionary<Transform,Vector3>();
         private readonly HashSet<Transform> owned=new HashSet<Transform>();
         private readonly Dictionary<Joint,JointPose> joints=new Dictionary<Joint,JointPose>();
@@ -23,16 +24,16 @@ namespace RearrangedS282
         // tables, reused buffers and no LINQ or captured lambdas on the per-frame path.
         private static readonly string[] BodyPaths={"[internal area]","[interior LOD]","[cab lights] - gearlights",
             "StuffThatCanBeDisabledWhenNotClose/DryVolumeCab","StuffThatCanBeDisabledWhenNotClose/DryVolumeFirebox"};
-        private static readonly string[] EngineSounds={"CoalDump","Fire","FireboxWind","Injector","CrownSheetBoiling","Dynamo","Whistle","SteamSafetyRelease"};
+        private static readonly string[] EngineSounds={"CoalDump","Fire","FireboxWind","Injector","CrownSheetBoiling","Dynamo"};
         private static readonly string[] BellSounds={"Bell_Layered","Bell_Pump"};
         private static readonly string[] ExternalPaths={"Interactables/WindowL","Interactables/WindowR","Interactables/C_Dynamo","LocoS282A_ExternalInteractables_Labels/Dynamo"};
         private readonly List<Transform> scanRoots=new List<Transform>(), movedChildren=new List<Transform>();
         private readonly List<Joint> scanJoints=new List<Joint>();
-        internal static void Set(TrainCar car,float shift,float bellShift=0f)
+        internal static void Set(TrainCar car,float shift,float bellShift=0f,float whistleSectionShift=0f)
         {
             var owner=car.GetComponent<BodyLengthCab>();
             if(owner==null){if(shift==0)return;owner=car.gameObject.AddComponent<BodyLengthCab>();owner.car=car;car.InteriorLoaded+=owner.Loaded;car.ExternalInteractableLoaded+=owner.Loaded;car.OnCarAboutToBeDestroyed+=owner.RestorePoses;}
-            owner.RestorePoses();owner.shift=shift;owner.bellShift=bellShift;owner.Scan();
+            owner.RestorePoses();owner.shift=shift;owner.bellShift=bellShift;owner.whistleSectionShift=whistleSectionShift;owner.Scan();
         }
         internal static bool Owns(TrainCar car,Transform part)
         {var owner=car.GetComponent<BodyLengthCab>();return owner!=null&&owner.owned.Any(t=>t!=null&&(t==part||part.IsChildOf(t)));}
@@ -47,7 +48,7 @@ namespace RearrangedS282
             foreach(var entry in joints)if(entry.Key!=null)
             {JointAnchorRestoration.Restore(entry.Key,entry.Key.anchor,entry.Value.Anchor,entry.Value.Auto);}
             joints.Clear();
-            poses.Clear();shift=0f;bellShift=0f;
+            poses.Clear();shift=0f;bellShift=0f;whistleSectionShift=0f;
         }
         private static void ShiftRoot(Transform part,Vector3 displacement)
         {
@@ -104,6 +105,8 @@ namespace RearrangedS282
                     var engine=audio.Find("[sim] Engine");if(engine==null)continue;
                     foreach(string name in EngineSounds)Move(engine.Find(name));
                     foreach(string name in BellSounds)Move(engine.Find(name),bellShift);
+                    Move(engine.Find("Whistle"),whistleSectionShift);
+                    Move(engine.Find("SteamSafetyRelease"),whistleSectionShift);
                 }
             }
             Move(car.loadedInterior!=null?car.loadedInterior.transform:null);
