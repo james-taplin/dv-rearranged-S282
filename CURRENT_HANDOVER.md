@@ -1,3 +1,16 @@
+## 23 November 2026: centred lead axle on the 2-2-2-2-2 Articulated Triplex
+
+Arrangement 38 advances the single lead axle and both support LODs by
+0.179 m, from car Z10.550 to Z10.729. At axle height, the installed Franklin
+casing ends at Z10.262 and the native LOD0/1 cowcatcher starts at Z11.194/11.199.
+The measured tyre flange leaves 0.081 m on the cylinder side and 0.078/0.083 m
+on the cowcatcher side in straight side elevation. The compact 2-4-4-4-0 keeps
+its own lead-axle offset and the truckless 0-2-2-2-0 still has no lead truck.
+
+Stage 3 core built with zero warnings or errors. The structural fixture
+reproduced the old overlap in side elevation and passed 5,871 checks after
+the fix. CompactTriplex passed 19. In-game verification awaits James.
+
 ## 23 November 2026: precise boiler stretch strips (3.X.X-dev)
 
 The 3.0.8.8 bands crossed the mapped smokebox joint rivets at car Z

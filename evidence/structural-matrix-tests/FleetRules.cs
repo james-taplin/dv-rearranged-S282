@@ -441,7 +441,13 @@ internal static class FleetRules
                 L.WheelFrontAtCab = true;
                 D(.7121f * bs, rz); T(rz - .7121f * bs - .355f - .41f - tShift); break;
             }
-            case 38: D(.60f, 7.53f, 4.04f, .55f); T(-.50f); break;
+            case 38:
+            {
+                D(.60f, 7.53f, 4.04f, .55f); T(-.50f);
+                var pony = Axle(Method("HideLeadingWheels").Groups["b"].Value, "firstFrontAxle").Value;
+                L.Lead.Add(new Wheel(FrontBogie + pony.z + Const("TriplexLeadForwardM"), .386589f));
+                break;
+            }
             case 40: D(.65f, 7.65f, 3.72f, -.21f); break;
             case 47:
                 D(.595f, 7.25f, 3.50f, -.26f);
@@ -561,6 +567,25 @@ internal static class FleetRules
         {   // James, 22 Nov 2026: the Express front axle as far ahead of the cylinders as the rear axle is behind.
             float ahead = L.Lead.Max(w => w.Z) - f48, behind = r48 - L.Lead.Min(w => w.Z);
             if (Math.Abs(ahead - behind) > .005f) faults.Add($"Express lead axles {R3(behind)} m behind / {R3(ahead)} m ahead of the cylinders (must match)");
+        }
+        if (L.Id == 38)
+        {
+            if (L.Lead.Count != 1) faults.Add("the Triplex needs one leading axle");
+            else
+            {
+                // Straight side elevation at axle height, from the Franklin casing
+                // in its Triplex frame and both native cowcatcher mesh LODs.
+                var wheel = L.Lead[0];
+                float cylinderGap = wheel.Z - wheel.R - 10.261855f;
+                row["ponyToCylinder"] = R3(cylinderGap);
+                foreach (var (lod, pilotRear) in new[] { (0, 11.193876f), (1, 11.198876f) })
+                {
+                    float pilotGap = pilotRear - wheel.Z - wheel.R;
+                    row["ponyToCowcatcherLOD" + lod] = R3(pilotGap);
+                    if (Math.Min(cylinderGap, pilotGap) <= 0f || Math.Abs(cylinderGap - pilotGap) > .005f)
+                        faults.Add($"Triplex lead wheel gaps are {R3(cylinderGap)} m at the cylinder and {R3(pilotGap)} m at the LOD{lod} cowcatcher");
+                }
+            }
         }
         if (L.Id == 47 && L.Lead.Count == 1)
         {   // James, 22 Nov 2026: pony clear of the front Franklin cylinder and the cowcatcher. Measured axle

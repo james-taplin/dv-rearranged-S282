@@ -39,6 +39,9 @@ namespace RearrangedS282
         // window for a .40 m flange radius: axle z10.564 (cylinder) .. z10.788 (cowcatcher); centred
         // at z10.675, 12.5 cm ahead of ShowTwoLeadingWheels' z10.55.
         internal const float CompactTriplexLeadForwardM = .125f;
+        // 2-2-2-2-2: at axle height, the Franklin case ends at z10.262 and the
+        // cowcatcher starts at z11.194–11.199 across the two detailed LODs.
+        internal const float TriplexLeadForwardM = .179f;
         private const string FranklinDriveState = "LocoS282A_AnimationDriveGear";
         // ShowTwoTrailingWheelsFor12Coupled's trailing axle: the rearmost proven
         // position. The triplex's trailing axle sits there, behind its last driver.
@@ -138,9 +141,9 @@ namespace RearrangedS282
             if (trucks)
             {
                 ShowTwoLeadingWheels();
-                if (twoCoupled)
-                    foreach (var part in new[] { firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD })
-                        part.localPosition += Vector3.forward * CompactTriplexLeadForwardM;
+                float leadForward = twoCoupled ? CompactTriplexLeadForwardM : TriplexLeadForwardM;
+                foreach (var part in new[] { firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD })
+                    part.localPosition += Vector3.forward * leadForward;
                 if (!twoCoupled) {
                 ShowTwoTrailingWheelsFor12Coupled();
                 float trailingLocal = rearBogie.InverseTransformPoint(MalletBody.TransformPoint(new Vector3(0f, 0f, triplex.TrailingZ))).z;
