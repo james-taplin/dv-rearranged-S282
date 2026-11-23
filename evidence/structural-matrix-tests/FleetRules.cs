@@ -25,7 +25,7 @@ internal static class FleetRules
         internal float? CylRear, CylFront;
         internal float GuideAdvance;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock, CylindersMidAxles;
-        internal float ExpectDriverDiameter;
+        internal float ExpectDriverDiameter; internal float? LeadTreadDiameter;
         internal float? ExpectCylRear, ShortGapAllowed;
         internal float Off, Scale = 1; internal bool GuideMapped;
     }
@@ -388,6 +388,9 @@ internal static class FleetRules
                 L.Trailing.Add(("only", new List<Wheel> { new Wheel(RearBogie + t2.z - backT, t2.y), new Wheel(RearBogie + t3.z - backT, t3.y) }));
                 L.Lead.Add(new Wheel(FrontBogie + 2.75f, .36f)); L.Lead.Add(new Wheel(FrontBogie + leadRear, .36f));
                 L.CylRear = 9.244f; L.CylFront = 10.436f;
+                // 23 Nov 2026: lead wheels 69 cm tread diameter (native .355 m radius x FourFourFourFourLeadWheelScaleFactor).
+                var wsf = Regex.Match(src, @"FourFourFourFourLeadWheelScaleFactor = (?<a>[0-9.]+)f / (?<b>[0-9.]+)f");
+                L.LeadTreadDiameter = 2f * .355f * (wsf.Success ? F(wsf.Groups["a"].Value) / F(wsf.Groups["b"].Value) : 1f);
                 L.Source = "source";
                 break;
             }
@@ -669,6 +672,9 @@ internal static class FleetRules
             row["leadAheadOfCylinders"] = R3(ahead);
             if (ahead < .41f - .005f) faults.Add($"lead truck rear axle only {R3(ahead)} m ahead of the cylinder front (needs .41)");
         }
+        if (L.LeadTreadDiameter is float ltd)
+        {   row["leadTreadDiameter"] = R3(ltd);
+            if (Math.Abs(ltd - .69f) > .001f) faults.Add($"lead wheels are {R3(ltd)} m tread diameter, not .69"); }
         if (L.Id == 32 && L.CylRear is float cr32 && L.CylFront is float cf32 && L.Lead.Count == 2)
         {   // James 19 Nov 2026: the 4-4-4-4's lead bogie straddles the front cylinders (axle centres clear of each end).
             float rearAx = L.Lead.Min(w => w.Z), frontAx = L.Lead.Max(w => w.Z);

@@ -200,6 +200,7 @@ namespace RearrangedS282
                 SpinLeadingWheels(InspectionPonyRadiusM);
             }
             else if (CentresFourCoupledCylinders((int)currentWA)) SpinLeadingWheels(FourCoupledLeadRollingRadiusM);
+            else if (currentWA == WheelArrangementType.s4444) SpinLeadingWheels(FourFourFourFourLeadRollingRadiusM);
             else if (UsesSmallerSixCoupledLeadWheels((int)currentWA)) SpinLeadingWheels(SixCoupledLeadRollingRadiusM);
         }
 

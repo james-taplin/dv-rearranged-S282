@@ -278,6 +278,7 @@ namespace RearrangedS282
                 secondFrontAxleSupportLOD.localPosition += leadShift;
                 var trailBack = Vector3.back * FourFourFourFourTrailingBackM;
                 foreach (var part in new[] { secondRearAxle, thirdRearAxle, secondRearAxleSupport }) part.localPosition += trailBack;
+                ResizeLeadingWheels(FourFourFourFourLeadWheelScaleFactor);
             }
             else { ShowTwoLeadingWheels(); ShowTwoTrailingWheelsFor12Coupled(); }
             driveAxle1.gameObject.SetActive(true); driveAxle2.gameObject.SetActive(true);
