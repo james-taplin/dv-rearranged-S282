@@ -43,9 +43,9 @@ namespace RearrangedS282
         // James, 22 Nov 2026: at least 5 cm between the front cylinders and the front steps on every 0-x-x.
         // The front engine's cylinders, guides and cocks are drawn this far (body metres) back toward its
         // drivers on shorter main and radius rods; drivers, rear engine and body stay. Measured by
-        // evidence/step-clearance-tests (the scaled casing's top meets the step platform first).
-        internal const float AngusFrontCylinderSetbackM = .16f;
-        internal const float TrucklessMalletFrontCylinderSetbackM = .12f;
+        // evidence/step-clearance-tests against the angled steps and pilot platform.
+        internal const float AngusFrontCylinderSetbackM = .21f;
+        internal const float TrucklessMalletFrontCylinderSetbackM = .24f;
         // James, 22 Nov 2026 (2-6-6-0): front cylinders 3 cm forward on longer rods (guides follow),
         // lead axle 5 cm forward; nothing else changes.
         internal const float SixSixFrontCylinderAdvanceM = .03f, SixSixLeadForwardM = .05f;

@@ -34,7 +34,7 @@ def obj(path):
     return vertices, faces
 
 
-def extract_lod(source_path, reference, lod, include_pipes=False, include_guides=False):
+def extract_lod(source_path, reference, lod, include_pipes=False, include_guides=False, include_steps=False):
     text = reference.read_text(encoding="utf-8-sig")
     ranges = {
         name: (float(low.replace("f", "")), float(high.replace("f", "")))
@@ -82,6 +82,9 @@ def extract_lod(source_path, reference, lod, include_pipes=False, include_guides
         ) if include_pipes else ())
         selections += (("crossheadSupportLMesh", "getCrossheadSupportLMesh", "guide-left"),
                        ("crossheadSupportRMesh", "getCrossheadSupportRMesh", "guide-right")) if include_guides else ()
+        selections += (("stepsLMesh", "getStepsLMesh", "steps-left"),
+                       ("stepsRMesh", "getStepsRMesh", "steps-right"),
+                       ("pilotMesh", "getPilotMesh", "pilot")) if include_steps else ()
         for variable, method, name in selections:
             if f"Mesh {variable} = {method}(val);" not in line:
                 continue
@@ -98,9 +101,9 @@ def extract_lod(source_path, reference, lod, include_pipes=False, include_guides
                 "boundsMin": [min(p[a] for p in points) for a in range(3)],
                 "boundsMax": [max(p[a] for p in points) for a in range(3)],
             }
-        if len(parts) == 3 + (2 if include_pipes else 0) + (2 if include_guides else 0):
+        if len(parts) == len(selections):
             break
-    if len(parts) != 3 + (2 if include_pipes else 0) + (2 if include_guides else 0):
+    if len(parts) != len(selections):
         raise ValueError(f"Unable to replay all native LOD{lod} selections")
     return {"source": str(source_path), "sourceSHA256": sha(source_path),
             "splitterReferenceSHA256": sha(reference), "parts": list(parts.values())}

@@ -176,13 +176,15 @@ internal static class FleetRules
             off += (scale - s3) * Native[0]; scale = s3;
         }
         float expressBack = 0f;
+        float zeroLeadingCylinderBack = 0f;
         if (highSpeed) { expressBack = Const("HighSpeedSetbackM"); off -= expressBack; }
         if (WheelArrangement.IsZeroLeadingConventional(id))
         {
             expressBack = -BodyPhysicsProfile.ZeroLeadingAdvanceM;
             if (n == "s0120") { expressBack -= Const("ZeroTwelveForwardM"); L.ShortGapAllowed = .62f; }
             off -= expressBack;
-            L.ExpectCylRear = CylNativeRear + BodyPhysicsProfile.ZeroLeadingAdvanceM;
+            zeroLeadingCylinderBack = Const(n == "s0120" ? "ZeroTwelveCylinderSetbackM" : "ZeroLeadingCylinderSetbackM");
+            L.ExpectCylRear = CylNativeRear + BodyPhysicsProfile.ZeroLeadingAdvanceM - zeroLeadingCylinderBack;
         }
         if (n == "s482Big" || n == "s4122" || n == "s4100" || n == "s4102" || n == "s4104")
         {   // ExpressSetbackM / UnionPacificSetbackM: mechanism, cylinders and trailing truck move back together.
@@ -240,7 +242,11 @@ internal static class FleetRules
             L.Drivers.Add(new Wheel(z, scale * Tread));
         }
         bool full = WheelRearrangerConstants.FullCasing(id);
-        if (wheels.Length > 0) { L.CylRear = full ? L.Off + L.Scale * CylNativeRear : CylNativeRear - (id >= 24 && id <= 26 ? 0f : expressBack); L.CylFront = L.CylRear + CylLength; }
+        if (wheels.Length > 0)
+        {
+            L.CylRear = (full ? L.Off + L.Scale * CylNativeRear : CylNativeRear - (id >= 24 && id <= 26 ? 0f : expressBack)) - zeroLeadingCylinderBack;
+            L.CylFront = L.CylRear + CylLength;
+        }
         // The casing normalises about the native face, so its rear lands on the native cylinder (z8.803) exactly.
         if (nativeCylinders && wheels.Length > 0) { L.CylRear = CylNativeRear; L.CylFront = CylNativeRear + CylLength; }
         // 4-10-x: the 19 Nov "truck ahead of the cylinders" rule became "straddle them" on 20 Nov (FourTenAdvance).

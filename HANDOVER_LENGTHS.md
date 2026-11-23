@@ -214,3 +214,20 @@ gap through ±6° of bogie yaw. Native fixture coverage includes joint
 anchors and preload, saved spans, reapply, stock restoration and native
 bogie reset. In-game articulation through turnouts, singlet tracking,
 running gear and save/reload after conversion are pending James's DV check.
+
+### 0-x-x front cylinder clearance follow-up
+
+The 3.0.8.8 game log confirms the first fix was loaded. Its mesh check
+measured the pilot platform and missed the separately split angled steps.
+The revised check replays the LMS split at both LODs and includes the
+full-length normalized 0-12-0 casing. All ten layouts fail on the old
+placements when the actual steps are included.
+
+Conventional switcher cylinders move aft 180 mm on the 8- and 10-coupled
+layouts and 110 mm on the 0-12-0. Total front cylinder setbacks on the
+0-8-8-0, 0-6-6-0 and 0-2-2-2-0 are 210, 240 and 160 mm. The existing
+retargeting refits the motion. Pilot, steps, driver positions and body
+deltas stay at their 3.0.8.8 settings. The revised mesh check measures
+71–76 mm of sampled clearance at rest. Stage 3, structural matrix and
+Compact Triplex checks passed. Final rendered fit and animated rod travel
+are pending James's DV check.

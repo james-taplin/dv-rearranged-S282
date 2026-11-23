@@ -29,6 +29,10 @@ namespace RearrangedS282
         // Existing 0-12-0 correction from the 2-12-0's cylinder datum to the
         // native face, before the advance shared by all seven switchers.
         internal const float ZeroTwelveForwardM = .3085f;
+        // The separate angled steps extend behind the pilot platform. Keep the
+        // switchers' drivers in place and shorten the cylinder-side motion.
+        internal const float ZeroLeadingCylinderSetbackM = .18f;
+        internal const float ZeroTwelveCylinderSetbackM = .11f;
 
         // 4-10-0 / 4-10-2 / 4-10-4 (James, 19 Nov 2026, on the 4-10-4): the same native-scale
         // ten-coupled mechanism with the bogie rear axle .77 m behind the cylinder front.
@@ -99,10 +103,18 @@ namespace RearrangedS282
             for (int i = 0; i < axles.Length; i++)
                 if (axles[i].gameObject.activeSelf) AlignAdditionalAxle(axles[i], wheels[i]);
 
+            float cylinderBack = twelve ? ZeroTwelveCylinderSetbackM : ZeroLeadingCylinderSetbackM;
+            var cylinderShift = transform.TransformVector(Vector3.back * cylinderBack);
+            foreach (var drive in new[] { driveL, driveR })
+            {
+                float scale = drive.TransformVector(Vector3.forward).magnitude;
+                DriveRetarget.Bind(drive, -cylinderBack / scale, DriveRetarget.NativeWalschaertsRole, transform);
+                Move4144CrossheadCup(drive, cylinderShift);
+            }
             // The 12-coupled path applies its scaled hardware after this step.
             // Stock-size engines use the same frame mapping without changing
             // their existing valve gear visibility.
-            splitS282A.MoveCylinders(new Vector3(0f, twelve ? -.11f : 0f, advance));
+            splitS282A.MoveCylinders(new Vector3(0f, twelve ? -.11f : 0f, advance - cylinderBack));
             if (!twelve) MapConventionalCylinderHardware(keepPipeMeshes: true);
         }
     }

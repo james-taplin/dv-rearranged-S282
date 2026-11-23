@@ -3,18 +3,9 @@
 James, 22 Nov 2026: at least 5 cm absolute clearance between the closest points of
 the cylinders and the front steps on all 0-x-x arrangements.
 
-Reads the installed LocoMeshSplitter body OBJ (native S282 geometry, never packaged)
-and the native/Franklin casing triangles in evidence/cylinder-casing-tests/
-native-casings.json (written by that folder's extract_native.py). Placements are
-read from the production source, so the check fails when a constant moves a
-cylinder or the pilot back into the steps.
-
-Steps: the LMS pilot (pilotLimit1/2/3 boxes, body z + 4.88) less the casing
-vertices, outboard of the frame rails (|x| > .74; the rails run inside the
-cylinders 4 cm away on the stock S282 and no layout here moves them). Clearance
-per (x, y) column on a 1 cm grid: the rear-most step point against the front-most
-cylinder point within 6 cm laterally; 3D distance when the step is ahead,
-negative penetration depth otherwise.
+Replays the installed LocoMeshSplitter selections for both separate step meshes
+and the outboard pilot platform at both LODs. Maps the native cylinder triangles
+into their arrangement frames and checks their sampled clearance.
 """
 from __future__ import annotations
 
@@ -27,11 +18,15 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "RearrangedS282"
+CASING_EVIDENCE = ROOT / "evidence/cylinder-casing-tests"
+sys.path.insert(0, str(CASING_EVIDENCE))
+from extract_native import extract_lod
+
 REQUIRED = .05
 NATIVE_CYLINDER_FRONT = 10.22    # LMS native casing front face (native-casings.json bounds)
 NATIVE_CYLINDER_REAR = 8.803
 FRANKLIN_FRONT = 10.086          # franklin-type-b cylinder front, native drive frame
-TRIPLEX_LOGGED_SCALE = .65 / .7121  # 0-2-2-2-0 driver radius logged by the game (FleetRules case 40)
+TRIPLEX_LOGGED_SCALE = .910  # 3.0.8.8 running gear log
 GRID, REACH = .01, 6
 
 
@@ -87,30 +82,19 @@ def part_tris(part):
 
 def load(game, casings):
     cas = json.loads(casings.read_text(encoding="utf-8"))
-    native = cas["sources"][0]["parts"]
-    excluded = set()
-    for p in native:
-        excluded |= set(p["sourceVertexIds"])
-    obj = Path(game) / "Mods" / "LocoMeshSplitter" / "assets" / "s282_locomotive_body.obj"
-    V, F = [], []
-    for line in obj.read_text(encoding="utf-8-sig").splitlines():
-        b = line.split()
-        if not b:
-            continue
-        if b[0] == "v":
-            V.append(tuple(map(float, b[1:4])))
-        elif b[0] == "f":
-            F.append([int(x.split("/")[0]) - 1 for x in b[1:]])
-    boxes = [((-1.2, -.4), (0, 1.04), (4.9, 8)), ((.4, 1.2), (0, 1.04), (4.9, 8)), ((-1.2, 1.2), (0, 1.2), (6.2, 8))]
-    inside = lambda p, bx: all(bx[a][0] <= p[a] <= bx[a][1] for a in range(3))
-    steps = [[(V[i][0], V[i][1], V[i][2] + 4.88) for i in f] for f in F
-             if not any(i in excluded for i in f) and any(all(inside(V[i], bx) for i in f) for bx in boxes)]
-    step_pts = [p for p in sample(steps) if abs(p[0]) > .74]
-    lms = [tri for p in native if p["name"] in ("native-lod0-left", "native-lod0-right") for tri in part_tris(p)]
+    assets = Path(game) / "Mods" / "LocoMeshSplitter" / "assets"
+    lods = []
+    for lod in (0, 1):
+        obj = assets / ("s282_locomotive_body" + ("_LOD1" if lod else "") + ".obj")
+        parts = {p["name"].removeprefix(f"native-lod{lod}-"): part_tris(p) for p in
+                 extract_lod(obj, CASING_EVIDENCE / f"LMS_LOD{lod}.reference.txt", lod, include_steps=True)["parts"]}
+        steps = sample(parts["steps-left"] + parts["steps-right"])
+        platform = [p for p in sample(parts["pilot"]) if abs(p[0]) > .74]
+        lods.append((columns(steps, rear=True), columns(platform, rear=True), sample(parts["left"] + parts["right"])))
     franklin = [p for s in cas["sources"] for p in s["parts"] if p["name"].startswith("franklin")][0]
     fr = sample(part_tris(franklin))
     fr += [(-x, y, z) for x, y, z in fr]
-    return step_pts, sample(lms), fr
+    return lods, fr
 
 
 def columns(points, rear):
@@ -133,7 +117,10 @@ def clearance(step_cols, cyl_pts, pilot_dz, mapping):
                 if not c:
                     continue
                 lat = math.hypot(p[0] - c[0], p[1] - c[1])
-                e = math.hypot(lat, pz - c[2]) if pz > c[2] else -lat - (c[2] - pz)
+                # A reversal in the same section column is a fore-aft overlap.
+                # Across columns, measure distance without treating separated
+                # lateral/vertical surfaces as a penetration.
+                e = pz - c[2] if di == dj == 0 and pz <= c[2] else math.hypot(lat, pz - c[2])
                 if e < best[0]:
                     best = (e, (p[0], p[1], pz), c)
     return best
@@ -144,16 +131,34 @@ def engine_map(face, scale, native_front, dy=0.0):
     return lambda p: (p[0], scale * p[1] + dy, face - scale * native_front + scale * p[2])
 
 
+def normalized_twelve(offset, scale):
+    shape = text("CylinderCasingShape.cs")
+    piston, valve, rear = (const(shape, k) for k in ("NativePistonY", "NativeValveY", "NativeRearFaceZ"))
+
+    def mapped(p):
+        x, y, z = p
+        if y <= piston:
+            body_y = scale * piston + y - piston
+        elif y >= valve:
+            body_y = scale * valve + y - valve
+        else:
+            t = (y - piston) / (valve - piston)
+            body_y = scale * piston + (valve - piston) * (t + (scale - 1) * t * t * (3 - 2 * t))
+        return x, body_y, offset + scale * rear + z - rear
+
+    return mapped
+
+
 def cases():
     profile, setback = text("BodyPhysicsProfile.cs"), text("WheelRearranger.ExpressSetback.cs")
     big, triplex = text("WheelRearranger.BigMallet.cs"), text("WheelRearranger.Triplex.cs")
     advance = const(profile, "ZeroLeadingAdvanceM")
+    cylinder_advance = advance - const(setback, "ZeroLeadingCylinderSetbackM")
     for wid, name in ((6, "0-8-0"), (7, "0-8-2"), (8, "0-8-4"), (18, "0-10-0"), (19, "0-10-2"), (20, "0-10-4")):
-        yield wid, name, "lms", pilot_offset(profile, wid), (lambda a: lambda p: (p[0], p[1], p[2] + a))(advance)
-    # 0-12-0: 12-small casing (Show12SmallDrivers 1.1 + .84 z, -.11 y) moved forward by the shared
-    # advance plus ZeroTwelveForwardM; modelled as the native casing mapped like an engine.
-    twelve = 1.1 + .84 * NATIVE_CYLINDER_FRONT + advance + const(setback, "ZeroTwelveForwardM")
-    yield 27, "0-12-0", "lms", pilot_offset(profile, 27), engine_map(twelve, .84, NATIVE_CYLINDER_FRONT, -.11)
+        yield wid, name, "lms", pilot_offset(profile, wid), (lambda p: (p[0], p[1], p[2] + cylinder_advance))
+    # ApplyCylinderCasings normalizes the full casting around its rear face in the drive frame.
+    twelve = 1.1 + advance + const(setback, "ZeroTwelveForwardM") - const(setback, "ZeroTwelveCylinderSetbackM")
+    yield 27, "0-12-0", "lms", pilot_offset(profile, 27), normalized_twelve(twelve, .84)
     angus = const(big, "AngusDriverScale")
     for wid, kind, name, scale in ((41, "s08880", "0-8-8-0", angus),
                                    (52, "s0660", "0-6-6-0", angus * const(big, "TrucklessMalletDriverSizeFactor"))):
@@ -173,20 +178,25 @@ def main():
     ap.add_argument("--source", type=Path, default=SOURCE, help="RearrangedS282 source folder to read placements from")
     a = ap.parse_args()
     SOURCE = a.source
-    steps, lms, franklin = load(a.game, a.casings)
-    step_cols = columns(steps, rear=True)
+    lods, franklin = load(a.game, a.casings)
     rows, failed = [], []
     for wid, name, mesh, pilot, mapping in cases():
-        r, sp, cp = clearance(step_cols, franklin if mesh == "franklin" else lms, pilot, mapping)
+        measurements = []
+        for lod, (steps, platform, lms) in enumerate(lods):
+            cylinder = franklin if mesh == "franklin" else lms
+            for label, points, offset in (("steps", steps, 0.0), ("pilot platform", platform, pilot)):
+                measurements.append((clearance(points, cylinder, offset, mapping), lod, label))
+        (r, sp, cp), lod, part = min(measurements, key=lambda m: m[0][0])
         row = {"id": wid, "name": name, "pilotOffsetM": pilot, "clearanceM": round(r, 3),
+               "lod": lod, "part": part,
                "stepPoint": [round(x, 3) for x in sp] if sp else None, "cylinderPoint": [round(x, 3) for x in cp] if cp else None}
         rows.append(row)
-        print(f"{wid:>2} {name:<10} pilot {pilot:+.2f}  clearance {r:+.3f} m")
+        print(f"{wid:>2} {name:<10} LOD{lod} {part:<14} clearance {r:+.3f} m")
         if r < REQUIRED - 1e-4:
             failed.append(f"{name}: front cylinders {r:+.3f} m from the front steps (needs {REQUIRED})")
     result = {"passed": not failed, "checks": len(rows), "requiredM": REQUIRED, "rows": rows, "failures": failed,
-              "scope": "Native LMS pilot/step and casing triangles with source placements; 0-12-0 casing and 0-2-2-2-0 "
-                       "scale modelled (see script). No in-game rendering."}
+              "scope": "Sampled native LMS split step, pilot and casing triangles at both LODs with source placements. "
+                       "0-2-2-2-0 scale from the running gear log. No in-game rendering."}
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(result, indent=2), encoding="utf-8")
     for f in failed:

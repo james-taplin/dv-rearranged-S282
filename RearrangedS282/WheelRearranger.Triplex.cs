@@ -34,7 +34,7 @@ namespace RearrangedS282
         // James, 22 Nov 2026: at least 5 cm between the front cylinders and the front steps on every 0-x-x.
         // The 0-2-2-2-0's front cylinder block is drawn this much (body metres) closer to its driver on a
         // shorter main rod; drivers, engines and body stay. evidence/step-clearance-tests measures the gap.
-        internal const float TrucklessFrontCylinderSetbackM = .03f;
+        internal const float TrucklessFrontCylinderSetbackM = .16f;
         // James, 22 Nov 2026 (2-4-4-4-0): the pony wheel clipped the front Franklin cylinder. Measured
         // window for a .40 m flange radius: axle z10.564 (cylinder) .. z10.788 (cowcatcher); centred
         // at z10.675, 12.5 cm ahead of ShowTwoLeadingWheels' z10.55.
