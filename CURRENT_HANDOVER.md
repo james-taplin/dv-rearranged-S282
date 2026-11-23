@@ -1,3 +1,18 @@
+## 23 November 2026: 2-2-2 fenders sample the tender side panel
+
+The fender faces and caps sample the inside of James's marked S282 tender
+panel (U .622–.704, V .384–.718). The native tender atlas runs lengthwise in
+V, so the mapping keeps its weathering vertical and recalculates tangents for
+the normal map. The existing paint lease picks the matching material from
+the locomotive's exterior theme, independent of tender coupling. Skins
+without a matching tender material, and the exploded model, keep the earlier
+locomotive atlas mapping. Other Stirling meshes retain their existing paint.
+
+Stage 3 built cleanly and the private native Stirling validation passed with
+the existing paint/recovery fixture. The stock albedo comparison is under
+`build/stirling-tender-paint`. Live theme selection and in-game appearance
+await James's verification.
+
 ## 23 November 2026: centred lead axle on the 2-2-2-2-2 Articulated Triplex
 
 Arrangement 38 advances the single lead axle and both support LODs by

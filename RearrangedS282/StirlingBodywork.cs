@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using CarChanger.Common.Components;
 using CarChanger.Game;
+using DV;
 using DV.Customization.Paint;
 using UnityEngine;
 
@@ -123,7 +124,11 @@ namespace RearrangedS282
         // near the source's): it keeps the mottled weathering (stock) and rust (Museum Abandoned)
         // above the vertical streaks (v<.2924) and clear of the diagonal grime bands at its sides.
         private static readonly Rect GreenClean = Rect.MinMaxRect(.2665f, .2958f, .2965f, .3098f);
+        // Inside the marked right-hand S282 tender panel. The atlas stores the
+        // longitudinal axis in V and the downward axis in U.
+        private static readonly Rect TenderPanel = Rect.MinMaxRect(.622f, .384f, .704f, .718f);
         private readonly List<Mesh> ownedMeshes = new List<Mesh>();
+        private readonly List<(MeshFilter Filter, Mesh Body, Mesh Tender)> fenders = new List<(MeshFilter, Mesh, Mesh)>();
         private void CleanPaintPatch()
         {
             foreach (var filter in Root.GetComponentsInChildren<MeshFilter>(true))
@@ -141,7 +146,40 @@ namespace RearrangedS282
                 // Never mutate the shared bundle mesh: contacts read the prefab.
                 var copy = Instantiate(mesh); copy.name = mesh.name + " (clean paint patch)"; copy.uv = uv;
                 ownedMeshes.Add(copy); filter.sharedMesh = copy;
+                if (!(filter.name.StartsWith("solid_guard_", StringComparison.Ordinal) ||
+                    filter.name.StartsWith("guard_cap_", StringComparison.Ordinal))) continue;
+                var tender = Instantiate(mesh);
+                tender.name = mesh.name + " (tender side paint)";
+                var tenderUv = mesh.uv;
+                for (int i = 0; i < tenderUv.Length; i++)
+                {
+                    var p = Rect.PointToNormalized(GreenSource, tenderUv[i]);
+                    tenderUv[i] = Rect.NormalizedToPoint(TenderPanel, new Vector2(1f - p.y, p.x));
+                }
+                tender.uv = tenderUv;
+                tender.RecalculateTangents();
+                ownedMeshes.Add(tender);
+                fenders.Add((filter, copy, tender));
             }
+        }
+
+        private Material TenderPanelMaterial()
+        {
+            var types = Globals.G?.Types;
+            if (car.isExploded || types == null || !types.TryGetLivery("LocoS282B", out var tender)) return null;
+            var tenderBody = tender.prefab?.transform.Find("LocoS282B_Body/LOD0/s282_tender")?.GetComponent<Renderer>()?.sharedMaterial;
+            var locoBody = car.carLivery?.prefab?.transform.Find("LocoS282A_Body/Static_LOD0/s282_locomotive_body")?.GetComponent<Renderer>()?.sharedMaterial;
+            if (locoBody == null || tenderBody == null) return null;
+
+            // Resolve the locomotive's own theme. A mismatched coupled tender,
+            // or a skin supplied outside the native theme, must not recolour it.
+            var theme = exteriorPaint?.CurrentTheme;
+            var locoPaint = theme != null && theme.TryGetSubstitute(locoBody, out var loco) && loco.substitute != null
+                ? loco.substitute : locoBody;
+            if (source.sharedMaterial != locoPaint) return null;
+            if (theme != null && theme.Allows(tender) && theme.TryGetSubstitute(tenderBody, out var paint) && paint.substitute != null)
+                return paint.substitute;
+            return locoPaint == locoBody ? tenderBody : null;
         }
 
         private void PaintChanged(TrainCarPaint _) => pending = true;
@@ -205,6 +243,12 @@ namespace RearrangedS282
             materials.Body = source.sharedMaterial;
             materials.BodyExploded = ExplodedMaterial();
             Process.Invoke(null, new object[] { Root.gameObject, materials });
+            var tenderPaint = TenderPanelMaterial();
+            foreach (var (filter, body, tender) in fenders)
+            {
+                filter.sharedMesh = tenderPaint != null ? tender : body;
+                if (tenderPaint != null) filter.GetComponent<Renderer>().sharedMaterial = tenderPaint;
+            }
             explosion = (ExplosionModelHandler)PrepareExplosion.Invoke(null, new object[] { Root.gameObject, materials });
             RefreshRunningGear();
             lastMaterial = source.sharedMaterial; lastExploded = car.isExploded; pending = false;
@@ -251,6 +295,7 @@ namespace RearrangedS282
                     change = null;
                     foreach (var mesh in ownedMeshes) DestroyOwned(mesh);
                     ownedMeshes.Clear();
+                    fenders.Clear();
                     if (gameObject != null) { gameObject.SetActive(false); DestroyOwned(gameObject); }
                 }
             }
