@@ -46,8 +46,8 @@ namespace RearrangedS282
 		[Draw("x-8-2 trailing truck style:", DrawType.ToggleGroup)] public X82Options x82Options = X82Options.small_wheels;
 		[Draw("x-10-2 trailing truck style:", DrawType.ToggleGroup)] public X102Options x102Options = X102Options.small_wheels;
 
-		[Header("Working cylinder capacity")]
-		[Draw("Match working cylinder capacity to cylinder size (fleet-wide; applies when stopped):", Height = HEIGHT)] public bool scaleCylinderCapacity = false;
+		// 3.x: working cylinder capacity always follows the visible cylinder size;
+		// the former design-adhesion option and its checkbox were removed.
 		[Header("Valve gear")]
 		[System.Xml.Serialization.XmlIgnore] internal bool nearVanillaCylinderCasings = true;
 		[Draw("Show x-4-x valve gear:", Height = HEIGHT)] public bool show4CoupledValveGear = false;

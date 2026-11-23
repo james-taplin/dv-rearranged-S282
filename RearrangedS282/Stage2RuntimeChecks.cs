@@ -618,10 +618,11 @@ namespace RearrangedS282
                         result["presentation"] = CapturePresentation(subject, runner, id);
                         ValidatePresentation(id, test.Tender, (JObject)result["presentation"]);
                         var calibration = (JObject)result["physicsCalibration"];
-                        if ((bool?)calibration["geometryCylinderSizing"]!=true && (bool?)calibration["compound"]!=true && (double)calibration["referenceGripN"] > 0d &&
-                            (double)result["measurements"]["referenceMeanForceN"] / (double)calibration["referenceGripN"] >
-                            (double)calibration["designReferencePullGripCeiling"] * 1.002d)
-                            throw new InvalidOperationException("Calibrated reference pull exceeds the rated design pull/grip ceiling.");
+                        // 3.x sizes cylinders from casings only; simple articulateds share capacity equally.
+                        int expectedEqual = WheelArrangement.IsArticulatedId(id) && !CompoundSteamCircuit.Supports(id)
+                            ? (ArticulatedSimulation.IsTriplexId(id) ? 3 : 2) : 0;
+                        if ((int)calibration["equalisedEngines"] != expectedEqual)
+                            throw new InvalidOperationException($"Equal articulated engine sizing is {(int)calibration["equalisedEngines"]} engines; expected {expectedEqual}.");
                         var cupPresentation = runner.CaptureOilCupPresentation();
                         result["oilcupPresentation"] = cupPresentation;
                         ValidateOilCupPresentation(cupPresentation);

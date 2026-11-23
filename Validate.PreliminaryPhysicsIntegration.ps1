@@ -1,5 +1,6 @@
 param([string]$AssemblyPath=(Join-Path $PSScriptRoot 'build\runtime-trial-1.19.0\bin\RearrangedS282.dll'))
 $ErrorActionPreference='Stop'
+throw 'Retired in 3.x (23 Nov 2026): the design-adhesion cylinder calibration this checks was removed (SIM_REPAIR_LEDGER_3x_2026_11_23.md item 3). Use Validate.EqualEngines.ps1 for 3.x cylinder sizing.'
 Add-Type -Path (Join-Path $PSScriptRoot 'lib\AssetStudioModCLI_net472_win32_64\Mono.Cecil.dll')
 $module=[Mono.Cecil.ModuleDefinition]::ReadModule($AssemblyPath)
 $checks=[Collections.Generic.List[string]]::new()

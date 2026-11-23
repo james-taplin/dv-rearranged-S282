@@ -13,15 +13,34 @@ Physics code was unchanged from that build to 3.0.8.9.
 | # | Item | Decision | Status | Commit | Validation |
 |---|------|----------|--------|--------|------------|
 | 0 | **Equal engines on simple articulateds** (31, 32, 38, 40, 47, 50). Each rear/middle engine had 48% of the front engine's area, flow and chest, so the front group slipped first. | Split the layout's existing total equally between engines. Compounds keep their smaller HP rear engine. | **DONE** | 2d1b8f68 | Validate.EqualEngines: 107 native checks. FleetFeatures native fleet/compound: 22,785. |
-| 1 | **Live mass after a body conversion.** The boiler resize ran after the mass refresh, so the native 120 s resource timer kept the old water weight in grip. | Refresh the game's mass after every boiler resize, rollback and restore, through the native bogie-ready call. | **DONE** | this checkpoint | Recipes physics pass: 12,598 native checks with the fix. The same fixture fails on the 3.0.8.9 DLL (2-10-10-2: 11,061 kg counted against 19,712 kg aboard). |
+| 1 | **Live mass after a body conversion.** The boiler resize ran after the mass refresh, so the native 120 s resource timer kept the old water weight in grip. | Refresh the game's mass after every boiler resize, rollback and restore, through the native bogie-ready call. | **DONE** | 0aafbd3c | Recipes physics pass: 12,598 native checks with the fix. The same fixture fails on the 3.0.8.9 DLL (2-10-10-2: 11,061 kg counted against 19,712 kg aboard). |
 | 2 | **Validation gaps.** No physics suite is in the 26-suite release gate. The FleetFeatures truck sub-fixture has not compiled since 5f0d33ee (13 Nov). | Repair the truck fixture. Add Validate.EqualEngines and the FleetFeatures native check to the gate. | **NEXT** | | |
-| 3 | **Remove the normalised (design-adhesion) cylinder option.** | James, 23 Nov: geometry-scaled cylinders are the only v3 behaviour. Remove the "Match working cylinder capacity to cylinder size" UMM checkbox and the reduction-only adhesion calibration path. | **NEXT** | | |
+| 3 | **Remove the normalised (design-adhesion) cylinder option.** | James, 23 Nov: geometry-scaled cylinders are the only v3 behaviour. Remove the "Match working cylinder capacity to cylinder size" UMM checkbox and the reduction-only adhesion calibration path. | **DONE** | this checkpoint | Stage 3 release, diagnostics and structural cores plus the MP bridge build with zero warnings or errors. Validate.Multiplayer core: 225 checks, 24 cases, including legacy Settings.xml load and no automatic reapply. Bridge: 219. EqualEngines: 101. FleetFeatures native: 22,785. |
 | 4 | **Erie tender engine grip.** A fixed 0.24 × tender weight × 0.8 clamp: no sand, weather or slip spin-up. | Bring it into the per-group native slip model. | **LATER** | | |
 | 5 | **Driving check.** In game, does the 4-4-4-4 front still break away early, and does a single-axle triplex (38 or 40) start under control? About 4.4× reference pull to grip in cylinder-size mode. | James drives a candidate containing 0–3. The result decides any triplex power change. | **LATER** | | |
 | – | Franklin booster | Not a repair: no booster exists in source. "Franklin" is the Type B valve-gear presentation. Would be a new feature. | **OUT** | | |
 | – | Stock centre of mass; stock-mass fallback for random spawns and pre-3.0.3 saves | Leave alone until a handling or persistence symptom points at either. | **OUT** | | |
 
-## Notes for item 3
+## Item 3 as done
+
+- `Settings.scaleCylinderCapacity` and its UMM checkbox are gone. Every powered layout sizes each working bore from
+  its visible casing at native stroke. The stock 2-8-2 and the 2-2-2 still keep stock cylinders, as before.
+- `CylinderCalibration.Apply` (design FoA, reduction-only) and its report fields are removed: area scale, reference
+  pull before/after, reference grip, ratio ceilings, nominal pressure fraction and minimum design FoA.
+  `ApplyGeometry`, equal-engine bases, `ApplyTender` (Erie tender reduction, kept) and `Restore` remain.
+- Multiplayer: the automatic same-arrangement fleet reapply existed only for this option and is removed. Changing a
+  preference now affects a car only when it is next applied by hand. The network settings profile is parsed strictly,
+  so a 3.0.8.9 peer is refused by a newer host. Identical packages were already required.
+- An old Settings.xml that still has `<scaleCylinderCapacity>` loads normally; XmlSerializer ignores the element.
+  This is proven in the multiplayer core fixture.
+- The structural in-game test (diagnostics builds) now asserts equal-engine sizing on exactly the simple articulateds,
+  in place of the removed design ceiling.
+- Validate.PreliminaryPhysics and Validate.PreliminaryPhysicsIntegration only tested the removed path. They now stop
+  with a retirement message. Neither was in the release gate.
+- **For the next candidate build:** the packaged README still says "Optional mesh-based working cylinder capacity".
+  Rewrite that paragraph when Build.Multiplayer.ps1 generates README.txt and CHANGELOG.txt.
+
+## Original notes for item 3
 
 - Old item 3 was "compound pull in default mode". It is superseded: with the design-adhesion path removed,
   no layout uses the parallel-pressure comparison any more.

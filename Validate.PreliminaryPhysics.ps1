@@ -8,6 +8,7 @@ param(
  [string]$LittleBoyGeometryReceipt
 )
 $ErrorActionPreference='Stop'
+throw 'Retired in 3.x (23 Nov 2026): the design-adhesion cylinder calibration this checks was removed (SIM_REPAIR_LEDGER_3x_2026_11_23.md item 3). Use Validate.EqualEngines.ps1 for 3.x cylinder sizing.'
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $RuntimeCapture=(Resolve-Path -LiteralPath $RuntimeCapture).Path

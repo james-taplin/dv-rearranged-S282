@@ -301,22 +301,11 @@ namespace RearrangedS282
                         // Simple duplexes, triplexes and the Little Boy share their
                         // capacity equally; compounds keep the smaller HP rear engine.
                         bool equalEngines = WheelArrangement.IsArticulatedId(id) && !CompoundSteamCircuit.Supports(id);
-                        if(ArrangementSettings.scaleCylinderCapacity)
-                        {
-                            // Geometry sizing sets each bore from its casing; the adhesion
-                            // calibration fields stay at their restored zero values, so
-                            // report what was actually applied instead of "0.0 kN".
-                            cylinderCalibration.ApplyGeometry(active,WorkingBoreScale,equalEngines);
-                            Main.Logger.Log("Working cylinder capacity matched to cylinder size: bore x" +
-                                string.Join(", x", active.Select(e => WorkingBoreScale(e).ToString("F3"))) +
-                                $" on {active.Length} engine(s){EqualEnginesNote(active)}; design adhesion calibration not applied.");
-                        }
-                        else
-                        {
-                            cylinderCalibration.Apply(active, sim.drivingForce.wheelRadius, mass, fraction, powered.Length,BodyMassPhysics.Rated(loco),equalEngines);
-                            Main.Logger.Log($"Design cylinder calibration: area x{cylinderCalibration.AreaScale:F4}{EqualEnginesNote(active)}; " +
-                                $"reference pull {cylinderCalibration.BeforeForceN / 1000:F1} -> {cylinderCalibration.AfterForceN / 1000:F1} kN; design ratio ceiling {cylinderCalibration.TargetRatio:F3} at {BodyMassPhysics.Rated(loco)/1000f:F1} t rated mass.");
-                        }
+                        // 3.x: each working bore follows its visible casing (the only sizing mode).
+                        cylinderCalibration.ApplyGeometry(active,WorkingBoreScale,equalEngines);
+                        Main.Logger.Log("Working cylinder capacity matched to cylinder size: bore x" +
+                            string.Join(", x", active.Select(e => WorkingBoreScale(e).ToString("F3"))) +
+                            $" on {active.Length} engine(s){EqualEnginesNote(active)}.");
                     }
                     RefreshConventionalRollingAudio();
                 }

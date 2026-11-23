@@ -35,8 +35,6 @@ namespace RearrangedS282
         private static long sessionEpoch, lastHostEpoch;
         private static int retainedTombstones;
         private static TrainCar applyingCar;
-        private static TrainCar fleetReapplyCar;
-        private static Settings fleetReapplySettings;
         private static CarSpawner observedSpawner;
         private static readonly Dictionary<string, NetworkArrangement> states = new Dictionary<string, NetworkArrangement>(StringComparer.Ordinal);
         private static readonly Dictionary<string, Settings> profiles = new Dictionary<string, Settings>(StringComparer.Ordinal);
@@ -243,7 +241,7 @@ namespace RearrangedS282
         {
             if (IsClient) return accepted && ReferenceEquals(car, applyingCar);
             if (car != null && !string.IsNullOrEmpty(car.CarGUID))
-                preparing[car.CarGUID] = CloneSettings(ReferenceEquals(car, fleetReapplyCar) ? fleetReapplySettings : Main.settings);
+                preparing[car.CarGUID] = CloneSettings(Main.settings);
             return true;
         }
 
@@ -429,32 +427,8 @@ namespace RearrangedS282
             if (IsHost || role == Role.Client && accepted || lastApplied.Count != 0) ObserveCarDeletion();
             if (Time.unscaledTime < nextTick) return;
             nextTick = Time.unscaledTime + .5f;
-            if(!IsClient
-#if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
-                && !Stage2RuntimeChecks.Running
-#endif
-                )
-                foreach(var pair in lastApplied.ToArray())
-                    if(pair.Key!=null && pair.Value.Settings.scaleCylinderCapacity != Main.settings.scaleCylinderCapacity)
-                    {
-                        var rearranger=pair.Key.GetComponent<WheelRearranger>();
-                        if(rearranger?.HasManagedGeometry!=true || !rearranger.CanAutomaticallyReapply)continue;
-                        // Only the fleet option is automatic. Keep every other
-                        // preference at the profile actually installed on this car.
-                        fleetReapplySettings=CloneSettings(pair.Value.Settings);
-                        fleetReapplySettings.scaleCylinderCapacity=Main.settings.scaleCylinderCapacity;
-                        fleetReapplyCar=pair.Key;
-                        try
-                        {
-                            // Capacity is a running-gear preference, not consent
-                            // to convert a legacy body or move its attached tender.
-                            // Reuse the same-ID path used by saved arrangements;
-                            // it retains any already committed body/physics profile.
-                            if(rearranger.TrySwitchStage2((int)rearranger.currentWA))
-                                ConventionalSpawn.RecordApplied(pair.Key,(int)rearranger.currentWA);
-                        }
-                        finally { fleetReapplyCar=null;fleetReapplySettings=null; }
-                    }
+            // 3.x removed the only fleet-wide option (cylinder sizing), so there is
+            // no automatic same-arrangement reapply on a settings change any more.
             if (IsHost)
             {
                 foreach (var car in Cars().Where(ValidCar).ToArray())

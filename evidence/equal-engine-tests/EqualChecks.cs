@@ -34,10 +34,11 @@ internal static partial class NativeFeatureProbe
             // Compound path (no equalisation) leaves stock sizing exactly.
             cc.ApplyGeometry(new ReciprocatingSteamEngine[] { main, rear }, _ => 1f);
             for (int i = 0; i < 3; i++) Same(Read(all[i]), stock[i], "Compound geometry keeps stock " + i);
-            cc.Apply(new ReciprocatingSteamEngine[] { main, rear }, .6f, 124000, .8f, 8);
-            Near(rear.cylinderBore / main.cylinderBore, stock[1].Bore / stock[0].Bore, "Compound calibration keeps HP/LP bore ratio");
+            cc.ApplyGeometry(new ReciprocatingSteamEngine[] { main, rear }, _ => .977f);
+            Near(rear.cylinderBore / main.cylinderBore, stock[1].Bore / stock[0].Bore, "Compound casing scale keeps HP/LP bore ratio");
             Check(cc.EqualisedEngines == 0, "Compound reports no equalisation");
-            float compoundScale = cc.AreaScale; double compoundBefore = cc.BeforeForceN;
+            Check(typeof(CylinderCalibration).GetMethod("Apply", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public) == null,
+                "Design-adhesion calibration path is removed (3.x geometry sizing only)");
 
             foreach (var group in new[] { new ReciprocatingSteamEngine[] { main, rear }, all })
             {
@@ -80,13 +81,6 @@ internal static partial class NativeFeatureProbe
                 }
                 Check(group[0].torqueOut.Value > 0, label + " engines produce torque");
                 Console.WriteLine($"{label}: equal bore {group[0].cylinderBore * 1000:F1} mm, torque {group[0].torqueOut.Value:F0} N·m each");
-
-                // Default (adhesion) calibration: same reference pull before scaling, equal bores after.
-                cc.Apply(group, .6f, 124000, .8f, 8, 124000, true);
-                Check(cc.EqualisedEngines == group.Length, label + " default mode reports equal engines");
-                for (int i = 1; i < group.Length; i++) Near(group[i].cylinderBore, group[0].cylinderBore, label + " default mode equal bore");
-                double unequalBefore = group.Length == 2 ? compoundBefore : 0;
-                if (group.Length == 2) { Close(cc.BeforeForceN, unequalBefore, 1e-4, "Equalising keeps total reference pull"); Near(cc.AreaScale, compoundScale, "Equalising keeps the adhesion area scale"); }
             }
             cc.Restore();
             for (int i = 0; i < 3; i++) Same(Read(all[i]), stock[i], "Restore returns stock sizing " + i);

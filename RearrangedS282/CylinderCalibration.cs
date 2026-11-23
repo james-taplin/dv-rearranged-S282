@@ -25,17 +25,13 @@ namespace RearrangedS282
             internal Snapshot Stock;
             internal float Bore, Flow, ChestVolume;
         }
+        // 3.x sizes locomotive cylinders from their visible casings only. The
+        // former design-adhesion (reduction-only FoA) mode was removed with its
+        // setting; the tender engine keeps its own reduction below.
         private readonly Snapshot[] stock;
-        private readonly double originalCoefficient;
-        internal float AreaScale { get; private set; } = 1f;
         internal bool GeometrySizing { get; private set; }
         internal int EqualisedEngines { get; private set; }
-        internal double ReferenceGripN { get; private set; }
-        internal double TargetRatio { get; private set; }
-        internal double BeforeForceN { get; private set; }
-        internal double AfterForceN { get; private set; }
         internal float TenderAreaScale { get; private set; } = 1f;
-        internal double MinimumFactorOfAdhesion { get; private set; }
         internal double TenderMinimumFactorOfAdhesion { get; private set; }
         internal const float TenderDesignMassKg = 50000f, TenderDesignDriverShare = .8f;
 
@@ -46,7 +42,6 @@ namespace RearrangedS282
         {
             if (engines == null || engines.Length == 0 || !(radius > 0) || !(coefficient > 0) || powered <= 0 || axles < powered)
                 throw new ArgumentException("Native cylinder calibration baseline is unavailable.");
-            originalCoefficient = coefficient;
             stock = engines.Select(e => new Snapshot { Engine = e, Bore = e.cylinderBore, Stroke = e.pistonStroke,
                 Cylinders = e.numCylinders, Area = (float)Area.GetValue(e), Volume = (float)Volume.GetValue(e),
                 Flow = (float)MaxFlow.GetValue(e), ChestVolume = (float)Chest.GetValue(e) }).ToArray();
@@ -99,41 +94,6 @@ namespace RearrangedS282
             return selected;
         }
 
-        internal void Apply(ReciprocatingSteamEngine[] activeLocomotiveEngines, float radius, float massKg, float driverShare, int poweredAxles,
-            float ratedMassKg = ConventionalPhysics.ReferenceOperatingMassKg, bool equalise = false)
-        {
-            Restore();
-            if (activeLocomotiveEngines == null || activeLocomotiveEngines.Length == 0) return;
-            if (!(massKg > 0f) || !(radius > 0f) || !(driverShare > 0f && driverShare <= 1f)) throw new ArgumentException("Invalid load/radius for cylinder calibration.");
-            var selected = Select(activeLocomotiveEngines);
-            double designMass = ratedMassKg;
-            if(!TractiveEffortModel.Finite(designMass)||designMass<=0)throw new ArgumentException("Invalid rated design mass.");
-            // Convert historical-style nominal TE to the SAME native reference
-            // conditions used by Force(). Comparing the two without this conversion
-            // would confuse gauge/absolute pressure and nominal/mean pressure.
-            MinimumFactorOfAdhesion = TractiveEffortModel.MinimumDesignFactorOfAdhesion(poweredAxles,
-                selected.Sum(s => s.Cylinders), 2d * radius, designMass * driverShare);
-            double designRatio = TractiveEffortModel.ReferenceToNominalForceRatio /
-                (MinimumFactorOfAdhesion * originalCoefficient);
-            // Stock is a comparison reference, not a lower FoA bound. The
-            // original-cylinder limit below still prevents artificial boosting.
-            TargetRatio = designRatio;
-            ReferenceGripN = originalCoefficient * designMass * TractiveEffortModel.Gravity * driverShare;
-            var bases = Bases(selected, equalise);
-            BeforeForceN = bases.Sum(b => Force(b.Stock, b.Bore, radius));
-            // First pass only reduces excessive ideal pull; never boosts engine
-            // capacity. Keep the engines' area ratios, including small auxiliaries.
-            AreaScale = (float)Math.Min(1d, TargetRatio * ReferenceGripN / BeforeForceN);
-            if (!(AreaScale > 0f) || !TractiveEffortModel.Finite(AreaScale)) throw new InvalidOperationException("Invalid cylinder capacity scale.");
-            try
-            {
-                foreach (var b in bases) SetSizing(b.Stock, b.Bore * (float)Math.Sqrt(AreaScale), b.Flow, b.ChestVolume);
-                AfterForceN = BeforeForceN * AreaScale;
-                EqualisedEngines = equalise && bases.Length > 1 ? bases.Length : 0;
-            }
-            catch { Restore(); throw; }
-        }
-
         internal bool Consistent => stock.All(s => s.Engine.numCylinders == s.Cylinders && s.Engine.pistonStroke == s.Stroke &&
             Math.Abs((float)Area.GetValue(s.Engine) - (float)Math.PI / 4f * s.Engine.cylinderBore * s.Engine.cylinderBore) < .000001f &&
             Math.Abs((float)Volume.GetValue(s.Engine) - (float)Area.GetValue(s.Engine) * s.Engine.pistonStroke * 1000f) < .001f);
@@ -173,11 +133,10 @@ namespace RearrangedS282
         internal void Restore()
         {
             foreach (var s in stock) SetSizing(s, s.Bore, s.Flow, s.ChestVolume);
-            AreaScale = 1f; BeforeForceN = AfterForceN = ReferenceGripN = TargetRatio = 0d;
             GeometrySizing=false;
             EqualisedEngines=0;
             TenderAreaScale = 1f;
-            MinimumFactorOfAdhesion = TenderMinimumFactorOfAdhesion = 0d;
+            TenderMinimumFactorOfAdhesion = 0d;
         }
     }
 }

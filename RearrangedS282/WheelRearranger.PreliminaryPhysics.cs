@@ -23,22 +23,14 @@ namespace RearrangedS282
         internal JObject PreliminaryPhysicsReport() => new JObject {
             ["effectiveDriverShare"] = float.IsNaN(preliminaryDriverShare) ? JValue.CreateNull() : new JValue(preliminaryDriverShare),
             ["effectiveDriverWeightPerAxleN"] = EffectiveDriverWeightPerAxleN,
-            ["cylinderAreaScale"] = cylinderCalibration?.AreaScale ?? 1f,
             ["geometryCylinderSizing"] = cylinderCalibration?.GeometrySizing ?? false,
             ["equalisedEngines"] = cylinderCalibration?.EqualisedEngines ?? 0,
             ["compound"] = articulatedSimulation?.CompoundActive ?? false,
             ["dimensionsConsistent"] = cylinderCalibration == null || cylinderCalibration.Consistent,
-            ["referencePullBeforeN"] = cylinderCalibration?.BeforeForceN ?? 0d,
-            ["referencePullAfterN"] = cylinderCalibration?.AfterForceN ?? 0d,
-            ["referenceGripN"] = cylinderCalibration?.ReferenceGripN ?? 0d,
-            ["stockReferenceRatioCeiling"] = cylinderCalibration?.TargetRatio ?? 0d,
-            ["designReferencePullGripCeiling"] = cylinderCalibration?.TargetRatio ?? 0d,
             ["designMassKg"] = BodyMassPhysics.Rated(loco),
-            ["nominalPressureFraction"] = TractiveEffortModel.NominalPressureFraction,
-            ["minimumDesignFactorOfAdhesion"] = cylinderCalibration?.MinimumFactorOfAdhesion ?? 0d,
             ["tenderMinimumDesignFactorOfAdhesion"] = cylinderCalibration?.TenderMinimumFactorOfAdhesion ?? 0d,
             ["tenderCylinderAreaScale"] = cylinderCalibration?.TenderAreaScale ?? 1f,
-            ["limitations"] = "Rated 124 t effective adhesion; default capacity is reduction-only, optional geometry sizing retains native stroke and follows authored barrel height. Simple articulated engines share their total area, steam flow and chest volume equally. Compound layouts use finite ideal-vapour HP/receiver/LP physics; native parallel-TE comparison does not establish compound pull. Live grip follows actual mass and native rails/sanding. No physical axle-mass redistribution or sustained-power guarantee."
+            ["limitations"] = "Rated mass sets the driver share only. Working bores follow the visible cylinder casings at native stroke (the only 3.x sizing mode); pull is not calibrated to adhesion. Simple articulated engines share their total area, steam flow and chest volume equally. Compound layouts use finite ideal-vapour HP/receiver/LP physics. The Erie tender engine keeps its own reduction-only calibration. Live grip follows actual mass and native rails/sanding. No physical axle-mass redistribution or sustained-power guarantee."
         };
 
         private string EqualEnginesNote(LocoSim.Implementations.ReciprocatingSteamEngine[] active) =>

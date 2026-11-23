@@ -406,48 +406,43 @@ static class Program
         Check(!JsonConvert.SerializeObject(legacyOilSettings).Contains("bigEndOiling"),"Legacy false oilcup preference is discarded");
         if(args.Length>1){if(args[1]=="stock")NativeStockDiscovery();else if(args[1]=="wreck-timeout")ExplodedLateJoin();else if(args[1]=="wreck-ready")ReadyExplodedLateJoin();else throw new ArgumentException("Unknown isolated case");return 0;}
         AbsentAndDisabledFallback();OfflineAndHandshake();HostPolicyAndProfiles();ExistingOfflineProfile();HostStockRollback();NativeStockDiscovery();ExplodedLateJoin();ReadyExplodedLateJoin();ClientRevisionsAndSettings();LateSpawnAndFailures();InvalidStates();NewCatalogueAndFuturePreferences();AppendedArrangementReplication();OptionalFailureRecoveryAndTargets();EpochCompactionAndReordering();ReadinessTimeout();RuntimeAssetIdentity();NativeDeletionLifecycle();
-        OwnedRestorationAuthority();FleetCylinderAndTruckSettings();PhysicalReplicaGate();
+        OwnedRestorationAuthority();TruckSettingsWithoutFleetReapply();PhysicalReplicaGate();
         var report=new{passed=true,checks,cases,compiledProduction=new[]{"MultiplayerSync.cs","MultiplayerSync.Physical.cs","Settings.cs","WheelArrangement.cs","PoweredTenderPolicy.cs","TruckOptions.cs","WheelRearranger.Conventional.cs (CanAutomaticallyReapply)"},materializations,limitations="Actual core, settings and catalogue compiled against managed Unity/game/UMM boundaries. Native conversion and guard hooks are adapter doubles. Physical-body/boiler/mass systems are pass-through doubles for conventional (no-body) cars only and refuse any physical payload; native replica spawn/rebuild is a fixture double (gate proved separately). This proves policy/revision/settings/queue behaviour, not live transport, physical bodies, game authority, driving physics or visual acceptance."};
         File.WriteAllText(args[0],System.Text.Json.JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine($"Core multiplayer validation passed {checks} checks across {cases} cases.");return 0;
     }
-    static void FleetCylinderAndTruckSettings()
+    // 3.x removed the fleet-wide cylinder option (cylinders always follow their
+    // casings), and with it the automatic same-arrangement reapply on a settings change.
+    static void TruckSettingsWithoutFleetReapply()
     {
-        cases++;Reset();Check(!Core.settings.scaleCylinderCapacity&&Core.settings.removedTrailingTruckArrangements.Length==0,"New fleet and truck options default off");
+        cases++;Reset();Check(Core.settings.removedTrailingTruckArrangements.Length==0,"Truck removal option defaults off");
+        Check(typeof(Settings).GetField("scaleCylinderCapacity")==null,"Cylinder sizing option is gone from the settings profile");
         var managed=Car();var untouched=Car();Wheels(managed).TrySwitchStage2(37);Wheels(managed).HasManagedGeometry=true;
-        Core.settings.scaleCylinderCapacity=true;managed.Moving=true;int before=Wheels(managed).Attempts;Tick();
-        Check(Wheels(managed).Attempts==before,"Fleet cylinder change waits for a stopped managed car");
-        managed.Moving=false;managed.SimController.simFlow.Throttle.Value=.5f;
-        int warningCount=Core.Logger.Rows.Count;
-        for(int i=0;i<6;i++)Tick();
-        Check(Wheels(managed).Attempts==before&&Core.Logger.Rows.Count==warningCount,"Stationary open-regulator fleet update waits silently without switch attempts");
-        managed.SimController.simFlow.Throttle.Value=0;managed.SimController.drivingForce.generatedForce=501;Tick();
-        Check(Wheels(managed).Attempts==before,"Fleet update waits for residual driving force");
-        managed.SimController.drivingForce.generatedForce=0;managed.SimController.wheelslipController.IsWheelslipping=true;Tick();
-        Check(Wheels(managed).Attempts==before,"Fleet update waits for wheel slip");
-        managed.SimController.wheelslipController.IsWheelslipping=false;managed.adhesionController.IsWheelSliding=true;Tick();
-        Check(Wheels(managed).Attempts==before,"Fleet update waits for wheel slide");
-        managed.adhesionController.IsWheelSliding=false;Wheels(managed).independentDrive=new WheelRearranger.DriveState{Settled=false};Tick();
-        Check(Wheels(managed).Attempts==before,"Fleet update waits for independent engine groups");
-        Wheels(managed).independentDrive.Settled=true;
+        int before=Wheels(managed).Attempts;
         Core.settings.removedTrailingTruckArrangements=new[]{37};Core.settings.poweredTenderArrangements=new[]{37};
-        managed.Moving=false;Tick();Check(Wheels(managed).Attempts==before+1&&Wheels(managed).UsedSettings.scaleCylinderCapacity,"Fleet sizing reuses authority request/reapply path");
-        Check(Wheels(managed).BodyTransactions==0,"Automatic capacity change preserves a legacy body without entering the tender/body transaction");
-        Check(!Wheels(managed).UsedSettings.RemoveTrailingTruck(37)&&!Wheels(managed).UsedSettings.PoweredTenderEnabled(37),"Automatic fleet sizing retains installed truck and tender preferences");
-        Tick();Check(Wheels(managed).Attempts==before+1&&Wheels(untouched).Attempts==0,"Applied fleet mode is not repeatedly reapplied or imposed on untouched cars");
+        for(int i=0;i<6;i++)Tick();
+        Check(Wheels(managed).Attempts==before&&Wheels(untouched).Attempts==0,"A settings change never reapplies a stopped car automatically");
         MultiplayerSync.RequestChange(managed,37,out _);
         Check(Wheels(managed).BodyTransactions==1,"Explicit manual reapply still requests the body conversion");
-        Check(Wheels(managed).UsedSettings.RemoveTrailingTruck(37)&&Wheels(managed).UsedSettings.PoweredTenderEnabled(37),"Explicit manual reapply still applies all current preferences");
-        Reset();var host=Car();Core.settings.removedTrailingTruckArrangements=new[]{4};Core.settings.scaleCylinderCapacity=true;
-        var xml=new System.Xml.Serialization.XmlSerializer(typeof(Settings));using(var memory=new MemoryStream()){xml.Serialize(memory,Core.settings);memory.Position=0;var restored=(Settings)xml.Deserialize(memory);Check(restored.scaleCylinderCapacity&&restored.RemoveTrailingTruck(4),"Fleet and arrangement preferences persist in existing UMM XML settings");}
+        Check(Wheels(managed).UsedSettings.RemoveTrailingTruck(37)&&Wheels(managed).UsedSettings.PoweredTenderEnabled(37),"Explicit manual reapply applies all current preferences");
+        Reset();var host=Car();Core.settings.removedTrailingTruckArrangements=new[]{4};
+        var xml=new System.Xml.Serialization.XmlSerializer(typeof(Settings));
+        using(var memory=new MemoryStream()){xml.Serialize(memory,Core.settings);memory.Position=0;var restored=(Settings)xml.Deserialize(memory);Check(restored.RemoveTrailingTruck(4),"Arrangement preferences persist in existing UMM XML settings");}
+        {
+            // A 3.0.8.9 Settings.xml still carries the removed element; it must load unchanged otherwise.
+            string legacy;using(var memory=new MemoryStream()){xml.Serialize(memory,Core.settings);legacy=System.Text.Encoding.UTF8.GetString(memory.ToArray());}
+            int close=legacy.LastIndexOf("</Settings>",StringComparison.Ordinal);Check(close>0,"Serialized settings root found");
+            legacy=legacy.Substring(0,close)+"<scaleCylinderCapacity>true</scaleCylinderCapacity>"+legacy.Substring(close);
+            using(var memory=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(legacy))){var restored=(Settings)xml.Deserialize(memory);Check(restored.RemoveTrailingTruck(4),"Legacy Settings.xml with the removed cylinder option still loads its preferences");}
+        }
         MultiplayerSync.BeginHost();Check(MultiplayerSync.TryHostRequest(host.CarGUID,4,1,out _)&&Wheels(host).currentWA==(WheelArrangementType)4,"Host installs arrangement 4 after its BeginHost baseline");
-        Wheels(host).HasManagedGeometry=true;
-        Core.settings.scaleCylinderCapacity=false;Core.settings.removedTrailingTruckArrangements=Array.Empty<int>();Core.settings.poweredTenderArrangements=new[]{4};
+        Wheels(host).HasManagedGeometry=true;int hostAttempts=Wheels(host).Attempts;
+        Core.settings.removedTrailingTruckArrangements=Array.Empty<int>();Core.settings.poweredTenderArrangements=new[]{4};
         Tick();
-        Check(!Wheels(host).UsedSettings.scaleCylinderCapacity&&Wheels(host).UsedSettings.RemoveTrailingTruck(4)&&!Wheels(host).UsedSettings.PoweredTenderEnabled(4),"Host automatic sizing-off retains the installed truck and tender profile");
-        Check(!Core.settings.RemoveTrailingTruck(4)&&Core.settings.PoweredTenderEnabled(4),"Host automatic reapply does not mutate personal preferences");
+        Check(Wheels(host).Attempts==hostAttempts&&Wheels(host).UsedSettings.RemoveTrailingTruck(4)&&!Wheels(host).UsedSettings.PoweredTenderEnabled(4),"Host keeps the installed truck and tender profile until a manual change");
+        Check(!Core.settings.RemoveTrailingTruck(4)&&Core.settings.PoweredTenderEnabled(4),"Host ticks do not mutate personal preferences");
         string packet=MultiplayerSync.SnapshotFor(host.CarGUID).Single();string guid=host.CarGUID;
-        MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(true,"fleet settings");CarSpawner.Instance.AllCars.Clear();var guest=Car(guid);MultiplayerSync.ReceiveState(packet);Tick();
-        Check(!Wheels(guest).UsedSettings.scaleCylinderCapacity&&Wheels(guest).UsedSettings.RemoveTrailingTruck(4)&&!Wheels(guest).UsedSettings.PoweredTenderEnabled(4),"Host automatic cylinder mode and preserved arrangement choices reach guest together");
+        MultiplayerSync.BeginClient();MultiplayerSync.AcceptClient(true,"truck settings");CarSpawner.Instance.AllCars.Clear();var guest=Car(guid);MultiplayerSync.ReceiveState(packet);Tick();
+        Check(Wheels(guest).UsedSettings.RemoveTrailingTruck(4)&&!Wheels(guest).UsedSettings.PoweredTenderEnabled(4),"Host's installed arrangement choices reach the guest together");
         Check(!Core.settings.RemoveTrailingTruck(43),"Locomotive preference cannot remove Erie tender axles");
     }
 }

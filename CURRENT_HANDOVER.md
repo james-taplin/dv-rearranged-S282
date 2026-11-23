@@ -1,3 +1,14 @@
+## 23 November 2026: normalised-cylinder option removed (sim ledger item 3, source checkpoint)
+
+At James's direction, geometry-scaled cylinders are the only 3.x behaviour. The "Match working cylinder
+capacity to cylinder size" UMM checkbox, its setting, the design-adhesion `CylinderCalibration.Apply`
+path and the multiplayer fleet reapply that served it are removed. Old Settings.xml files still load.
+The Erie tender's own reduction stays. The Stage 3 release, diagnostics and structural cores and the
+MP bridge build with zero warnings or errors. Validate.Multiplayer passed: core 225 checks, bridge 219.
+EqualEngines passed 101 checks and FleetFeatures native 22,785. Two October validators that tested only
+the removed path are retired. Details and the README note for the next candidate are in the ledger.
+Not packaged, installed or game-tested.
+
 ## 23 November 2026: sim repair ledger and live mass after conversion (source checkpoint)
 
 Sim repairs are now tracked in [SIM_REPAIR_LEDGER_3x_2026_11_23.md](SIM_REPAIR_LEDGER_3x_2026_11_23.md).
