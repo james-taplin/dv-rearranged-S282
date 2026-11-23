@@ -14,12 +14,27 @@ Physics code was unchanged from that build to 3.0.8.9.
 |---|------|----------|--------|--------|------------|
 | 0 | **Equal engines on simple articulateds** (31, 32, 38, 40, 47, 50). Each rear/middle engine had 48% of the front engine's area, flow and chest, so the front group slipped first. | Split the layout's existing total equally between engines. Compounds keep their smaller HP rear engine. | **DONE** | 2d1b8f68 | Validate.EqualEngines: 107 native checks. FleetFeatures native fleet/compound: 22,785. |
 | 1 | **Live mass after a body conversion.** The boiler resize ran after the mass refresh, so the native 120 s resource timer kept the old water weight in grip. | Refresh the game's mass after every boiler resize, rollback and restore, through the native bogie-ready call. | **DONE** | 0aafbd3c | Recipes physics pass: 12,598 native checks with the fix. The same fixture fails on the 3.0.8.9 DLL (2-10-10-2: 11,061 kg counted against 19,712 kg aboard). |
-| 2 | **Validation gaps.** No physics suite is in the 26-suite release gate. The FleetFeatures truck sub-fixture has not compiled since 5f0d33ee (13 Nov). | Repair the truck fixture. Add Validate.EqualEngines and the FleetFeatures native check to the gate. | **NEXT** | | |
+| 2 | **Validation gaps.** No physics suite is in the 26-suite release gate. The FleetFeatures truck sub-fixture has not compiled since 5f0d33ee (13 Nov). | Repair the truck fixture. Add Validate.EqualEngines and the FleetFeatures native check to the gate. | **DONE** | this checkpoint | New Validate.PhysicsGate: equal-engines 101, fleet-compound 22,785 and fleet-truck 18, all passed in 13 s. The truck fixture gains BodyMassPhysics/GetComponent doubles and now covers stock-mass and body-mass cars. |
 | 3 | **Remove the normalised (design-adhesion) cylinder option.** | James, 23 Nov: geometry-scaled cylinders are the only v3 behaviour. Remove the "Match working cylinder capacity to cylinder size" UMM checkbox and the reduction-only adhesion calibration path. | **DONE** | this checkpoint | Stage 3 release, diagnostics and structural cores plus the MP bridge build with zero warnings or errors. Validate.Multiplayer core: 225 checks, 24 cases, including legacy Settings.xml load and no automatic reapply. Bridge: 219. EqualEngines: 101. FleetFeatures native: 22,785. |
 | 4 | **Erie tender engine grip.** A fixed 0.24 × tender weight × 0.8 clamp: no sand, weather or slip spin-up. | Bring it into the per-group native slip model. | **LATER** | | |
 | 5 | **Driving check.** In game, does the 4-4-4-4 front still break away early, and does a single-axle triplex (38 or 40) start under control? About 4.4× reference pull to grip in cylinder-size mode. | James drives a candidate containing 0–3. The result decides any triplex power change. | **LATER** | | |
 | – | Franklin booster | Not a repair: no booster exists in source. "Franklin" is the Type B valve-gear presentation. Would be a new feature. | **OUT** | | |
 | – | Stock centre of mass; stock-mass fallback for random spawns and pre-3.0.3 saves | Leave alone until a handling or persistence symptom points at either. | **OUT** | | |
+
+## Release validation set (from item 2)
+
+No committed runner exists for the 26-suite offline release set; it is run per candidate and logged in
+`build/candidate-*/full-offline-validation.txt`. From the next candidate onwards, also run
+`Validate.PhysicsGate.ps1` after the Stage 3 build and record its three rows in that log and in the
+validation receipt. Coverage is split as follows:
+
+- **Validate.PhysicsGate:** casing-scaled cylinder sizing, equal simple-articulated engines, compound HP/LP
+  sizing and ledgers, the tender reduction, and the truck override with stock and body mass.
+- **`recipes` (already in the 26):** boiler conversion and the native live-resource-mass case from item 1.
+- **`mp-policy` / Validate.Multiplayer (already in the 26):** legacy Settings.xml and no automatic reapply (item 3).
+
+Still uncovered offline: live TrainCar slip per engine group and driving feel. Those wait for the in-game
+structural capture (diagnostics build) and James's item 5 driving check.
 
 ## Item 3 as done
 

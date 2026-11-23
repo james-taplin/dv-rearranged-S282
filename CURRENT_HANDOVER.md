@@ -1,3 +1,12 @@
+## 23 November 2026: physics release gate (sim ledger item 2, source checkpoint)
+
+From the next candidate, run `Validate.PhysicsGate.ps1` after the Stage 3 build alongside the 26-suite
+offline set, and log its rows. It runs EqualEngines (101 checks), FleetFeatures native fleet/compound
+(22,785) and the FleetFeatures truck fixture (18). The truck fixture had not compiled since 13 Nov; it now
+has the BodyMassPhysics and GetComponent doubles and covers both stock-mass and body-mass cars. All three
+pass on 119dd99f. Ledger items 0–3 are done; item 4 (Erie tender grip) and item 5 (James's driving check)
+remain. Not packaged, installed or game-tested.
+
 ## 23 November 2026: normalised-cylinder option removed (sim ledger item 3, source checkpoint)
 
 At James's direction, geometry-scaled cylinders are the only 3.x behaviour. The "Match working cylinder
