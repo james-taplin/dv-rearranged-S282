@@ -6,21 +6,30 @@ using LocoSim.Implementations;
 
 namespace RearrangedS282
 {
-    // Per-car native engine instances only. No definitions, ports, stroke, chest
-    // state, boiler, event counters or flow limits are rewritten.
+    // Per-car native engine instances only. No definitions, ports, stroke, boiler,
+    // event counters or shared data are rewritten. Steam flow and chest volume
+    // change only while a simple articulated layout shares its engines equally.
     internal sealed class CylinderCalibration
     {
-        private static readonly FieldInfo Area = Field("pistonArea"), Volume = Field("cylinderVolume");
+        private static readonly FieldInfo Area = Field("pistonArea"), Volume = Field("cylinderVolume"),
+            MaxFlow = Field("throttleMaxFlow"), Chest = Field("steamChestVolume"), ChestSteam = Field("steamChestSteamMass");
         private sealed class Snapshot
         {
             internal ReciprocatingSteamEngine Engine;
-            internal float Bore, Stroke, Area, Volume;
+            internal float Bore, Stroke, Area, Volume, Flow, ChestVolume;
             internal int Cylinders;
+        }
+        // The working size an engine starts from before any capacity scale.
+        private struct Base
+        {
+            internal Snapshot Stock;
+            internal float Bore, Flow, ChestVolume;
         }
         private readonly Snapshot[] stock;
         private readonly double originalCoefficient;
         internal float AreaScale { get; private set; } = 1f;
         internal bool GeometrySizing { get; private set; }
+        internal int EqualisedEngines { get; private set; }
         internal double ReferenceGripN { get; private set; }
         internal double TargetRatio { get; private set; }
         internal double BeforeForceN { get; private set; }
@@ -39,22 +48,64 @@ namespace RearrangedS282
                 throw new ArgumentException("Native cylinder calibration baseline is unavailable.");
             originalCoefficient = coefficient;
             stock = engines.Select(e => new Snapshot { Engine = e, Bore = e.cylinderBore, Stroke = e.pistonStroke,
-                Cylinders = e.numCylinders, Area = (float)Area.GetValue(e), Volume = (float)Volume.GetValue(e) }).ToArray();
-            if (stock.Any(s => !(s.Bore > 0f) || !(s.Area > 0f) || !(s.Volume > 0f))) throw new InvalidOperationException("Invalid native cylinder dimensions.");
+                Cylinders = e.numCylinders, Area = (float)Area.GetValue(e), Volume = (float)Volume.GetValue(e),
+                Flow = (float)MaxFlow.GetValue(e), ChestVolume = (float)Chest.GetValue(e) }).ToArray();
+            if (stock.Any(s => !(s.Bore > 0f) || !(s.Area > 0f) || !(s.Volume > 0f) || !(s.Flow > 0f) || !(s.ChestVolume > 0f)))
+                throw new InvalidOperationException("Invalid native cylinder dimensions.");
         }
 
-        private static double Force(Snapshot s, double radius) => TractiveEffortModel.MeanForceN(s.Cylinders,
-            s.Area, s.Stroke, radius, TractiveEffortModel.ReferencePressureBarAbs,
+        private static double Force(Snapshot s, float bore, double radius) => TractiveEffortModel.MeanForceN(s.Cylinders,
+            Math.PI / 4d * bore * bore, s.Stroke, radius, TractiveEffortModel.ReferencePressureBarAbs,
             TractiveEffortModel.ReferenceCutoff, TractiveEffortModel.ReferenceTemperatureC)
             ?? throw new InvalidOperationException("Native reference force is unavailable.");
 
-        internal void Apply(ReciprocatingSteamEngine[] activeLocomotiveEngines, float radius, float massKg, float driverShare, int poweredAxles,float ratedMassKg=ConventionalPhysics.ReferenceOperatingMassKg)
+        // A simple (non-compound) articulated layout divides its total capacity
+        // equally between its engines, as a duplex divides one conventional
+        // engine's cylinders. Total piston area, steam flow and chest volume
+        // are kept, so the layout neither gains nor loses steam demand.
+        private static Base[] Bases(Snapshot[] selected, bool equalise)
+        {
+            if (!equalise || selected.Length < 2)
+                return selected.Select(s => new Base { Stock = s, Bore = s.Bore, Flow = s.Flow, ChestVolume = s.ChestVolume }).ToArray();
+            if (selected.Any(s => s.Cylinders != selected[0].Cylinders || s.Stroke != selected[0].Stroke))
+                throw new InvalidOperationException("Equal articulated engines need the same stroke and cylinder count.");
+            int n = selected.Length;
+            float area = selected.Sum(s => s.Area) / n;
+            float bore = (float)Math.Sqrt(4d * area / Math.PI);
+            float flow = selected.Sum(s => s.Flow) / n, chest = selected.Sum(s => s.ChestVolume) / n;
+            return selected.Select(s => new Base { Stock = s, Bore = bore, Flow = flow, ChestVolume = chest }).ToArray();
+        }
+
+        private static void SetSizing(Snapshot s, float bore, float flow, float chestVolume)
+        {
+            float area = (float)Math.PI / 4f * bore * bore;
+            s.Engine.cylinderBore = bore;
+            Area.SetValue(s.Engine, area);
+            Volume.SetValue(s.Engine, area * s.Stroke * 1000f);
+            MaxFlow.SetValue(s.Engine, flow);
+            float oldChest = (float)Chest.GetValue(s.Engine);
+            if (oldChest == chestVolume) return;
+            // A smaller chest keeps its pressure by venting the excess; a larger
+            // one keeps its trapped mass at lower pressure. Never creates steam.
+            float mass = (float)ChestSteam.GetValue(s.Engine);
+            Chest.SetValue(s.Engine, chestVolume);
+            if (chestVolume < oldChest) ChestSteam.SetValue(s.Engine, mass * chestVolume / oldChest);
+        }
+
+        private Snapshot[] Select(ReciprocatingSteamEngine[] engines)
+        {
+            var selected = engines.Select(e => stock.Single(s => ReferenceEquals(s.Engine, e))).ToArray();
+            if (selected.Distinct().Count() != selected.Length) throw new ArgumentException("Duplicate native engine in calibration.");
+            return selected;
+        }
+
+        internal void Apply(ReciprocatingSteamEngine[] activeLocomotiveEngines, float radius, float massKg, float driverShare, int poweredAxles,
+            float ratedMassKg = ConventionalPhysics.ReferenceOperatingMassKg, bool equalise = false)
         {
             Restore();
             if (activeLocomotiveEngines == null || activeLocomotiveEngines.Length == 0) return;
             if (!(massKg > 0f) || !(radius > 0f) || !(driverShare > 0f && driverShare <= 1f)) throw new ArgumentException("Invalid load/radius for cylinder calibration.");
-            var selected = activeLocomotiveEngines.Select(e => stock.Single(s => ReferenceEquals(s.Engine, e))).ToArray();
-            if (selected.Distinct().Count() != selected.Length) throw new ArgumentException("Duplicate native engine in calibration.");
+            var selected = Select(activeLocomotiveEngines);
             double designMass = ratedMassKg;
             if(!TractiveEffortModel.Finite(designMass)||designMass<=0)throw new ArgumentException("Invalid rated design mass.");
             // Convert historical-style nominal TE to the SAME native reference
@@ -68,22 +119,17 @@ namespace RearrangedS282
             // original-cylinder limit below still prevents artificial boosting.
             TargetRatio = designRatio;
             ReferenceGripN = originalCoefficient * designMass * TractiveEffortModel.Gravity * driverShare;
-            BeforeForceN = selected.Sum(s => Force(s, radius));
+            var bases = Bases(selected, equalise);
+            BeforeForceN = bases.Sum(b => Force(b.Stock, b.Bore, radius));
             // First pass only reduces excessive ideal pull; never boosts engine
-            // capacity. Keep auxiliary/main area ratios, including small auxiliaries.
+            // capacity. Keep the engines' area ratios, including small auxiliaries.
             AreaScale = (float)Math.Min(1d, TargetRatio * ReferenceGripN / BeforeForceN);
             if (!(AreaScale > 0f) || !TractiveEffortModel.Finite(AreaScale)) throw new InvalidOperationException("Invalid cylinder capacity scale.");
             try
             {
-                foreach (var s in selected)
-                {
-                    float bore = s.Bore * (float)Math.Sqrt(AreaScale);
-                    float area = (float)Math.PI / 4f * bore * bore;
-                    s.Engine.cylinderBore = bore;
-                    Area.SetValue(s.Engine, area);
-                    Volume.SetValue(s.Engine, area * s.Stroke * 1000f);
-                }
+                foreach (var b in bases) SetSizing(b.Stock, b.Bore * (float)Math.Sqrt(AreaScale), b.Flow, b.ChestVolume);
                 AfterForceN = BeforeForceN * AreaScale;
+                EqualisedEngines = equalise && bases.Length > 1 ? bases.Length : 0;
             }
             catch { Restore(); throw; }
         }
@@ -92,18 +138,22 @@ namespace RearrangedS282
             Math.Abs((float)Area.GetValue(s.Engine) - (float)Math.PI / 4f * s.Engine.cylinderBore * s.Engine.cylinderBore) < .000001f &&
             Math.Abs((float)Volume.GetValue(s.Engine) - (float)Area.GetValue(s.Engine) * s.Engine.pistonStroke * 1000f) < .001f);
 
-        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale)
+        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale,bool equalise=false)
         {
             Restore();
-            foreach(var engine in engines)
+            var bases=Bases(Select(engines),equalise);
+            try
             {
-                var source=stock.Single(s=>ReferenceEquals(s.Engine,engine));
-                float scale=boreScale(engine);
-                if(!TractiveEffortModel.Finite(scale)||scale<.1f||scale>3f)throw new InvalidOperationException("Invalid working cylinder bore scale.");
-                float bore=source.Bore*scale,area=(float)Math.PI*.25f*bore*bore;
-                engine.cylinderBore=bore;Area.SetValue(engine,area);Volume.SetValue(engine,area*source.Stroke*1000f);
+                foreach(var b in bases)
+                {
+                    float scale=boreScale(b.Stock.Engine);
+                    if(!TractiveEffortModel.Finite(scale)||scale<.1f||scale>3f)throw new InvalidOperationException("Invalid working cylinder bore scale.");
+                    SetSizing(b.Stock,b.Bore*scale,b.Flow,b.ChestVolume);
+                }
+                GeometrySizing=true;
+                EqualisedEngines=equalise&&bases.Length>1?bases.Length:0;
             }
-            GeometrySizing=true;
+            catch{Restore();throw;}
         }
 
         internal void ApplyTender(ReciprocatingSteamEngine engine, float radius,float ratedMassKg=TenderDesignMassKg)
@@ -115,23 +165,17 @@ namespace RearrangedS282
                 2d * radius, ratedMassKg * TenderDesignDriverShare);
             double nominalTarget = ratedMassKg * TenderDesignDriverShare * TractiveEffortModel.Gravity /
                 TenderMinimumFactorOfAdhesion;
-            TenderAreaScale = (float)Math.Min(1d, nominalTarget * TractiveEffortModel.ReferenceToNominalForceRatio / Force(s, radius));
-            try
-            {
-                float bore = s.Bore * (float)Math.Sqrt(TenderAreaScale);
-                float area = (float)Math.PI / 4f * bore * bore;
-                engine.cylinderBore = bore;
-                Area.SetValue(engine, area);
-                Volume.SetValue(engine, area * s.Stroke * 1000f);
-            }
+            TenderAreaScale = (float)Math.Min(1d, nominalTarget * TractiveEffortModel.ReferenceToNominalForceRatio / Force(s, s.Bore, radius));
+            try { SetSizing(s, s.Bore * (float)Math.Sqrt(TenderAreaScale), s.Flow, s.ChestVolume); }
             catch { Restore(); throw; }
         }
 
         internal void Restore()
         {
-            foreach (var s in stock) { s.Engine.cylinderBore = s.Bore; Area.SetValue(s.Engine, s.Area); Volume.SetValue(s.Engine, s.Volume); }
+            foreach (var s in stock) SetSizing(s, s.Bore, s.Flow, s.ChestVolume);
             AreaScale = 1f; BeforeForceN = AfterForceN = ReferenceGripN = TargetRatio = 0d;
             GeometrySizing=false;
+            EqualisedEngines=0;
             TenderAreaScale = 1f;
             MinimumFactorOfAdhesion = TenderMinimumFactorOfAdhesion = 0d;
         }

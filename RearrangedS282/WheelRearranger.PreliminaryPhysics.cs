@@ -25,6 +25,7 @@ namespace RearrangedS282
             ["effectiveDriverWeightPerAxleN"] = EffectiveDriverWeightPerAxleN,
             ["cylinderAreaScale"] = cylinderCalibration?.AreaScale ?? 1f,
             ["geometryCylinderSizing"] = cylinderCalibration?.GeometrySizing ?? false,
+            ["equalisedEngines"] = cylinderCalibration?.EqualisedEngines ?? 0,
             ["compound"] = articulatedSimulation?.CompoundActive ?? false,
             ["dimensionsConsistent"] = cylinderCalibration == null || cylinderCalibration.Consistent,
             ["referencePullBeforeN"] = cylinderCalibration?.BeforeForceN ?? 0d,
@@ -37,8 +38,12 @@ namespace RearrangedS282
             ["minimumDesignFactorOfAdhesion"] = cylinderCalibration?.MinimumFactorOfAdhesion ?? 0d,
             ["tenderMinimumDesignFactorOfAdhesion"] = cylinderCalibration?.TenderMinimumFactorOfAdhesion ?? 0d,
             ["tenderCylinderAreaScale"] = cylinderCalibration?.TenderAreaScale ?? 1f,
-            ["limitations"] = "Rated 124 t effective adhesion; default capacity is reduction-only, optional geometry sizing retains native stroke and follows authored barrel height. Compound layouts use finite ideal-vapour HP/receiver/LP physics; native parallel-TE comparison does not establish compound pull. Live grip follows actual mass and native rails/sanding. No physical axle-mass redistribution or sustained-power guarantee."
+            ["limitations"] = "Rated 124 t effective adhesion; default capacity is reduction-only, optional geometry sizing retains native stroke and follows authored barrel height. Simple articulated engines share their total area, steam flow and chest volume equally. Compound layouts use finite ideal-vapour HP/receiver/LP physics; native parallel-TE comparison does not establish compound pull. Live grip follows actual mass and native rails/sanding. No physical axle-mass redistribution or sustained-power guarantee."
         };
+
+        private string EqualEnginesNote(LocoSim.Implementations.ReciprocatingSteamEngine[] active) =>
+            (cylinderCalibration?.EqualisedEngines ?? 0) == 0 ? "" :
+            $"; {cylinderCalibration.EqualisedEngines} equal engines at {active[0].cylinderBore * 1000f:F0} mm bore";
 
         internal JObject RearDriverFollowerReport()
         {

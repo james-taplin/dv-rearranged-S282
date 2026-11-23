@@ -1,3 +1,33 @@
+## 23 November 2026: equal engines on the simple articulateds (source checkpoint)
+
+A read-only sim audit found that every articulated rear and middle engine had 48% of the
+main engine's piston area, steam flow and chest volume (`RearCapacityFraction`, 424 mm
+against 610 mm). Since independent slip gives each engine group equal grip per axle, the
+front group slipped first, at about 1.6x its grip on the 4-4-4-4 against 0.8x for the rear.
+It was about 6.7x on the single-axle triplexes in cylinder-size mode. That ratio suits
+compounds, where the rear engine is the smaller HP engine, but not simple duplexes or triplexes.
+
+The simple articulateds (31, 32, 38, 40, 47, 50) now share each layout's existing total
+piston area, steam flow and chest volume equally. The duplexes and Little Boy run at 525 mm
+per engine and the triplexes at 494 mm, before casing or adhesion scaling. The total reference
+pull, steam demand and default adhesion area scale are unchanged. Compounds (37, 41, 42, 43,
+45, 46, 52) keep their HP/LP sizes. A shrunk chest vents its excess at constant pressure and an
+enlarged one keeps its mass, so no steam is created. Restore returns stock flow and chest too.
+The preliminary-physics report gains `equalisedEngines`.
+
+Stage 3 core built with zero warnings or errors. The new Validate.EqualEngines passed 107 native
+checks against the installed engine class. Validate.FleetFeatures native fleet/compound passed
+22,785. Its truck sub-fixture does not compile because it has been stale since 5f0d33ee
+(13 Nov), when TruckOptions started using BodyMassPhysics. The change has not been packaged,
+installed or game-tested.
+
+Other audit findings, not acted on yet:
+- No Franklin booster exists in source.
+- Live mass misses the boiler-water change after a body conversion until the native 120 s
+  resource refresh.
+- The single-axle triplexes remain the most slip-prone layouts, at about 4.4x reference
+  pull to grip in cylinder-size mode.
+
 ## CURRENT — 23 November 2026: 3.0.8.9-indev built, validated and installed (not pushed or published)
 
 Built from 3.X.X-dev at 58a75a39: the commits since the installed 3.0.8.8 (797f781b),
