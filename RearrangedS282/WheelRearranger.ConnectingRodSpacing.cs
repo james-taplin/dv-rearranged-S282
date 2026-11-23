@@ -20,6 +20,8 @@ namespace RearrangedS282
         private bool connectingRodSpacingActive;
         private string connectingRodSpacingPreparationError;
         internal float DriverGroupRearwardM { get; private set; }
+        // Cylinder advance applied with the main rods (4-4-x centring), kept for the structural test.
+        internal float ConnectingRodCylinderAdvanceM { get; private set; }
         internal bool ConnectingRodSpacingActive => connectingRodSpacingActive;
         internal int ConnectingRodSpacingRetargetCount => connectingRodRetargetDrives.Count;
 
@@ -103,6 +105,7 @@ namespace RearrangedS282
             float amount = ClampDriverGroupRearwardMetres(requested);
             connectingRodSpacingActive = true;
             DriverGroupRearwardM = amount;
+            ConnectingRodCylinderAdvanceM = cylinderAdvanceM;
             curveGroups = null;
             bool stockCylinders = id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s260;
             if (amount == 0f && cylinderAdvanceM == 0f && !stockCylinders) return;
@@ -178,6 +181,7 @@ namespace RearrangedS282
             connectingRodSpacingRestore.Clear();
             connectingRodSpacingActive = false;
             DriverGroupRearwardM = 0f;
+            ConnectingRodCylinderAdvanceM = 0f;
             curveGroups = null;
         }
 

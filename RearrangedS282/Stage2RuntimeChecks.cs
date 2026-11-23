@@ -638,9 +638,16 @@ namespace RearrangedS282
                         if (Mathf.Abs((float)changed["extraCoupledPitchM"] - expectedPitch) > .00001f)
                             throw new InvalidOperationException("Driver pitch does not match the selected setting.");
                         float expectedRearward = pitched ? WheelRearranger.ClampDriverGroupRearwardMetres(WheelRearranger.RequestedDriverRearwardM(id)) : 0f;
+                        // Mirrors ApplyConnectingRodSpacing: both drives are retargeted for stock
+                        // cylinders (2-6-0/2-6-2), a rearward driver group, or a cylinder advance
+                        // (4-4-x cylinders centred on their lead bogie, be8dc9fb).
+                        float cylinderAdvance = (float)changed["connectingRodCylinderAdvanceM"];
+                        bool centred = id == (int)WheelArrangementType.s440 || id == (int)WheelArrangementType.s442 || id == (int)WheelArrangementType.s444;
+                        bool stockCylinderRods = id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s260;
                         if ((bool)changed["connectingRodSpacingActive"] != pitched ||
                             Mathf.Abs((float)changed["driverGroupRearwardM"] - expectedRearward) > .00001f ||
-                            (int)changed["precisionRodRetargets"] != (id == (int)WheelArrangementType.s262 || expectedRearward != 0f ? 2 : 0))
+                            centred != (pitched && cylinderAdvance != 0f) ||
+                            (int)changed["precisionRodRetargets"] != (pitched && (stockCylinderRods || expectedRearward != 0f || cylinderAdvance != 0f) ? 2 : 0))
                             throw new InvalidOperationException("Main connecting-rod spacing does not match the selected setting.");
                         if ((int)changed["axles"] != total || (int)changed["entityAxles"] != total ||
                             (int)changed["powered"] != powered || (int)changed["poweredPort"] != powered)
@@ -864,6 +871,7 @@ namespace RearrangedS282
                 ["extraCoupledPitchM"] = car.GetComponent<WheelRearranger>()?.DriverLayoutExtraPitchM ?? 0f,
                 ["connectingRodSpacingActive"] = car.GetComponent<WheelRearranger>()?.ConnectingRodSpacingActive == true,
                 ["driverGroupRearwardM"] = car.GetComponent<WheelRearranger>()?.DriverGroupRearwardM ?? 0f,
+                ["connectingRodCylinderAdvanceM"] = car.GetComponent<WheelRearranger>()?.ConnectingRodCylinderAdvanceM ?? 0f,
                 ["precisionRodRetargets"] = car.GetComponent<WheelRearranger>()?.ConnectingRodSpacingRetargetCount ?? 0,
                 ["articulated"] = car.GetComponent<WheelRearranger>()?.ArticulatedGeometryActive == true,
                 ["engines"] = new JArray(engines.Select(e => new JObject {
