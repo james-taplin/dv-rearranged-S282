@@ -244,3 +244,16 @@ Both leading wheelsets use 93% of their former radial scale. The axle
 heights and rolling radius follow that scale. Stage 3 compilation, the
 structural matrix and 24 connecting rod fixture cases passed. Visual fit
 and rolling on track are pending James's DV check.
+
+### Pacific and Hudson lead bogie clearance
+
+Both lead wheelsets use radial scale 0.98 in place of 1.25. Axle height
+and rolling radius follow the new size. The front axle and its support
+move from Z10.80 m to Z10.723 m. The rear axle stays at Z8.30 m, giving
+about 503 mm from each axle centre to the nearest native casing face.
+
+The installed flange and pilot meshes give about 42 mm of minimum
+sampled clearance across both pilot LODs at 0°, ±3° and ±6° bogie yaw.
+The sample uses the rotating flange envelope and nominal suspension
+height. Stage 3 and the structural matrix passed. Live clearance is
+pending James's DV check.

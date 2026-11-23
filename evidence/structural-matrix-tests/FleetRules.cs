@@ -144,6 +144,7 @@ internal static class FleetRules
             L.Lead.Add(new Wheel(FrontBogie + firstZ, a1.y));
             L.Lead.Add(new Wheel(FrontBogie + second, secondY));
             if (n == "s462Scotch") foreach (var w in L.Lead) w.R = .352f * Const("ScotchLeadWheelScale"); // ApplyScotchGliderGeometry
+            if (n == "s462" || n == "s464") foreach (var w in L.Lead) w.R *= Const("PacificHudsonLeadWheelScale") / 1.25f;
             if (centredFourCoupled) foreach (var w in L.Lead) w.R *= Const("FourCoupledLeadWheelScaleFactor");
         }
         // Drivers.
@@ -687,6 +688,14 @@ internal static class FleetRules
                         if (frontAxle - wr < (L.CylFront ?? cr + CylLength) - .005f) faults.Add($"front lead wheel reaches {R3((L.CylFront ?? cr + CylLength) - (frontAxle - wr))} m under the cylinders");
                     }
                     row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (L.CylFront ?? cr + CylLength));
+                    if (L.Id == 4 || L.Id == 5)
+                    {
+                        if (Math.Abs(cr - rearAxle - (frontAxle - L.CylFront.Value)) > .005f)
+                            faults.Add("the lead axles have unequal clearances to the native casing");
+                        // Installed pilot/tyre mesh sweep at the corrected axle datum.
+                        if (frontAxle > 10.725f || L.Lead.Max(w => w.R) > .352f)
+                            faults.Add("the leading wheel exceeds the measured cowcatcher clearance");
+                    }
                     if (rearAxle > cr - StraddleClear - .005f) faults.Add($"rear lead axle {R3(cr - rearAxle)} m behind the cylinders (needs {StraddleClear})");
                     if (frontAxle < (L.CylFront ?? cr + CylLength) + StraddleClear - .005f) faults.Add($"front lead axle {R3(frontAxle - (L.CylFront ?? cr + CylLength))} m ahead of the cylinders (needs {StraddleClear})");
                 }

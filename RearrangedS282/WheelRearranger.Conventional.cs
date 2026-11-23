@@ -223,6 +223,7 @@ namespace RearrangedS282
 #endif
                             if (WheelArrangement.IsScotchGliderVariant(id)) ApplyScotchGliderGeometry(id == (int)WheelArrangementType.s462Alternate);
                             ApplyScaledLeadBogie(id);
+                            if (UsesSmallerPacificHudsonLeadWheels(id)) ResizeLeadingWheels(PacificHudsonLeadWheelScale / 1.25f);
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             ApplyHighSpeedDriverScale(id, sim.drivingForce.wheelRadius);
                             ApplyExpressSetback(id);

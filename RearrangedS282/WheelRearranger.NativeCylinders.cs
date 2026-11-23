@@ -21,12 +21,17 @@ namespace RearrangedS282
 
         internal const float FourCoupledLeadWheelScaleFactor = .93f;
         private const float FourCoupledLeadRollingRadiusM = .44375f * FourCoupledLeadWheelScaleFactor;
+        internal const float PacificHudsonLeadWheelScale = .98f;
+        private const float PacificHudsonLeadRollingRadiusM = .355f * PacificHudsonLeadWheelScale;
         // Midpoint of the drawn native casing (LOD0 Z8.802825..10.220049).
         // Full casing normalization retains this length about the rear datum.
         internal const float NativeCasingMidpointZ = 9.511437f;
 
         private static bool CentresFourCoupledCylinders(int id) => id == (int)WheelArrangementType.s440 ||
             id == (int)WheelArrangementType.s442 || id == (int)WheelArrangementType.s444;
+
+        private static bool UsesSmallerPacificHudsonLeadWheels(int id) =>
+            id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464;
 
         private float CentreFourCoupledCylinders(int id)
         {
@@ -36,19 +41,23 @@ namespace RearrangedS282
             float mappedFace = transform.InverseTransformPoint(driveR.TransformPoint(Vector3.forward * face)).z;
             float advance = axleMidpoint - (mappedFace + NativeCasingMidpointZ - face);
             guideAdvanceM = advance;
+            ResizeLeadingWheels(FourCoupledLeadWheelScaleFactor);
+            return advance;
+        }
 
+        private void ResizeLeadingWheels(float scaleFactor)
+        {
             foreach (var axle in new[] { firstFrontAxle, secondFrontAxle })
             {
-                axle.localScale = Vector3.Scale(axle.localScale, new Vector3(1f, FourCoupledLeadWheelScaleFactor, FourCoupledLeadWheelScaleFactor));
+                axle.localScale = Vector3.Scale(axle.localScale, new Vector3(1f, scaleFactor, scaleFactor));
                 var position = axle.localPosition;
-                position.y *= FourCoupledLeadWheelScaleFactor;
+                position.y *= scaleFactor;
                 axle.localPosition = position;
             }
             // The native rotater also serves carrying wheels that keep their
             // previous radius. GeometryState restores its array on a switch.
             foreach (var rotater in transform.Find("[wheel rotation]").GetComponents<WheelRotationViaCode>())
                 rotater.transformsToRotate = rotater.transformsToRotate.Where(t => t != firstFrontAxle && t != secondFrontAxle).ToArray();
-            return advance;
         }
 
         // Metres (world, along the loco) from the scaled mapping of the native cylinder face back to the native face.

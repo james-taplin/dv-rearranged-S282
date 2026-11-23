@@ -49,7 +49,7 @@ internal static class Program {
     "Easy Rider has ten axle positions and two carrying bogie pivots");
    var hudson=fleet.OfType<JObject>().Single(row=>(int)row["id"]==5);
    Check(Math.Abs((float)hudson["frontDriverZ"]-6.017f)<.001f,"Hudson front driver holds its longitudinal datum");
-   Check(((JArray)hudson["leadZ"]).Values<float>().SequenceEqual(new[]{8.3f,10.8f}),"Hudson leading axle positions are retained");
+   Check(((JArray)hudson["leadZ"]).Values<float>().SequenceEqual(new[]{8.3f,10.723f}),"Hudson front lead axle mirrors the retained rear axle about the casing");
    Check(Math.Abs((float)hudson["cabOverLastTrailingAxle"]+.004f)<.001f,"Hudson cab maintains its offset from the rear trailing axle");
    var fourteen=fleet.OfType<JObject>().Single(row=>(int)row["id"]==39);
    Check(Math.Abs(BodyPhysicsProfile.Delta(39)-3.77f)<.001f,"4-14-4 body delta stays at 3.77 m");
