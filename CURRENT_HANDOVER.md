@@ -1,4 +1,16 @@
-## CURRENT — 23 November 2026: 3.0.9.2-indev built, validated and installed (not pushed or published)
+## CURRENT — 24 November 2026: 3.0.9.3-indev built, validated and installed (not pushed or published)
+
+Built from 7ca4ae30: the 2-2-2 polish commits 659d7dfe..04fae1f9 and the 62 cm lead wheels on the
+4-4-4-4 (0bd858f7) and Northern (d30feeb8). The sim is unchanged. Build.BodyLength.ps1 now stages
+the Stirling bundle build/stirling-fit/assets-polish-20261124d (EE3E41D2…), the only bundle whose
+authoring validation matches the committed stirling_bodywork.json. The build had 0 warnings and
+0 errors (core EB732508…). The 17 fast suites, PhysicsGate and the full 26-suite set passed after
+install. The post-install run was stopped once after 4 suites; the remaining 5 were resumed and
+passed (transitions 730 s while the game was running). The installed bundle hash was verified,
+Settings.xml preserved and 3.0.9.2 backed up. The Stirling native-fit fixture is not part of the
+release set and was not rerun here. In-game checks are with James (see CANDIDATE_3_0_9_3.txt).
+
+## 23 November 2026: 3.0.9.2-indev built, validated and installed (superseded by 3.0.9.3)
 
 Built from 994ef237: the layout refits c7ffa400..a2121c91 on top of 3.0.9.1. Sim unchanged.
 Core 28D606A8…; 0 warnings and 0 errors. The 17 fast suites, PhysicsGate and the full 26-suite set
