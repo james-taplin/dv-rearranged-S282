@@ -1,4 +1,22 @@
-## CURRENT — 24 November 2026: 3.0.9.4-indev built, validated and installed (not pushed or published)
+## CURRENT — 24 November 2026: 3.0.9.5-indev built, validated and installed (not pushed or published)
+
+3.0.9.4 removed the StirlingMotion error flood (none logged), but James's session still crashed with
+"VirtualAlloc remapping failed" in BodyLengthMesh.Resize during a save reload; 3.0.9.3 had crashed the
+same way on reload. For every island of a composite body mesh, Select cloned the whole mesh and
+re-read all channels through ArticulatedFrameClipper.Clip. Object.Destroy deferred the frees to frame
+end, while a save load restores every body in one frame. 998f65d2 reads each mesh once (IslandReader,
+same output as the old path) and frees temporaries with DestroyImmediate.
+
+3.0.9.5-indev was built from e44fb077 with 0 warnings and 0 errors (core 6904C853…). Before install,
+the 17 fast suites, PhysicsGate and the four native body-mesh passes on the fix all passed. After
+install the full 26-suite set passed. The native body passes kept their check counts and ran 2–3×
+faster: recipes 140 s (was ~305), transitions 233 s (~600), contact frames 32 s (~75), tender
+21 s (~45). The build snapshot matches the committed source. Another session's later uncommitted
+edits (Conventional.cs, new WheelRearranger.DrivenSprings.cs, from 02:01) are not in this build.
+Settings.xml was preserved and 3.0.9.4 is backed up. James should reload a long-body save several
+times in one session.
+
+## 24 November 2026: 3.0.9.4-indev built, validated and installed (superseded by 3.0.9.5)
 
 James's 3.0.9.3 session crashed at 01:11 with "VirtualAlloc remapping failed". Mono could not grow
 while BodyLengthLoad.RestoreEarly resized a long body during his third save load. From the structural
