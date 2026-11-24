@@ -67,6 +67,11 @@ namespace RearrangedS282
                     Move(car,root.Find(name),layout.RearShift);
                 Move(car,root.Find("s282a_whistle"),layout.WhistleSectionShift);
                 Move(car,container.Find(lod==0?"s282_glass":"s282_glass_LOD1"),layout.RearShift);
+                // The visible gear-light bulb is a separate renderer from its [cab lights] spotlight
+                // (which BodyLengthCab already carries with the cab). Its housing is a small island in
+                // the body mesh and takes the full cab shift, so the bulb takes it too, keeping its
+                // native spacing from the housing. (Measured on the native Mikado, 24 Nov 2026.)
+                Move(car,container.Find(lod==0?"s282_valve_gear_light":"s282_valve_gear_light_LOD1"),layout.RearShift);
                 Move(car,container.Find(lod==0?"s282_bell_hammer":"s282_bell_hammer_LOD1"),layout.BellShift);
             }
             foreach(string name in new[]{"Blowdown","DynamoSteam","BlowbackParticles"})

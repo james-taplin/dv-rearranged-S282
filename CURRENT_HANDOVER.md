@@ -350,16 +350,24 @@ To check in game: both arm pins seat the rod on every Walschaerts articulated en
 curve. The one assumption the fixture cannot test: the rear clone's cab rod is inactive, and the far end reads its
 transform; if Unity does not animate that inactive transform, the far end would sit at the rear arm's rest pose.
 
-**Gear-light bulb (OUTSTANDING; not fixed, not reproduced offline).** James's screenshots (4-14-4, Super Single) show the
-cab gear-light bulb floating away from its housing. The bulb is the native `[cab lights] - gearlights` object. The only
-code that moves it is `BodyLengthCab.Scan`, by the full `RearShift = -Delta` whenever `Delta != 0`. Its housing is part
-of the body mesh, reshaped island by island in `BodyLengthMesh.Resize`: a low island matching `FixedChassis` shifts by 0,
-a small island by `MapZ(centre) - centre`, the rest are stretched and shifted by `RearShift`. A housing island that does
-not move by exactly `RearShift` leaves the bulb off by up to |Delta|; the Stirling kit also replaces the native frame
-parts, so the Super Single bulb may have no housing at all. Only the stock 2-8-2 and the 4-0-4 (Delta 0) never move it.
-Next step: print the housing island's bounds and classification per Delta (`evidence/body-length-tests`,
-`Validate.BodyLength.ps1`), then either move the bulb with the island it sits in or move the island with the bulb; check
-the Super Single separately. Needs the native housing coordinates, which are not in the repo.
+**Gear-light bulb (24 Nov 2026: source fix committed; not game-tested, not built into a package).** The earlier reading
+was wrong about what floats. `[cab lights] - gearlights` holds only the Unity spotlight (it already follows the cab
+through `BodyLengthCab`). The visible bulb is a separate renderer, `Static_LOD0/s282_valve_gear_light`, which the
+body-length code never moved, so it stayed at its stock position while its housing (a small island in the body mesh,
+LMS `s282a_body` LOD0 |X| 1.167..1.218, Y 1.140..1.245, Z .380..513) took the full cab shift `RearShift = -Delta`
+under the small-island rule (it bypasses `FixedChassis`). Measured by Codex on the native Mikado in resources.assets
+(spotlight child at (1.291, 1.083, .602); bulb drawn centre (1.192, 1.177, .574), Z .516..633) and brought in by
+James; I did not re-measure. Fix: `BodyLengthPresentation.Finish` now moves `s282_valve_gear_light` (and an assumed
+`_LOD1` twin; a missing node is skipped) by `layout.RearShift`, as for `s282_glass`. Expected bulb error that this
+removes: Erie id 43 2.000 m, 4-14-4 id 39 3.770 m, 2-10-10-2 id 46 6.883 m, equal to |Delta|. Super Single (id 36):
+shortening carries the housing to Z 2.38..2.52, where `StirlingContactGeometry.ObsoleteLowerBody` deleted it;
+`GearLightHousing` now exempts those islands. Its bounds are the measured housing with small margins and may also
+keep small rim/mount details; check the Super Single by eye. Validation: full Stage 3 compile 0 errors;
+`Validate.BodyLength` and `Validate.BodyDimensions` pass. `Validate.BodyRestore` and `Validate.BodyRecipes` fail at
+their native probe with an InvalidCastException in `BodyRestoreProbe.Invoke`; the same error is in a 19 Nov log
+and a clean-HEAD run also fails, so it predates this change. No new fixture covers the bulb (the real code needs
+a TrainCar and LMS); game check: bulb sits in its housing on the Erie, 4-14-4, 2-10-10-2 and Super Single, and no
+stray housing pieces on the Super Single.
 
 ## CURRENT — 21 November 2026: 3.0.8.6-indev built, validated and installed
 

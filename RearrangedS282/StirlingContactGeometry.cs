@@ -122,7 +122,13 @@ namespace RearrangedS282
             b.min.z > 2.1f && b.max.z < 4.9f;
         private static Vector3 LiftAshpan(Vector3 p) => new Vector3(p.x,
             Mathf.LerpUnclamped(1.05f, 2.199f, (p.y - .152f) / (2.199f - .152f)), p.z);
-        private static bool ObsoleteLowerBody(Bounds b) => b.max.y < 2.15f && b.min.z >= 2.2f && b.max.z < 10.4f ||
+        // The native gear-light housing (stock Mikado LMS body: |X| 1.167..1.218, Y 1.140..1.265, Z .380..518,
+        // plus its rim and mounting details). Shortening the Super Single carries it to Z 2.38..2.52, where the
+        // lower-body cleanup below would delete it while the bulb is still drawn there.
+        private static bool GearLightHousing(Bounds b) => b.min.x * b.max.x > 0f &&
+            Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) > 1.15f && Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) < 1.25f &&
+            b.min.y > 1.12f && b.max.y < 1.28f && b.size.x < .07f && b.size.y < .17f && b.size.z < .16f;
+        private static bool ObsoleteLowerBody(Bounds b) => !GearLightHousing(b) && b.max.y < 2.15f && b.min.z >= 2.2f && b.max.z < 10.4f ||
             // Measured disconnected former trailing-truck brackets behind the
             // shortened firebox; preserve all other rear cab/step islands.
             b.min.x * b.max.x > 0f && Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) > .26f &&
