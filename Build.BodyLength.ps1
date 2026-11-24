@@ -27,7 +27,9 @@ if(Test-Path -LiteralPath $candidate){throw 'Candidate exists; inspect it before
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $installed=Join-Path $GamePath 'Mods/RearrangedS282'
 function InstalledHashes {
-    @(Get-ChildItem -LiteralPath $installed -File -Recurse | Get-FileHash -Algorithm SHA256 | Sort-Object Path | Select-Object Path,Hash)
+    # The running game rewrites its own report and UMM settings; the build never touches the install.
+    @(Get-ChildItem -LiteralPath $installed -File -Recurse | Where-Object { $_.Name -notin @('stage2-runtime-checks.json','Settings.xml') } |
+        Get-FileHash -Algorithm SHA256 | Sort-Object Path | Select-Object Path,Hash)
 }
 $installedBefore=InstalledHashes
 $installedBefore | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'installed-before.json') -Encoding utf8
