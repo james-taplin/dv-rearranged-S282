@@ -42,6 +42,7 @@ namespace RearrangedS282
         internal const float EightCoupledLeadWheelScaleFactor = .345f / .44375f;
         private const float EightCoupledLeadRollingRadiusM = .345f;
         private static bool UsesSmallerEightCoupledLeadWheels(int id) => id == (int)WheelArrangementType.s480 || id == (int)WheelArrangementType.s482;
+        private const float NorthernLeadRollingRadiusM = .31f;
 
         // James, 23 Nov 2026 (all three high-speed arrangements): the pony wheel is 65 cm tread diameter and sits midway between the
         // cylinders' front face (z10.526) and the cowcatcher's rear cross-member (z11.23, LMS pilot frame, lowest vertices): z10.878,

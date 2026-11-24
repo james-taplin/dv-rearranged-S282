@@ -231,6 +231,7 @@ namespace RearrangedS282
                             ApplyScaledLeadBogie(id);
                             if (UsesSmallerSixCoupledLeadWheels(id)) ResizeLeadingWheels(SixCoupledLeadWheelScale / 1.25f);
                             else if (UsesSmallerEightCoupledLeadWheels(id)) ResizeLeadingWheels(EightCoupledLeadWheelScaleFactor);
+                            else if (id == (int)WheelArrangementType.s484) ResizeLeadingWheels(NorthernLeadRollingRadiusM / .44375f);
                             ApplyLargeDriverClearance(id, sim.drivingForce.wheelRadius);
                             ApplyHighSpeedDriverScale(id, sim.drivingForce.wheelRadius);
                             ApplyHighSpeedLead(id);

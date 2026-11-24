@@ -272,6 +272,13 @@ internal static class FleetRules
             var wsf8 = Regex.Match(src, @"EightCoupledLeadWheelScaleFactor = (?<a>[0-9.]+)f / (?<b>[0-9.]+)f");
             L.LeadTreadDiameter = 2f * .44375f * (wsf8.Success ? F(wsf8.Groups["a"].Value) / F(wsf8.Groups["b"].Value) : 1f); L.ExpectLeadTread = .69f;
         }
+        if (n == "s484")
+        {
+            float radius = Const("NorthernLeadRollingRadiusM");
+            foreach (var wheel in L.Lead) wheel.R *= radius / .44375f;
+            L.LeadTreadDiameter = 2f * radius;
+            L.ExpectLeadTread = .62f;
+        }
         bool full = WheelRearrangerConstants.FullCasing(id);
         if (wheels.Length > 0)
         {
