@@ -1,0 +1,18 @@
+REARRANGED S282 B99 FORK 3.0.9.5-indev - test notes (24 November 2026)
+
+Changes since 3.0.9.4-indev (f13fd8db).
+
+Save reload crash
+- Reloading a save with lengthened or shortened S282 bodies could crash the
+  game out of memory ("VirtualAlloc remapping failed"). Rebuilding each body
+  made a full copy of the body mesh for every small part of it, and kept them
+  all until loading finished.
+- Each body mesh is now read once and its parts are cut from that, with the
+  same result. Temporary copies are freed straight away.
+- Everything else is unchanged from 3.0.9.4.
+
+What to check
+- Load a save with several long-body S282s, then reload it three or four
+  times in one session.
+- Bodies, cabs, boilers and walkable surfaces look and behave as before.
+- Player.log shows no Rearranged errors.
