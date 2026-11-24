@@ -72,13 +72,15 @@ namespace RearrangedS282
                     new[] { new Vector2(sign * .685f, .30f), new Vector2(sign * .700f, StirlingLayout.DriverRadius + .028f),
                         new Vector2(sign * .737f, StirlingLayout.DriverRadius + .028f), new Vector2(sign * .737f, StirlingLayout.DriverRadius),
                         new Vector2(sign * .880f, StirlingLayout.DriverRadius), new Vector2(sign * .915f, .30f) }, true);
-                foreach (float z in new[] { StirlingLayout.RearCarryingZ, StirlingLayout.FrontCarryingZ })
-                    Revolve(vertices, triangles, new Vector3(0f, StirlingLayout.CarryingY, z),
-                        // Native front-wheel mesh3276 revolved profile; the flange
-                        // reaches .38681, beyond the nominal .355 rolling radius.
-                        new[] { new Vector2(sign * .6886f, .3835f), new Vector2(sign * .6942f, .38681f),
-                            new Vector2(sign * .7005f, .38285f), new Vector2(sign * .7085f, .3600f),
-                            new Vector2(sign * .7998f, .35155f), new Vector2(sign * .8065f, .34655f) }, true);
+                foreach (var (z, y, k) in new[] {
+                    (StirlingLayout.RearCarryingZ, StirlingLayout.RearCarryingY, StirlingLayout.RearCarryingRadius / .355f),
+                    (StirlingLayout.FrontCarryingZ, StirlingLayout.FrontCarryingY, StirlingLayout.FrontCarryingRadius / .355f) })
+                    Revolve(vertices, triangles, new Vector3(0f, y, z),
+                        // Native front-wheel mesh3276 revolved profile (flange .38681 at
+                        // tread .355), scaled radially to each spoked wheel's tread.
+                        new[] { new Vector2(sign * .6886f, .3835f * k), new Vector2(sign * .6942f, .38681f * k),
+                            new Vector2(sign * .7005f, .38285f * k), new Vector2(sign * .7085f, .3600f * k),
+                            new Vector2(sign * .7998f, .35155f * k), new Vector2(sign * .8065f, .34655f * k) }, true);
                 Revolve(vertices, triangles, new Vector3(sign * StirlingLayout.CrossheadPlaneX, StirlingLayout.DriverY, StirlingLayout.CylinderZ),
                     new[] { new Vector2(-StirlingLayout.CylinderLength * .5f - .016f, StirlingLayout.CylinderRadius),
                         new Vector2(StirlingLayout.CylinderLength * .5f + .016f, StirlingLayout.CylinderRadius) }, false);

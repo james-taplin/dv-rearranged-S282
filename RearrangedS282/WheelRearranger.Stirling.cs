@@ -13,7 +13,7 @@ namespace RearrangedS282
         {
             if (!StirlingSingleActive) return;
             stirlingCarrying?.Dispose();
-            stirlingCarrying = StirlingCarryingGeometry.Apply(loco, firstFrontAxle, secondRearAxle,
+            stirlingCarrying = StirlingCarryingGeometry.Apply(loco, firstFrontAxle, firstRearAxle, secondRearAxle,
                 firstFrontAxleSupport, firstFrontAxleSupportLOD, secondRearAxleSupport);
         }
         private void FinishStirlingPresentation()

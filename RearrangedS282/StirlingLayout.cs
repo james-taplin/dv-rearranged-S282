@@ -34,12 +34,15 @@ namespace RearrangedS282
         internal const float GuideFrontZ = 8.70f;
         // Keep the existing native small carrying-wheel profile. These are
         // fitting choices inside measured native clearances, not prototype data.
-        internal const float CarryingRadius = .355f;
-        internal const float CarryingY = .36f;
+        // James, 24 Nov 2026: both carrying axles use the native S282 spoked trailing
+        // wheel (native tread .575; Rearranged presents it at .529), the front at 80%.
+        // The rear axle moves back to keep the 400 mm driver-to-flange gap.
+        internal const float NativeTrailingRadius = .575f, FlangeRatio = .38681f / .355f;
+        internal const float RearCarryingRadius = .529f, FrontCarryingRadius = RearCarryingRadius * .8f;
+        internal const float RearCarryingY = .53f, FrontCarryingY = FrontCarryingRadius;
         internal const float FrontCarryingZ = 10.20f;
-        internal const float RearCarryingZ = 3.10f;
-        internal const float CarryingCapsuleY = .35f;
-        internal const float CarryingCapsuleRadius = .33f;
+        internal const float RearCarryingZ = 2.90f;
+        internal const float FrontCapsuleRadius = FrontCarryingRadius - .02f, RearCapsuleRadius = RearCarryingRadius - .02f;
         internal const float CarryingCapsuleHeight = 2.13f;
         internal const float CylinderCockY = DriverY - CylinderRadius - .03f;
         internal const float CylinderCockFrontZ = CylinderZ + CylinderLength * .5f - .12f;

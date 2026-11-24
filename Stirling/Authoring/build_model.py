@@ -30,7 +30,7 @@ BOARDY=2.10
 REAR=2.82867
 BARREL_REAR=4.68204
 BARREL_FRONT=8.88292
-CARRYING_WHEELS=((3.10,.36,.355),(10.20,.36,.355))
+CARRYING_WHEELS=((2.90,.53,.529),(10.20,.4232,.4232))  # spoked trailing wheels, front at 80% (24 Nov 2026)
 # Full native cup/lid swept AABB reaches radius .625572m; polygon apothem
 # retains >10mm clearance. Concentric functional notch, no decorative holes.
 OIL_RELIEF_RADIUS=.637
@@ -222,6 +222,54 @@ for side in (-1,1):
     # One renderer per material per side (the export splits joined materials).
     parts=FIXED[first:];del FIXED[first:]
     FIXED.append(join(parts,'cylinder_dressing_'+lab))
+# James, 24 Nov 2026: long-running suspension along the frame bottom, between the
+# carrying trucks (rear z2.90, front z10.20) and around the driving axle, inboard of
+# every wheel (x.565..640; wheels start at x.70). Leaf springs hang under the frame
+# (bottom y.82) on hangers and bolted brackets; equalising beams on fulcrum brackets
+# join rear spring, driving-axle spring and front spring into one chain.
+SUSP_X0,SUSP_X1=.565,.640
+def leaf_spring(name,side,zc,half,ytop,leaves=7,rise=.06):
+    xa,xb=sorted((side*SUSP_X0,side*SUSP_X1))
+    for k in range(leaves):
+        h=half*(1-.12*k);top=ytop-k*.017;pts_top=[];pts_bot=[]
+        for i in range(25):
+            z=-h+2*h*i/24;y=top+rise*(z/half)**2
+            pts_top.append((y,zc+z));pts_bot.append((y-.015,zc+z))
+        extrude_profile(name+'_leaf'+str(k),pts_top+pts_bot[::-1],xa,xb,'steel')
+    cube(name+'_buckle',(xa-.005,ytop-leaves*.017-.03,zc-.07),(xb+.005,ytop+.02,zc+.07),'black',bevel=.006)
+    return zc-half,zc+half
+def hanger(name,side,z,y_low,y_bracket=1.0):
+    xa,xb=sorted((side*(SUSP_X0+.012),side*(SUSP_X1-.012)))
+    cube(name+'_link',(xa,y_low,z-.022),(xb,.83,z+.022),'steel',bevel=.004)
+    xa,xb=sorted((side*.548,side*.615))
+    cube(name+'_bracket',(xa,.80,z-.06),(xb,y_bracket,z+.06),'black',bevel=.006)
+    for dz in (-.035,.035):
+        cylinder(name+'_bolt'+str(dz),(side*.62,y_bracket-.05,z+dz),.014,.02,'x','steel',segments=8)
+    cylinder(name+'_pin',(side*(SUSP_X0+SUSP_X1)*.5,y_low+.01,z),.018,(SUSP_X1-SUSP_X0)+.03,'x','steel',segments=10)
+def beam(name,side,z0,z1,y):
+    xa,xb=sorted((side*(SUSP_X0+.01),side*(SUSP_X1-.01)))
+    cube(name,(xa,y-.03,z0),(xb,y+.03,z1),'black',bevel=.008)
+    zm=(z0+z1)*.5
+    hanger(name+'_fulcrum',side,zm,y+.03,.98)
+for side in (-1,1):
+    lab='left' if side<0 else 'right'
+    first=len(FIXED)
+    rear0,rear1=leaf_spring('susp_rear_'+lab,side,3.95,.48,.78)
+    drv0,drv1=leaf_spring('susp_driver_'+lab,side,CZ,.68,.78,leaves=9)
+    frt0,frt1=leaf_spring('susp_front_'+lab,side,8.40,.70,.78,leaves=8)
+    for z in (rear0,drv1,frt1):hanger('susp_end_'+lab+str(z),side,z,.84)
+    beam('susp_equaliser_rear_'+lab,side,rear1-.02,drv0+.02,.86)
+    beam('susp_equaliser_front_'+lab,side,drv1+.02,frt0+.02,.86)
+    # Driving axlebox in the frame opening, with horn guides and a spring pin to the buckle.
+    xa,xb=sorted((side*.548,side*.665))
+    cube('susp_axlebox_'+lab,(xa,CY-.24,CZ-.24),(xb,CY+.22,CZ+.24),'black',bevel=.02)
+    for dz in (-.30,.30):
+        cube('susp_horn_'+lab+str(dz),(xa,CY-.70,CZ+dz-.04),(xb,CY+.30,CZ+dz+.04),'black',bevel=.006)
+    xa,xb=sorted((side*.585,side*.62))
+    cube('susp_spring_pin_'+lab,(xa,.78,CZ-.03),(xb,CY-.24,CZ+.03),'steel',bevel=.004)
+    parts=FIXED[first:];del FIXED[first:]
+    FIXED.append(join(parts,'chassis_suspension_'+lab))
+
 # Reverser (James, 24 Nov 2026: animated): the reach rod, lifting arms and lifting
 # links move at runtime (StirlingMotion) with the native reverser. Fixed here: the
 # right-hand cab guide bracket for the reach rod and, on both boards, the

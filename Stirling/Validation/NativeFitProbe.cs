@@ -152,7 +152,10 @@ public static partial class BodyRecipeProbe
         var rear=UnityEngine.Object.Instantiate(front,car.transform.Find("Axle_R/bogie_car"));rear.name="[222 cloned carrying wheel]";
         if(!fitted)front.position=car.transform.TransformPoint(new Vector3(0,.36f,10.20f));
         rear.position=car.transform.TransformPoint(new Vector3(0,.36f,fitted ? .67f : 3.10f));
-        foreach(var r in car.GetComponentsInChildren<Renderer>(true))if(r.name.StartsWith("axleR_model")||r.name.EndsWith("modelLOD1"))r.enabled=false;
+        // 24 Nov 2026: the fitted 222 uses the native spoked trailing axle at the rear (and its
+        // renderers, cloned, at the front); only the unfitted prototype hides them.
+        var trailing=car.GetComponentsInChildren<Transform>(true).First(t=>t.name=="axleR_model").parent;
+        foreach(var r in car.GetComponentsInChildren<Renderer>(true))if((!fitted&&r.name.StartsWith("axleR_model"))||r.name.EndsWith("modelLOD1"))r.enabled=false;
         var support=car.transform.Find("LocoS282A_Body/Static_LOD0/s282_wheels_front_support");if(!fitted)support.position+=Vector3.back*.35f;
         var rearSupport=UnityEngine.Object.Instantiate(support,car.transform.Find("LocoS282A_Body/Static_LOD0"));rearSupport.position=new Vector3(0,.38f,3.09f);
         object carrying=null,outlets=null;
@@ -160,10 +163,13 @@ public static partial class BodyRecipeProbe
         var capsules=car.GetComponentsInChildren<CapsuleCollider>(true).ToDictionary(c=>c,c=>Tuple.Create(c.center,c.radius,c.height));
         if(fitted)
         {
-            carrying=Call("StirlingCarryingGeometry","Apply",car,front,rear,support,
+            carrying=Call("StirlingCarryingGeometry","Apply",car,front,trailing,rear,support,
                 car.transform.Find("LocoS282A_Body/Static_LOD1/s282_wheels_front_support_LOD1"),rearSupport);
             Near(car.transform.InverseTransformPoint(front.position).z,10.20f,"Production front carrying axle target");
-            Near(car.transform.InverseTransformPoint(rear.position).z,3.10f,"Production rear carrying axle target");
+            Near(car.transform.InverseTransformPoint(trailing.position).z,2.90f,"Production rear (spoked trailing) carrying axle target");
+            Near(car.transform.InverseTransformPoint(trailing.position).y,.53f,"Rear spoked trailing wheel on the rail");
+            Near(car.transform.InverseTransformPoint(front.position).y,.4232f,"Front spoked wheel (80%) on the rail");
+            if(rear.gameObject.activeSelf)throw new InvalidOperationException("Small rear carrying copy still shown beside the spoked trailing wheel");
             outlets=Call("StirlingOutlets","Attach",car);
             foreach(var side in new[]{("L",-1f),("R",1f)})foreach(var end in new[]{("F",9.805f),("R",8.995f)})
             {

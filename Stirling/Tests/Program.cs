@@ -15,9 +15,12 @@ Require(StirlingLayout.DriverZ - StirlingLayout.DriverRadius > 3.89f, "Trial dri
 Require(StirlingLayout.DriverZ + StirlingLayout.DriverRadius < 7.16f, "Trial driver exceeds retained front clearance envelope.");
 // Fit choices against measured native wheel flange and shortened firebox skin.
 Require(StirlingLayout.RearCarryingZ > 2.799f && StirlingLayout.RearCarryingZ < 4.893f, "Rear axle is outside the measured short firebox span.");
-Require(StirlingLayout.DriverZ - StirlingLayout.DriverRadius - StirlingLayout.RearCarryingZ - .38681f > .40f, "Rear carrying flange lacks the selected 400mm longitudinal driver gap.");
+Require(StirlingLayout.DriverZ - StirlingLayout.DriverRadius - StirlingLayout.RearCarryingZ - StirlingLayout.RearCarryingRadius * StirlingLayout.FlangeRatio > .40f, "Rear carrying flange lacks the selected 400mm longitudinal driver gap.");
 Require(StirlingLayout.FrontCarryingZ - (StirlingLayout.CylinderZ + StirlingLayout.CylinderLength * .5f + .016f) > .25f, "Leading axle is not ahead of the new cylinder cover.");
-Require(StirlingLayout.CarryingCapsuleRadius < StirlingLayout.CarryingRadius && StirlingLayout.CarryingCapsuleRadius > StirlingLayout.CarryingRadius - .03f, "Small native capsule profile no longer fits the carrying tread.");
+foreach (var (capsule, tread) in new[] { (StirlingLayout.FrontCapsuleRadius, StirlingLayout.FrontCarryingRadius), (StirlingLayout.RearCapsuleRadius, StirlingLayout.RearCarryingRadius) })
+    Require(capsule < tread && capsule > tread - .03f, "Carrying capsule no longer fits its spoked wheel tread.");
+Require(Math.Abs(StirlingLayout.FrontCarryingRadius - .8f * StirlingLayout.RearCarryingRadius) < 1e-6, "Front carrying wheel is not 80% of the rear (James, 24 Nov 2026).");
+Require(StirlingLayout.FrontCarryingZ + StirlingLayout.FrontCarryingRadius * StirlingLayout.FlangeRatio < 11.1f, "Front carrying flange reaches the native cowcatcher.");
 Require(Math.Abs(StirlingLayout.CylinderCockY - (StirlingLayout.DriverY - StirlingLayout.CylinderRadius - .03f)) < 1e-6, "Cylinder cock no longer seats beneath its barrel.");
 Require(StirlingLayout.DriverY + StirlingLayout.CrankThrow + StirlingLayout.RodBigEndRadius < 2.1581221f - .01f, "Substantial big end reaches the guard's lower bead.");
 Require(StirlingLayout.RodSmallEndRadius < .115f - .0275f - .01f, "Substantial small end reaches a slidebar.");

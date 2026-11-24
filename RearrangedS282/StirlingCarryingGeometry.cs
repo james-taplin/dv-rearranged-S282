@@ -14,10 +14,10 @@ namespace RearrangedS282
         private readonly List<Action> restore = new List<Action>();
         private bool disposed;
 
-        internal static StirlingCarryingGeometry Apply(TrainCar car, Transform front, Transform rear,
+        internal static StirlingCarryingGeometry Apply(TrainCar car, Transform front, Transform rear, Transform smallRear,
             Transform frontSupport, Transform frontSupportLod, Transform rearSupport)
         {
-            if (car == null || front == null || rear == null || frontSupport == null || frontSupportLod == null || rearSupport == null)
+            if (car == null || front == null || rear == null || smallRear == null || frontSupport == null || frontSupportLod == null || rearSupport == null)
                 throw new InvalidOperationException("Stirling native carrying-axle fittings are unavailable.");
             var group = BodyLengthLayout.Resolve(car.transform, "[colliders]/[bogies]");
             var capsules = group != null ? group.GetComponents<CapsuleCollider>() : Array.Empty<CapsuleCollider>();
@@ -39,24 +39,34 @@ namespace RearrangedS282
             try
             {
                 float frontBefore = car.transform.InverseTransformPoint(front.position).z;
-                owner.Place(car, front, new Vector3(0f, StirlingLayout.CarryingY, StirlingLayout.FrontCarryingZ), false);
-                owner.Place(car, rear, new Vector3(0f, StirlingLayout.CarryingY, StirlingLayout.RearCarryingZ), false);
+                // Rear: the native trailing axle (spoked wheel) replaces the small-wheel copy.
+                owner.SetActive(smallRear, false);
+                owner.SetActive(rear, true);
+                owner.Place(car, front, new Vector3(0f, StirlingLayout.FrontCarryingY, StirlingLayout.FrontCarryingZ), false);
+                owner.Place(car, rear, new Vector3(0f, StirlingLayout.RearCarryingY, StirlingLayout.RearCarryingZ), false);
+                // Front: the native lead axle keeps its physics role and rotater; it draws the
+                // trailing wheel's renderers at 80% of the presented rear size.
+                owner.DressFront(car, front, rear);
+                float frontRise = StirlingLayout.FrontCarryingY - .36f, frontScale = StirlingLayout.FrontCarryingRadius / .355f;
                 foreach (var support in new[] { frontSupport, frontSupportLod })
                 {
                     var point = car.transform.InverseTransformPoint(support.position);
-                    point.z += StirlingLayout.FrontCarryingZ - frontBefore;
-                    owner.Place(car, support, point, false);
+                    point.z += StirlingLayout.FrontCarryingZ - frontBefore; point.y += frontRise;
+                    owner.Place(car, support, point, false, frontScale);
                 }
-                // The prepared rear support is already a copy of this native
-                // small-wheel support. Restore its original unit proportions.
-                owner.Place(car, rearSupport, new Vector3(0f, .38f, StirlingLayout.RearCarryingZ - .01f), true);
+                // The prepared rear support is a copy of the native small-wheel support,
+                // scaled to the larger trailing wheel.
+                float rearScale = StirlingLayout.RearCarryingRadius / .355f;
+                owner.Place(car, rearSupport, new Vector3(0f, StirlingLayout.RearCarryingY + .02f * rearScale, StirlingLayout.RearCarryingZ - .01f), true, rearScale);
                 for (int i = 0; i < capsules.Length; i++)
                 {
                     var capsule = capsules[i]; var centre = capsule.center; float radius = capsule.radius, height = capsule.height;
                     owner.restore.Add(() => { if (capsule != null) { capsule.center = centre; capsule.radius = radius; capsule.height = height; } });
-                    float z = i == 0 ? StirlingLayout.RearCarryingZ : StirlingLayout.FrontCarryingZ;
-                    capsule.center = capsule.transform.InverseTransformPoint(car.transform.TransformPoint(new Vector3(0f, StirlingLayout.CarryingCapsuleY, z)));
-                    capsule.radius = StirlingLayout.CarryingCapsuleRadius;
+                    bool rearCapsule = i == 0;
+                    float z = rearCapsule ? StirlingLayout.RearCarryingZ : StirlingLayout.FrontCarryingZ;
+                    float y = rearCapsule ? StirlingLayout.RearCarryingY : StirlingLayout.FrontCarryingY;
+                    capsule.center = capsule.transform.InverseTransformPoint(car.transform.TransformPoint(new Vector3(0f, y, z)));
+                    capsule.radius = rearCapsule ? StirlingLayout.RearCapsuleRadius : StirlingLayout.FrontCapsuleRadius;
                     capsule.height = StirlingLayout.CarryingCapsuleHeight;
                 }
                 return owner;
@@ -64,13 +74,51 @@ namespace RearrangedS282
             catch { owner.Dispose(); throw; }
         }
 
-        private void Place(TrainCar car, Transform part, Vector3 carPoint, bool nativeSupport)
+        private void Place(TrainCar car, Transform part, Vector3 carPoint, bool nativeSupport, float scale = 1f)
         {
-            var position = part.localPosition; var scale = part.localScale; var rotation = part.localRotation;
+            var position = part.localPosition; var oldScale = part.localScale; var rotation = part.localRotation;
             bool active = part.gameObject.activeSelf;
-            restore.Add(() => { if (part != null) { part.localPosition = position; part.localScale = scale; part.localRotation = rotation; part.gameObject.SetActive(active); } });
+            restore.Add(() => { if (part != null) { part.localPosition = position; part.localScale = oldScale; part.localRotation = rotation; part.gameObject.SetActive(active); } });
             part.position = car.transform.TransformPoint(carPoint);
-            if (nativeSupport) { part.localScale = Vector3.one; part.rotation = car.transform.rotation; part.gameObject.SetActive(true); }
+            if (nativeSupport) { part.localScale = Vector3.one * scale; part.rotation = car.transform.rotation; part.gameObject.SetActive(true); }
+            else if (scale != 1f) part.localScale = new Vector3(oldScale.x, oldScale.y * scale, oldScale.z * scale);
+        }
+
+        private void SetActive(Transform part, bool value)
+        {
+            bool active = part.gameObject.activeSelf;
+            restore.Add(() => { if (part != null) part.gameObject.SetActive(active); });
+            part.gameObject.SetActive(value);
+        }
+
+        // Hide the lead axle's own wheel renderers and draw clones of the trailing
+        // axle's (spoked) renderers in their place, sized to the front radius. The
+        // lead axle's rotater turns them at their presented radius.
+        private void DressFront(TrainCar car, Transform front, Transform trailing)
+        {
+            foreach (Transform child in front)
+                if (child.GetComponentInChildren<Renderer>(true) != null) SetActive(child, false);
+            var clones = new List<GameObject>();
+            foreach (Transform child in trailing)
+            {
+                if (child.GetComponentInChildren<Renderer>(true) == null) continue;
+                var clone = UnityEngine.Object.Instantiate(child.gameObject, front, false);
+                clone.name = child.name + " [Stirling front]"; clone.SetActive(true); clones.Add(clone);
+            }
+            if (clones.Count == 0) throw new InvalidOperationException("The native S282 trailing wheel renderers are unavailable.");
+            restore.Add(() => { foreach (var clone in clones) if (clone != null) { clone.SetActive(false); UnityEngine.Object.Destroy(clone); } });
+            var scale = front.localScale;
+            restore.Add(() => { if (front != null) front.localScale = scale; });
+            float k = StirlingLayout.FrontCarryingRadius / StirlingLayout.NativeTrailingRadius;
+            front.localScale = new Vector3(scale.x, k, k);
+            var rotation = car.transform.Find("[wheel rotation]");
+            foreach (var rotater in rotation != null ? rotation.GetComponents<DV.Wheels.WheelRotationViaCode>() : Array.Empty<DV.Wheels.WheelRotationViaCode>())
+            {
+                if (rotater.transformsToRotate == null || !rotater.transformsToRotate.Contains(front)) continue;
+                float radius = rotater.wheelRadius;
+                restore.Add(() => { if (rotater != null) rotater.wheelRadius = radius; });
+                rotater.wheelRadius = StirlingLayout.FrontCarryingRadius;
+            }
         }
 
         public void Dispose()
