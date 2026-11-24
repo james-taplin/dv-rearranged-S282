@@ -23,7 +23,10 @@ namespace RearrangedS282
         internal static void Refresh(TrainCar car)
         {
             if(!S282Target.IsCanonical(car))return;
-            var holder=car?.interior?.Find("[GadgetMeshColliders]");if(holder==null)return;
+            // Unity null checks: during teardown interior is destroyed but not C#-null,
+            // so ?. would call Transform.Find on it and throw (9 stacks in the 3.0.0 log).
+            if(car==null)return;var interior=car.interior;if(interior==null)return;
+            var holder=interior.Find("[GadgetMeshColliders]");if(holder==null)return;
             var sources=new List<MeshFilter>();
             foreach(var root in new[]{car.transform,car.interior})
                 if(root!=null)foreach(var placement in root.GetComponentsInChildren<CustomizationPlacementMeshes>(true))
