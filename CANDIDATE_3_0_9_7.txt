@@ -1,0 +1,30 @@
+REARRANGED S282 B99 FORK 3.0.9.7-indev - test notes (24 November 2026)
+
+Changes since 3.0.9.6-indev (ec840fea).
+
+Gear-light bulb follows the cab
+- The little lamp on the cab-front housing (the "gear light") stayed at its
+  stock position when the body was lengthened or shortened, so it floated
+  well away from its housing: about 2 m on the Erie Triplex, 3.8 m on the
+  4-14-4 and 6.9 m on the 2-10-10-2. It is now moved with the cab like the
+  cab glass.
+- On the Super Single the shortened body carried the housing to a place where
+  the lower-body cleanup deleted it. Those housing pieces are now kept.
+- The measurements this rests on (native Mikado bulb and housing positions)
+  came from Codex, not from a new measurement here.
+
+Also in this build since 3.0.9.6
+- The compound locomotives' LP receiver dial now sits in the native chest
+  dial's housing (ec840fea).
+- The Walschaerts Mallets, Angus, Great Northern, Erie and Little Boy get a
+  second reach rod linking the front and rear engines' reverse arms (ae82ee90).
+  It has never been seen in game.
+
+What to check
+- Erie Triplex, 4-14-4, 2-10-10-2 and any lengthened or shortened layout: the
+  bulb sits in its housing on the cab front, both sides.
+- Super Single: the housing is there with the bulb, and no stray small pieces
+  are left on the lower body.
+- Mallets and the Erie: the new link rod seats on both reverse arms through a
+  full stroke and round a curve; say if it floats, kinks or flickers.
+- Player.log shows no new errors.
