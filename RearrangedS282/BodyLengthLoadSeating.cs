@@ -60,13 +60,17 @@ namespace RearrangedS282
         {
             var result = new Result();
             var coupler = loco.rearCoupler;
-            int? state = savedState(loco, false);
-            if (coupler == null || !Attached(state)) return result;
-            if (coupler.IsCoupled()) { result.Skipped = "already coupled"; return result; }
-            var partner = Find(coupler, savedState, cars, null, out float gap);
-            if (partner == null) { result.Skipped = "no saved partner coupler found within " + SearchAlong + " m"; return result; }
+            if (coupler == null) return result;
+            bool holdsChain = Attached(savedState(loco, false));
+            if (coupler.IsCoupled()) { if (holdsChain) result.Skipped = "already coupled"; return result; }
+            var partner = Link(coupler, savedState, cars, true, out float gap, out int chain);
+            if (partner == null)
+            {
+                if (holdsChain) result.Skipped = "no saved partner coupler found within " + SearchAlong + " m";
+                return result;
+            }
             result.Gap = gap;
-            float shift = Target(state.Value) - gap;
+            float shift = Target(chain) - gap;
             if (Mathf.Abs(shift) <= Tolerance) return result;
             var outward = coupler.transform.forward;
             var group = Group(loco, partner, savedState, cars);
@@ -99,25 +103,34 @@ namespace RearrangedS282
             return result;
         }
 
-        // The facing coupler of another car, saved as attached, ahead of this
-        // coupler's joint point along its outward axis.
-        private static Coupler Find(Coupler from, Func<TrainCar, bool, int?> savedState, IList<TrainCar> cars,
-            float? expected, out float gap)
+        // The facing coupler of another car ahead of this coupler's joint point
+        // along its outward axis, where the saved pair is coupled. DV saves the
+        // chain on one side only: the side holding it is Attached_Tight/Loose
+        // and its partner is typically Parked (3.0.9.6 save: every loco rear 8,
+        // every tender front 4). Either side holding the chain couples the pair;
+        // chain is that saved state. seating=true allows a stale (length-changed)
+        // gap anywhere in the window; otherwise the gap must match the chain.
+        private static Coupler Link(Coupler from, Func<TrainCar, bool, int?> savedState, IList<TrainCar> cars,
+            bool seating, out float gap, out int chain)
         {
-            gap = 0f; Coupler best = null; float bestScore = float.MaxValue;
+            gap = 0f; chain = 0; Coupler best = null; float bestScore = float.MaxValue;
+            int? own = savedState(from.train, from == from.train.frontCoupler);
             var a = JointPoint(from); var outward = from.transform.forward;
             foreach (var car in cars)
             {
                 if (car == null || car == from.train) continue;
                 foreach (var c in new[] { car.frontCoupler, car.rearCoupler })
                 {
-                    if (c == null || c.IsCoupled() || !Attached(savedState(car, c == car.frontCoupler))) continue;
+                    if (c == null || c.IsCoupled()) continue;
+                    int? other = savedState(car, c == car.frontCoupler);
+                    int? held = Attached(own) ? own : Attached(other) ? other : null;
+                    if (held == null) continue;
                     if (Vector3.Dot(c.transform.forward, outward) > -.8f) continue; // must face us
                     var d = JointPoint(c) - a; float s = Vector3.Dot(d, outward);
                     if (Mathf.Abs(s) > SearchAlong || (d - outward * s).magnitude > SearchLateral) continue;
-                    float score = expected.HasValue ? Mathf.Abs(s - expected.Value) : Mathf.Abs(s - TightGap);
-                    if (expected.HasValue && score > ChainTolerance) continue;
-                    if (score < bestScore) { bestScore = score; best = c; gap = s; }
+                    float score = Mathf.Abs(s - Target(held.Value));
+                    if (!seating && score > ChainTolerance) continue;
+                    if (score < bestScore) { bestScore = score; best = c; gap = s; chain = held.Value; }
                 }
             }
             return best;
@@ -134,9 +147,8 @@ namespace RearrangedS282
                 if (!seen.Add(car) || group.Count >= MaxGroup) return null;
                 group.Add(car);
                 var exit = entry == car.frontCoupler ? car.rearCoupler : car.frontCoupler;
-                int? exitState = exit != null ? savedState(car, exit == car.frontCoupler) : null;
-                if (exit == null || !Attached(exitState)) break;
-                entry = Find(exit, savedState, cars, Target(exitState.Value), out _);
+                if (exit == null) break;
+                entry = Link(exit, savedState, cars, false, out _, out _);
                 if (entry != null && seen.Contains(entry.train)) return null;
             }
             return group;

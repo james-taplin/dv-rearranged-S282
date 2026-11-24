@@ -401,18 +401,26 @@ public static partial class BodyRecipeProbe
             Near(SeatGap(tender.rearCoupler,wagon.frontCoupler),.2f,"Wagon saved tight behind the tender");
             Check(Math.Abs(stale-.2f)>.5f,"Stale gap is far from native coupling for "+id);
             var spans=tender.Bogies.Concat(wagon.Bogies).Select(b=>b.traveller.Span).ToArray();
-            // Not saved as coupled: nothing moves.
-            var untouched=Seat(loco,(c,front)=>c==loco?(int?)null:tight,loco,tender,wagon);
-            Check(!(bool)Get(untouched,"Moved"),"Uncoupled save leaves the rear car alone");
-            var result=Seat(loco,attached,loco,tender,wagon);
-            Check((bool)Get(result,"Moved")&&(int)Get(result,"Cars")==2,"Tender and wagon move as one saved group: "+id+" moved="+Get(result,"Moved")+" cars="+Get(result,"Cars")+" gap="+Get(result,"Gap")+" skipped="+Get(result,"Skipped"));
+            // DV saves the chain on one side of a coupled pair only; the other
+            // side is Parked (3.0.9.6 save: loco rear 8, tender front 4). The
+            // Mogul and 2-8-0 hold the chain on the loco, the Scotch Glider on
+            // the tender; the wagon always holds its own chain to the tender.
+            int parked=(int)ChainCouplerInteraction.State.Parked;
+            bool locoHolds=id!=49;
+            Func<TrainCar,bool,int?> native=(c,front)=>c==loco?(front?parked:(locoHolds?tight:parked)):
+                c==tender?(front?(locoHolds?parked:tight):parked):c==wagon?(front?tight:parked):(int?)null;
+            // Not saved as coupled on either side: nothing moves.
+            var untouched=Seat(loco,(c,front)=>parked,loco,tender,wagon);
+            Check(!(bool)Get(untouched,"Moved")&&Get(untouched,"Skipped")==null,"Uncoupled save leaves the rear car alone");
+            var result=Seat(loco,native,loco,tender,wagon);
+            Check((bool)Get(result,"Moved")&&(int)Get(result,"Cars")==2,"Tender and wagon move as one saved group ("+(locoHolds?"loco":"tender")+" holds the chain): "+id+" moved="+Get(result,"Moved")+" cars="+Get(result,"Cars")+" gap="+Get(result,"Gap")+" skipped="+Get(result,"Skipped"));
             float shift=.2f-stale;Near((float)Get(result,"Shift"),shift,"Seating shift for "+id);
             Near(SeatGap(rear,tender.frontCoupler),.2f,"Tender seated at native tight distance: "+id);
             Near(SeatGap(tender.rearCoupler,wagon.frontCoupler),.2f,"Group spacing preserved: "+id);
             var moved=tender.Bogies.Concat(wagon.Bogies).Select(b=>b.traveller.Span).ToArray();
             for(int i=0;i<spans.Length;i++)Near((float)(spans[i]-moved[i]),shift,"Bogie moved along track by the shift: "+id);
             // Re-running is a no-op once seated.
-            var again=Seat(loco,attached,loco,tender,wagon);
+            var again=Seat(loco,native,loco,tender,wagon);
             Check(!(bool)Get(again,"Moved")&&Get(again,"Skipped")==null,"Seated coupling is left alone: "+id);
             UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);
             UnityEngine.Object.Destroy(tender.gameObject);UnityEngine.Object.Destroy(wagon.gameObject);
