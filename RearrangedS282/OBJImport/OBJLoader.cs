@@ -292,7 +292,9 @@ namespace Dummiesman
         public Mesh Load(string path, string mtlPath)
         {
             _objInfo = new FileInfo(path);
-            using (var fs = new FileStream(path, FileMode.Open))
+            // Read-only with shared read: FileMode.Open alone asks for write access and
+            // fails with a sharing violation while anything else reads the asset.
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 return Load(fs);
             }

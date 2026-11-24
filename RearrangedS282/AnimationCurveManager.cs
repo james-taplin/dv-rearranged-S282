@@ -187,7 +187,7 @@ namespace RearrangedS282
 				return;
 			}
 
-			var fileStream = new FileStream(filePath, FileMode.Open);
+			var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
 			fileStream.Dispose();
 			var json = File.ReadAllText(filePath);
 
