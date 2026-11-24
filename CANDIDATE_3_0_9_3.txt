@@ -1,0 +1,31 @@
+REARRANGED S282 B99 FORK 3.0.9.3-indev - test notes (24 November 2026)
+
+Changes since 3.0.9.2-indev (994ef237). The steam simulation is unchanged.
+
+2-2-2 Super Single
+- Cylinders and front running boards tied to the body: valve chests,
+  cylinder castings, board infill plates, knee brackets, lagging bands,
+  cover studs and outside steam pipes.
+- Full moving valve gear: return crank, eccentric rod, expansion link and
+  die, radius rod, combination lever, crosshead drop arm, union link and
+  valve spindle, built as forged links with pins, washers and nuts.
+- The reverser now moves the gear: the die slides with the reverser, the
+  lifting arms turn and the right-hand reach rod runs back to the cab.
+- A lubricator drive from the gear to the native lubricator box.
+- Spoked carrying wheels from the native trailing wheel; the front one is
+  20% smaller.
+- Equalised leaf-spring suspension under the frame in the chassis colour.
+
+Other arrangements
+- 4-4-4-4 and 4-8-4 Northern: leading wheels 62 cm diameter.
+
+What to check
+- 2-2-2: the gear at full forward, mid and full reverse; the reach rod and
+  lifting arms follow the reverser; nothing clips the wheels, boards or cab.
+- 2-2-2: the front carrying wheel repaints with the loco and shows damage
+  (known gap: those cloned wheels may not follow paint or explosion).
+- 4-4-4-4 and Northern lead wheels clear the cylinders and cowcatcher.
+- A body-length conversion on an S282 with no mounted items or lamps
+  (a mounted item blocked a 2-2-2 conversion on 3.0.9.2).
+
+The previous candidate notes still apply where those parts are unchanged.
