@@ -1,4 +1,22 @@
-## CURRENT — 24 November 2026: 3.0.9.5-indev built, validated and installed (not pushed or published)
+## CURRENT — 24 November 2026: 3.0.9.6-indev built, validated and installed (not pushed or published)
+
+3.0.9.6 adds one native leaf spring to every driven axle (02516ef3). The audit found that only the
+stock x-8-x, the 0-8-x, the Easy Rider and the articulateds had a spring centred on each driver.
+Other layouts kept stock-size springs under resized or moved drivers, had no spring on drivers 5–7,
+or (2-6-0/2-6-2) moved theirs twice. A final geometry pass (WheelRearranger.DrivenSprings) keeps
+springs already on a driver at its scale, hides the rest, and re-places or copies a native spring
+onto each remaining driver, scaled by driver radius / 0.712. The 2-2-2 keeps its own suspension.
+
+Built from cc0a2652 with 0 warnings and 0 errors (core 0EF77D32…, ZIP 9FDF8C97…). Before install,
+the 17 fast suites, PhysicsGate and the new native driven-spring probe (136 checks,
+evidence/driven-spring-tests) passed on the candidate. After install, the full 26-suite set passed
+with counts identical to 3.0.9.5 (recipes 926,208; transitions 6,220; contact frames 5,537; tender
+5,140). Settings.xml was preserved and 3.0.9.5 is backed up under build/candidate-3.0.9.6/install-backups.
+The probe reproduces each layout family's poses; full conversions have not been run in game. James
+should check the arrangements listed in CANDIDATE_3_0_9_6.txt, especially spring tops near the
+boiler on the 4-4-x.
+
+## 24 November 2026: 3.0.9.5-indev built, validated and installed (superseded by 3.0.9.6)
 
 3.0.9.4 removed the StirlingMotion error flood (none logged), but James's session still crashed with
 "VirtualAlloc remapping failed" in BodyLengthMesh.Resize during a save reload; 3.0.9.3 had crashed the
