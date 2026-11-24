@@ -16,15 +16,13 @@ Gear-light bulb follows the cab
 Also in this build since 3.0.9.6
 - The compound locomotives' LP receiver dial now sits in the native chest
   dial's housing (ec840fea).
-- The Walschaerts Mallets, Angus, Great Northern, Erie and Little Boy get a
-  second reach rod linking the front and rear engines' reverse arms (ae82ee90).
-  It has never been seen in game.
 
 What to check
 - Erie Triplex, 4-14-4, 2-10-10-2 and any lengthened or shortened layout: the
   bulb sits in its housing on the cab front, both sides.
 - Super Single: the housing is there with the bulb, and no stray small pieces
   are left on the lower body.
-- Mallets and the Erie: the new link rod seats on both reverse arms through a
-  full stroke and round a curve; say if it floats, kinks or flickers.
 - Player.log shows no new errors.
+
+Correction: an earlier draft of these notes listed the Mallet reverser link rod as new in this
+build. It is not: it has been in every build since 3.0.9.0 (ae82ee90, 22 November).
