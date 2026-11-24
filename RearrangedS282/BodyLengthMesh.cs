@@ -21,6 +21,8 @@ namespace RearrangedS282
                 bool islands=part=="s282a_body"||part.Contains("body_LOD")||part.Contains("collider");
                 if(islands)
                 {
+                    // Read the composite mesh once; every island is cut from these arrays.
+                    var reader=new IslandReader(input);
                     foreach(var group in Islands(input))
                     {
                         var bounds=group.Item2;float? shift=null;
@@ -30,7 +32,7 @@ namespace RearrangedS282
                         else if(bounds.min.z>6.45f&&bounds.max.z<7.9f&&bounds.min.y>1.5f&&bounds.max.y<3.07f)shift=layout.SandShift;
                         else if(bounds.min.z>6.9f&&bounds.max.z<9f&&bounds.min.y>1.6f&&bounds.max.y<2.21f)shift=0f;
                         else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
-                        var section=Select(input,group.Item1);owned.Add(section);
+                        var section=reader.Extract(group.Item1);owned.Add(section);
                         // Two narrow native rear frame bars extend to z-2.264,
                         // almost a metre behind the rear coupling. Short bodies
                         // need those bars to end at the coupling, with their
@@ -90,7 +92,9 @@ namespace RearrangedS282
                     Translate(mapped,layout.RearShift);pieces.Add(mapped);
                 }
             }
-            finally{foreach(var mesh in owned)if(mesh!=null)Object.Destroy(mesh);}
+            // Free working copies now: a save load restores every body in one frame,
+            // so deferred Destroy let thousands of full mesh copies pile up until it ended.
+            finally{foreach(var mesh in owned)if(mesh!=null)Object.DestroyImmediate(mesh);}
         }
 
         // Welded free run in both split body LODs, from car z .799/.804 to
@@ -142,19 +146,87 @@ namespace RearrangedS282
             {var bounds=new Bounds(v[set.First()],Vector3.zero);foreach(int i in set)bounds.Encapsulate(v[i]);yield return Tuple.Create(set,bounds);}
         }
 
-        private static Mesh Select(Mesh source,HashSet<int> vertices)
+        // One island as its own mesh, copying only the vertices its triangles use.
+        // Output is identical to the former per-island path (clone the whole mesh,
+        // keep the island's triangles, then ArticulatedFrameClipper.Clip with a plane
+        // at z -1000 that keeps everything): each kept triangle emits its three
+        // vertices in order with every channel, degenerate triangles are dropped and
+        // submeshes keep their order. That path cloned and re-read the full mesh for
+        // every island, exhausting memory when a save reload restored long bodies.
+        private sealed class IslandReader
         {
-            var selection=Object.Instantiate(source);
-            for(int s=0;s<source.subMeshCount;s++)
+            private readonly Vector3[] positions,normals;
+            private readonly Vector4[] tangents;
+            private readonly Color[] colors;
+            private readonly List<Vector4>[] uvs=new List<Vector4>[8];
+            private readonly int[][] triangles;
+            private readonly string name;
+            internal IslandReader(Mesh source)
             {
-                var triangles=source.GetTriangles(s);var kept=new List<int>();
-                for(int i=0;i<triangles.Length;i+=3)if(vertices.Contains(triangles[i])){kept.Add(triangles[i]);kept.Add(triangles[i+1]);kept.Add(triangles[i+2]);}
-                selection.SetTriangles(kept,s);
+                if(source==null||!source.isReadable)throw new InvalidOperationException("Body mesh is not CPU readable.");
+                name=source.name;
+                positions=source.vertices;normals=source.normals;tangents=source.tangents;colors=source.colors;
+                if((normals.Length!=0&&normals.Length!=positions.Length)||(tangents.Length!=0&&tangents.Length!=positions.Length)||
+                    (colors.Length!=0&&colors.Length!=positions.Length)||source.blendShapeCount!=0||source.boneWeights.Length!=0)
+                    throw new InvalidOperationException("Unsupported body mesh vertex attributes.");
+                for(int channel=0;channel<8;channel++)
+                {
+                    var list=new List<Vector4>();source.GetUVs(channel,list);
+                    if(list.Count!=0&&list.Count!=positions.Length)throw new InvalidOperationException("Body mesh UV channel has an invalid vertex count.");
+                    if(list.Count!=0)uvs[channel]=list;
+                }
+                triangles=new int[source.subMeshCount][];
+                for(int s=0;s<triangles.Length;s++)
+                {
+                    if(source.GetTopology(s)!=MeshTopology.Triangles)throw new InvalidOperationException("Body submesh does not contain triangles.");
+                    triangles[s]=source.GetTriangles(s);
+                    if(triangles[s].Length%3!=0)throw new InvalidOperationException("Body triangle data is incomplete.");
+                }
             }
-            // The existing plane clipper copies only referenced vertices. This
-            // avoids LMS frame/subframe meshes' unused stored-vertex bounds.
-            try{return ArticulatedFrameClipper.Clip(selection,new Vector3(0,0,-1000),Vector3.forward,true);}
-            finally{Object.Destroy(selection);}
+            internal Mesh Extract(HashSet<int> island)
+            {
+                bool hasNormals=normals.Length!=0,hasTangents=tangents.Length!=0,hasColors=colors.Length!=0;
+                var p=new List<Vector3>();var n=new List<Vector3>();var t=new List<Vector4>();var c=new List<Color>();
+                var u=new List<Vector4>[8];for(int channel=0;channel<8;channel++)if(uvs[channel]!=null)u[channel]=new List<Vector4>();
+                var kept=new List<int>[triangles.Length];
+                void Emit(int index,List<int> indices)
+                {
+                    if(index<0||index>=positions.Length)throw new InvalidOperationException("Body triangle index is invalid.");
+                    indices.Add(p.Count);p.Add(positions[index]);
+                    if(hasNormals)n.Add(normals[index]);
+                    if(hasTangents)t.Add(tangents[index]);
+                    if(hasColors)c.Add(colors[index]);
+                    for(int channel=0;channel<8;channel++)if(u[channel]!=null)u[channel].Add(uvs[channel][index]);
+                }
+                for(int s=0;s<triangles.Length;s++)
+                {
+                    var source=triangles[s];var indices=kept[s]=new List<int>();
+                    for(int i=0;i<source.Length;i+=3)
+                    {
+                        int a=source[i],b=source[i+1],d=source[i+2];
+                        if(!island.Contains(a))continue;
+                        if(a<0||a>=positions.Length||b<0||b>=positions.Length||d<0||d>=positions.Length)throw new InvalidOperationException("Body triangle index is invalid.");
+                        if(Vector3.Cross(positions[b]-positions[a],positions[d]-positions[a]).sqrMagnitude<=1e-12f)continue;
+                        Emit(a,indices);Emit(b,indices);Emit(d,indices);
+                    }
+                }
+                var result=new Mesh{name=name+" articulated front"};
+                try
+                {
+                    if(p.Count>65535)result.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+                    result.SetVertices(p);
+                    if(hasNormals)result.SetNormals(n);
+                    if(hasTangents)result.SetTangents(t);
+                    if(hasColors)result.SetColors(c);
+                    for(int channel=0;channel<8;channel++)if(u[channel]!=null)result.SetUVs(channel,u[channel]);
+                    result.subMeshCount=triangles.Length;
+                    for(int s=0;s<kept.Length;s++)result.SetTriangles(kept[s],s);
+                    if(!hasNormals&&p.Count>0)result.RecalculateNormals();
+                    result.RecalculateBounds();
+                    return result;
+                }
+                catch{Object.DestroyImmediate(result);throw;}
+            }
         }
 
         private static Mesh Merge(List<Mesh> pieces,int materials)
@@ -171,7 +243,7 @@ namespace RearrangedS282
                 result.RecalculateBounds();return result;
             }
             catch{Object.Destroy(result);throw;}
-            finally{foreach(var mesh in slots)Object.Destroy(mesh);}
+            finally{foreach(var mesh in slots)Object.DestroyImmediate(mesh);}
         }
     }
 }
