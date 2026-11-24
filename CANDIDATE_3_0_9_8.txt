@@ -1,0 +1,24 @@
+REARRANGED S282 B99 FORK 3.0.9.8-indev - test notes (24 November 2026)
+
+Changes since 3.0.9.7-indev (a0525f8d).
+
+Saved tenders are seated on load again
+- When a world loads, the mod moves a lengthened loco's tender along the
+  track to the normal coupling gap (since 3.0.7.7). It never actually ran:
+  the game saves the coupling chain on one side only (the loco's rear is
+  saved as attached, the tender's front as parked), and the mod looked for
+  both sides attached. Every lengthened loco logged "Saved coupling behind
+  L-0xx left to native restoration: no saved partner coupler found within
+  2.5 m", and a tender whose loco had changed length loaded at its old gap.
+- Either side holding the chain now counts, so seating works whichever car
+  holds it, and wagons behind the tender move with it.
+
+Please:
+- Load a save with lengthened locos coupled to tenders. The "no saved
+  partner coupler" warnings should be gone; a loco whose length changed
+  since the save logs "Saved coupling re-seated behind L-0xx" and its
+  tender sits at the normal gap.
+
+The 3.0.9.7 notes (CANDIDATE_3_0_9_7.txt) still apply.
+
+Offline tests are not gameplay acceptance.
