@@ -150,6 +150,7 @@ namespace RearrangedS282
                         if (loco.AreExternalInteractablesLoaded) LoadExternalInteractables(loco.loadedExternalInteractables);
                         SetupFrontBogie(); SetupRearBogie(); SetupDrivers();
                         CacheDriverLayouts();
+                        CacheDrivenSprings();
                         CacheConnectingRodSpacing();
                         CacheOilCupMounts();
                         CacheCylinderCasings();
@@ -193,6 +194,7 @@ namespace RearrangedS282
                     SuspendArticulatedGeometry();
                     SuspendAdditionalGeometry();
                     Suspend4144Geometry();
+                    SuspendDrivenSprings();
                     SuspendDriverLayout();
                     preparedGeometry.Restore();
                     moveInspectionPivots?.Invoke();
@@ -289,6 +291,11 @@ namespace RearrangedS282
 #if B99_STIRLING_SINGLE
                     FinishStirlingPresentation();
 #endif
+                    // Last geometry step: one spring per visible driven axle (the 2-2-2 has its own suspension).
+                    // Presentation only: a failure is logged and never blocks the conversion.
+                    if (id != (int)WheelArrangementType.s222)
+                        try { ApplyDrivenSprings(id); }
+                        catch (Exception ex) { SuspendDrivenSprings(); Main.Logger.LogException("Driven springs could not be placed", ex); }
                     loco.GetComponent<BodyMassPhysics>()?.Apply(id);
                     var groups = WheelArrangement.IsArticulatedId(id)
                         ? wheels.Skip(1).Take(wheels.Length - 2).Select(w => w / 2).ToArray() : new[] { wheels[1] / 2 };
@@ -412,6 +419,7 @@ namespace RearrangedS282
             SuspendArticulatedGeometry();
             SuspendAdditionalGeometry();
             Suspend4144Geometry();
+            SuspendDrivenSprings();
             SuspendDriverLayout();
             stockGeometry.Restore();
             ApplyDriverQuartering(cycle, false);
