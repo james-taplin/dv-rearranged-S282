@@ -7,9 +7,21 @@
     [switch]$MassOnly,
     [switch]$TransitionsOnly,
     [switch]$ContactFramesOnly,
-    [switch]$TenderOnly
+    [switch]$TenderOnly,
+    [switch]$AllowOtherVersion
 )
 $ErrorActionPreference='Stop'
+# The defaults above are an old 3.0.3 core and staging folder. Run without -ProductionCore they test that stale build
+# and fail inside the probe. Prefer the installed mod, and refuse a core whose version differs from Info.json unless
+# -AllowOtherVersion says the mismatch is deliberate (historic baselines).
+$installedMod='B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282'
+if(-not $PSBoundParameters.ContainsKey('ProductionCore') -and (Test-Path -LiteralPath (Join-Path $installedMod 'RearrangedS282.dll'))){
+    $ProductionCore=Join-Path $installedMod 'RearrangedS282.dll'
+    if(-not $PSBoundParameters.ContainsKey('ProductionMod')){$ProductionMod=$installedMod}
+}
+$sourceVersion=(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Info.json') -Raw|ConvertFrom-Json).Version
+$coreVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo([IO.Path]::GetFullPath($ProductionCore)).ProductVersion
+if(-not $AllowOtherVersion -and $coreVersion -ne $sourceVersion){throw "Production core is $coreVersion but the source is $sourceVersion; pass -ProductionCore with the candidate DLL (or -AllowOtherVersion for a deliberate baseline)."}
 $out=[IO.Path]::GetFullPath($OutputDirectory)
 $managed='B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/Managed'
 $lms=Join-Path $PSScriptRoot 'build/body-length-physical-0.3.0/lms'

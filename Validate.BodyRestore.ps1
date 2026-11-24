@@ -1,9 +1,18 @@
 ﻿param(
     [string]$ProductionCore=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/super-single-oilcup-final/candidate/RearrangedS282.dll'),
     [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build/body-physics-3.0.3/restoration-validation'),
-    [switch]$BaselineAvailability
+    [switch]$BaselineAvailability,
+    [switch]$AllowOtherVersion
 )
 $ErrorActionPreference='Stop'
+# The default core above is an old 3.0.3 build. Run without -ProductionCore it tests that stale DLL and fails inside
+# the probe with an InvalidCastException. Prefer the installed mod's core, and refuse a core whose version differs
+# from Info.json unless -AllowOtherVersion says the mismatch is deliberate (historic baselines).
+$installedCore='B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282\RearrangedS282.dll'
+if(-not $PSBoundParameters.ContainsKey('ProductionCore') -and (Test-Path -LiteralPath $installedCore)){$ProductionCore=$installedCore}
+$sourceVersion=(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Info.json') -Raw|ConvertFrom-Json).Version
+$coreVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo([IO.Path]::GetFullPath($ProductionCore)).ProductVersion
+if(-not $AllowOtherVersion -and $coreVersion -ne $sourceVersion){throw "Production core is $coreVersion but the source is $sourceVersion; pass -ProductionCore with the candidate DLL (or -AllowOtherVersion for a deliberate baseline)."}
 $root=$PSScriptRoot
 $out=[IO.Path]::GetFullPath($OutputDirectory)
 $managed='B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/Managed'

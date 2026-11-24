@@ -8,8 +8,12 @@ bridge 17AF3F37...6715, ZIP A797AB12...6D25 (release/3.0.9.7-indev/candidate, De
 bulb node name (UTF-16 literal) and the link-rod code. Pre-install validation: the 17 fast suites, PhysicsGate
 (equal engines 101, fleet compound 22,785, fleet truck 18) and the new reverser-link fixture (4,035) all exit 0, with
 counts equal to 3.0.9.6 where unchanged; logs in build/candidate-3.0.9.7/suites. These suites compile current source,
-not the packaged DLLs. NOT run: BodyRestore and BodyRecipes (their native probe fails with the same InvalidCastException
-it logged on 19 Nov, so the 26-suite post-install set could not be repeated), and the driven-spring native probe.
+not the packaged DLLs. CORRECTION (24 Nov, later): BodyRestore and BodyRecipes did not fail because of a broken probe.
+Both scripts default `-ProductionCore` to an old 3.0.3 DLL, and I ran them without it, so they tested that stale core and
+threw an InvalidCastException (the 19 Nov log was the same mistake). Run against the 3.0.9.7 core they pass: restore 1,946 and
+recipes 926,208 checks, equal to 3.0.9.6 (build/candidate-3.0.9.7/post-install). Both scripts now use the installed mod when
+no core is given and refuse a core whose version differs from Info.json (`-AllowOtherVersion` for deliberate baselines).
+Not re-run: transitions, contact frames, tender (5,140 passes via the default), the LO/MP suites and the driven-spring probe.
 Installed at James's request (game closed) with a verified backup of 3.0.9.6 (131 files) at
 build/candidate-3.0.9.7/install-backups/RearrangedS282 before 3.0.9.7-indev 20261124-112950; 76 package files
 verified, installed DLL hashes equal the build, Settings.xml preserved. Game testing is pending with James.
