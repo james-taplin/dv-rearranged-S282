@@ -158,6 +158,35 @@ namespace RearrangedS282
             return copy;
         }
 
+        // The native dials sit in housings drawn by a second cab mesh, s282_glass: one 160-triangle
+        // piece per dial (can, rim and glass). The LP dial copies the CHEST dial's piece, moved by
+        // the same offset, so it carries the same housing. Vertices must already be in the dial
+        // mesh's space; uv may be null (zeros are used).
+        internal static Piece HousingNear(List<Piece> pieces,Vector3 dialCentre)
+        {
+            var piece=pieces.OrderBy(p=>(p.Centroid-dialCentre).magnitude).FirstOrDefault();
+            if(piece==null||(piece.Centroid-dialCentre).magnitude>.05f)throw new InvalidOperationException("No native housing was found at the chest dial.");
+            return piece;
+        }
+
+        internal static Copy PlaceHousing(Piece housing,Vector3 shift,Vector3[] vertices,Vector3[] normals,Vector2[] uv,int subMeshCount)
+        {
+            var corners=housing.Triangles.ToArray();
+            var copy=new Copy{Vertices=new Vector3[corners.Length],Normals=new Vector3[corners.Length],Uv=new Vector2[corners.Length],
+                SubMeshTriangles=new int[subMeshCount][],Centre=housing.Centroid+shift};
+            var lists=Enumerable.Range(0,subMeshCount).Select(_=>new List<int>()).ToArray();
+            for(int i=0;i<corners.Length;i++)
+            {
+                int k=corners[i];
+                copy.Vertices[i]=vertices[k]+shift;
+                copy.Normals[i]=normals!=null&&normals.Length==vertices.Length?normals[k]:Vector3.zero;
+                copy.Uv[i]=uv!=null&&uv.Length==vertices.Length?uv[k]:new Vector2(0f,0f);
+                lists[housing.SubMeshes[i/3]].Add(i);
+            }
+            for(int s=0;s<subMeshCount;s++)copy.SubMeshTriangles[s]=lists[s].ToArray();
+            return copy;
+        }
+
         private static float Dot(Vector3 a,Vector3 b)=>a.x*b.x+a.y*b.y+a.z*b.z;
         private static Vector3 Cross(Vector3 a,Vector3 b)=>new Vector3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
         private static Vector3 Unit(Vector3 v){float m=v.magnitude;return m>0?v*(1f/m):v;}

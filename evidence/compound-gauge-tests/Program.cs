@@ -52,6 +52,25 @@ static class Program
         Check(gap > .004f && gap < .03f, $"LP dial sits just clear of the CHEST dial (gap {gap * 1000:F1} mm; radii {rChest * 1000:F1}/{rLp * 1000:F1} mm)");
         Check(Math.Abs(rChest - rLp) < .004f, "LP dial is the same size as the CHEST dial");
 
+        // Housing: the cab mesh s282_glass draws one can/glass piece per dial. The LP dial copies the CHEST
+        // dial's piece, moved by the same offset, so it carries the same housing.
+        var (gv, gn, guv, gt) = LoadObj(args[1]);
+        var glassPieces = CompoundGaugeGeometry.Pieces(gv, guv, new[] { gt });
+        Check(glassPieces.Count == 5 && glassPieces.All(p => p.Triangles.Count / 3 == 160), "Native s282_glass splits into five 160-triangle housings (" + glassPieces.Count + ")");
+        var housing = CompoundGaugeGeometry.HousingNear(glassPieces, chest.Frame.Centre);
+        Check((housing.Centroid - chest.Frame.Centre).magnitude < .03f && glassPieces.Where(p => p != housing).All(p => (p.Centroid - chest.Frame.Centre).magnitude > .15f), "The CHEST dial's housing is the nearest glass piece, the next is more than 15 cm away");
+        var shift = chest.Frame.DirectionToMesh(offset);
+        var hcopy = CompoundGaugeGeometry.PlaceHousing(housing, shift, gv, gn, guv, 1);
+        Check(hcopy.Vertices.Length == 160 * 3 && hcopy.SubMeshTriangles[0].Length == hcopy.Vertices.Length, "Housing copy keeps every triangle");
+        var hmin = hcopy.Vertices.Aggregate((a, b) => new Vector3(Math.Min(a.x, b.x), Math.Min(a.y, b.y), Math.Min(a.z, b.z)));
+        var hmax = hcopy.Vertices.Aggregate((a, b) => new Vector3(Math.Max(a.x, b.x), Math.Max(a.y, b.y), Math.Max(a.z, b.z)));
+        Check(((hmin + hmax) * .5f - (housing.Min + housing.Max) * .5f - shift).magnitude < 1e-4f, "Housing copy is the CHEST housing moved by exactly the LP offset");
+        // The LP housing must stay clear of the CHEST housing in the dial plane and cover the LP print.
+        float housingRadius = housing.Triangles.Distinct().Max(i => { var l = chest.Frame.ToLocal(gv[i]); return (float)Math.Sqrt(l.x * l.x + l.y * l.y); });
+        float housingGap = (float)Math.Sqrt(offset.x * offset.x + offset.y * offset.y) - 2f * housingRadius;
+        Check(housingGap > -.001f, $"The LP housing does not overlap the CHEST housing (gap {housingGap * 1000:F1} mm, radius {housingRadius * 1000:F1} mm)");
+        Check(housingRadius >= rLp - .002f, "The housing is at least as wide as the LP print");
+
         // Needle mapping: native CHEST is absolute 1..19 bar over the 0-18 print at
         // +-135 deg; the 0-8 print shares the sweep, so absolute 1..9 bar.
         Check(WheelRearrangerLpRange() == (1f, 9f), "LP needle maps absolute 1..9 bar to the 0-8 bar print");

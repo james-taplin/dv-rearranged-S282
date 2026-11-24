@@ -7,6 +7,9 @@ $ErrorActionPreference='Stop'
 $fixture=Join-Path $PSScriptRoot 'evidence\compound-gauge-tests'
 $mesh=Join-Path $fixture 'native\s282_gauges.obj'
 if(!(Test-Path -LiteralPath $mesh)){throw "Missing local native fixture: $mesh"}
+# s282_glass (the dials' housings) is exported the same way: --filter-by-name s282_glass.
+$glass=Join-Path $fixture 'native\s282_glass.obj'
+if(!(Test-Path -LiteralPath $glass)){throw "Missing local native fixture: $glass"}
 $source=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS282\WheelRearranger.CompoundGauges.cs') -Raw
 $offset=[regex]::Match($source,'LowPressureDialOffset = new Vector3\((-?[\d.]+)f, (-?[\d.]+)f, (-?[\d.]+)f\)')
 $range=[regex]::Match($source,'LowPressureDialMin = (-?[\d.]+)f, LowPressureDialMax = (-?[\d.]+)f')
@@ -21,7 +24,7 @@ $project=@"
 "@
 $projectPath=Join-Path $OutputDirectory 'CompoundGauges.Validation.csproj'
 Set-Content -LiteralPath $projectPath -Value $project -Encoding utf8
-$result=& 'C:\Program Files\dotnet\dotnet.exe' run --project $projectPath -c Release -- $mesh
+$result=& 'C:\Program Files\dotnet\dotnet.exe' run --project $projectPath -c Release -- $mesh $glass
 if($LASTEXITCODE -ne 0){throw 'Compound gauge geometry validation failed'}
 $result|Set-Content -LiteralPath (Join-Path $OutputDirectory 'validation.json') -Encoding utf8
 $result

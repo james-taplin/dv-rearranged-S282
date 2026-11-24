@@ -21,6 +21,7 @@ namespace RearrangedS282
         internal const string HighPressureChestPortId = ArticulatedSimulation.RearEngineId + ".STEAM_CHEST_PRESSURE";
         private const string LowPressureDialName = "[Rearranged LP receiver dial]";
         private const string LowPressureNeedleName = "[Rearranged LP receiver needle]";
+        private const string LowPressureHousingName = "[Rearranged LP receiver housing]";
         // Above the CHEST dial in its own frame (right, up, out), on the copper
         // line: the two radii (41 + 44 mm) plus about 10 mm. Tune after an in-game look.
         internal static readonly Vector3 LowPressureDialOffset = new Vector3(-.012f, .095f, 0f);
@@ -28,8 +29,8 @@ namespace RearrangedS282
         internal const float LowPressureDialMin = 1f, LowPressureDialMax = 9f;
 
         private IndicatorPortReader nativeChestReader;
-        private GameObject lowPressureDial, lowPressureGauge, lowPressureNeedle;
-        private Mesh lowPressureMesh;
+        private GameObject lowPressureDial, lowPressureGauge, lowPressureNeedle, lowPressureHousing;
+        private Mesh lowPressureMesh, lowPressureHousingMesh;
         private int compoundGaugeGeneration;
 
         private void OnInteriorLoadedForGauges(GameObject interior) => RefreshCompoundGauges();
@@ -94,6 +95,8 @@ namespace RearrangedS282
             lowPressureDial.AddComponent<MeshFilter>().sharedMesh = lowPressureMesh;
             lowPressureDial.AddComponent<MeshRenderer>().sharedMaterials = sourceRenderer.sharedMaterials;
 
+            BuildLowPressureHousing(interior, source, chestDial, copy.Centre - chestDial.Frame.Centre);
+
             // LP needle: the native CHEST reader/gauge and needle, cloned and
             // moved by the same displacement as the dial.
             var shift = source.transform.TransformPoint(copy.Centre) - source.transform.TransformPoint(chestDial.Frame.Centre);
@@ -120,6 +123,37 @@ namespace RearrangedS282
             Main.Logger.Log($"Compound cab dials on {currentWA}: CHEST reads the HP chests, a 0-8 bar dial above it reads the LP receiver.");
         }
 
+        // James, 24 Nov 2026: the LP dial looked right but sat in no housing. The native dials' cans
+        // are drawn by the cab mesh s282_glass (one piece per dial); copy the CHEST dial's piece to the
+        // LP position. A missing or unreadable mesh leaves the dial as it was.
+        private void BuildLowPressureHousing(GameObject interior, MeshFilter dialSource, CompoundGaugeGeometry.Dial chestDial, Vector3 shift)
+        {
+            var glass = interior.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.sharedMesh != null && f.sharedMesh.name == "s282_glass");
+            var glassRenderer = glass != null ? glass.GetComponent<MeshRenderer>() : null;
+            if (glass == null || glassRenderer == null || !glass.sharedMesh.isReadable)
+            {
+                Main.Logger.Warning("Compound cab dials: the dial housing mesh s282_glass is unavailable; the LP dial has no housing.");
+                return;
+            }
+            var mesh = glass.sharedMesh;
+            var toDial = dialSource.transform.worldToLocalMatrix * glass.transform.localToWorldMatrix;
+            var vertices = mesh.vertices.Select(v => toDial.MultiplyPoint3x4(v)).ToArray();
+            var normals = mesh.normals.Select(n => toDial.MultiplyVector(n).normalized).ToArray();
+            var triangles = Enumerable.Range(0, mesh.subMeshCount).Select(s => mesh.GetTriangles(s)).ToArray();
+            var housing = CompoundGaugeGeometry.HousingNear(CompoundGaugeGeometry.Pieces(vertices, mesh.uv, triangles), chestDial.Frame.Centre);
+            var copy = CompoundGaugeGeometry.PlaceHousing(housing, shift, vertices, normals, mesh.uv, mesh.subMeshCount);
+            lowPressureHousingMesh = new Mesh { name = LowPressureHousingName };
+            lowPressureHousingMesh.vertices = copy.Vertices; lowPressureHousingMesh.normals = copy.Normals; lowPressureHousingMesh.uv = copy.Uv;
+            lowPressureHousingMesh.subMeshCount = mesh.subMeshCount;
+            for (int s = 0; s < mesh.subMeshCount; s++) lowPressureHousingMesh.SetTriangles(copy.SubMeshTriangles[s], s);
+            lowPressureHousingMesh.RecalculateBounds();
+            lowPressureHousing = new GameObject(LowPressureHousingName);
+            lowPressureHousing.layer = glass.gameObject.layer;
+            lowPressureHousing.transform.SetParent(dialSource.transform, false);
+            lowPressureHousing.AddComponent<MeshFilter>().sharedMesh = lowPressureHousingMesh;
+            lowPressureHousing.AddComponent<MeshRenderer>().sharedMaterials = glassRenderer.sharedMaterials;
+        }
+
         private void ClearCompoundGauges()
         {
             if (nativeChestReader != null)
@@ -140,7 +174,9 @@ namespace RearrangedS282
             if (lowPressureNeedle != null) { lowPressureNeedle.SetActive(false); Object.Destroy(lowPressureNeedle); }
             if (lowPressureDial != null) { lowPressureDial.SetActive(false); Object.Destroy(lowPressureDial); }
             if (lowPressureMesh != null) Object.Destroy(lowPressureMesh);
-            lowPressureGauge = lowPressureNeedle = lowPressureDial = null; lowPressureMesh = null;
+            if (lowPressureHousing != null) { lowPressureHousing.SetActive(false); Object.Destroy(lowPressureHousing); }
+            if (lowPressureHousingMesh != null) Object.Destroy(lowPressureHousingMesh);
+            lowPressureGauge = lowPressureNeedle = lowPressureDial = lowPressureHousing = null; lowPressureMesh = lowPressureHousingMesh = null;
         }
     }
 }

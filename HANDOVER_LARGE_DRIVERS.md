@@ -291,3 +291,25 @@ then move the drivers forward and the cab front and trailing axle forward in pro
 - Not game-tested. Look at: the lifted tank against the boiler barrel (the standard barrel is wider than the
   2-2-2's, so the tank's inner edge sits about .13 m inside it), the pump pipes under the raised tanks, the number
   plates on the tank's outer face, the cylinders .11 m ahead of the front tyre, and the guide with its plate in the gap.
+
+## 24 Nov 2026: LP receiver dial takes the native chest dial's housing
+
+James (screenshots of the compound cab): the top LP receiver dial looks good but has no housing; copy it from the
+native chest gauge. (Not a large-driver item; recorded here because this session was asked to do it.)
+
+- Cause: `CompoundGaugeGeometry.Place` copies only the brake dial's face-and-bezel fan and hub from `s282_gauges`. The
+  native dials' cans are not in that mesh: they are drawn by the cab mesh `s282_glass`, one 160-triangle piece per dial
+  (exported with AssetStudioModCLI from resources.assets; five pieces, the chest's centroid 0.018 m from its needle hub).
+- Fix (`WheelRearranger.CompoundGauges.cs` `BuildLowPressureHousing`, `CompoundGaugeGeometry.HousingNear/PlaceHousing`):
+  take the `s282_glass` piece nearest the CHEST dial (vertices converted into the dial mesh's space), copy it moved by
+  the same shift as the LP dial, and draw it as `[Rearranged LP receiver housing]` with the glass mesh's own materials.
+  Cleared with the rest in `ClearCompoundGauges`. If `s282_glass` is missing or unreadable it logs a warning and the dial
+  stays as before.
+- Offline: `Validate.CompoundGauges.ps1` now also loads `evidence/compound-gauge-tests/native/s282_glass.obj` (local
+  fixture, excluded from git like `s282_gauges.obj`; export with `--filter-by-name s282_glass`). 22 checks pass: five
+  160-triangle housings, the chest's is nearest (next more than 15 cm away), the copy is the chest housing moved by exactly
+  the LP offset, no overlap with the chest housing, wide enough for the LP print. It could not fail before: the new
+  functions did not exist. Stage 3 build 0 warnings, 0 errors.
+- Not game-tested. Look at: the housing in the right place and facing the right way (the offset is in the chest dial's own
+  frame and the glass mesh is assumed to share the dial mesh's parent, or at least a fixed transform, which the code
+  corrects for), its material (glass sheen) over the LP face, and the LP dial against the copper line.
