@@ -1,0 +1,24 @@
+REARRANGED S282 B99 FORK 3.0.9.6-indev - test notes (24 November 2026)
+
+Changes since 3.0.9.5-indev (e44fb077).
+
+Leaf springs on every driven axle
+- Many arrangements showed the stock S282 springs where the 2-8-2's drivers
+  used to be: stock-size springs under bigger or smaller drivers, springs
+  floating with no wheel under them, drivers 5 to 7 with no spring at all,
+  and on the 2-6-0 and 2-6-2 springs well ahead of their wheels.
+- A last step now gives each visible driven axle one native leaf spring,
+  centred on the axle and scaled to that driver. Springs already right (the
+  stock 2-8-x, 0-8-x and the articulated engines) are left alone, and the
+  articulated engines' springs still travel with their engine.
+- Extra springs are copies of the native ones. The 2-2-2 keeps its own
+  suspension. Nothing else changes from 3.0.9.5.
+
+What to check
+- 4-4-0, 4-6-2, 4-6-4, Scotch Glider, 4-8-2 Mountain/Express, high-speed
+  2-8-x, 2-6-0, 2-6-2, 4-10-x, 0/2/4-12-x, 4-14-4 and 2-10-10-2: one spring
+  above each driven axle, none left over, none clipping the drivers.
+- On the bigger-driver engines (4-4-x especially) the spring tops may sit
+  close to the boiler underside; say if any poke through.
+- Switch between several arrangements and back to 2-8-2: no stray springs.
+- Player.log shows a "Driven springs:" line per conversion and no errors.
