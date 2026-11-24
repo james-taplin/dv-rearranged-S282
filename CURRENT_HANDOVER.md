@@ -1,4 +1,19 @@
-## CURRENT — 24 November 2026: 3.0.9.3-indev built, validated and installed (not pushed or published)
+## CURRENT — 24 November 2026: 3.0.9.4-indev built, validated and installed (not pushed or published)
+
+James's 3.0.9.3 session crashed at 01:11 with "VirtualAlloc remapping failed". Mono could not grow
+while BodyLengthLoad.RestoreEarly resized a long body during his third save load. From the structural
+test onward, StirlingMotion.Evaluate had thrown a NullReferenceException on every LateUpdate (61,016
+times; 750,000 log lines). The oil cups had been rebuilt, destroying the crosshead/rod
+PositionSyncConsumer, and `crossConsumer?.Sync()` does not treat a destroyed Unity object as null.
+3.0.9.2 logged none. 5c75f89c uses Unity's null check and drops the dead consumer.
+
+3.0.9.4-indev was built from f13fd8db (otherwise identical to 3.0.9.3) with 0 warnings and 0 errors
+(core 72C1AF4D…). The 17 fast suites, PhysicsGate and the full 26-suite set passed after install,
+with the game closed (transitions 623 s). Settings.xml was preserved and 3.0.9.3 is backed up.
+The destroyed-consumer case was not reproduced offline. James should check that Player.log shows no
+StirlingMotion errors after the structural test and that repeated long-body save loads work.
+
+## 24 November 2026: 3.0.9.3-indev built, validated and installed (superseded by 3.0.9.4)
 
 Built from 7ca4ae30: the 2-2-2 polish commits 659d7dfe..04fae1f9 and the 62 cm lead wheels on the
 4-4-4-4 (0bd858f7) and Northern (d30feeb8). The sim is unchanged. Build.BodyLength.ps1 now stages
