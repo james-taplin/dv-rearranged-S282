@@ -51,6 +51,7 @@ namespace RearrangedS282
             internal bool MeshPoseSet;
             internal Matrix4x4 LastAnchorPose;
             internal float LastSpan;
+            internal float Outboard;            // drive-local +x slide of a fixed-endpoint rod (reach rod clear of a raised boiler side)
         }
 
         private readonly List<Entry> entries = new List<Entry>();
@@ -72,6 +73,21 @@ namespace RearrangedS282
         // actual presented transform; the animated source can have no mesh.
         // The renderer's own mesh while a proxy draws it (the source filter is emptied).
         internal Mesh NativeMeshOf(Transform source) => entries.FirstOrDefault(e => e.Source == source)?.OriginalMesh;
+
+        // Slide a fixed-endpoint rod sideways along drive-local x (positive = outboard on either side).
+        internal static void SetOutboard(Transform drive, string path, float metres)
+        {
+            var owner = drive.GetComponent<DriveRetarget>();
+            var part = drive.Find(path);
+            if (owner == null || part == null) throw new InvalidOperationException("Missing retargeted linkage: " + path);
+            foreach (var e in owner.entries.Where(e => e.Source == part && e.FixedEndpoint)) e.Outboard = metres;
+            owner.LateUpdate();
+        }
+
+        internal float OutboardOf(Transform source) => entries.FirstOrDefault(e => e.Source == source)?.Outboard ?? 0f;
+
+        // The readable copy of a retargeted renderer's native mesh.
+        internal Mesh ReadableMeshOf(Transform source) => entries.FirstOrDefault(e => e.Source == source)?.EditedMesh;
 
         internal Transform PresentedTransform(Transform source)
         {
@@ -399,7 +415,8 @@ namespace RearrangedS282
                         meshChanged = !e.MeshPoseSet || e.LastSpan != span;
                         if (meshChanged) RodRemesher.RemeshInto(e.NativeVertices, e.NativePins, e.PresentedPins, e.WorkVertices, e.BossWidth);
                         e.LastSpan = span;
-                        e.Proxy.localPosition = Vector3.zero;
+                        // Both ends slide by the same outboard amount, so the span and its aim are unchanged.
+                        e.Proxy.localPosition = e.Outboard != 0f ? e.Source.InverseTransformVector(drive.TransformVector(e.Outboard, 0f, 0f)) : Vector3.zero;
                         // Apply the native basis first, keeping its roll when the
                         // span swings under cutoff or articulated front-engine yaw.
                         e.Proxy.localRotation = Quaternion.FromToRotation(e.FarPin.normalized, targetPin.normalized) * e.PinBasis;

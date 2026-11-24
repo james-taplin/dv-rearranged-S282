@@ -16,6 +16,9 @@ internal static class HiddenLinkageFixture
     static string exportDirectory;
     static float maxEndpointError,maxNativeContact;
     static void Check(bool condition,string message){checks++;if(!condition)throw new InvalidOperationException(message);}
+    // Native boiler barrel in the car frame (StirlingPresentation.NarrowPoint), measured independently of production.
+    const float BoilerAxisY=2.6096185f,BoilerRadius=.8362085f;
+    static readonly HashSet<int> slidReaches=new();
     static void Near(Vector3 a,Vector3 b,string message,float tolerance=.00008f){float e=(a-b).magnitude;maxEndpointError=Math.Max(maxEndpointError,e);Check(e<tolerance,message+" error="+e);}
     static Vector3 V(JsonElement e)=>new(e[0].GetSingle(),e[1].GetSingle(),e[2].GetSingle());
     static Quaternion Q(JsonElement e)=>new(e[0].GetSingle(),e[1].GetSingle(),e[2].GetSingle(),e[3].GetSingle());
@@ -202,8 +205,23 @@ internal static class HiddenLinkageFixture
                             float length=mesh.vertices.Max(v=>v.z)-(nativeExtreme-spec.pin.magnitude);
                             var fixedPoint=pair.reference.parts[spec.path].TransformPoint(spec.pin);
                             if(!spec.path.StartsWith(Reach))fixedPoint+=car.TransformVector(oilerOffset);
-                            Near(proxy.TransformPoint(new(0,0,length)),fixedPoint,"Actual integration fixed endpoint ID"+id);
-                            Near(proxy.TransformPoint(Vector3.zero),pair.rig.parts[spec.path].position,"Actual integration moving endpoint ID"+id);
+                            // Big-driver layouts slide the reach rod outboard (both ends) to clear the boiler barrel.
+                            var slide=Vector3.zero;
+                            if(spec.path.StartsWith(Reach))
+                            {
+                                float outboard=pair.rig.drive.GetComponent<DriveRetarget>().OutboardOf(pair.rig.parts[spec.path]);
+                                Check(outboard>=0f&&outboard<=.2f&&(!articulated||outboard==0f),"Reach rod outboard slide is bounded, and none on articulated layouts ID"+id);
+                                slide=pair.rig.drive.TransformVector(new Vector3(outboard,0,0));
+                                if(!articulated&&!spec.path.EndsWith("_LOD1"))
+                                    for(int k=0;k<=32;k++)
+                                    {
+                                        var p=car.InverseTransformPoint(proxy.TransformPoint(new(0,0,length*k/32f)));float dy=p.y-BoilerAxisY;
+                                        if(Math.Abs(dy)<BoilerRadius)Check(Math.Abs(p.x)-(float)Math.Sqrt(BoilerRadius*BoilerRadius-dy*dy)>=.015f,"Reach rod clears the native boiler barrel ID"+id+" x="+p.x+" y="+p.y);
+                                    }
+                                if(outboard>0f)slidReaches.Add(id);
+                            }
+                            Near(proxy.TransformPoint(new(0,0,length)),fixedPoint+slide,"Actual integration fixed endpoint ID"+id);
+                            Near(proxy.TransformPoint(Vector3.zero),pair.rig.parts[spec.path].position+slide,"Actual integration moving endpoint ID"+id);
                             CheckBounds(pair.rig,proxy);
                             bool expected=!articulated||!spec.path.EndsWith("_LOD1");Check(proxy.GetComponent<MeshRenderer>().enabled==expected,"Arrangement retains native/coarse LOD visibility policy");
                         }
@@ -312,7 +330,7 @@ internal static class HiddenLinkageFixture
             using var conventional=JsonDocument.Parse(File.ReadAllText(args[4]));using var articulated=JsonDocument.Parse(File.ReadAllText(args[5]));
             Integration(gd.RootElement,ad.RootElement,conventional.RootElement.GetProperty("layouts").EnumerateArray().Concat(articulated.RootElement.GetProperty("layouts").EnumerateArray()));
         }
-        var result=new{passed=true,checks,poses,integrationPoses,integrationCases,excludedCases,actualObjImports,rawMirrorNegativeControls,maxEndpointError,maxNativeContact,maxPresentedContactBound=maxNativeContact+maxEndpointError,gameplayValidated=false,limitations="Managed geometry fixture, exact native hierarchy/meshes, actual installed exporter OBJ payloads with actual normalization method, and 48 native sampled clip poses. Does not execute the Unity OBJ importer, Animator blend evaluation, ratchet/simulation, rendering or DV."};
+        var result=new{passed=true,checks,poses,integrationPoses,integrationCases,excludedCases,slidReachLayouts=slidReaches.OrderBy(x=>x).ToArray(),actualObjImports,rawMirrorNegativeControls,maxEndpointError,maxNativeContact,maxPresentedContactBound=maxNativeContact+maxEndpointError,gameplayValidated=false,limitations="Managed geometry fixture, exact native hierarchy/meshes, actual installed exporter OBJ payloads with actual normalization method, and 48 native sampled clip poses. Does not execute the Unity OBJ importer, Animator blend evaluation, ratchet/simulation, rendering or DV."};
         File.WriteAllText(args[3],JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(result));
     }
 }

@@ -1,6 +1,8 @@
 #if B99_ALL_STANDARD
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace RearrangedS282
 {
@@ -12,6 +14,12 @@ namespace RearrangedS282
         private readonly Dictionary<MeshRenderer, bool> nativeLinkageVisibility = new Dictionary<MeshRenderer, bool>();
         private readonly List<Transform> hiddenLinkageDrives = new List<Transform>();
         private Matrix4x4 nativeLinkageOilerFrame;
+        private readonly List<GameObject> reachPinObjects = new List<GameObject>();
+        private const string ReachPinName = "[Rearranged reach rod pin]";
+        // Native boiler barrel (loco frame), as StirlingPresentation.NarrowPoint measures it.
+        private const float NativeBoilerAxisY = 2.6096185f, NativeBoilerRadius = .8362085f;
+        private const float ReachRodFarPin = -6.07456827f;
+        internal const float NativeReachPinTopY = 1.95f;
 
         // Called before any arrangement edits. All coordinates below are native
         // mesh datums; each car/arrangement supplies its own actual moving frame.
@@ -65,6 +73,8 @@ namespace RearrangedS282
                     -6.07456827f, transform, MeshFinder.Instance.ReadableRetargetMesh);
                 DriveRetarget.AddFixedEndpoint(drive, transform, nativeLinkageBodyFrames[index], ReachPath + "/s282_mech_cutoff_rod_LOD1",
                     -5.74456787f, transform, MeshFinder.Instance.ReadableRetargetMesh);
+                // Articulated layouts keep the rod in place: their reverser link starts on the native pin.
+                if (!articulated) SlideReachRodClear(drive, index);
             }
             if (!driveR.Find("s282_mech_cutoff_rail").gameObject.activeSelf) return;
             ShowNativeLinkage(driveR.Find(LubricatorRodPath), articulated);
@@ -84,6 +94,44 @@ namespace RearrangedS282
                 if (support != null) support.gameObject.SetActive(false);
         }
 
+        // James, 24 Nov 2026: the big-driver layouts (4-, 6- and big 8-coupled) scale the drive up, which
+        // lifts the reverse arm and the reach rod's front pin to 2.3-2.8 m, where the boiler barrel is
+        // wider than the native rod line (0.72 m off centre), so the rod ran inside the boiler with only
+        // its pin end showing. Slide the whole rod outboard along the arm's cross-shaft pin just far
+        // enough to clear the barrel, and draw that pin as long as the gap. The rod stays parallel to its
+        // native line (both ends slide), so its span, aim and the cab end's height are unchanged.
+        internal static float ReachRodClearance(Vector3 front, Vector3 rear)
+        {
+            const float clearance = .03f; // rod half-thickness .015 plus .015 air
+            float need = 0f;
+            for (int i = 0; i <= 64; i++)
+            {
+                float t = i / 64f, x = front.x + (rear.x - front.x) * t, dy = front.y + (rear.y - front.y) * t - NativeBoilerAxisY;
+                if (System.Math.Abs(dy) >= NativeBoilerRadius) continue;
+                need = System.Math.Max(need, (float)System.Math.Sqrt(NativeBoilerRadius * NativeBoilerRadius - dy * dy) + clearance - System.Math.Abs(x));
+            }
+            return need <= 0f ? 0f : (float)System.Math.Ceiling(need * 100f) / 100f; // whole centimetres
+        }
+
+        private void SlideReachRodClear(Transform drive, int index)
+        {
+            var rod = drive.Find(ReachPath);
+            // The arm swings the pin through the cutoff range (native rod ends span y 1.866-1.937 m); test
+            // the top of that swing so the result does not depend on the pose at bind time.
+            var pin = new Vector3(rod.localPosition.x, NativeReachPinTopY, rod.localPosition.z);
+            var front = (transform.worldToLocalMatrix * drive.localToWorldMatrix).MultiplyPoint3x4(pin);
+            var rear = nativeLinkageBodyFrames[index].MultiplyPoint3x4(pin + new Vector3(0f, 0f, ReachRodFarPin));
+            float outboard = ReachRodClearance(front, rear);
+            if (outboard <= 0f) return;
+            DriveRetarget.SetOutboard(drive, ReachPath, outboard);
+            DriveRetarget.SetOutboard(drive, ReachPath + "/s282_mech_cutoff_rod_LOD1", outboard);
+
+            AddReachRodPin(drive, rod, outboard, front.y);
+        }
+
+        // Drawn in WheelRearranger.ReachRodPin.cs (left out of the offline linkage validators).
+        partial void AddReachRodPin(Transform drive, Transform rod, float outboard, float frontY);
+
         private void ShowNativeLinkage(Transform part, bool articulated)
         {
             part.gameObject.SetActive(true);
@@ -101,6 +149,9 @@ namespace RearrangedS282
             for (int i = hiddenLinkageDrives.Count - 1; i >= 0; i--)
                 DriveRetarget.Unbind(hiddenLinkageDrives[i]);
             hiddenLinkageDrives.Clear();
+            foreach (var pin in reachPinObjects)
+                if (pin != null) { pin.SetActive(false); Object.Destroy(pin); }
+            reachPinObjects.Clear();
         }
     }
 }
