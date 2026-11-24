@@ -1,0 +1,20 @@
+REARRANGED S282 B99 FORK 3.0.9.9-indev - test notes (24 November 2026)
+
+3.0.9.9-indev is 3.0.9.8-indev (never installed) plus one fix. Read
+CANDIDATE_3_0_9_8.txt for the tender seating fix it also carries.
+
+Asset files are read read-only
+- The 3.0.9.7 structural run failed one case (4-4-2 Atlantic, powered
+  tender): the tender underframe could not be built because the mod's mesh
+  file bogie2_LOD1.obj was "in use" (a sharing violation). The mod opened its
+  own asset files asking for write access too, so any other program reading
+  them at the same moment (here the offline build checking the installed
+  files; it could equally be antivirus or a backup) made the load fail. The
+  mod now opens them read-only and lets other readers share them.
+
+Please:
+- Run the full structural test again: all 102 running-gear and 148 body
+  cases should complete.
+- Load a save with lengthened locos and tenders (see the 3.0.9.8 notes).
+
+Offline tests are not gameplay acceptance.
