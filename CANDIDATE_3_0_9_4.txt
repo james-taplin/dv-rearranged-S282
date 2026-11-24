@@ -1,0 +1,18 @@
+REARRANGED S282 B99 FORK 3.0.9.4-indev - test notes (24 November 2026)
+
+Changes since 3.0.9.3-indev (7ca4ae30).
+
+Crash fix
+- In 3.0.9.3 the 2-2-2's moving gear kept calling an oil-cup part that had
+  been removed when the oil cups were rebuilt (for example during the
+  structural test). It threw an error every frame: about 61,000 in under an
+  hour, filling the log. The game later ran out of memory ("VirtualAlloc
+  remapping failed") while loading a save.
+- The gear now notices the removed part and waits for the new one.
+- Everything else is unchanged from 3.0.9.3; read CANDIDATE_3_0_9_3.txt.
+
+What to check
+- Run the structural test, then play on: Player.log should contain no
+  "StirlingMotion" errors.
+- Load a save with a long-body S282 several times in one session.
+- The 3.0.9.3 checks (2-2-2 gear, reverser, wheels; 62 cm lead wheels).
