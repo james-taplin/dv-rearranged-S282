@@ -1,4 +1,20 @@
-## CURRENT — 24 November 2026: 3.0.9.6-indev built, validated and installed (not pushed or published)
+## CURRENT — 24 November 2026: 3.0.9.7-indev built, validated and installed (not pushed or published)
+
+3.0.9.7 = 3.0.9.6 + the gear-light bulb fix (eed33f88: the visible bulb `s282_valve_gear_light` now moves with the cab,
+and the Super Single keeps its housing; see the 22 Nov section below for the measurements and the caveat that they
+are Codex's) + the Mallet reverser link rod (ae82ee90, never seen in game) + the LP receiver dial housing (ec840fea),
+identity 8540d7d6; notes CANDIDATE_3_0_9_7.txt. Built from 8540d7d6 with 0 warnings and 0 errors; core 01E3D31F...7469,
+bridge 17AF3F37...6715, ZIP A797AB12...6D25 (release/3.0.9.7-indev/candidate, Desktop copy). The DLL contains the
+bulb node name (UTF-16 literal) and the link-rod code. Pre-install validation: the 17 fast suites, PhysicsGate
+(equal engines 101, fleet compound 22,785, fleet truck 18) and the new reverser-link fixture (4,035) all exit 0, with
+counts equal to 3.0.9.6 where unchanged; logs in build/candidate-3.0.9.7/suites. These suites compile current source,
+not the packaged DLLs. NOT run: BodyRestore and BodyRecipes (their native probe fails with the same InvalidCastException
+it logged on 19 Nov, so the 26-suite post-install set could not be repeated), and the driven-spring native probe.
+Installed at James's request (game closed) with a verified backup of 3.0.9.6 (131 files) at
+build/candidate-3.0.9.7/install-backups/RearrangedS282 before 3.0.9.7-indev 20261124-112950; 76 package files
+verified, installed DLL hashes equal the build, Settings.xml preserved. Game testing is pending with James.
+
+## 24 November 2026: 3.0.9.6-indev built, validated and installed (superseded by 3.0.9.7; not pushed or published)
 
 3.0.9.6 adds one native leaf spring to every driven axle (02516ef3). The audit found that only the
 stock x-8-x, the 0-8-x, the Easy Rider and the articulateds had a spring centred on each driver.
