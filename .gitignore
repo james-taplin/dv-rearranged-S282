@@ -750,5 +750,11 @@ evidence/body-length-tests/*
 !evidence/body-length-tests/*.cs
 !evidence/body-length-tests/*.py
 
+!evidence/joint-rest-pose-tests/
+evidence/joint-rest-pose-tests/*
+!evidence/joint-rest-pose-tests/Probe.cs
 # Blender's previous-save copy stays local; preserve the current authored file.
 Stirling/models/*.blend1
+
+# Local build, validation and install output (game-derived data, packages, receipts) stays on disk only.
+/build/
