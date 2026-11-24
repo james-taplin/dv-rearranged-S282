@@ -15,7 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 # (b590f69/f34f194; same values as this script's float() for valid OBJ
 # numbers) and MeshFinder gaining a body exporter and a per-session export
 # cache. Side-rod ranges and getSideRodMeshes are unchanged.
-RECIPE_SHA = 'A482F2487D7617CB4577CACC96DEDA72DCDDBF72D5E49E2043103FBB7B299E00'
+# 24 Nov 2026 review: c10b3f6d only changes the OBJ path overload's
+# FileStream access and sharing. Stream parsing and rod recipes are unchanged.
+RECIPE_SHA = '219994FE31C65D19EFDA64854246D191AB7E44B30280A064E2CA126E06BDE33C'
 
 TOKEN = re.compile(r'(?P<skip>\s+|//[^\n]*|/\*[\s\S]*?\*/)|(?P<token>\$?@"(?:""|[^"])*"|\$?"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_]\w*|\d+(?:\.\d+)?[A-Za-z]*|[^\s])')
 

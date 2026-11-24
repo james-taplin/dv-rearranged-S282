@@ -1,3 +1,25 @@
+## CURRENT — 24 November 2026: 3.0.9.9-indev built, validated and installed
+
+Built from bd890e18 with zero warnings and errors. This build includes the
+saved-tender seating fix (25ce4f45) and shared read-only asset opens (c10b3f6d).
+3.0.9.8 was built and tested offline. The installed 3.0.9.7 structural run
+failed on the 4-4-2 Atlantic with a powered tender when the Erie underframe
+loader hit a sharing violation on `bogie2_LOD1.obj`.
+
+The private Unity fixture reproduced that sharing violation with the 3.0.9.7
+DLL while PowerShell held a shared read lock on the OBJ. The 3.0.9.9 candidate
+imported 2,937 vertices and 1,858 triangles under the same lock. All 14 suites
+in the scheduled validation set passed. This includes the connecting-rod
+rerun (1,758,067 checks) after fingerprinting the reviewed file-open change.
+The fingerprint update is test-only and the validated DLLs were reused.
+
+Installed with Derail Valley closed. All 78 archive files were verified
+against the installed files and Settings.xml was preserved. The archive and
+receipts are in `release/3.0.9.9-indev/candidate` and validation evidence is
+under `build/candidate-3.0.9.9`. ZIP SHA256 BE8B5507...F361. The existing
+3.0.9.7 ZIP is the reinstall source. The powered-tender structural rerun and
+saved-tender seating check await James.
+
 ## CURRENT — 24 November 2026: 3.0.9.7-indev built, validated and installed (not pushed or published)
 
 3.0.9.7 = 3.0.9.6 + the gear-light bulb fix (eed33f88: the visible bulb `s282_valve_gear_light` now moves with the cab,
