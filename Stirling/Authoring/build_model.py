@@ -222,51 +222,87 @@ for side in (-1,1):
     # One renderer per material per side (the export splits joined materials).
     parts=FIXED[first:];del FIXED[first:]
     FIXED.append(join(parts,'cylinder_dressing_'+lab))
-# James, 24 Nov 2026: long-running suspension along the frame bottom, between the
-# carrying trucks (rear z2.90, front z10.20) and around the driving axle, inboard of
-# every wheel (x.565..640; wheels start at x.70). Leaf springs hang under the frame
-# (bottom y.82) on hangers and bolted brackets; equalising beams on fulcrum brackets
-# join rear spring, driving-axle spring and front spring into one chain.
+# James, 24 Nov 2026 (second pass: more realistic, native chassis material). Equalised
+# leaf-spring suspension on each side, inboard of every wheel (x.565..655; the rear
+# support copy reaches x.556, the front pony support x.373, wheels start ~x.67):
+# - a spring centred on each axle: carrying springs over their axleboxes, the driving
+#   spring underhung from its axlebox on a long spring pin;
+# - outer spring eyes hang on links from brackets bolted to the frame face;
+# - inner eyes link to fish-bellied equalising beams pivoting on frame fulcrum
+#   brackets, joining rear, driving and front springs into one chain.
+# Every part uses the native frame ('black') role: the same chassis material, not
+# the bright tyre strip. Brackets avoid the frame lightening holes (z3.42/8.15/10.22,
+# y.91..1.14) and its rivets; the frame plate runs z2.73..11.36.
 SUSP_X0,SUSP_X1=.565,.640
-def leaf_spring(name,side,zc,half,ytop,leaves=7,rise=.06):
+LEAF=.016
+def leaf_spring(name,side,zc,half,ytop,leaves,rise):
+    # Underslung "smile": the top leaf carries an eye at each end; leaves shorten
+    # downwards; a buckle band clamps the stack at the centre.
     xa,xb=sorted((side*SUSP_X0,side*SUSP_X1))
     for k in range(leaves):
-        h=half*(1-.12*k);top=ytop-k*.017;pts_top=[];pts_bot=[]
-        for i in range(25):
-            z=-h+2*h*i/24;y=top+rise*(z/half)**2
-            pts_top.append((y,zc+z));pts_bot.append((y-.015,zc+z))
-        extrude_profile(name+'_leaf'+str(k),pts_top+pts_bot[::-1],xa,xb,'steel')
-    cube(name+'_buckle',(xa-.005,ytop-leaves*.017-.03,zc-.07),(xb+.005,ytop+.02,zc+.07),'black',bevel=.006)
-    return zc-half,zc+half
-def hanger(name,side,z,y_low,y_bracket=1.0):
-    xa,xb=sorted((side*(SUSP_X0+.012),side*(SUSP_X1-.012)))
-    cube(name+'_link',(xa,y_low,z-.022),(xb,.83,z+.022),'steel',bevel=.004)
-    xa,xb=sorted((side*.548,side*.615))
-    cube(name+'_bracket',(xa,.80,z-.06),(xb,y_bracket,z+.06),'black',bevel=.006)
-    for dz in (-.035,.035):
-        cylinder(name+'_bolt'+str(dz),(side*.62,y_bracket-.05,z+dz),.014,.02,'x','steel',segments=8)
-    cylinder(name+'_pin',(side*(SUSP_X0+SUSP_X1)*.5,y_low+.01,z),.018,(SUSP_X1-SUSP_X0)+.03,'x','steel',segments=10)
-def beam(name,side,z0,z1,y):
-    xa,xb=sorted((side*(SUSP_X0+.01),side*(SUSP_X1-.01)))
-    cube(name,(xa,y-.03,z0),(xb,y+.03,z1),'black',bevel=.008)
+        h=half*(1-.085*k);top=ytop-k*LEAF;pts_top=[];pts_bot=[]
+        for i in range(33):
+            t=-1+2*i/32;z=h*t;y=top+rise*(z/half)**2
+            taper=.004*abs(t)**6
+            pts_top.append((y-taper,zc+z));pts_bot.append((y-LEAF+.0015,zc+z))
+        extrude_profile(name+'_leaf'+str(k),pts_top+pts_bot[::-1],xa,xb,'black')
+    eyes=[]
+    for d in (-1,1):
+        ey=ytop+rise+.018
+        cylinder(name+'_eye'+str(d),(side*(SUSP_X0+SUSP_X1)*.5,ey,zc+d*half),.032,SUSP_X1-SUSP_X0,'x','black',segments=16)
+        eyes.append((zc+d*half,ey))
+    cube(name+'_buckle',(min(xa,xb)-.008,ytop-leaves*LEAF-.025,zc-.075),(max(xa,xb)+.008,ytop+.028,zc+.075),'black',bevel=.008)
+    return eyes,ytop-leaves*LEAF-.025,ytop+.028
+def pin(name,side,z,y,r=.02):
+    cylinder(name,(side*(SUSP_X0+SUSP_X1)*.5,y,z),r,(SUSP_X1-SUSP_X0)+.05,'x','black',segments=12)
+def link(name,side,za,ya,zb,yb):
+    # Forged hanger link with an adjusting block midway; pins at both ends.
+    mid=((za+zb)*.5,(ya+yb)*.5)
+    rod(name,(side*.6025,ya,za),(side*.6025,yb,zb),.017,'black',FIXED)
+    cube(name+'_adjuster',(min(side*.58,side*.625),mid[1]-.03,mid[0]-.025),(max(side*.58,side*.625),mid[1]+.03,mid[0]+.025),'black',bevel=.004)
+    pin(name+'_pin_a',side,za,ya);pin(name+'_pin_b',side,zb,yb)
+def bracket(name,side,z,y0,y1):
+    xa,xb=sorted((side*.548,side*.625))
+    cube(name,(xa,y0,z-.055),(xb,y1,z+.055),'black',bevel=.008)
+    for dz in (-.032,.032):
+        cylinder(name+'_bolt'+str(dz),(side*.63,y1-.035,z+dz),.015,.02,'x','black',segments=6)
+def equaliser(name,side,z0,z1,y,belly):
+    xa,xb=sorted((side*(SUSP_X0+.008),side*(SUSP_X1-.008)))
+    pts=[(y+.032,z0),(y+.032,z1)]
+    for i in range(24,-1,-1):
+        t=i/24;pts.append((y-.032-belly*math.sin(math.pi*t),z0+(z1-z0)*t))
+    extrude_profile(name,pts,xa,xb,'black')
     zm=(z0+z1)*.5
-    hanger(name+'_fulcrum',side,zm,y+.03,.98)
+    bracket(name+'_fulcrum',side,zm,y+.01,.97)
+    pin(name+'_fulcrum_pin',side,zm,y,.026)
+# Underhung below the frame's bottom edge (y.82) so it reads against the shadow
+# beneath, as on a real engine; brackets drop from the frame face to meet it.
+BEAM_Y=.67
 for side in (-1,1):
     lab='left' if side<0 else 'right'
     first=len(FIXED)
-    rear0,rear1=leaf_spring('susp_rear_'+lab,side,3.95,.48,.78)
-    drv0,drv1=leaf_spring('susp_driver_'+lab,side,CZ,.68,.78,leaves=9)
-    frt0,frt1=leaf_spring('susp_front_'+lab,side,8.40,.70,.78,leaves=8)
-    for z in (rear0,drv1,frt1):hanger('susp_end_'+lab+str(z),side,z,.84)
-    beam('susp_equaliser_rear_'+lab,side,rear1-.02,drv0+.02,.86)
-    beam('susp_equaliser_front_'+lab,side,drv1+.02,frt0+.02,.86)
-    # Driving axlebox in the frame opening, with horn guides and a spring pin to the buckle.
+    rear,rb,rt=leaf_spring('susp_rear_'+lab,side,2.90,.34,.70,6,.04)
+    drive,db,dt=leaf_spring('susp_driver_'+lab,side,CZ,.62,.68,12,.05)
+    front,fb,ft=leaf_spring('susp_front_'+lab,side,10.20,.40,.70,6,.04)
+    # Outer eyes: hangers to frame brackets (the rear one angled to the frame end).
+    bracket('susp_rear_bracket_'+lab,side,2.79,.78,.95);link('susp_rear_hanger_'+lab,side,rear[0][0],rear[0][1],2.79,.80)
+    bracket('susp_front_bracket_'+lab,side,front[1][0],.78,.95);link('susp_front_hanger_'+lab,side,front[1][0],front[1][1],front[1][0],.80)
+    # Inner eyes: links to the equalising beams.
+    equaliser('susp_equaliser_rear_'+lab,side,rear[1][0]+.05,drive[0][0]-.05,BEAM_Y,.03)
+    equaliser('susp_equaliser_front_'+lab,side,drive[1][0]+.05,front[0][0]-.05,BEAM_Y,.06)
+    for (z,y),zb in ((rear[1],rear[1][0]+.05),(drive[0],drive[0][0]-.05),(drive[1],drive[1][0]+.05),(front[0],front[0][0]-.05)):
+        link('susp_beam_link_'+lab+str(round(z,3)),side,z,y,zb,BEAM_Y)
+    # Axleboxes: carrying boxes under their springs; the driving box in the frame
+    # opening with horn guides, its long spring pin down to the underhung buckle.
+    for zc,ya,yb,top in ((2.90,.43,.575,rb),(10.20,.32,.55,fb)):
+        xa,xb=sorted((side*.565,side*.655))
+        cube('susp_carrying_box_'+lab+str(zc),(xa,ya,zc-.12),(xb,yb,zc+.12),'black',bevel=.015)
+        cube('susp_carrying_pin_'+lab+str(zc),(min(side*.588,side*.618),yb,zc-.025),(max(side*.588,side*.618),top+.01,zc+.025),'black',bevel=.004)
     xa,xb=sorted((side*.548,side*.665))
     cube('susp_axlebox_'+lab,(xa,CY-.24,CZ-.24),(xb,CY+.22,CZ+.24),'black',bevel=.02)
     for dz in (-.30,.30):
         cube('susp_horn_'+lab+str(dz),(xa,CY-.70,CZ+dz-.04),(xb,CY+.30,CZ+dz+.04),'black',bevel=.006)
-    xa,xb=sorted((side*.585,side*.62))
-    cube('susp_spring_pin_'+lab,(xa,.78,CZ-.03),(xb,CY-.24,CZ+.03),'steel',bevel=.004)
+    cube('susp_spring_pin_'+lab,(min(side*.585,side*.62),dt-.01,CZ-.03),(max(side*.585,side*.62),CY-.24,CZ+.03),'black',bevel=.004)
     parts=FIXED[first:];del FIXED[first:]
     FIXED.append(join(parts,'chassis_suspension_'+lab))
 

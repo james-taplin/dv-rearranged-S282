@@ -197,6 +197,7 @@ for view in args.views.split(','):
     elif view=='motion_detail':render(view,(8.5,2.2,6.0),(.9,1.7,7.4),4.6)
     # Chassis underside between the carrying trucks (24 Nov 2026).
     elif view=='chassis_detail':render(view,(9.0,1.0,6.4),(.6,.9,6.4),9.0)
+    elif view=='suspension_detail':render(view,(5.5,.35,3.2),(.6,.7,7.2),4.6)
     else:raise ValueError('Unknown view '+view)
 report=dict(scope='Actual Unity fixture geometry/UV/material bindings, rendered in Blender; no gameplay acceptance',
     sourceScope=source.get('scope'),input=str(args.input),inputSHA256=sha(args.input),
