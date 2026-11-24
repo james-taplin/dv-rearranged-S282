@@ -374,8 +374,11 @@ namespace RearrangedS282
             rod.localRotation = Quaternion.AngleAxis(Mathf.Atan2(-dy, dz) * Mathf.Rad2Deg - 15f, Vector3.right);
             crosshead.localPosition = new Vector3(StirlingLayout.CrossheadPlaneX, StirlingLayout.DriverY, sliderZ);
             PoseValveGear(rotation, sliderZ);
-            if(crossOil!=null){crossOil.position=crosshead.TransformPoint(StirlingLayout.CrossheadOilOutboard,StirlingLayout.CrossheadOilHeight,0);crossConsumer?.Sync();}
-            if(rodOil!=null){rodOil.position=rod.TransformPoint(Quaternion.Euler(15,0,0)*new Vector3(0,StirlingLayout.RodBigEndRadius,0));rodConsumer?.Sync();}
+            // Oil cups can be rebuilt (destroying their consumers) while this motion runs.
+            // C# ?. does not see a destroyed Unity object as null: use Unity's own check
+            // and forget the dead consumer until BindOil supplies the new one.
+            if(crossOil!=null){crossOil.position=crosshead.TransformPoint(StirlingLayout.CrossheadOilOutboard,StirlingLayout.CrossheadOilHeight,0);if(crossConsumer!=null)crossConsumer.Sync();else crossConsumer=null;}
+            if(rodOil!=null){rodOil.position=rod.TransformPoint(Quaternion.Euler(15,0,0)*new Vector3(0,StirlingLayout.RodBigEndRadius,0));if(rodConsumer!=null)rodConsumer.Sync();else rodConsumer=null;}
         }
 
         private void LateUpdate() => Evaluate();
