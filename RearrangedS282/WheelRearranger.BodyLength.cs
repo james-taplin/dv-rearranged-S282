@@ -61,6 +61,8 @@ namespace RearrangedS282
             }
             finally{tender?.Dispose();requestBodyLength=false;}
         }
+        // The cab's move on a lengthened/shortened boiler, for the reach rod's cab end (HiddenLinkages).
+        partial void ReadCabShift(ref float shift) { shift = BodyLayout?.RearShift ?? 0f; }
         private void FinishBodyFittings(BodyLengthPresentation owner,BodyLengthLayout layout)
         {
             owner.Finish(loco,layout);

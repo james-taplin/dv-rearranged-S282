@@ -56,9 +56,23 @@ namespace RearrangedS282
             }
         }
 
+        // Nexus report, 25 Nov 2026: the reach rod's cab end stayed at the native cab while a longer or
+        // shorter boiler moved the cab (BodyLengthCab: the cab and its fittings take layout.RearShift).
+        // Its far pin is captured in the loco frame, so carry that frame by the same rear shift.
+        // Supplied by WheelRearranger.BodyLength.cs (left out of the offline linkage fixtures, which keep the native cab).
+        partial void ReadCabShift(ref float shift);
+
+        private Matrix4x4 CabLinkageFrame(int index, float cabShift)
+            => Matrix4x4.TRS(new Vector3(0f, 0f, cabShift), Quaternion.identity, Vector3.one) * nativeLinkageBodyFrames[index];
+
         private void ApplyHiddenNativeLinkages(int id)
         {
-            if (!HasHiddenNativeLinkages(id)) return;
+            float cabShift = 0f;
+            ReadCabShift(ref cabShift);
+            bool full = HasHiddenNativeLinkages(id);
+            // Layouts that keep the native drive (2-8-0, 2-8-4, 4-8-x, 2-10-x...) still draw the native
+            // reach rod; on a changed boiler only its cab end needs to follow the moved cab.
+            if (!full && Mathf.Abs(cabShift) < 1e-4f) return;
             bool articulated = WheelArrangement.IsArticulatedId(id);
             int side = 0;
             foreach (var drive in new[] { driveL, driveR })
@@ -67,15 +81,20 @@ namespace RearrangedS282
                 // Use the effective geometry visibility after its existing UMM
                 // policy, including polished Pacific/Hudson/Prairie settings.
                 if (!drive.Find("s282_mech_cutoff_rail").gameObject.activeSelf) continue;
+                var rod = drive.Find(ReachPath);
+                if (!full && (rod == null || !rod.gameObject.activeSelf)) continue;
                 hiddenLinkageDrives.Add(drive);
-                ShowNativeLinkage(drive.Find(ReachPath), articulated);
-                DriveRetarget.AddFixedEndpoint(drive, transform, nativeLinkageBodyFrames[index], ReachPath,
+                if (full) ShowNativeLinkage(rod, articulated);
+                var frame = CabLinkageFrame(index, cabShift);
+                DriveRetarget.AddFixedEndpoint(drive, transform, frame, ReachPath,
                     -6.07456827f, transform, MeshFinder.Instance.ReadableRetargetMesh);
-                DriveRetarget.AddFixedEndpoint(drive, transform, nativeLinkageBodyFrames[index], ReachPath + "/s282_mech_cutoff_rod_LOD1",
+                DriveRetarget.AddFixedEndpoint(drive, transform, frame, ReachPath + "/s282_mech_cutoff_rod_LOD1",
                     -5.74456787f, transform, MeshFinder.Instance.ReadableRetargetMesh);
                 // Articulated layouts keep the rod in place: their reverser link starts on the native pin.
-                if (!articulated) SlideReachRodClear(drive, index);
+                if (full && !articulated) SlideReachRodClear(drive, frame);
             }
+            // The lubricator linkage stays on the oiler, which the boiler length does not move.
+            if (!full) return;
             if (!driveR.Find("s282_mech_cutoff_rail").gameObject.activeSelf) return;
             ShowNativeLinkage(driveR.Find(LubricatorRodPath), articulated);
             ShowNativeLinkage(driveR.Find("LubricatorParts"), articulated);
@@ -113,14 +132,14 @@ namespace RearrangedS282
             return need <= 0f ? 0f : (float)System.Math.Ceiling(need * 100f) / 100f; // whole centimetres
         }
 
-        private void SlideReachRodClear(Transform drive, int index)
+        private void SlideReachRodClear(Transform drive, Matrix4x4 cabFrame)
         {
             var rod = drive.Find(ReachPath);
             // The arm swings the pin through the cutoff range (native rod ends span y 1.866-1.937 m); test
             // the top of that swing so the result does not depend on the pose at bind time.
             var pin = new Vector3(rod.localPosition.x, NativeReachPinTopY, rod.localPosition.z);
             var front = (transform.worldToLocalMatrix * drive.localToWorldMatrix).MultiplyPoint3x4(pin);
-            var rear = nativeLinkageBodyFrames[index].MultiplyPoint3x4(pin + new Vector3(0f, 0f, ReachRodFarPin));
+            var rear = cabFrame.MultiplyPoint3x4(pin + new Vector3(0f, 0f, ReachRodFarPin));
             float outboard = ReachRodClearance(front, rear);
             if (outboard <= 0f) return;
             DriveRetarget.SetOutboard(drive, ReachPath, outboard);
