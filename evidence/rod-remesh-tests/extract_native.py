@@ -17,7 +17,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # cache. Side-rod ranges and getSideRodMeshes are unchanged.
 # 24 Nov 2026 review: c10b3f6d only changes the OBJ path overload's
 # FileStream access and sharing. Stream parsing and rod recipes are unchanged.
-RECIPE_SHA = '219994FE31C65D19EFDA64854246D191AB7E44B30280A064E2CA126E06BDE33C'
+# 25 Nov 2026 review: 71dc7b65 only rewrites a lone comma decimal separator in
+# an OBJ number token that has no dot, a token the reader always rejected before.
+# Every previously valid number parses identically; rod recipes are unchanged.
+RECIPE_SHA = 'D095A4E9AF2A93810543AD8AB7456270B536790020ED3B03BEF571E99038AAA9'
 
 TOKEN = re.compile(r'(?P<skip>\s+|//[^\n]*|/\*[\s\S]*?\*/)|(?P<token>\$?@"(?:""|[^"])*"|\$?"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_]\w*|\d+(?:\.\d+)?[A-Za-z]*|[^\s])')
 
