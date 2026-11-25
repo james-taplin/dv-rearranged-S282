@@ -209,7 +209,12 @@ namespace RearrangedS282
         }
         internal static void ValidateReplicaState(JObject data)
         {
-            if(data==null||data.Properties().Any(p=>!new[]{"pressure","waterLevelNormalized","crownSheetTemperature","broken"}.Contains(p.Name))||
+            // Nexus report, 25 Nov 2026: Realistic Firing appends its own scalar boiler fields
+            // (rfSolids, rfSludge*, rfWaterTemp, rfScale, rfSoot, rfFoulingWear) to the native save.
+            // Carry such plain number/bool fields through to the guest's native SetSaveStateData,
+            // where that mod reads them back; only nested or text payloads stay unsupported.
+            if(data==null||data.Properties().Any(p=>!new[]{"pressure","waterLevelNormalized","crownSheetTemperature","broken"}.Contains(p.Name)&&
+                    !(p.Value.Type==JTokenType.Float&&Finite((float)p.Value)||p.Value.Type==JTokenType.Integer||p.Value.Type==JTokenType.Boolean))||
                 data["broken"]!=null&&data["broken"].Type!=JTokenType.Boolean)
                 throw new InvalidOperationException("Native boiler replica state is unsupported.");
             foreach(string field in new[]{"pressure","waterLevelNormalized","crownSheetTemperature"})
