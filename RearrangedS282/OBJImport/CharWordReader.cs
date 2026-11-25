@@ -128,6 +128,12 @@ namespace Dummiesman {
 			// an unconsumed sign/exponent from corrupting the next coordinate.
 			this.ReadUntilWhiteSpace();
 			var token = this.GetString();
+			// Nexus report, 25 Nov 2026: the bundled AssetStudio exporter writes numbers in
+			// the PC's regional format, so comma-decimal locales export "0,03668255". Tokens
+			// are whitespace-delimited, so a lone comma can only be that decimal separator.
+			// This also reads exports already cached in the mod's assets folder.
+			if (token.IndexOf('.') < 0 && token.IndexOf(',') >= 0 && token.IndexOf(',') == token.LastIndexOf(','))
+				token = token.Replace(',', '.');
 			if (!float.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
 				float.IsNaN(value) || float.IsInfinity(value))
 				throw new InvalidDataException("Invalid OBJ number: " + token);
