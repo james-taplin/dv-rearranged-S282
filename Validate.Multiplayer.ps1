@@ -30,7 +30,7 @@ $managed = Join-Path $GamePath 'DerailValley_Data\Managed'
 $coreProject = @"
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DefineConstants>B99_ALL_STANDARD;B99_STRUCTURAL_DIAGNOSTICS</DefineConstants><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources><NoWarn>1701;CS0649</NoWarn></PropertyGroup>
-<ItemGroup><Compile Include="$PSScriptRoot\RearrangedS282\MultiplayerSync.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\MultiplayerSync.Physical.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\Settings.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\WheelArrangement.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\PoweredTenderPolicy.cs"/><Compile Include="$fixture\CoreStubs.cs"/><Compile Include="$fixture\PhysicalBoundaryStubs.cs"/><Compile Include="$fixture\CoreProgram.cs"/></ItemGroup>
+<ItemGroup><Compile Include="$PSScriptRoot\RearrangedS282\MultiplayerSync.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\MultiplayerSync.Physical.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\Settings.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\WheelArrangement.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\PoweredTenderPolicy.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\ThreeCylinderPolicy.cs"/><Compile Include="$fixture\CoreStubs.cs"/><Compile Include="$fixture\PhysicalBoundaryStubs.cs"/><Compile Include="$fixture\CoreProgram.cs"/></ItemGroup>
 <ItemGroup><Reference Include="Newtonsoft.Json"><HintPath>$managed\Newtonsoft.Json.dll</HintPath></Reference></ItemGroup>
 </Project>
 "@

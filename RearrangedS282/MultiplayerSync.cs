@@ -267,6 +267,8 @@ namespace RearrangedS282
                     profile.poweredTenderArrangements = (selected ? tenderChoices.Concat(new[] { id }) : tenderChoices).ToArray();
                     bool removed=car.GetComponent<WheelRearranger>()?.LocomotiveTrailingTruckRemoved==true;
                     profile.removedTrailingTruckArrangements=profile.removedTrailingTruckArrangements.Where(value=>value!=id).Concat(removed?new[]{id}:Array.Empty<int>()).ToArray();
+                    bool three=car.GetComponent<WheelRearranger>()?.ThreeCylinderActive==true;
+                    profile.threeCylinderArrangements=profile.threeCylinderArrangements.Where(value=>value!=id).Concat(three?new[]{id}:Array.Empty<int>()).ToArray();
                 }
             }
             preparing.Remove(car.CarGUID);
@@ -289,6 +291,7 @@ namespace RearrangedS282
                 var stock = CloneSettings(Main.settings);
                 stock.poweredTenderArrangements = Array.Empty<int>();
                 stock.removedTrailingTruckArrangements=Array.Empty<int>();
+                stock.threeCylinderArrangements=Array.Empty<int>();
                 preparing[car.CarGUID] = stock;
                 OnApplied(car, (int)WheelArrangementType.s282);
             }
@@ -518,6 +521,7 @@ namespace RearrangedS282
             // this copy only, preserving the user's own saved preferences.
             clone.poweredTenderArrangements = clone.poweredTenderArrangements?.Where(PoweredTenderPolicy.Supports).Distinct().ToArray() ?? Array.Empty<int>();
             clone.removedTrailingTruckArrangements=clone.removedTrailingTruckArrangements?.Where(TruckOptions.Supports).Distinct().ToArray()??Array.Empty<int>();
+            clone.threeCylinderArrangements=clone.threeCylinderArrangements?.Where(ThreeCylinderPolicy.Supports).Distinct().ToArray()??Array.Empty<int>();
             return clone;
         }
         private static bool ValidProfile(string json)
@@ -529,7 +533,8 @@ namespace RearrangedS282
                 Enum.IsDefined(typeof(Settings.X102Options), settings.x102Options) &&
                 (settings.poweredTenderArrangements == null || settings.poweredTenderArrangements.Length <= WheelArrangement.SupportedCount &&
                     settings.poweredTenderArrangements.All(PoweredTenderPolicy.Supports)) &&
-                (settings.removedTrailingTruckArrangements==null || settings.removedTrailingTruckArrangements.Length<=WheelArrangement.SupportedCount && settings.removedTrailingTruckArrangements.All(TruckOptions.Supports));
+                (settings.removedTrailingTruckArrangements==null || settings.removedTrailingTruckArrangements.Length<=WheelArrangement.SupportedCount && settings.removedTrailingTruckArrangements.All(TruckOptions.Supports)) &&
+                (settings.threeCylinderArrangements==null || settings.threeCylinderArrangements.Length<=WheelArrangement.SupportedCount && settings.threeCylinderArrangements.All(ThreeCylinderPolicy.Supports));
         }
 
         internal static void Draw()

@@ -148,6 +148,7 @@ Set-Content -LiteralPath $harnessPath -Value $harness -Encoding utf8
 $files = @($harnessPath,
     (Join-Path $PSScriptRoot 'RearrangedS282\Settings.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\PoweredTenderPolicy.cs'),
+    (Join-Path $PSScriptRoot 'RearrangedS282\ThreeCylinderPolicy.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\TruckOptions.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\WheelArrangement.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\ConventionalArrangementState.cs'))

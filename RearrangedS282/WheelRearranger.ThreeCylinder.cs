@@ -9,10 +9,10 @@ using UnityEngine;
 
 namespace RearrangedS282
 {
-    // Three-cylinder test (James, 27 Nov 2026): one checkbox applies three
-    // cylinders to the stock 2-8-2 and the high-speed 2-8-2, as one is a rescale
-    // of the other. The setting travels in the car's multiplayer settings
-    // profile like the other arrangement options, so clients follow the host.
+    // Three-cylinder option (James, 27 Nov 2026): a per-arrangement list in the
+    // UMM arrangement options (Settings.threeCylinderArrangements), like the
+    // powered-tender and trailing-truck lists; ThreeCylinderPolicy says which
+    // layouts offer it. It travels in each car's multiplayer settings profile.
     //
     // Order within a switch (WheelRearranger.Conventional):
     //   PrepareThreeCylinder  before either branch: undo, then choose the casing
@@ -64,13 +64,12 @@ namespace RearrangedS282
         private ThreeCylinderInsideMotion threeCylinderMotion;
         internal bool ThreeCylinderActive => threeCylinderEngine?.Active == true;
 
-        internal static bool ThreeCylinderEligible(int id) =>
-            id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s282Big;
+        internal static bool ThreeCylinderEligible(int id) => ThreeCylinderPolicy.Supports(id);
         // Set only during the structural harness's own returns to native stock.
         private bool structuralNativeStock;
-        private bool ThreeCylinderWanted(int id) => ThreeCylinderEligible(id) && ArrangementSettings.threeCylinderTest && !structuralNativeStock;
+        private bool ThreeCylinderWanted(int id) => ArrangementSettings.ThreeCylinderEnabled(id) && !structuralNativeStock;
         // For the structural harness: whether a normal switch to id applies the option.
-        internal bool ThreeCylinderExpected(int id) => ThreeCylinderEligible(id) && ArrangementSettings.threeCylinderTest;
+        internal bool ThreeCylinderExpected(int id) => ArrangementSettings.ThreeCylinderEnabled(id);
 
         private ReciprocatingSteamEngine MainSteamEngine() => loco?.SimController?.simFlow?.OrderedSimComps
             .OfType<ReciprocatingSteamEngine>().SingleOrDefault(e => e.id == ArticulatedSimulation.MainEngineId);

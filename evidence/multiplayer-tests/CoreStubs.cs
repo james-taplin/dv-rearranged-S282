@@ -92,7 +92,7 @@ namespace RearrangedS282
         internal int Attempts;
         internal bool AllowApply=true,SawRemote,SawBeforeSwitch,LastSwitchRestoredStock;
         internal bool PoweredTenderSelected;
-        internal bool HasManagedGeometry,LocomotiveTrailingTruckRemoved;
+        internal bool HasManagedGeometry,LocomotiveTrailingTruckRemoved,ThreeCylinderActive;
         internal Settings UsedSettings;
         internal string LastConventionalError;
         internal int BodyTransactions;

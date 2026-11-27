@@ -112,6 +112,7 @@ namespace RearrangedS282
                     GUI.enabled = optionsEnabled && !MultiplayerSync.IsClient;
                     DrawPoweredTenderSettings();
                     DrawTrailingTruckSettings();
+                    DrawThreeCylinderSettings();
                     GUI.enabled = optionsEnabled;
 					if (CommsRadioS282Rearranger.ReapplyStatus != null) GUILayout.Label(CommsRadioS282Rearranger.ReapplyStatus);
 					if (DeltaTrailingTruckCompatibility.Status != null) GUILayout.Label(DeltaTrailingTruckCompatibility.Status);
@@ -217,6 +218,22 @@ namespace RearrangedS282
                 bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — remove locomotive trailing truck");
                 if(selected&&!previous)settings.removedTrailingTruckArrangements=settings.removedTrailingTruckArrangements.Append(id).ToArray();
                 if(!selected&&previous)settings.removedTrailingTruckArrangements=settings.removedTrailingTruckArrangements.Where(x=>x!=id).ToArray();
+            }
+        }
+        private static bool showThreeCylinderSettings;
+        private static void DrawThreeCylinderSettings()
+        {
+            showThreeCylinderSettings=GUILayout.Toggle(showThreeCylinderSettings,"Three cylinders — arrangement options (test)");
+            if(!showThreeCylinderSettings)return;
+            GUILayout.Label("Checked layouts get a third, inside cylinder: 120-degree cranks, six beats, Gresley conjugated valve gear and smaller outside cylinders of the same total area. Reapply while stopped; unchecked restores two cylinders.");
+            settings.threeCylinderArrangements??=Array.Empty<int>();
+            for(int id=0;id<WheelArrangement.SupportedCount;id++)
+            {
+                if(!ThreeCylinderPolicy.Supports(id))continue;
+                bool previous=settings.ThreeCylinderEnabled(id);
+                bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — three cylinders");
+                if(selected&&!previous)settings.threeCylinderArrangements=settings.threeCylinderArrangements.Append(id).ToArray();
+                if(!selected&&previous)settings.threeCylinderArrangements=settings.threeCylinderArrangements.Where(x=>x!=id).ToArray();
             }
         }
         private static void DrawPoweredTenderSettings()
