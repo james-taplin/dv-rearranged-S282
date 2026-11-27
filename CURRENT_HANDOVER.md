@@ -1,4 +1,17 @@
-## CURRENT — 24 November 2026: 3.0.9.9-indev built, validated and installed
+## CURRENT — 27 November 2026: 3.0.2-indev (4-2-2 Stirling Single) built and packaged (not installed, pushed or published)
+
+Built at James's request from 3.X.X-dev 84f55d87, whose production source is the 3.0.1 release
+(3.0.X-release 9a5ba779) plus the 4-2-2 commit only. Version passed as build properties
+(3.0.2-indev); the repo's Info.json/csproj still say 3.0.9.9-indev. 0 warnings, 0 errors
+(core 426DFA73…36DB, bridge 7BC43256…EF9F). Package = the shipped 3.0.1 ZIP layout (39 files)
+with the DLLs and the text files naming the version/catalogue replaced (ZIP 22F9F407…7F0B):
+release/3.0.2-indev-422, plus Desktop "REARRANGED S282 3.0.2-indev (4-2-2)". Receipt:
+release/3.0.2-indev-422/build-receipt.json. This is NOT the historical 13 Nov 3.0.2-indev in
+release/3.0.2-indev, which is untouched. On the packaged DLL: body restore 1,946, recipes 926,364,
+transitions 6,242. Source-level suites: STIRLING_422_3_0_2.md. Not installed; the installed mod
+stays 3.0.1. In-game checks are with James (list in STIRLING_422_3_0_2.md).
+
+## 24 November 2026: 3.0.9.9-indev built, validated and installed
 
 Built from bd890e18 with zero warnings and errors. This build includes the
 saved-tender seating fix (25ce4f45) and shared read-only asset opens (c10b3f6d).

@@ -1,7 +1,8 @@
 # 4-2-2 Stirling Single — source checkpoint for 3.0.2 (26 Nov 2026)
 
-Branch `3.X.X-dev`. Source and offline fixtures only: **not built as a release,
-not packaged, not installed, not pushed, not published.** James owns all in-game
+Branch `3.X.X-dev`. **Update 27 Nov: built and packaged as 3.0.2-indev** (see the top of
+CURRENT_HANDOVER.md and `release/3.0.2-indev-422/build-receipt.json`); **not installed, not
+pushed, not published.** James owns all in-game
 testing. `3.0.X-release`, `release/3.0.1` and the installed 3.0.1 are untouched.
 
 ## What it is
