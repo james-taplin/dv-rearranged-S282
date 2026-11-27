@@ -9,6 +9,7 @@ $project=@"
 </Project>
 "@
 $project=$project.Replace('<Compile Include="'+$fixture+'\Stubs.cs"/>','<Compile Include="'+$PSScriptRoot+'\RearrangedS282\TruckOptions.cs"/><Compile Include="'+$fixture+'\Stubs.cs"/>')
+$project=$project.Replace('<Compile Include="'+$fixture+'\Stubs.cs"/>','<Compile Include="'+$PSScriptRoot+'\RearrangedS282\ThreeCylinderPolicy.cs"/><Compile Include="'+$fixture+'\Stubs.cs"/>')
 $projectPath=Join-Path $OutputDirectory 'RadioSettings.Validation.csproj'
 $report=Join-Path $OutputDirectory 'validation.json'
 Set-Content -LiteralPath $projectPath -Value $project -Encoding UTF8

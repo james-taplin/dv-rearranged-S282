@@ -182,6 +182,8 @@ static class Program
                 Check(Core.settings.PoweredTenderEnabled(id)==PoweredTenderPolicy.Supports(id),"Host powered-tender options follow supported policy for catalogue ID "+id);
             Check(Core.settings.PoweredTenderEnabled(48),"Retained Express supports the optional powered tender");
             Check(Core.settings.PoweredTenderEnabled(49)&&!Core.settings.PoweredTenderEnabled(50),"Express Pacific permits an optional powered tender; Little Boy uses its normal unpowered tender");
+            for(int id=0;id<WheelArrangement.SupportedCount;id++)
+                Check(Core.settings.ThreeCylinderEnabled(id)==ThreeCylinderPolicy.Supports(id),"Three-cylinder GUI choices follow fitted policy for catalogue ID "+id);
         }
         {
             cases++;var r=new Rig();MultiplayerSync.IsClient=MultiplayerSync.InSession=true;MultiplayerSync.AllowClientRequest=false;int records=ConventionalSpawn.Records.Count;

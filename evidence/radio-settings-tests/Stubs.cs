@@ -162,6 +162,7 @@ namespace RearrangedS282
         internal readonly List<bool> DrawEnabled=new();
         public int[] poweredTenderArrangements=new[]{43}; internal bool PoweredTenderEnabled(int id)=>poweredTenderArrangements.Contains(id);
         public int[] removedTrailingTruckArrangements=Array.Empty<int>();internal bool RemoveTrailingTruck(int id)=>removedTrailingTruckArrangements.Contains(id);
+        public int[] threeCylinderArrangements=Array.Empty<int>();internal bool ThreeCylinderEnabled(int id)=>ThreeCylinderPolicy.Supports(id)&&threeCylinderArrangements!=null&&threeCylinderArrangements.Contains(id);
         public static T Load<T>(UnityModManagerNet.UnityModManager.ModEntry e)where T:new()=>new();
         public bool MigrateSpawnPool()=>false;public void Save(UnityModManagerNet.UnityModManager.ModEntry e){}public void OnChange(){}public void Draw(UnityModManagerNet.UnityModManager.ModEntry e)=>DrawEnabled.Add(UnityEngine.GUI.enabled);
     }
@@ -185,6 +186,7 @@ namespace RearrangedS282
     }
     internal sealed class PowerDiagnosticsTick{ }
     internal static class ArticulatedSimulation{internal static void Register(HarmonyLib.Harmony h){} }
+    internal static class ThreeCylinderAudioHooks{internal static void Register(HarmonyLib.Harmony h){} }
     internal static class S282SpawnScope{internal static void Register(HarmonyLib.Harmony h){} }
     internal sealed class IndependentDrive:UnityEngine.MonoBehaviour
     {
