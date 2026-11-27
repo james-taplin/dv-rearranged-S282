@@ -1,7 +1,8 @@
 """4-2-2 Stirling Single lead bogie clearance against the authored Stirling kit.
 
 James, 26 Nov 2026: the 4-2-2 is the 2-2-2 Super Single with its front carrying axle
-replaced by a four-wheel lead bogie centred on it. This measures every vertex of the
+replaced by a four-wheel lead bogie. On 27 Nov James moved only its second axle
+back 1.1 m (Z8.55), retaining the front at Z10.75. This measures every vertex of the
 committed stirling_bodywork.json against each bogie wheel's conservative envelope
 (full flange radius across the whole wheel width) and each axle shaft, so the
 bogie can be fitted without re-authoring the bundle.
@@ -25,7 +26,7 @@ FLANGE = RADIUS * .38681 / .355       # FlangeRatio
 AXLE_Y = RADIUS                       # FrontCarryingY
 WHEEL_X = (.6886, .8065)              # StirlingContactGeometry wheel profile, inner flange face to outer tread
 AXLE_RADIUS = .09                     # conservative shaft allowance
-AXLES = (FRONT_CARRYING_Z + HALF_WHEELBASE, FRONT_CARRYING_Z - HALF_WHEELBASE)
+AXLES = (FRONT_CARRYING_Z + HALF_WHEELBASE, FRONT_CARRYING_Z - HALF_WHEELBASE - 1.1)
 
 
 def main():

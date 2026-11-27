@@ -77,8 +77,8 @@ namespace RearrangedS282
                 owner.Place(car, rearSupport, new Vector3(0f, StirlingLayout.RearCarryingY + .02f * rearScale, StirlingLayout.RearCarryingZ - .01f), true, rearScale);
                 for (int i = 0; i < capsules.Length; i++)
                 {
-                    // The front capsule stays at FrontCarryingZ: the 4-2-2 bogie's centre, as the Easy Rider
-                    // centres its capsules on its bogie pivots.
+                    // Retain the existing front capsule position when the 4-2-2's
+                    // second lead axle moves; the native bogie pivot also stays fixed.
                     var capsule = capsules[i]; var centre = capsule.center; float radius = capsule.radius, height = capsule.height;
                     owner.restore.Add(() => { if (capsule != null) { capsule.center = centre; capsule.radius = radius; capsule.height = height; } });
                     bool rearCapsule = i == 0;

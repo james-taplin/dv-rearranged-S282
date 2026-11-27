@@ -61,8 +61,8 @@ internal static class Program {
    int stirling=(int)WheelArrangementType.s422;
    var stirlingRow=fleet.OfType<JObject>().Single(row=>(int)row["id"]==stirling);
    Check(WheelArrangement.LocomotiveWheels(stirling).SequenceEqual(new[]{4,2,2}) && WheelArrangement.IsSingleDriver(stirling) &&
-    !PoweredTenderPolicy.Supports(stirling) && ((JArray)stirlingRow["axles"]).Values<float>().SequenceEqual(new[]{10.75f,9.65f,5.526f,2.9f}),
-    "4-2-2 Stirling Single: lead bogie axles Z10.75/9.65 about the Super Single's front axle, its driver and trailing axle unchanged");
+    !PoweredTenderPolicy.Supports(stirling) && ((JArray)stirlingRow["axles"]).Values<float>().SequenceEqual(new[]{10.75f,8.55f,5.526f,2.9f}),
+    "4-2-2 Stirling Single: only second lead axle moves back 1.1 m; front axle, driver and trailing axle unchanged");
    Check(BodyPhysicsProfile.Delta(stirling)==BodyPhysicsProfile.Delta((int)WheelArrangementType.s222),"4-2-2 uses the Super Single body recipe length");
    var tenWheeler=fleet.OfType<JObject>().Single(row=>(int)row["id"]==3);
    Check(Math.Abs((float)tenWheeler["guideRear"]-7.005f)<.002f && Math.Abs((float)tenWheeler["guideLength"]-1.938f)<.003f,

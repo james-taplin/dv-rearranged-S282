@@ -125,6 +125,15 @@ namespace RearrangedS282
             mesh.RecalculateBounds();
         }
 
+        // Reuse the exact island reader for copies of authored suspension parts.
+        internal static Mesh SelectIslands(Mesh source,Func<Bounds,bool> select)
+        {
+            var vertices=new HashSet<int>();
+            foreach(var island in Islands(source))if(select(island.Item2))vertices.UnionWith(island.Item1);
+            if(vertices.Count==0)throw new InvalidOperationException("No authored mesh islands matched the requested fitting.");
+            return new IslandReader(source).Extract(vertices);
+        }
+
         // Weld only for connected-component classification, preserving every
         // original hard edge/UV seam in the actual output vertex attributes.
         private static IEnumerable<Tuple<HashSet<int>,Bounds>> Islands(Mesh source)

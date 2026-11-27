@@ -1,0 +1,52 @@
+3.0.2 AXLE PLACEMENT UPDATE - 27 November 2026
+
+James first requested commit only, then explicitly requested rolling these
+changes into a release package identified as 3.0.2, with no installation.
+The initial midpoint request was superseded by exactly 1.1 m rearward on
+the 4-2-2's second lead axle. The 15 cm high-speed change applies to all
+three high-speed 2-8-x arrangements, confirmed by James.
+
+4-2-2: second lead axle Z9.65 -> Z8.55. Front Z10.75, driver Z5.526031733,
+trailing axle Z2.90, body, bogie pivot and contact capsule remain fixed.
+Its existing native support follows the moved axle. Both sides receive
+copies of the authored lead leaves, eyes, buckle, axlebox and hangers,
+translated from the original spring centre Z10.20 to Z8.55. The original
+spring, long equaliser and other axle suspension are unchanged.
+The copy reuses BodyLengthMesh's exact island reader, existing Car Changer
+material/explosion markers and bodywork lease cleanup. No bundle change,
+new DLL, dependency, hook or separate suspension system.
+
+High-speed 2-8-0 / 2-8-2 / 2-8-4: lead axle and support placement offset
+changes from +.328 m to +.178 m, moving each back .15 m to car Z10.728.
+The native lead wheel resize/radius and remaining geometry are unchanged.
+
+Validation:
+- Stage 3 core and bridge compiled for 3.0.2 with zero warnings/errors.
+- Structural matrix passed 5,903 checks / 103 cases with the new positions.
+- Stirling motion passed 14,420 checks over 2,880 poses.
+- Static authored bogie clearance passed at axles Z10.75 / Z8.55:
+  nearest conservative wheel-envelope gap .0236 m; axle-shaft gap .0736 m.
+  This examines authored kit vertices, not faces/edges, native parts or
+  bogie swing. The copied suspension remains inboard of the wheel faces.
+- Existing actual-native fit fixture first passed 47,591 checks on the
+  development DLL. The final packaged 3.0.2 DLL passed 47,607 checks after
+  putting the new copies through the existing paint/explosion checks.
+  Tests verify both spring copies, preserved UV/material sections, donor
+  mesh identity, placement, inboard clearance and lease retirement.
+  This is an inactive native-pose fixture, not a DV gameplay session.
+
+Evidence: build/next-after-3.0.2-axles and
+build/stirling-fit/release-302-axles. The fixture used its own extracted
+mod folder, never the installation. A validation-only initial core build
+preceded James's packaging request; the later integrated release build
+sets the requested 3.0.2 identity. No unchanged release rebuild is needed.
+
+Updated release destination: release/3.0.2-axle-update, with the complete
+41-file UMM ZIP and plain-text notes. The earlier release/3.0.2 package,
+all its documents and the installed mod are preserved. This is a new
+authoring revision of 3.0.2, not a rollback/backup copy. No installation,
+Nexus upload or push is authorized by this request.
+
+Actual motion, curve clearances and conversion/save/reload acceptance
+remain with James. Earlier report limitations and the unresolved borrowed
+source mesh conversion report remain as recorded in the prior handover.

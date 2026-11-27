@@ -697,7 +697,7 @@ internal static class FleetRules
         }
         if (L.LeadCentredOnPilot && L.CylFront is float cfP && L.Lead.Count == 1)
         {   float mid = (cfP + PilotBeamRearZ) * .5f; row["leadVsCylinderPilotMid"] = R3(L.Lead[0].Z - mid);
-            if (Math.Abs(L.Lead[0].Z - mid) > .004f) faults.Add($"lead wheel is {R3(L.Lead[0].Z - mid)} m from midway between the cylinders and the cowcatcher"); }
+            if (Math.Abs(L.Lead[0].Z - (mid - .15f)) > .004f) faults.Add($"lead wheel is {R3(L.Lead[0].Z - (mid - .15f))} m from its requested 150 mm setback behind the cylinder/pilot midpoint"); }
         if (L.LeadTreadDiameter is float ltd)
         {   row["leadTreadDiameter"] = R3(ltd);
             if (Math.Abs(ltd - L.ExpectLeadTread) > .001f) faults.Add($"lead wheels are {R3(ltd)} m tread diameter, not {L.ExpectLeadTread}"); }
@@ -816,7 +816,7 @@ internal static class FleetRules
         float radius = S("RearCarryingRadius") * .8f, flange = radius * .38681f / .355f; // FrontCarryingRadius, FlangeRatio
         float rail = S("RailY"), driverR = (S("BoilerAxisY") + S("BoilerRadius") - rail) * .5f;
         float cylinderBottom = rail + driverR - S("CylinderRadius");
-        float front = centre + half, rear = centre - half;
+        float front = centre + half, rear = centre - half - S("BogieRearSetbackM");
         var faults = new JArray();
         if (front - rear < 2f * flange + .1f) faults.Add("Bogie wheel flanges are less than 100 mm apart.");
         // At the pilot frame's lowest height (y.3) the front flange stays 20 mm behind it.

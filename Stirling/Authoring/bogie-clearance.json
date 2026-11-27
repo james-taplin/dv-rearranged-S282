@@ -2,7 +2,7 @@
   "sourceSha256": "E5CA503FB2A7E448EDAA4043C40C01B763DDAADC70E750216D0165D5E80E8E02",
   "axlesZ": [
     10.75,
-    9.65
+    8.55
   ],
   "treadRadiusM": 0.4232,
   "flangeRadiusM": 0.4611,
@@ -30,85 +30,85 @@
     },
     {
       "mesh": "sideframe_left",
-      "gapM": 0.265,
+      "gapM": 0.2017,
       "vertex": [
         -0.55,
-        0.9361,
-        10.293
+        0.9294,
+        8.2139
       ],
-      "axleZ": 10.75
+      "axleZ": 8.549999999999999
     },
     {
       "mesh": "sideframe_left_steel",
-      "gapM": 0.265,
+      "gapM": 0.2017,
       "vertex": [
         -0.55,
-        0.9361,
-        10.293
+        0.9294,
+        8.2139
       ],
-      "axleZ": 10.75
+      "axleZ": 8.549999999999999
     },
     {
       "mesh": "sideframe_right",
-      "gapM": 0.265,
+      "gapM": 0.2017,
       "vertex": [
         0.55,
-        0.9361,
-        10.293
+        0.9294,
+        8.2139
       ],
-      "axleZ": 10.75
+      "axleZ": 8.549999999999999
     },
     {
       "mesh": "sideframe_right_steel",
-      "gapM": 0.265,
+      "gapM": 0.2017,
       "vertex": [
         0.55,
-        0.9361,
-        10.293
+        0.9294,
+        8.2139
       ],
-      "axleZ": 10.75
+      "axleZ": 8.549999999999999
     }
   ],
   "closestToAxles": [
     {
       "mesh": "chassis_suspension_left",
-      "gapM": 0.1225,
+      "gapM": 0.0736,
       "vertex": [
-        -0.573,
-        0.6302,
-        9.6019
+        -0.632,
+        0.586,
+        8.5653
       ],
-      "axleZ": 9.649999999999999
+      "axleZ": 8.549999999999999
     },
     {
       "mesh": "chassis_suspension_right",
-      "gapM": 0.1225,
+      "gapM": 0.0736,
       "vertex": [
-        0.632,
-        0.6302,
-        9.6019
+        0.573,
+        0.586,
+        8.5653
       ],
-      "axleZ": 9.649999999999999
+      "axleZ": 8.549999999999999
     },
     {
       "mesh": "sideframe_left",
-      "gapM": 0.597,
+      "gapM": 0.5176,
       "vertex": [
         -0.55,
-        0.9361,
-        10.293
+        0.9294,
+        8.2139
       ],
-      "axleZ": 10.75
+      "axleZ": 8.549999999999999
     },
     {
       "mesh": "sideframe_left_steel",
-      "gapM": 0.597,
+      "gapM": 0.5176,
       "vertex": [
         -0.48,
-        0.9361,
-        10.293
+        0.9294,
+        8.2139
       ],
-      "axleZ": 10.75
+      "axleZ": 8.549999999999999
     }
   ],
   "limits": "Authored kit vertices only (no edge/face distance, no native S282 parts, no bogie swing on curves). Wheel envelope conservatively uses the flange radius across the whole wheel width."

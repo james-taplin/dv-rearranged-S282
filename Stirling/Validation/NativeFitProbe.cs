@@ -183,10 +183,28 @@ public static partial class BodyRecipeProbe
         ExportFit(car,Path.Combine(Path.GetDirectoryName(output),"native-fit.json"));
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"contact-geometry.json"),Geometry(car,36).ToString(Newtonsoft.Json.Formatting.None));
         if(fitted)File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"contact-checks.json"),StirlingContactChecks.Check(car).ToString());
-        if(T("StirlingPresentation").GetMethod("BindRunningGear",F)!=null)CheckStirlingMaterials(car,presentation);
         var lease=car.GetComponentsInChildren(T("StirlingBodywork"),true).Single();
         var authored=(Transform)Get(lease,"Root");
         CheckStirlingOil(car,motion,authored,output);
+        var suspensionSources=authored.GetComponentsInChildren<MeshFilter>(true)
+            .Where(f=>f.name=="chassis_suspension_left"||f.name=="chassis_suspension_right").ToDictionary(f=>f,f=>f.sharedMesh);
+        Check(suspensionSources.Count==2,"Both authored lead suspension donors are present");
+        Call(lease.GetType(),"CopyBogieSprings",lease);
+        var springCopies=authored.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("[Stirling second lead suspension ")).ToArray();
+        Check(springCopies.Length==2,"Second lead axle gets both copied suspension assemblies");
+        foreach(var copy in springCopies)
+        {
+            var side=copy.name.Contains("left")?"left":"right";
+            var donor=suspensionSources.Keys.Single(f=>f.name.EndsWith(side));
+            var mesh=copy.sharedMesh;
+            Check(mesh.vertexCount>0&&mesh.vertexCount<donor.sharedMesh.vertexCount,"Copies only the front suspension islands: "+side);
+            Check(mesh.subMeshCount==donor.sharedMesh.subMeshCount&&mesh.uv.Length==mesh.vertexCount,"Copied suspension retains material sections and UVs: "+side);
+            Near(car.transform.InverseTransformPoint(copy.transform.position).z-car.transform.InverseTransformPoint(donor.transform.position).z,-1.65f,"Copied lead spring centres on second axle at Z8.55");
+            Check(mesh.bounds.min.z>9.74f&&mesh.bounds.max.z<10.68f&&mesh.bounds.min.y>.30f&&mesh.bounds.max.y<.98f,"Spring copy excludes long equaliser and other axle suspension: "+side);
+            Check(Mathf.Max(Mathf.Abs(mesh.bounds.min.x),Mathf.Abs(mesh.bounds.max.x))<.668f,"Copied suspension stays inboard of the lead wheel faces: "+side);
+        }
+        foreach(var pair in suspensionSources)Check(pair.Key.sharedMesh==pair.Value,"Existing suspension mesh remains unchanged");
+        if(T("StirlingPresentation").GetMethod("BindRunningGear",F)!=null)CheckStirlingMaterials(car,presentation);
         // Current mass is the stock-component formula, covered by PhysicsProbe.
         // The retired mesh-volume Measure API/68-part ledger is not its contract.
         if(fitted)
@@ -198,6 +216,7 @@ public static partial class BodyRecipeProbe
         foreach(var item in motion)Call(T("StirlingMotion"),"Dispose",item);
         foreach(var check in OilRestoreChecks)check();OilRestoreChecks.Clear();
         Call(T("StirlingPresentation"),"Dispose",presentation);Call(T("BodyLengthPresentation"),"Suspend",body);Call(T("BodyLengthRestoration"),"RestoreStock",owner);
+        foreach(var copy in springCopies)Check(copy==null||!copy.gameObject.activeInHierarchy,"Copied suspension retires with the existing bodywork lease");
         foreach(var pair in sourceMeshes)Check(pair.Key.sharedMesh==pair.Value,"Exact native donor mesh reference restored: "+pair.Key.name);
         foreach(var check in contactRestoreChecks)check();
         File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["scope"]="Production DLL on native mesh/hierarchy fixture. No full conversion, sim, or gameplay acceptance.", ["core"]= (string)config["core"]}.ToString());

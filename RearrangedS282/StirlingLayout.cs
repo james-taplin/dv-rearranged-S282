@@ -41,14 +41,13 @@ namespace RearrangedS282
         internal const float RearCarryingRadius = .529f, FrontCarryingRadius = RearCarryingRadius * .8f;
         internal const float RearCarryingY = .53f, FrontCarryingY = FrontCarryingRadius;
         internal const float FrontCarryingZ = 10.20f;
-        // James, 26 Nov 2026: the 4-2-2 replaces the front carrying axle with a four-wheel lead bogie
-        // (the classic Stirling Single), centred on the 2-2-2 front axle. Both axles keep the 80% spoked
-        // wheel. Its flange (FlangeRatio) ends at z11.211, inside the frame end (z11.36) like the 4-x-x lead
-        // axle; the rear flange begins at z9.189, beneath the high outside cylinder (bottom y1.39, wheel top
-        // .884). Flanges are .179 m apart. The authored front spring and axlebox (z9.77..10.63, x<=.665) sit
-        // between the axles, inboard of the wheel faces (x>=.6886), as the bogie centre.
+        // The 4-2-2 uses two 80% spoked lead axles. Its front axle stays at Z10.75;
+        // the authored front suspension stays at Z10.20 and is copied onto the rear
+        // lead axle. Bogie pivots, contact capsule and all other fittings stay fixed.
         internal const float BogieHalfWheelbase = .55f;
-        internal const float BogieFrontZ = FrontCarryingZ + BogieHalfWheelbase, BogieRearZ = FrontCarryingZ - BogieHalfWheelbase;
+        // James, 27 Nov 2026: move only the second lead axle back 1.1 m.
+        internal const float BogieRearSetbackM = 1.1f;
+        internal const float BogieFrontZ = FrontCarryingZ + BogieHalfWheelbase, BogieRearZ = FrontCarryingZ - BogieHalfWheelbase - BogieRearSetbackM;
         internal static float[] FrontCarryingZs(bool bogie) => bogie ? new[] { BogieFrontZ, BogieRearZ } : new[] { FrontCarryingZ };
         internal const float RearCarryingZ = 2.90f;
         internal const float FrontCapsuleRadius = FrontCarryingRadius - .02f, RearCapsuleRadius = RearCarryingRadius - .02f;

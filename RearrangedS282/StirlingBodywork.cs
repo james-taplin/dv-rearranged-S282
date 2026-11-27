@@ -79,6 +79,8 @@ namespace RearrangedS282
                 if (owner.Root == null) throw new InvalidOperationException("Car Changer did not instantiate Stirling bodywork.");
                 owner.Root.name = "[Stirling single bodywork]";
                 owner.CleanPaintPatch();
+                if(car.GetComponent<BodyLengthRestoration>()?.Arrangement==(int)WheelArrangementType.s422)
+                    owner.CopyBogieSprings();
                 container.transform.SetParent(car.transform, false);
                 owner.Refresh();
                 if (owner.exteriorPaint != null) owner.exteriorPaint.OnThemeChanged += owner.PaintChanged;
@@ -160,6 +162,26 @@ namespace RearrangedS282
                 tender.RecalculateTangents();
                 ownedMeshes.Add(tender);
                 fenders.Add((filter, copy, tender));
+            }
+        }
+
+        // The authored lead leaves/eyes/buckle, axlebox and hangers are islands in
+        // the joined suspension mesh. Copy those islands; leave its equaliser,
+        // driver/rear suspension and the original lead assembly untouched.
+        internal static Mesh CopyLeadSpringMesh(Mesh source) => BodyLengthMesh.SelectIslands(source,
+            b=>b.min.z>9.74f&&b.max.z<10.68f&&b.min.y>.30f&&b.max.y<.98f);
+
+        private void CopyBogieSprings()
+        {
+            foreach(string side in new[]{"left","right"})
+            {
+                var filter=Root.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name=="chassis_suspension_"+side);
+                var mesh=CopyLeadSpringMesh(filter.sharedMesh);
+                mesh.name="Stirling second lead suspension "+side;ownedMeshes.Add(mesh);
+                var copy=Instantiate(filter.gameObject,filter.transform.parent,false);
+                copy.name="[Stirling second lead suspension "+side+"]";
+                copy.GetComponent<MeshFilter>().sharedMesh=mesh;
+                copy.transform.position+=car.transform.TransformVector(Vector3.forward*(StirlingLayout.BogieRearZ-StirlingLayout.FrontCarryingZ));
             }
         }
 

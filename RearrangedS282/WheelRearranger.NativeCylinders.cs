@@ -46,9 +46,10 @@ namespace RearrangedS282
 
         // James, 23 Nov 2026 (all three high-speed arrangements): the pony wheel is 65 cm tread diameter and sits midway between the
         // cylinders' front face (z10.526) and the cowcatcher's rear cross-member (z11.23, LMS pilot frame, lowest vertices): z10.878,
-        // .328 m forward of the stock pony. Its support frame goes with it.
+        // James, 27 Nov 2026: move all three high-speed pony axles and supports back 15 cm
+        // from that placement, to z10.728 (.178 m forward of the stock pony).
         internal const float HighSpeedLeadWheelScaleFactor = .325f / .355f;
-        internal const float HighSpeedLeadForwardM = .328f;
+        internal const float HighSpeedLeadForwardM = .178f;
         private const float HighSpeedLeadRollingRadiusM = .325f;
 
         private void ApplyHighSpeedLead(int id)
