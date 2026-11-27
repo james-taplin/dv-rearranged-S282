@@ -671,9 +671,16 @@ namespace RearrangedS282
                         }
                         if (id != 10 && runner.ExplosionMaterialRendererCount == 0)
                             throw new InvalidOperationException("Added running gear has no native explosion material registration.");
-                        foreach (int index in new[] { 0, 2, 3, 4 })
+                        // The three-cylinder test option changes only the count, on its eligible
+                        // 2-8-2 cases; it must apply there and nowhere else.
+                        bool threeCylinder = runner.ThreeCylinderExpected(id);
+                        if (threeCylinder != runner.ThreeCylinderActive)
+                            throw new InvalidOperationException(threeCylinder ? "Three-cylinder test option did not apply." : "Three-cylinder conversion outside its eligible arrangements.");
+                        if ((int)changed["steam"][0] != (threeCylinder ? ThreeCylinderEngine.Cylinders : (int)before["steam"][0]))
+                            throw new InvalidOperationException("Cylinder count changed.");
+                        foreach (int index in new[] { 2, 3, 4 })
                             if (!JToken.DeepEquals(before["steam"][index], changed["steam"][index]))
-                                throw new InvalidOperationException("Cylinder count, stroke or cutoff limits changed.");
+                                throw new InvalidOperationException("Stroke or cutoff limits changed.");
                         if (!JToken.DeepEquals(before["type"], changed["type"]) || !JToken.DeepEquals(before["mass"], changed["mass"]))
                             throw new InvalidOperationException("Shared type or base mass changed.");
                         if (!JToken.DeepEquals(controlBefore, Capture(control))) throw new InvalidOperationException("Control locomotive changed.");

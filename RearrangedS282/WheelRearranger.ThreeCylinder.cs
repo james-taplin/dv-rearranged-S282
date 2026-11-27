@@ -69,6 +69,8 @@ namespace RearrangedS282
         // Set only during the structural harness's own returns to native stock.
         private bool structuralNativeStock;
         private bool ThreeCylinderWanted(int id) => ThreeCylinderEligible(id) && ArrangementSettings.threeCylinderTest && !structuralNativeStock;
+        // For the structural harness: whether a normal switch to id applies the option.
+        internal bool ThreeCylinderExpected(int id) => ThreeCylinderEligible(id) && ArrangementSettings.threeCylinderTest;
 
         private ReciprocatingSteamEngine MainSteamEngine() => loco?.SimController?.simFlow?.OrderedSimComps
             .OfType<ReciprocatingSteamEngine>().SingleOrDefault(e => e.id == ArticulatedSimulation.MainEngineId);
