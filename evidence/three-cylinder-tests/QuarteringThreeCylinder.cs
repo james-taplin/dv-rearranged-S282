@@ -113,6 +113,31 @@ internal static class QuarteringThreeCylinder
                 Check(rotation.animatorSetups[0].startTimeOffset == .75f && rotation.animatorSetups[1].startTimeOffset == 0,
                     "Native start offsets are never rewritten");
             }
+            // 3. Regression (3.0.2.2 structural run, 27 Nov 2026): switches separated only by
+            // FixedUpdate waits capture before a queued Play reaches the Animators. Capturing
+            // from the left drive then read its old native offset against the new three-cylinder
+            // one and stepped the cranks 30 degrees per change. The right drive never changes.
+            {
+                var car = new GameObject("car"); var l = Make("L", car.transform, native); var r = Make("R", car.transform, native);
+                var rotation = car.Add<PoweredWheelRotationViaAnimation>();
+                rotation.animatorSetups = new[] { new PoweredWheelRotationViaAnimation.AnimatorStartTimeOffsetPair { animator = l, startTimeOffset = .75f },
+                    new PoweredWheelRotationViaAnimation.AnimatorStartTimeOffsetPair { animator = r, startTimeOffset = 0 } };
+                var owner = new WheelRearranger(car, l, r);
+                owner.Arrangement((int)WheelArrangementType.s282);
+                owner.Apply(.4f); l.Evaluate(); r.Evaluate();
+                for (int i = 0; i < 20; i++)
+                {
+                    // Native case, then the three-cylinder stock return, with no Animator update between.
+                    owner.ApplyQuartering(owner.Capture(), false);
+                    owner.ApplyQuartering(owner.Capture(), true);
+                    Near(CycleDistance(owner.Capture(), .4f), 0, $"No phase step across un-evaluated switches ({i + 1})", 1e-4f);
+                }
+                l.Evaluate(); r.Evaluate();
+                Near(CycleDistance(r.state.normalizedTime, .4f), 0, "Right drive at the original cycle after 40 switches", 1e-4f);
+                Near(Separation(l, r), 120f, "Three-cylinder spacing after the switches");
+                for (int i = 0; i < 20; i++) { owner.ApplyQuartering(owner.Capture(), i % 2 == 0); l.Evaluate(); r.Evaluate(); }
+                Near(CycleDistance(owner.Capture(), .4f), 0, "No phase step across evaluated switches", 1e-4f);
+            }
             Console.WriteLine($"Three-cylinder quartering checks passed: {checks}");
             return 0;
         }

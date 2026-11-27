@@ -28,12 +28,15 @@ namespace RearrangedS282
         internal bool LastSwitchRestoredStock { get; private set; }
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
         private bool? structuralTenderOverride;
-        internal bool TrySwitchStructural(int id, bool tender)
+        // nativeStock: the harness's own returns to stock must be the genuine native
+        // 2-8-2, even with the three-cylinder test option on (it is a case of its own).
+        internal bool TrySwitchStructural(int id, bool tender, bool nativeStock = false)
         {
             if (!Stage2RuntimeChecks.Running || tender && !PoweredTenderPolicy.Supports(id)) return false;
             structuralTenderOverride = tender;
+            structuralNativeStock = nativeStock;
             try { return TrySwitchStage2(id); }
-            finally { structuralTenderOverride = null; }
+            finally { structuralTenderOverride = null; structuralNativeStock = false; }
         }
         internal bool TrySwitchStructuralBody(int id,bool tender)
         {

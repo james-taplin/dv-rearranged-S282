@@ -553,7 +553,7 @@ namespace RearrangedS282
             // This override is local to the subject and never writes settings or saves.
             bool prepared = false;
             yield return WaitForConversionReady(runner);
-            try { if (rotationBaseline!=null&&!AbortForReadiness(report, subject, control)) prepared = runner.TrySwitchStructural(10, false); }
+            try { if (rotationBaseline!=null&&!AbortForReadiness(report, subject, control)) prepared = runner.TrySwitchStructural(10, false, nativeStock: true); }
             catch (Exception ex) { report["error"] = ex.ToString(); }
             yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
@@ -682,7 +682,7 @@ namespace RearrangedS282
                     catch (Exception ex) { result["error"] = ex.ToString(); }
                     // Always attempt stock restoration, including after a failed conversion.
                     yield return WaitForConversionReady(runner);
-                    try { if(!runner.TrySwitchStructural(10, false)) throw new InvalidOperationException(runner.LastConventionalError??"Return to stock refused."); }
+                    try { if(!runner.TrySwitchStructural(10, false, nativeStock: true)) throw new InvalidOperationException(runner.LastConventionalError??"Return to stock refused."); }
                     catch (Exception ex) { result["error"] = ex.ToString(); result["passed"] = false; }
                     yield return new WaitForFixedUpdate();
                     yield return new WaitForFixedUpdate();
@@ -732,7 +732,7 @@ namespace RearrangedS282
                 var finalRotation=new JObject();report["finalRotation"]=finalRotation;
                 try{finalRotation["rotationBefore"]=CaptureRotation(subject);}
                 catch(Exception ex){finalRotation["rotationBeforeError"]=ex.ToString();}
-                try { if (!runner.TrySwitchStructural(10, false)) throw new InvalidOperationException("Final stock restoration refused."); }
+                try { if (!runner.TrySwitchStructural(10, false, nativeStock: true)) throw new InvalidOperationException("Final stock restoration refused."); }
                 catch (Exception ex) { report["restoreError"] = ex.ToString(); }
                 yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
                 bool restored = false;

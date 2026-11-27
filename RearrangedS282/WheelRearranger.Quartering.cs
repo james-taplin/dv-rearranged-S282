@@ -34,7 +34,11 @@ namespace RearrangedS282
         private float AppliedOffset(PoweredWheelRotationViaAnimation.AnimatorStartTimeOffsetPair setup) =>
             setup.animator == lfAnimator ? AppliedLeftPhase : setup.startTimeOffset;
 
-        private float CaptureQuarteringCycle() => DriveQuartering.Capture(lfAnimator, AppliedLeftPhase);
+        // Read the cycle from the right drive: its offset never changes, so the
+        // value is right even while a just-queued Play has not reached the left
+        // Animator yet (the left can be mid-change between native and three-cylinder
+        // offsets across FixedUpdate-only waits, which stepped the cranks 30 degrees).
+        private float CaptureQuarteringCycle() => DriveQuartering.Capture(rfAnimator, nativeRightPhase);
 
         private int QuarteringState(Animator animator)
         {
