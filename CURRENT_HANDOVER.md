@@ -1,4 +1,4 @@
-## CURRENT — 27 November 2026: 3.0.2-indev (4-2-2 Stirling Single) built and packaged (not installed, pushed or published)
+## CURRENT — 27 November 2026: 3.0.2-indev (4-2-2 Stirling Single) built, packaged and installed (not pushed or published)
 
 Built at James's request from 3.X.X-dev 84f55d87, whose production source is the 3.0.1 release
 (3.0.X-release 9a5ba779) plus the 4-2-2 commit only. Version passed as build properties
@@ -8,8 +8,8 @@ with the DLLs and the text files naming the version/catalogue replaced (ZIP 22F9
 release/3.0.2-indev-422, plus Desktop "REARRANGED S282 3.0.2-indev (4-2-2)". Receipt:
 release/3.0.2-indev-422/build-receipt.json. This is NOT the historical 13 Nov 3.0.2-indev in
 release/3.0.2-indev, which is untouched. On the packaged DLL: body restore 1,946, recipes 926,364,
-transitions 6,242. Source-level suites: STIRLING_422_3_0_2.md. Not installed; the installed mod
-stays 3.0.1. In-game checks are with James (list in STIRLING_422_3_0_2.md).
+transitions 6,242. Source-level suites: STIRLING_422_3_0_2.md. Installed 27 Nov 00:44 with the game closed: all 39 files verified,
+Settings.xml preserved, 3.0.1 backed up (94 files) in build/release-3.0.2-indev-422/install-backups. In-game checks are with James (list in STIRLING_422_3_0_2.md).
 
 ## 24 November 2026: 3.0.9.9-indev built, validated and installed
 
