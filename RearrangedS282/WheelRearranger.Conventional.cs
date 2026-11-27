@@ -172,6 +172,7 @@ namespace RearrangedS282
                     cylinderCalibration = new CylinderCalibration(sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>().ToArray(),
                         stage2Physics.DriverRadius, stage2Physics.OriginalSlipCoefficient,
                         stage2Physics.OriginalPowered.Length, stage2Physics.OriginalTotalAxles);
+                PrepareThreeCylinder(id);
                 // Logged before stock is restored below, so it names the real starting layout.
                 Main.Logger.Log($"Switching an S282 from {switchingFrom} to {(WheelArrangementType)id}");
                 if (id == 10)
@@ -339,6 +340,7 @@ namespace RearrangedS282
                 B99Oilcups.Bind(loco, loco.loadedExternalInteractables);
                 RefreshBigEndOiling(loco.loadedExternalInteractables);
                 ArticulatedEffects.Refresh(loco, WheelArrangement.IsArticulatedId(id) || poweredTenderSelected);
+                ApplyThreeCylinder(id, quarteringCycle);
                 // Includes inactive conventional LODs and lazily created rear
                 // engines. Exclude other integrations' separately owned effects.
                 // Any proxy registered below must unregister before its owner
@@ -396,6 +398,7 @@ namespace RearrangedS282
 
         private void RestoreConventionalStock(float? quarteringCycle = null)
         {
+            SuspendThreeCylinder();
 #if B99_STIRLING_SINGLE
             SuspendStirlingPresentation();
 #endif

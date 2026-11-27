@@ -60,6 +60,7 @@ namespace RearrangedS282
                 GroupSlipEffects.Register(stage2Harmony);
 				BigEndOiling.Register(stage2Harmony);
 				ArticulatedEffects.Register(stage2Harmony);
+				ThreeCylinderAudioHooks.Register(stage2Harmony);
 				DeltaTrailingTruckCompatibility.Register(stage2Harmony);
                 CruzBodyCompatibility.Register(stage2Harmony);
 				ConventionalSpawn.RegisterPatches(stage2Harmony);

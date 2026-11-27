@@ -53,6 +53,9 @@ namespace RearrangedS282
 		[Draw("Show x-4-x valve gear:", Height = HEIGHT)] public bool show4CoupledValveGear = false;
 		[Draw("Show x-6-x valve gear:", Height = HEIGHT)] public bool show6CoupledValveGear = false;
 		[Draw("Polished Walschaerts on 4-6-2 / 4-6-4 (reapply):", Height = HEIGHT)] public bool polishedPacificHudsonValveGear = true;
+		// Test option (27 Nov 2026): three cylinders, 120-degree cranks, inside motion and
+		// Gresley conjugated gear on the stock and high-speed 2-8-2 (WheelRearranger.ThreeCylinder).
+		[Draw("Three-cylinder test on 2-8-2 / high-speed 2-8-2 (reapply):", Height = HEIGHT)] public bool threeCylinderTest = false;
 		[Draw("Show x-8-x valve gear:", Height = HEIGHT)] public bool show8CoupledValveGear = true;
 		[Draw("Show large-driver express valve gear:", Height = HEIGHT)] public bool show282BigValveGear = false;
 		[Draw("Show x-10-x valve gear:", Height = HEIGHT)] public bool show10CoupledValveGear = true;

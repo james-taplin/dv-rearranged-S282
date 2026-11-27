@@ -1,0 +1,155 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Linq;
+using DV.ModularAudioCar;
+using DV.Simulation.Controllers;
+using HarmonyLib;
+using LocoSim.Implementations;
+using UnityEngine;
+
+namespace RearrangedS282
+{
+    // Three-cylinder test (James, 27 Nov 2026): one checkbox applies three
+    // cylinders to the stock 2-8-2 and the high-speed 2-8-2, as one is a rescale
+    // of the other. The setting travels in the car's multiplayer settings
+    // profile like the other arrangement options, so clients follow the host.
+    //
+    // Order within a switch (WheelRearranger.Conventional):
+    //   PrepareThreeCylinder  before either branch: undo, then choose the casing
+    //                         remodel for the high-speed path's ApplyCylinderCasings.
+    //   RestoreConventionalStock calls SuspendThreeCylinder too (stock and failure paths).
+    //   ApplyThreeCylinder    after quartering and effects: on the stock 2-8-2 the
+    //                         casings and their bore sizing (that path never sizes);
+    //                         then the engine count, 120-degree cranks, chuff
+    //                         audio and the inside motion with conjugated gear.
+    // The live chuff reader (under car.interior) is set up and torn down as the
+    // player approaches and leaves; re-apply or release the six-beat banks with it.
+    internal static class ThreeCylinderAudioHooks
+    {
+        internal static void Register(Harmony harmony)
+        {
+            harmony.CreateClassProcessor(typeof(ClipInit)).Patch();
+            harmony.CreateClassProcessor(typeof(ClipDeinit)).Patch();
+        }
+
+        [HarmonyPatch(typeof(AudioClipSimReadersController), nameof(AudioClipSimReadersController.Init))]
+        private static class ClipInit
+        {
+            private static void Postfix(TrainCar car)
+            {
+                try { car?.GetComponent<WheelRearranger>()?.RefreshThreeCylinderAudio(); }
+                catch (Exception ex) { Main.Logger.LogException("Three-cylinder chuff audio could not be applied", ex); }
+            }
+        }
+
+        [HarmonyPatch(typeof(AudioClipSimReadersController), nameof(AudioClipSimReadersController.Deinit))]
+        private static class ClipDeinit
+        {
+            private static void Prefix(AudioClipSimReadersController __instance)
+            {
+                try
+                {
+                    foreach (var owner in UnityEngine.Object.FindObjectsOfType<WheelRearranger>())
+                        owner.ReleaseThreeCylinderAudio(__instance);
+                }
+                catch (Exception ex) { Main.Logger.LogException("Three-cylinder chuff audio could not be released", ex); }
+            }
+        }
+    }
+
+    internal partial class WheelRearranger
+    {
+        private ThreeCylinderEngine threeCylinderEngine;
+        private ThreeCylinderAudio threeCylinderAudio;
+        private ThreeCylinderInsideMotion threeCylinderMotion;
+        internal bool ThreeCylinderActive => threeCylinderEngine?.Active == true;
+
+        internal static bool ThreeCylinderEligible(int id) =>
+            id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s282Big;
+        private bool ThreeCylinderWanted(int id) => ThreeCylinderEligible(id) && ArrangementSettings.threeCylinderTest;
+
+        private ReciprocatingSteamEngine MainSteamEngine() => loco?.SimController?.simFlow?.OrderedSimComps
+            .OfType<ReciprocatingSteamEngine>().SingleOrDefault(e => e.id == ArticulatedSimulation.MainEngineId);
+
+        private void PrepareThreeCylinder(int id)
+        {
+            SuspendThreeCylinder();
+            // The stock 2-8-2 restores native casings first; its remodel follows in ApplyThreeCylinder.
+            SetThreeCylinderCasings(ThreeCylinderWanted(id) && id != (int)WheelArrangementType.s282);
+        }
+
+        private void SuspendThreeCylinder()
+        {
+            if (threeCylinderMotion != null) { threeCylinderMotion.Dispose(); threeCylinderMotion = null; }
+            threeCylinderAudio?.Restore(); threeCylinderAudio = null; threeCylinderReader = null;
+            threeCylinderEngine?.Restore();
+            SetThreeCylinderCasings(false);
+        }
+
+        private ChuffClipsSimReader threeCylinderReader;
+
+        // Live native chuff reader for the main engine: car descendants and car.interior
+        // (a separate scene root), excluding Rearranged's own cloned readers.
+        private ChuffClipsSimReader LiveChuffReader(ReciprocatingSteamEngine engine)
+        {
+            foreach (var root in new[] { loco != null ? loco.transform : null, loco != null && loco.interior != null ? loco.interior.transform : null })
+                if (root != null)
+                    foreach (var controller in root.GetComponentsInChildren<AudioClipSimReadersController>(true))
+                        foreach (var reader in (controller.entries ?? Array.Empty<AAudioClipSimReader>()).OfType<ChuffClipsSimReader>())
+                            if (reader != null && reader.chuffEventPortId == engine.chuffEventReadOut.id && !ArticulatedEffects.IsOwnedPresentation(reader.transform))
+                                return reader;
+            return null;
+        }
+
+        internal void RefreshThreeCylinderAudio()
+        {
+            if (!ThreeCylinderActive) return;
+            var engine = MainSteamEngine();
+            var reader = engine != null ? LiveChuffReader(engine) : null;
+            if (reader == null || ReferenceEquals(reader, threeCylinderReader)) return;
+            threeCylinderAudio?.Restore();
+            threeCylinderAudio = ThreeCylinderAudio.Apply(reader, ThreeCylinderEngine.Cylinders * 2, ThreeCylinderEngine.StockCylinders * 2);
+            threeCylinderReader = reader;
+            Main.Logger.Log($"Three-cylinder test: six-beat chuff banks on the native reader; {threeCylinderAudio.ExtendedLoopCurves} loop pitch curve(s) lengthened.");
+        }
+
+        internal void ReleaseThreeCylinderAudio(AudioClipSimReadersController controller)
+        {
+            if (threeCylinderReader == null || controller == null || controller.entries == null ||
+                !controller.entries.Contains(threeCylinderReader)) return;
+            threeCylinderAudio?.Restore(); threeCylinderAudio = null; threeCylinderReader = null;
+        }
+
+        private void ApplyThreeCylinder(int id, float quarteringCycle)
+        {
+            if (!ThreeCylinderWanted(id)) return;
+            var engine = MainSteamEngine() ?? throw new InvalidOperationException("Native S282 main steam engine is missing.");
+            if (id == (int)WheelArrangementType.s282)
+            {
+                SetThreeCylinderCasings(true);
+                ApplyCylinderCasings(id);
+                cylinderCalibration.ApplyGeometry(new[] { engine }, WorkingBoreScale);
+            }
+            if (float.IsNaN(threeCylinderCasingFrontZ))
+                throw new InvalidOperationException("Three-cylinder casings were not remodelled.");
+            if (threeCylinderEngine == null) threeCylinderEngine = new ThreeCylinderEngine(engine);
+            // The remodelled casings already carry the smaller bore (CylinderCalibration).
+            threeCylinderEngine.Apply(keepTotalArea: false);
+            ApplyDriverQuartering(quarteringCycle, true, threeCylinder: true);
+
+            // The live audio sits under car.interior and may be initialized later; the
+            // AudioClipSimReadersController hooks (ThreeCylinderAudioHooks) cover that.
+            RefreshThreeCylinderAudio();
+
+            var metal = driveR.Find("s282_mech_wheels_connect/s282_mech_push_rod_to_connect")?.GetComponent<MeshRenderer>();
+            threeCylinderMotion = ThreeCylinderInsideMotion.Bind(driveR, secondRightDriveWheel, secondLeftDriveWheel, metal,
+                renderers => explosionMaterials?.Forget(renderers),
+                driveR.Find("s282_mech_cylinder_rod"), driveL.Find("s282_mech_cylinder_rod"), threeCylinderCasingFrontZ);
+
+            Main.Logger.Log($"Three-cylinder test on {WheelArrangement.WheelArrangementNames[id]}: {engine.numCylinders} cylinders, bore {engine.cylinderBore:F3} m " +
+                $"(casing scale x{ThreeCylinderCasingShape.BoreScale:F3}), 120-degree cranks, {(threeCylinderAudio != null ? "six-beat chuffs" : "six-beat chuffs when the audio loads")}, " +
+                $"inside cylinder and Gresley gear (casing front z{threeCylinderCasingFrontZ:F3}).");
+        }
+    }
+}
+#endif

@@ -40,6 +40,8 @@ namespace RearrangedS282
         private readonly Transform[] leverPins = new Transform[6];
         internal ThreeCylinderValveGear.Levers LastLevers { get; private set; }
         private const float ExtensionTail = .25f;
+        private static readonly Quaternion RodAxis = Quaternion.Euler(15f, 0f, 0f);
+        private const float RodSmallEndOffsetX = .084f;
 
         // rightDrive: the right native drivetrain root. Wheels: the right and left
         // native crank-axle wheels (driver 2), whose rotations set the inside crank.
@@ -100,7 +102,10 @@ namespace RearrangedS282
             crosshead = Show("Inside crosshead", Box(new Vector3(S(2f * L.CrossheadHalfWidth), S(2f * L.CrossheadHalfHeight), S(2f * L.CrossheadHalfLength))), metal);
             float rodRadius = S(.034f);
             pistonRod = Show("Inside piston rod", FranklinGearMesh.Cylinder("Inside piston rod", Vector3.zero, rodRadius, rodRadius, 0f, S(L.PistonOffset)), metal);
-            rod = Show("Inside connecting rod", FranklinRodMesh.CreateWithSection(Vector3.forward * S(L.RodLength),
+            // FranklinRodMesh is authored on its measured 15-degree bearing axis, with the
+            // small end .084 m to +x of the big end; Evaluate turns it back onto the line
+            // and centres it (as StirlingMotion does).
+            rod = Show("Inside connecting rod", FranklinRodMesh.CreateWithSection(RodAxis * Vector3.forward * S(L.RodLength),
                 S(L.RodBigEndRadius), S(L.RodSmallEndRadius), S(L.RodWebHalfHeight), SX(.045f), SX(.028f)), metal);
             float half = SX(L.WheelInnerFaceX);
             axle = Show("Inside crank axle", FranklinGearMesh.Cylinder("Inside crank axle", Vector3.zero, S(L.AxleRadius), S(L.AxleRadius), -half, -SX(L.PinHalfLength + 2f * L.WebHalfThickness)), metal);
@@ -203,7 +208,7 @@ namespace RearrangedS282
             var pinRoot = Point(m, pose.Pin);
             Place(crosshead, cross, along);
             Place(pistonRod, cross, alongX);
-            Place(rod, pinRoot, Quaternion.LookRotation(cross - pinRoot, upRoot));
+            Place(rod, pinRoot - Vector3.right * (RodSmallEndOffsetX * .5f), Quaternion.LookRotation(cross - pinRoot, upRoot) * Quaternion.Inverse(RodAxis));
             var centre = Point(m, L.CrankCentre);
             Place(axle, centre, Quaternion.identity);
             Place(pin, pinRoot, Quaternion.identity);
@@ -221,7 +226,12 @@ namespace RearrangedS282
             part.localPosition = position; part.localRotation = rotation;
         }
 
-        private void LateUpdate() => Evaluate();
+        // One failure stops the presentation with a single log entry, never a per-frame flood.
+        private void LateUpdate()
+        {
+            try { Evaluate(); }
+            catch (Exception ex) { enabled = false; Main.Logger.LogException("Three-cylinder inside motion stopped", ex); }
+        }
 
         private Transform Show(string name, Mesh mesh, MeshRenderer source, bool bodyPaint = false) => Show(transform, name, mesh, source, bodyPaint);
 

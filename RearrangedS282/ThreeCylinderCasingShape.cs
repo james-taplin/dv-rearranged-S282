@@ -27,6 +27,7 @@ namespace RearrangedS282
         internal static readonly float BoreScale = (float)Math.Sqrt(2d / 3d);
         internal const float BarrelX = 1.0874181f, BarrelY = CylinderCasingShape.NativePistonY, BarrelRadius = .342f;
         internal const float ChestFromY = 1.02f, ChestToY = 1.30f;
+        internal const float NativeFrontZ = 10.220049f;              // drawn casing front face (LOD0)
         // Beyond the barrel surface: the drain bracket (to .10) moves fully; the
         // cock manifold under the frames (.30-.45 beyond, |x| .2-.5) stays put and
         // only its pipe ends at the barrel bottom follow.

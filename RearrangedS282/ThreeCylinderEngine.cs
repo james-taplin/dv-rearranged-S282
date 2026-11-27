@@ -41,6 +41,7 @@ namespace RearrangedS282
         private readonly int stockChuffs;
 
         internal bool Active { get; private set; }
+        private bool changedBore;
 
         private static FieldInfo Field(string name) => typeof(ReciprocatingSteamEngine).GetField(name, Fields)
             ?? throw new MissingFieldException(nameof(ReciprocatingSteamEngine), name);
@@ -62,23 +63,29 @@ namespace RearrangedS282
         }
 
         // Same arithmetic as the native constructor for numCylinders == 3.
+        // keepTotalArea: false leaves the bore, area and volume as they are, for
+        // the game path, where the remodelled casings already carry the smaller
+        // bore through CylinderCalibration (ThreeCylinderCasingShape).
         internal void Apply(bool keepTotalArea = true)
         {
             if (Active) return;
             var data = Array.CreateInstance(DataType, Cylinders);
             for (int i = 0; i < Cylinders; i++)
                 data.SetValue(Activator.CreateInstance(DataType, Fields, null, new object[] { engine }, null), i);
-            float bore = keepTotalArea ? stockBore * BoreScale : stockBore;
-            float area = (float)Math.PI / 4f * bore * bore;
             try
             {
                 engine.numCylinders = Cylinders;
                 DataField.SetValue(engine, data);
                 LeadField.SetValue(engine, 1f / 3f);
                 ChuffField.SetValue(engine, Cylinders * 2);
-                engine.cylinderBore = bore;
-                AreaField.SetValue(engine, area);
-                VolumeField.SetValue(engine, area * engine.pistonStroke * 1000f);
+                if (keepTotalArea)
+                {
+                    float bore = stockBore * BoreScale, area = (float)Math.PI / 4f * bore * bore;
+                    engine.cylinderBore = bore;
+                    AreaField.SetValue(engine, area);
+                    VolumeField.SetValue(engine, area * engine.pistonStroke * 1000f);
+                    changedBore = true;
+                }
                 Active = true;
             }
             catch { Active = true; Restore(); throw; }
@@ -86,6 +93,7 @@ namespace RearrangedS282
 
         // Back to the exact stock instances and values, including the original
         // CylinderData objects, so a converted car can return to two cylinders.
+        // Bore values are put back only when Apply changed them.
         internal void Restore()
         {
             if (!Active) return;
@@ -93,9 +101,13 @@ namespace RearrangedS282
             DataField.SetValue(engine, stockData);
             LeadField.SetValue(engine, stockLead);
             ChuffField.SetValue(engine, stockChuffs);
-            engine.cylinderBore = stockBore;
-            AreaField.SetValue(engine, stockArea);
-            VolumeField.SetValue(engine, stockVolume);
+            if (changedBore)
+            {
+                engine.cylinderBore = stockBore;
+                AreaField.SetValue(engine, stockArea);
+                VolumeField.SetValue(engine, stockVolume);
+                changedBore = false;
+            }
             Active = false;
         }
 

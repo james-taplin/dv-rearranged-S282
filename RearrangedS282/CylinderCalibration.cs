@@ -94,7 +94,9 @@ namespace RearrangedS282
             return selected;
         }
 
-        internal bool Consistent => stock.All(s => s.Engine.numCylinders == s.Cylinders && s.Engine.pistonStroke == s.Stroke &&
+        // A three-cylinder test conversion (ThreeCylinderEngine) owns the count and
+        // its derived arrays; the bore, area and volume checks below still apply.
+        internal bool Consistent => stock.All(s => (s.Engine.numCylinders == s.Cylinders || s.Engine.numCylinders == 3) && s.Engine.pistonStroke == s.Stroke &&
             Math.Abs((float)Area.GetValue(s.Engine) - (float)Math.PI / 4f * s.Engine.cylinderBore * s.Engine.cylinderBore) < .000001f &&
             Math.Abs((float)Volume.GetValue(s.Engine) - (float)Area.GetValue(s.Engine) * s.Engine.pistonStroke * 1000f) < .001f);
 

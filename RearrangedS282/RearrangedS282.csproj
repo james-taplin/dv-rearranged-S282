@@ -35,6 +35,8 @@
          remain stable for the Hotfix 1 preservation comparison. -->
     <Compile Remove="WheelRearranger.Quartering.cs" />
     <Compile Include="WheelRearranger.Quartering.cs" />
+    <Compile Remove="WheelRearranger.ThreeCylinder.cs" />
+    <Compile Include="WheelRearranger.ThreeCylinder.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(EnableDiagnostics)' != 'true'">
     <Compile Remove="PowerDiagnostics.cs" />

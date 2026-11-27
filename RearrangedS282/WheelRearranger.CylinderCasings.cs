@@ -156,10 +156,14 @@ namespace RearrangedS282
         // including on the otherwise untouched stock 2-8-2.
         private bool threeCylinderCasings;
         private void SetThreeCylinderCasings(bool enabled) => threeCylinderCasings = enabled;
+        // Remodelled casings' front face (valve chest front) in the MovingParts_LOD0
+        // frame, for the conjugated gear's lever planes; NaN until remodelled.
+        private float threeCylinderCasingFrontZ = float.NaN;
 
         private void ApplyCylinderCasings(int id)
         {
             workingBoreScales.Clear();
+            threeCylinderCasingFrontZ = float.NaN;
             bool three = threeCylinderCasings;
             if ((id == (int)WheelArrangementType.s282 && !three) || id == (int)WheelArrangementType.s262 ||
                 id == (int)WheelArrangementType.s260 || id == (int)WheelArrangementType.s686) return;
@@ -202,6 +206,13 @@ namespace RearrangedS282
                 bool remodel = three && !template.Franklin;
                 RecordWorkingBoreScale(filter,(fullCasing?1f:sy+(targetY-sy)*CylinderCasingShape.BulkStrength)*
                     (remodel?ThreeCylinderCasingShape.BoreScale:1f));
+                if (remodel)
+                {
+                    var front = new Vector3(ThreeCylinderCasingShape.BarrelX, CylinderCasingShape.NativeValveY, ThreeCylinderCasingShape.NativeFrontZ);
+                    if (fullCasing) front = CylinderCasingShape.NormalizePrairie(front, sy, sz);
+                    float z = body.InverseTransformPoint(nativeToWorld.MultiplyPoint3x4(front)).z;
+                    threeCylinderCasingFrontZ = float.IsNaN(threeCylinderCasingFrontZ) ? z : Mathf.Max(threeCylinderCasingFrontZ, z);
+                }
                 if (Mathf.Abs(targetY - sy) < .001f && !compactRearNose && !compactTriplexNose && !remodel) continue;
                 var meshFromMappedNative = filter.transform.worldToLocalMatrix * nativeToWorld;
                 var vertices = new Vector3[template.Vertices.Length];

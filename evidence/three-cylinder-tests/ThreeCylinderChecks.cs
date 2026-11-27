@@ -179,6 +179,26 @@ internal static class ThreeCylinderChecks
             bool refused = false; try { new ThreeCylinderEngine(native3); } catch (InvalidOperationException) { refused = true; }
             Check(refused, "Refuses an engine that is not stock two-cylinder");
 
+            // 5b. Game path: the remodelled casings set the bore through CylinderCalibration,
+            // then the conversion changes only the count (keepTotalArea: false).
+            {
+                var calibrated = new ReciprocatingSteamEngine(Definition(saved, 2, 1f));
+                float bore = calibrated.cylinderBore * ThreeCylinderCasingShape.BoreScale, calArea = (float)Math.PI / 4f * bore * bore;
+                calibrated.cylinderBore = bore; Set(calibrated, "pistonArea", calArea); Set(calibrated, "cylinderVolume", calArea * calibrated.pistonStroke * 1000f);
+                var game = new ThreeCylinderEngine(calibrated);
+                game.Apply(keepTotalArea: false);
+                Check(calibrated.numCylinders == 3 && ThreeCylinderEngine.Consistent(calibrated), "Game path converts the count consistently");
+                Near(calibrated.cylinderBore, bore, "Game path keeps the calibrated bore");
+                Near((float)Get(calibrated, "pistonArea"), calArea, "Game path keeps the calibrated area");
+                SameDerived(calibrated, native3, "Game path (casing bore) matches game construction:");
+                var gameRef = new ReciprocatingSteamEngine(Definition(saved, 3, ThreeCylinderEngine.BoreScale));
+                Setup(calibrated, 120f, .6f); Setup(gameRef, 120f, .6f);
+                for (int i = 0; i < 1200; i++) { calibrated.Tick(1f / 600f); gameRef.Tick(1f / 600f); if (i % 60 == 59) SameOutputs(calibrated, gameRef, $"Game path tick {i}"); }
+                game.Restore();
+                Check(calibrated.numCylinders == 2 && ThreeCylinderEngine.Consistent(calibrated), "Game path restores two cylinders");
+                Near(calibrated.cylinderBore, bore, "Game path restore leaves the calibrated bore to CylinderCalibration");
+            }
+
             // 6. Behaviour: starting torque, mean torque, steam use. Converted vs stock at equal total area.
             report.Add("rpm  reverser  torque3/2  min3/min2  ripple2  ripple3  exhaust3/2  intake3/2  events3");
             foreach (float rpm in new[] { 10f, 30f, 120f, 240f, 400f })
