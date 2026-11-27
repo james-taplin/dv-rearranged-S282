@@ -56,7 +56,9 @@ namespace RearrangedS282
         internal bool Ready => !released && (authority ? state != null && state.HasCompletedSample :
             MultiplayerSync.IsClient && groups != null && replication != null &&
             replication.Matches(MultiplayerSync.SessionEpoch, MultiplayerSync.RevisionFor(car.CarGUID), groups.Length));
-        internal bool Settled => !active || groups.All(g=>Mathf.Abs(g.Rpm)<.1f) &&
+        // Match the native conversion guard's 0.01 m/s resting tolerance.
+        // A fixed RPM limit rejects small drivers at otherwise accepted speeds.
+        internal bool Settled => !active || groups.All(g=>Mathf.Abs(g.Rpm*2f*Mathf.PI*radius/60f)<=.01f) &&
             groups.Select((g,i)=>Slip(i)).All(s=>s==0);
         internal float DiagnosticFirstGroupGrip = 1f;
         internal bool IsOwning => active && Ready;

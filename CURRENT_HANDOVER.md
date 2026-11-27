@@ -1,3 +1,29 @@
+## 27 November 2026: 3.0.1 Triplex report — conversion settling tolerance fix (commit only)
+
+James requested a fix-only commit. Player-prev.log from Downloads identifies core 3.0.1,
+LMS 1.1.9 and repeated 43 -> 42 (Erie Triplex -> GT Northern) refusals at the independent
+settling guard (lines 3862 onwards). It contains no borrowed-source restoration failure;
+that earlier reported symptom remains unresolved. No incompatibility is established.
+
+Confirmed code defect: IndependentDrive.Settled used 0.1 RPM irrespective of driver size,
+while ConventionalRunningGearReady permits 0.01 m/s. On 1.01 m drivers, 0.009 m/s is
+about 0.170 RPM: the native guard accepts it and the independent guard refuses it.
+Settled now compares wheel peripheral speed with the same 0.01 m/s tolerance. Zero
+native slip remains required. No delays, forced resets or bypass of running-gear guards.
+The supplied log lacks group RPM/slip measurements, so this mechanism is reproduced
+offline but is not proven to explain that user's particular refusal.
+
+Validate.IndependentSettling.ps1 executes the production owner with existing API
+substitutes: fails before the change at radius 0.505 / speed 0.009, passes 21 checks
+afterwards (three radii, both signs, moving groups, NaN, slip, release). Existing
+IndependentMultiplayer passes 32 port + 31 authority checks using the current working
+fixtures, including pre-existing uncommitted DriveProbe changes, which are excluded
+from this fix. Stage 3 core compiles with 0 warnings/errors into build/independent-settling/core.
+No package, installation, push or gameplay test. James's check: stationary Hudson ->
+Erie Triplex -> GT Northern with regulator closed, tender attached and rear clear;
+repeat and check stock return. Actual gameplay acceptance and the original mesh error
+remain unverified. This commit is on 3.X.X-dev; release integration is still required.
+
 ## CURRENT — 27 November 2026: 3.0.2-indev (4-2-2 Stirling Single) built, packaged and installed (not pushed or published)
 
 Built at James's request from 3.X.X-dev 84f55d87, whose production source is the 3.0.1 release
