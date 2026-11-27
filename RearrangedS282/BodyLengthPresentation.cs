@@ -93,15 +93,18 @@ namespace RearrangedS282
             placement.ReloadAllGadgetMeshes();
             placement.ReloadAllGadgetMeshTransforms();
         }
-        private void Suspend()
+        private void Suspend()=>RestorePresentation(true);
+        private void RestorePresentation(bool refreshContacts)
         {
             for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();
             // LMS borrows the visible filters' meshes. Rebind those contacts
             // to restored sources before releasing any generated mesh.
-            if(owned.Count>0)RefreshGadgetContacts(GetComponent<TrainCar>());
+            if(refreshContacts&&owned.Count>0)RefreshGadgetContacts(GetComponent<TrainCar>());
             foreach(var mesh in owned)if(mesh!=null)Object.Destroy(mesh);owned.Clear();arrangement=-1;complete=false;
         }
-        private void OnDestroy(){Suspend();}
+        // Native/LMS gadget colliders can already be destroyed during car teardown.
+        // Rebinding is needed for a live conversion, never for the retiring car.
+        private void OnDestroy(){RestorePresentation(false);}
     }
 }
 #endif

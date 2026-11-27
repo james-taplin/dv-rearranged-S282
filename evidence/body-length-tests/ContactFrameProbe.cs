@@ -300,6 +300,13 @@ public static partial class BodyRecipeProbe
         Check(resized!=original&&gadget.sharedMesh==resized,"LMS gadget contact borrows current resized visible mesh");
         Call("BodyLengthPresentation","Suspend",car);yield return null;
         Check(filter.sharedMesh==original&&gadget.sharedMesh==original&&original!=null&&resized==null,"Visible and gadget bindings restore before deferred mesh destruction");
+        presentation=Call("BodyLengthPresentation","Begin",car,bodyLayout);
+        Call("BodyLengthPresentation","RefreshGadgetContacts",car);
+        resized=filter.sharedMesh;
+        UnityEngine.Object.Destroy(gadget);yield return null;
+        Check(gadget==null,"Teardown fixture retires the LMS collider before presentation");
+        Call(presentation.GetType(),"OnDestroy",presentation);yield return null;
+        Check(filter.sharedMesh==original&&original!=null&&resized==null,"Presentation teardown restores filters and frees meshes without refreshing dead LMS contacts");
         harmony.UnpatchAll(harmony.Id);
 
         // ModelTweaks adds matching-name paint descendants under each native
