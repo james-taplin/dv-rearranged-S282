@@ -144,9 +144,15 @@ namespace RearrangedS282
             // AudioClipSimReadersController hooks (ThreeCylinderAudioHooks) cover that.
             RefreshThreeCylinderAudio();
 
-            var metal = driveR.Find("s282_mech_wheels_connect/s282_mech_push_rod_to_connect")?.GetComponent<MeshRenderer>();
-            threeCylinderMotion = ThreeCylinderInsideMotion.Bind(driveR, secondRightDriveWheel, secondLeftDriveWheel, metal,
-                renderers => explosionMaterials?.Forget(renderers),
+            // Native finishes only: the presented main rod (through its retarget proxy, as
+            // FranklinUnitPresentation does) and a visible remodelled outside casing.
+            var mainRod = driveR.Find("s282_mech_wheels_connect/s282_mech_push_rod_to_connect");
+            var retarget = driveR.GetComponent<DriveRetarget>();
+            var presentedRod = mainRod != null && retarget != null ? retarget.PresentedTransform(mainRod) : mainRod;
+            var rodMaterial = presentedRod != null ? presentedRod.GetComponent<MeshRenderer>() : null;
+            if (rodMaterial == null || rodMaterial.sharedMaterial == null) rodMaterial = mainRod?.GetComponent<MeshRenderer>();
+            threeCylinderMotion = ThreeCylinderInsideMotion.Bind(driveR, secondRightDriveWheel, secondLeftDriveWheel, rodMaterial,
+                ThreeCylinderCasingRenderer(), renderers => explosionMaterials?.Forget(renderers),
                 driveR.Find("s282_mech_cylinder_rod"), driveL.Find("s282_mech_cylinder_rod"), threeCylinderCasingFrontZ);
 
             Main.Logger.Log($"Three-cylinder test on {WheelArrangement.WheelArrangementNames[id]}: {engine.numCylinders} cylinders, bore {engine.cylinderBore:F3} m " +

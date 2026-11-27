@@ -15,7 +15,7 @@ using V = RearrangedS282.ThreeCylinderValveGear;
 
 internal static class ValveGearChecks
 {
-    sealed class Curve
+    internal sealed class Curve
     {
         internal string Name; internal float[] T, Z; internal float Mid, Half;
         internal float At(float phase)
@@ -27,7 +27,7 @@ internal static class ValveGearChecks
         }
     }
 
-    static List<Curve> Load(string path)
+    internal static List<Curve> Load(string path)
     {
         var clips = (JArray)JObject.Parse(File.ReadAllText(path))["clips"];
         var result = new List<Curve>();

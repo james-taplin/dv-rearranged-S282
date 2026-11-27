@@ -85,7 +85,7 @@ internal static class InsideLayoutChecks
         float bigEndGap = Car(pinToCrosshead) - Car(L.RodBigEndRadius + L.CrossheadHalfLength);
         C(bigEndGap >= .05f, $"Big end never reaches the crosshead ({bigEndGap * 1000:F0} mm)");
         var front = L.AxisPoint(L.CylinderFrontS);
-        float coverTop = CarY(front.Y + (L.CylinderRadius + .012f) * L.Axis.Z);
+        float coverTop = CarY(front.Y) + (Car(L.CylinderRadius) + .035f) * L.Axis.Z;   // cover flange (ThreeCylinderParts)
         float boilerBottom = 2.6096185f - .65f;
         C(coverTop <= boilerBottom - .05f, $"Cylinder stays below the boiler ({(boilerBottom - coverTop) * 1000:F0} mm)");
         float frontZ = CarZ(front.Z + (L.CylinderRadius + .012f) * L.Axis.Y);

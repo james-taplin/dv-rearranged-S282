@@ -25,8 +25,17 @@ namespace RearrangedS282
         internal const float NativeValveX = 1.0874181f, NativeValveY = 1.3470917f;
         internal const float DefaultMidZ = 9.0171f;     // mean of the three cutoff clips' mid-positions
         // Lever planes ahead of the outside casings' front face (car metres).
-        internal const float EqualLeverAhead = .15f, TwoToOneLeverAhead = .27f;
+        // The planes are .22 m apart: the equal lever's inside end swings fore-aft on the
+        // centre line, where the 2:1 lever's fulcrum boss is, by the full valve travel.
+        // The equal lever's right end also swings back by the valve travel towards the
+        // outside chest's spindle gland (ThreeCylinderParts.GlandLength).
+        internal const float EqualLeverAhead = .20f, TwoToOneLeverAhead = .42f;
         internal const float LeverHalfDepth = .05f, LeverHalfWidth = .03f, PinRadius = .022f;
+        // Detailed parts (ThreeCylinderParts): boss radii fit the .12 m between the lever
+        // planes; the fulcrum bracket stands on a frame stretcher FulcrumRise below them.
+        internal const float LeverEndRadius = .045f, FulcrumBossRadius = .065f, EqualBossRadius = .055f;
+        internal const float ExtensionTail = .25f, InsideSpindleTail = 1f, SpindleRadius = .03f;
+        internal const float FrameHalfSpan = .60f, FulcrumRise = .25f;
 
         internal struct XZ
         {

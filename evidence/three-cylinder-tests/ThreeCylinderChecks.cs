@@ -238,6 +238,9 @@ internal static class ThreeCylinderChecks
             // 10. Step 5: conjugated valve gear on the native valve curves.
             ValveGearChecks.Run(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])), "..", "..",
                 "evidence", "pacific-hudson-valve-gear", "native-animation.json"), report);
+            // 12. Detailed parts: validity, native UV patches and the clearances the detail adds.
+            PartsChecks.Run(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])), "..", "..",
+                "evidence", "pacific-hudson-valve-gear", "native-animation.json"), report);
 
             foreach (var line in report) Console.WriteLine(line);
             if (args.Length > 1) File.WriteAllLines(args[1], report);

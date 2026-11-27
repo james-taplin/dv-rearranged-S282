@@ -159,6 +159,9 @@ namespace RearrangedS282
         // Remodelled casings' front face (valve chest front) in the MovingParts_LOD0
         // frame, for the conjugated gear's lever planes; NaN until remodelled.
         private float threeCylinderCasingFrontZ = float.NaN;
+        // A visible remodelled outside casing: the inside cylinder's native body finish.
+        private MeshRenderer ThreeCylinderCasingRenderer() => casingMeshes.Select(c => c.Filter != null ? c.Filter.GetComponent<MeshRenderer>() : null)
+            .FirstOrDefault(r => r != null && r.enabled && r.gameObject.activeInHierarchy && r.sharedMaterial != null);
 
         private void ApplyCylinderCasings(int id)
         {

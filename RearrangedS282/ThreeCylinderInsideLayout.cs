@@ -38,7 +38,8 @@ namespace RearrangedS282
         // Crosshead, guides and cylinder along the inclined axis (distance s from the crank axle).
         internal const float CrossheadHalfLength = .086f, CrossheadHalfHeight = .055f, CrossheadHalfWidth = .063f;
         internal const float GuideHalfThickness = .022f, GuideRearS = 1.42f;
-        internal const float GlandLength = .12f;                 // crosshead front at full forward stroke to the rear cover
+        internal const float GlandLength = .20f;                 // crosshead front at full forward stroke to the rear cover joint:
+        // room for the crosshead boss, the piston-rod gland and the shallow rear cover dome (ThreeCylinderParts)
         internal const float CylinderRadius = .235f, CoverThickness = .03f, PistonHalfThickness = .05f;
         // Visual crank axle, webs and pin, centre-line x; the axle runs between the wheel inner faces.
         internal const float AxleRadius = .082f, WheelInnerFaceX = .6886f;
