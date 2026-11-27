@@ -227,7 +227,7 @@ namespace RearrangedS282
                             ApplyLegacyGeometry(id);
                             if (EasyRiderBogiePlacement.IsSelected(id)) ApplyEasyRiderGeometry();
 #if B99_STIRLING_SINGLE
-                            ApplyStirlingCarryingGeometry();
+                            ApplyStirlingCarryingGeometry(id);
 #endif
                             if (WheelArrangement.IsScotchGliderVariant(id)) ApplyScotchGliderGeometry(id == (int)WheelArrangementType.s462Alternate);
                             ApplyScaledLeadBogie(id);
@@ -293,14 +293,14 @@ namespace RearrangedS282
 #endif
                     // Last geometry step: one spring per visible driven axle (the 2-2-2 has its own suspension).
                     // Presentation only: a failure is logged and never blocks the conversion.
-                    if (id != (int)WheelArrangementType.s222)
+                    if (!WheelArrangement.IsSingleDriver(id))
                         try { ApplyDrivenSprings(id); }
                         catch (Exception ex) { SuspendDrivenSprings(); Main.Logger.LogException("Driven springs could not be placed", ex); }
                     loco.GetComponent<BodyMassPhysics>()?.Apply(id);
                     var groups = WheelArrangement.IsArticulatedId(id)
                         ? wheels.Skip(1).Take(wheels.Length - 2).Select(w => w / 2).ToArray() : new[] { wheels[1] / 2 };
                     float mass = loco.massController.TotalMass;
-                    float fraction = id == (int)WheelArrangementType.s222
+                    float fraction = WheelArrangement.IsSingleDriver(id)
                         ? ConventionalPhysics.DriverWeightFraction(groups, total, mass)
                         : ConventionalPhysics.TargetDriverWeightFraction(wheels, BodyMassPhysics.Rated(loco), WheelArrangement.IsArticulatedId(id));
                     float cap=groups.Where(g=>g>0).Sum(g=>g*Mathf.Min(32000f,ConventionalPhysics.MaxDrivenAxleLoadKg(g)))/BodyMassPhysics.Rated(loco);
@@ -311,7 +311,7 @@ namespace RearrangedS282
                         $"(equal share {(float)powered.Length / total * mass / 1000f:F1} t of {mass / 1000f:F0} t).");
                     currentWA = (WheelArrangementType)id;
                     if (WheelArrangement.IsArticulatedId(id)) articulatedSimulation.Apply(id);
-                    if (powered.Length != 0 && id != (int)WheelArrangementType.s222)
+                    if (powered.Length != 0 && !WheelArrangement.IsSingleDriver(id))
                     {
                         var active = sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>()
                             .Where(e => !(e is ArticulatedRearEngine aux) || (aux.Active && !aux.TenderMode)).ToArray();

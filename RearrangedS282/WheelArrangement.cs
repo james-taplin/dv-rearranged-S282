@@ -63,6 +63,7 @@ namespace RearrangedS282
 		s462Alternate = 51,
 		s0660 = 52,
 		s686 = 53,
+		s422 = 54,
 		/*s2680,
 		s4664*/
 	}
@@ -75,7 +76,11 @@ namespace RearrangedS282
 		public static bool IsStandardId(int id) => id >= 0 && id <= (int)WheelArrangementType.s4122;
 		public static bool IsConventionalId(int id) => IsStandardId(id) ||
 			(id >= (int)WheelArrangementType.s260 && id <= (int)WheelArrangementType.s222) || id == (int)WheelArrangementType.s4144 ||
-			id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s482Big || IsScotchGliderVariant(id) || id == (int)WheelArrangementType.s686;
+			id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s482Big || IsScotchGliderVariant(id) || id == (int)WheelArrangementType.s686 ||
+			id == (int)WheelArrangementType.s422;
+		// The 2-2-2 Super Single and its 4-2-2 bogie variant (James, 26 Nov 2026) share the single
+		// giant driver, Stirling bodywork, motion and reverser; only the leading carrying wheels differ.
+		internal static bool IsSingleDriver(int id) => id == (int)WheelArrangementType.s222 || id == (int)WheelArrangementType.s422;
 		internal static bool IsScotchGliderVariant(int id) => id == (int)WheelArrangementType.s462Scotch || id == (int)WheelArrangementType.s462Alternate;
         internal static bool IsZeroLeadingConventional(int id) =>
             (id >= (int)WheelArrangementType.s080 && id <= (int)WheelArrangementType.s084) ||
@@ -87,7 +92,7 @@ namespace RearrangedS282
 			id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s210102 || id == (int)WheelArrangementType.s24440 ||
 			id == (int)WheelArrangementType.s4664LittleBoy || id == (int)WheelArrangementType.s0660;
 		public static bool IsSupportedId(int id) => IsConventionalId(id) || IsArticulatedId(id) || id == (int)WheelArrangementType.s404;
-		public const int SupportedCount = 54;
+		public const int SupportedCount = 55;
 
 		// Wheels physically on the locomotive car. The 2-8-8-8-2's third engine
 		// and trailing truck ride under the tender, a separate car.
@@ -183,6 +188,7 @@ namespace RearrangedS282
 			"4-6-2 Alternate",
 			"0-6-6-0",
 			"6-8-6 Easy Rider",
+			"4-2-2 Stirling Single",
 			/*"2-6-8-0",
 			"4-6-6-4 Challenger"*/
 		};
@@ -243,6 +249,7 @@ namespace RearrangedS282
 			6,//"4-6-2 Alternate",
 			0,//"0-6-6-0",
 			12,//"6-8-6 Easy Rider",
+			6,//"4-2-2 Stirling Single",
 		};
 	}
 }

@@ -32,12 +32,14 @@ namespace RearrangedS282
         internal void SeedCurveCache()=>curveGroups=new object();
         internal int CachedPitchMeshCount=>pitchRodMeshes.Count;
     }
-    internal enum WheelArrangementType{s440=0,s442=1,s444=2,s460=3,s280Big=12,s282Big=13,s284Big=14,s260=34,s240=35,s222=36,s262=44,s482Big=48,s462Scotch=49,s462Alternate=51}
+    internal enum WheelArrangementType{s440=0,s442=1,s444=2,s460=3,s280Big=12,s282Big=13,s284Big=14,s260=34,s240=35,s222=36,s262=44,s482Big=48,s462Scotch=49,s462Alternate=51,s422=54}
     internal static class WheelArrangement
     {
         internal static string[] WheelArrangementNames=Enumerable.Range(0,49).Select(i=>"fixture "+i).ToArray();
         // Mirrors WheelArrangement.IsScotchGliderVariant (81b4188e) for WheelRearranger.Additional.cs.
         internal static bool IsScotchGliderVariant(int id)=>id==(int)WheelArrangementType.s462Scotch||id==(int)WheelArrangementType.s462Alternate;
+        // Mirrors WheelArrangement.IsSingleDriver (2-2-2 Super Single and 4-2-2 Stirling Single).
+        internal static bool IsSingleDriver(int id)=>id==(int)WheelArrangementType.s222||id==(int)WheelArrangementType.s422;
     }
     internal sealed class B99PhysicsState{internal float DriverRadius=.712f;}
 }

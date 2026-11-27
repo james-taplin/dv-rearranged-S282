@@ -132,6 +132,7 @@ namespace RearrangedS282
 		[Draw("Randomly spawn 4-6-2 Alternate:", Height = HEIGHT)] public bool spawn462Alternate = false;
 		[Draw("Randomly spawn articulated 0-6-6-0 Mallet:", Height = HEIGHT)] public bool spawn0660 = false;
 		[Draw("Randomly spawn 6-8-6 Easy Rider:", Height = HEIGHT)] public bool spawn686 = false;
+		[Draw("Randomly spawn 4-2-2 Stirling Single:", Height = HEIGHT)] public bool spawn422 = false;
 
 		// Derived from the toggles, not a second authoritative saved pool.
 		[System.Xml.Serialization.XmlIgnore]
@@ -278,6 +279,7 @@ namespace RearrangedS282
 			if (spawn462Alternate) RandomWAs.Add(WheelArrangementType.s462Alternate);
 			if (spawn0660) RandomWAs.Add(WheelArrangementType.s0660);
 			if (spawn686) RandomWAs.Add(WheelArrangementType.s686);
+			if (spawn422) RandomWAs.Add(WheelArrangementType.s422);
 
 		}
 

@@ -12,9 +12,11 @@ namespace RearrangedS282
     // closed rotational envelopes, deliberately filling the spoke openings.
     internal static class StirlingContactGeometry
     {
-        internal static bool Applies(BodyLengthLayout layout) => layout.Arrangement == 36 && Mathf.Abs(layout.Delta + 2f) < .001f;
+        internal static bool Applies(BodyLengthLayout layout) => WheelArrangement.IsSingleDriver(layout.Arrangement) && Mathf.Abs(layout.Delta + 2f) < .001f;
 
-        internal static Mesh Refine(Mesh source, Matrix4x4 toCar)
+        // The 4-2-2 gets one front wheel envelope per bogie axle (StirlingLayout.FrontCarryingZs).
+        internal static Mesh Refine(Mesh source, Matrix4x4 toCar) => Refine(source, toCar, (int)WheelArrangementType.s222);
+        internal static Mesh Refine(Mesh source, Matrix4x4 toCar, int arrangement)
         {
             var points = source.vertices.Select(toCar.MultiplyPoint3x4).ToArray();
             var kept = new bool[points.Length];
@@ -72,9 +74,8 @@ namespace RearrangedS282
                     new[] { new Vector2(sign * .685f, .30f), new Vector2(sign * .700f, StirlingLayout.DriverRadius + .028f),
                         new Vector2(sign * .737f, StirlingLayout.DriverRadius + .028f), new Vector2(sign * .737f, StirlingLayout.DriverRadius),
                         new Vector2(sign * .880f, StirlingLayout.DriverRadius), new Vector2(sign * .915f, .30f) }, true);
-                foreach (var (z, y, k) in new[] {
-                    (StirlingLayout.RearCarryingZ, StirlingLayout.RearCarryingY, StirlingLayout.RearCarryingRadius / .355f),
-                    (StirlingLayout.FrontCarryingZ, StirlingLayout.FrontCarryingY, StirlingLayout.FrontCarryingRadius / .355f) })
+                foreach (var (z, y, k) in new[] { (StirlingLayout.RearCarryingZ, StirlingLayout.RearCarryingY, StirlingLayout.RearCarryingRadius / .355f) }
+                    .Concat(StirlingLayout.FrontCarryingZs(arrangement == (int)WheelArrangementType.s422).Select(front => (front, StirlingLayout.FrontCarryingY, StirlingLayout.FrontCarryingRadius / .355f))))
                     Revolve(vertices, triangles, new Vector3(0f, y, z),
                         // Native front-wheel mesh3276 revolved profile (flange .38681 at
                         // tread .355), scaled radially to each spoked wheel's tread.

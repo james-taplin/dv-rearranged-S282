@@ -14,11 +14,21 @@ namespace RearrangedS282
         private readonly List<Action> restore = new List<Action>();
         private bool disposed;
 
+        // bogieRear (with its two supports) is given only for the 4-2-2: the native second lead axle
+        // that ShowProper4LeadingWheels activated becomes the bogie's rear axle.
+        // Overloads, not optional parameters: fixtures resolve Apply reflectively by parameter count.
         internal static StirlingCarryingGeometry Apply(TrainCar car, Transform front, Transform rear, Transform smallRear,
             Transform frontSupport, Transform frontSupportLod, Transform rearSupport)
+            => Apply(car, front, rear, smallRear, frontSupport, frontSupportLod, rearSupport, null, null, null);
+        internal static StirlingCarryingGeometry Apply(TrainCar car, Transform front, Transform rear, Transform smallRear,
+            Transform frontSupport, Transform frontSupportLod, Transform rearSupport,
+            Transform bogieRear, Transform bogieRearSupport, Transform bogieRearSupportLod)
         {
             if (car == null || front == null || rear == null || smallRear == null || frontSupport == null || frontSupportLod == null || rearSupport == null)
                 throw new InvalidOperationException("Stirling native carrying-axle fittings are unavailable.");
+            bool bogie = bogieRear != null;
+            if (bogie && (bogieRearSupport == null || bogieRearSupportLod == null || !bogieRear.gameObject.activeInHierarchy))
+                throw new InvalidOperationException("The 4-2-2 lead bogie's native second axle and supports are unavailable.");
             var group = BodyLengthLayout.Resolve(car.transform, "[colliders]/[bogies]");
             var capsules = group != null ? group.GetComponents<CapsuleCollider>() : Array.Empty<CapsuleCollider>();
             if (capsules.Length != 2 || capsules.Any(c => c.direction != 0))
@@ -39,19 +49,26 @@ namespace RearrangedS282
             try
             {
                 float frontBefore = car.transform.InverseTransformPoint(front.position).z;
+                float bogieRearBefore = bogie ? car.transform.InverseTransformPoint(bogieRear.position).z : 0f;
+                float frontZ = bogie ? StirlingLayout.BogieFrontZ : StirlingLayout.FrontCarryingZ;
                 // Rear: the native trailing axle (spoked wheel) replaces the small-wheel copy.
                 owner.SetActive(smallRear, false);
                 owner.SetActive(rear, true);
-                owner.Place(car, front, new Vector3(0f, StirlingLayout.FrontCarryingY, StirlingLayout.FrontCarryingZ), false);
+                owner.Place(car, front, new Vector3(0f, StirlingLayout.FrontCarryingY, frontZ), false);
+                if (bogie) owner.Place(car, bogieRear, new Vector3(0f, StirlingLayout.FrontCarryingY, StirlingLayout.BogieRearZ), false);
                 owner.Place(car, rear, new Vector3(0f, StirlingLayout.RearCarryingY, StirlingLayout.RearCarryingZ), false);
                 // Front: the native lead axle keeps its physics role and rotater; it draws the
                 // trailing wheel's renderers at 80% of the presented rear size.
                 owner.DressFront(car, front, rear);
+                if (bogie) owner.DressFront(car, bogieRear, rear);
                 float frontRise = StirlingLayout.FrontCarryingY - .36f, frontScale = StirlingLayout.FrontCarryingRadius / .355f;
-                foreach (var support in new[] { frontSupport, frontSupportLod })
+                // Each native support keeps its own offset from the axle it carries.
+                var supports = new List<(Transform Support, float Shift)> { (frontSupport, frontZ - frontBefore), (frontSupportLod, frontZ - frontBefore) };
+                if (bogie) { supports.Add((bogieRearSupport, StirlingLayout.BogieRearZ - bogieRearBefore)); supports.Add((bogieRearSupportLod, StirlingLayout.BogieRearZ - bogieRearBefore)); }
+                foreach (var (support, shift) in supports)
                 {
                     var point = car.transform.InverseTransformPoint(support.position);
-                    point.z += StirlingLayout.FrontCarryingZ - frontBefore; point.y += frontRise;
+                    point.z += shift; point.y += frontRise;
                     owner.Place(car, support, point, false, frontScale);
                 }
                 // The prepared rear support is a copy of the native small-wheel support,
@@ -60,6 +77,8 @@ namespace RearrangedS282
                 owner.Place(car, rearSupport, new Vector3(0f, StirlingLayout.RearCarryingY + .02f * rearScale, StirlingLayout.RearCarryingZ - .01f), true, rearScale);
                 for (int i = 0; i < capsules.Length; i++)
                 {
+                    // The front capsule stays at FrontCarryingZ: the 4-2-2 bogie's centre, as the Easy Rider
+                    // centres its capsules on its bogie pivots.
                     var capsule = capsules[i]; var centre = capsule.center; float radius = capsule.radius, height = capsule.height;
                     owner.restore.Add(() => { if (capsule != null) { capsule.center = centre; capsule.radius = radius; capsule.height = height; } });
                     bool rearCapsule = i == 0;

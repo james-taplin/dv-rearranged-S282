@@ -178,7 +178,7 @@ namespace RearrangedS282
                 AlignAdditionalAxle(driveAxle2, Presented(secondRightDriveWheel));
                 AlignAdditionalAxle(driveAxle3, Presented(thirdRightDriveWheel));
             }
-            else if (id == (int)WheelArrangementType.s222)
+            else if (WheelArrangement.IsSingleDriver(id))
                 AlignAdditionalAxle(driveAxle3, giantSingleWheels[1]);
         }
 

@@ -1388,6 +1388,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s480:
 				case WheelArrangementType.s482:
 				case WheelArrangementType.s484:
+				case WheelArrangementType.s422: // Stirling bogie; StirlingCarryingGeometry places both axles
 					ShowProper4LeadingWheels();
 					break;
 				default:
@@ -1400,6 +1401,7 @@ namespace RearrangedS282
 
 				#if B99_ALL_STANDARD
 				case WheelArrangementType.s222:
+				case WheelArrangementType.s422:
 					ApplyGiantSingleDriverPrototype();
 					break;
 #endif
@@ -1471,6 +1473,7 @@ namespace RearrangedS282
 			{
 			//two trailing wheels:
 				case WheelArrangementType.s222:
+				case WheelArrangementType.s422:
 					ShowTwoTrailingWheels();
 					break;
 				case WheelArrangementType.s442:

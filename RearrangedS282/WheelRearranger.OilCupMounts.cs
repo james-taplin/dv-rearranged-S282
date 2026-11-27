@@ -15,7 +15,7 @@ namespace RearrangedS282
             internal float GuideMeshSide;
         }
         private readonly List<OilMount> nativeOilMounts = new List<OilMount>();
-        internal bool NativeOilCupsVisible => currentWA != WheelArrangementType.s404 && (currentWA != WheelArrangementType.s222
+        internal bool NativeOilCupsVisible => currentWA != WheelArrangementType.s404 && (!WheelArrangement.IsSingleDriver((int)currentWA)
 #if B99_STIRLING_SINGLE
             || StirlingSingleActive
 #endif

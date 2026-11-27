@@ -67,7 +67,7 @@ public static partial class BodyRecipeProbe
     }
     static void Refuse(Action action,string label)
     {bool refused=false;try{action();}catch(Exception){refused=true;}Check(refused,label);}
-    static readonly float[] FleetDelta={-1,.15f,.95f,.60f,.56f,2.135f,-1.57f,-.32f,.18f,-1.23f,0,.5f,.219f,1.419f,1.919f,.27f,.7f,1.29f,0f,.68f,1.18f,.32f,1,1.5f,1.52f,2.2f,2.7f,.294f,.67f,1.25f,2.15f,1.14f,1.54f,0,-2.156f,-1,-2,2.145f,1.6f,3.77f,2,3.686f,3.292f,2,-1.498f,2,6.883f,2,1.66f,.70f,3.769f,-.159f,1.822f,2.706f};
+    static readonly float[] FleetDelta={-1,.15f,.95f,.60f,.56f,2.135f,-1.57f,-.32f,.18f,-1.23f,0,.5f,.219f,1.419f,1.919f,.27f,.7f,1.29f,0f,.68f,1.18f,.32f,1,1.5f,1.52f,2.2f,2.7f,.294f,.67f,1.25f,2.15f,1.14f,1.54f,0,-2.156f,-1,-2,2.145f,1.6f,3.77f,2,3.686f,3.292f,2,-1.498f,2,6.883f,2,1.66f,.70f,3.769f,-.159f,1.822f,2.706f,-2};
     static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
@@ -83,7 +83,7 @@ public static partial class BodyRecipeProbe
             Near((float)Call("BodyPhysicsProfile","Delta",id),delta,"Approved fleet delta "+id);
             Near((float)Call("BodyPhysicsProfile","PilotOffset",id),pilot,"Existing pilot offset "+id);
             var car=Rig(template);var boiler=AddSimulation(car);var definition=car.GetComponent<BoilerDefinition>();
-            float diameter=id==36?1.3f:1.7f;
+            float diameter=id==36||id==54?1.3f:1.7f; // 54: 4-2-2 Stirling Single, the Super Single boiler
             float expected=Mathf.PI*diameter*diameter*.25f*(8.8f+delta)*.85f*1000f;
             boiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f});
             var before=(WaterPressureVessel)Get(boiler,"vessel");float mass=before.mass,energy=before.enthalpy;
@@ -203,7 +203,7 @@ public static partial class BodyRecipeProbe
         Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{4,0,4},.712f,0f),-14300,"Unpowered novelty removes driving gear");
         foreach(int id in Enumerable.Range(0,FleetDelta.Length))
         {
-            Set(massCar.SimController.drivingForce,"wheelRadius",id==36?1.4f:.712f);
+            Set(massCar.SimController.drivingForce,"wheelRadius",id==36||id==54?1.4f:.712f);
             Call(owner.GetType(),"Apply",owner,id);float dry=massCar.massController.CarMass,rated=(float)Get(owner,"RatedMass");
             Check(dry>111000*.35f&&dry<111000*3f,"Fleet formula remains within mass budget "+id);
             Check(massCar.rb.centerOfMass==stockCentre,"Native centre of mass retained "+id);

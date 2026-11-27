@@ -181,7 +181,7 @@ namespace RearrangedS282
                             target=BodyLengthMesh.Resize(source,toCar,layout,part);if(target!=source)meshes.Add(target);
 #if B99_STIRLING_SINGLE
                             if(StirlingContactGeometry.Applies(layout))
-                            {target=StirlingContactGeometry.Refine(target,toCar);meshes.Add(target);}
+                            {target=StirlingContactGeometry.Refine(target,toCar,layout.Arrangement);meshes.Add(target);}
 #endif
                             resized.Add(key,target);
                         }

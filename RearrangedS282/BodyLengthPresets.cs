@@ -18,6 +18,7 @@ namespace RearrangedS282
             switch ((WheelArrangementType)arrangement)
             {
                 case WheelArrangementType.s222:
+                case WheelArrangementType.s422:
                     preset = BodyLengthPreset.VeryShort;
                     return true;
                 case WheelArrangementType.s440:

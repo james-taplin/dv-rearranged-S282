@@ -414,6 +414,7 @@ namespace RearrangedS282
                     yield return Make("rear engine", triplexRearL, articulatedRearRoot, null);
                     break;
                 case WheelArrangementType.s222:
+                case WheelArrangementType.s422:
                     // One giant renderer-only driver: a single self-steering axle, no group.
                     break;
                 default:

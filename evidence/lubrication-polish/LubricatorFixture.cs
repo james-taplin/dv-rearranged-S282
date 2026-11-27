@@ -11,7 +11,8 @@ public sealed class LubricatorRatchet : MonoBehaviour
 public sealed class Livery { public GameObject externalInteractablesPrefab; }
 namespace RearrangedS282
 {
-    internal enum WheelArrangementType { s282, s404, s222 }
+    internal enum WheelArrangementType { s282, s404, s222, s422 }
+    internal static class WheelArrangement { internal static bool IsSingleDriver(int id)=>id==(int)WheelArrangementType.s222||id==(int)WheelArrangementType.s422; }
     internal partial class WheelRearranger
     {
         private Transform driveR, lubricatorControlPivot;

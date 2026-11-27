@@ -1,0 +1,115 @@
+{
+  "sourceSha256": "E5CA503FB2A7E448EDAA4043C40C01B763DDAADC70E750216D0165D5E80E8E02",
+  "axlesZ": [
+    10.75,
+    9.65
+  ],
+  "treadRadiusM": 0.4232,
+  "flangeRadiusM": 0.4611,
+  "passed": true,
+  "closestToWheels": [
+    {
+      "mesh": "chassis_suspension_left",
+      "gapM": 0.0236,
+      "vertex": [
+        -0.665,
+        0.748,
+        10.5827
+      ],
+      "axleZ": 10.75
+    },
+    {
+      "mesh": "chassis_suspension_right",
+      "gapM": 0.0236,
+      "vertex": [
+        0.665,
+        0.758,
+        10.58
+      ],
+      "axleZ": 10.75
+    },
+    {
+      "mesh": "sideframe_left",
+      "gapM": 0.265,
+      "vertex": [
+        -0.55,
+        0.9361,
+        10.293
+      ],
+      "axleZ": 10.75
+    },
+    {
+      "mesh": "sideframe_left_steel",
+      "gapM": 0.265,
+      "vertex": [
+        -0.55,
+        0.9361,
+        10.293
+      ],
+      "axleZ": 10.75
+    },
+    {
+      "mesh": "sideframe_right",
+      "gapM": 0.265,
+      "vertex": [
+        0.55,
+        0.9361,
+        10.293
+      ],
+      "axleZ": 10.75
+    },
+    {
+      "mesh": "sideframe_right_steel",
+      "gapM": 0.265,
+      "vertex": [
+        0.55,
+        0.9361,
+        10.293
+      ],
+      "axleZ": 10.75
+    }
+  ],
+  "closestToAxles": [
+    {
+      "mesh": "chassis_suspension_left",
+      "gapM": 0.1225,
+      "vertex": [
+        -0.573,
+        0.6302,
+        9.6019
+      ],
+      "axleZ": 9.649999999999999
+    },
+    {
+      "mesh": "chassis_suspension_right",
+      "gapM": 0.1225,
+      "vertex": [
+        0.632,
+        0.6302,
+        9.6019
+      ],
+      "axleZ": 9.649999999999999
+    },
+    {
+      "mesh": "sideframe_left",
+      "gapM": 0.597,
+      "vertex": [
+        -0.55,
+        0.9361,
+        10.293
+      ],
+      "axleZ": 10.75
+    },
+    {
+      "mesh": "sideframe_left_steel",
+      "gapM": 0.597,
+      "vertex": [
+        -0.48,
+        0.9361,
+        10.293
+      ],
+      "axleZ": 10.75
+    }
+  ],
+  "limits": "Authored kit vertices only (no edge/face distance, no native S282 parts, no bogie swing on curves). Wheel envelope conservatively uses the flange radius across the whole wheel width."
+}

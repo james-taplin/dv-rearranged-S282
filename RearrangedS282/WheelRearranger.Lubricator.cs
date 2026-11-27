@@ -7,7 +7,7 @@ namespace RearrangedS282
     {
         private bool NativeLubricatorAnimationBound()
         {
-            if (currentWA == WheelArrangementType.s404 || currentWA == WheelArrangementType.s222) return true;
+            if (currentWA == WheelArrangementType.s404 || WheelArrangement.IsSingleDriver((int)currentWA)) return true;
             if (rfAnimator == null || rfAnimator.runtimeAnimatorController != rfDefaultAnimatorCtrl) return true;
             var source = driveR?.Find("LubricatorParts")?.GetComponentInChildren<LubricatorRatchetDriver>(true);
             var ratchet = lubricatorControlPivot != null ? lubricatorControlPivot.GetComponent<LubricatorRatchet>() : null;

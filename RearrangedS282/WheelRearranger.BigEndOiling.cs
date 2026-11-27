@@ -189,7 +189,7 @@ namespace RearrangedS282
                 return result;
             }
 #endif
-            if(currentWA==WheelArrangementType.s222)return result; // legacy stock-length clearance model
+            if(WheelArrangement.IsSingleDriver((int)currentWA))return result; // legacy stock-length clearance model
             var body = transform.Find("LocoS282A_Body/MovingParts_LOD0");
             if (body == null) return result;
             var drives = body.GetComponentsInChildren<Animator>(false).Select(a => a.transform)

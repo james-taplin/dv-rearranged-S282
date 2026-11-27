@@ -36,6 +36,7 @@ internal static class Program {
    Check(all.Contains("MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464")&&all.Contains("fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z")&&all.Contains("transform, pivot, MeshFinder.Instance.ReadableRetargetMesh);"),"Hudson main rod wheel end moves to the last driven axle");
    // The Mogul/Prairie rod spacing literals must equal their old values plus the constants that move the cab.
    Check(all.Contains("case WheelArrangementType.s260: return "+(-.22f+BodyPhysicsProfile.MogulDriversBackM).ToString("0.###",System.Globalization.CultureInfo.InvariantCulture).Replace("-0.","-.")+"f;")&&all.Contains("case WheelArrangementType.s262: return "+(.20f+BodyPhysicsProfile.PrairieDriversBackM).ToString("0.###",System.Globalization.CultureInfo.InvariantCulture).TrimStart('0')+"f;"),"Mogul/Prairie driver rearward matches the body delta shift");
+   FleetRules.StirlingSource=File.ReadAllText(Path.Combine(sourceDirectory,"StirlingLayout.cs"));
    var fleet=FleetRules.Run(all);
    // James, 23 Nov 2026: 2-12-0/2-12-2 cylinders 10 cm forward (tyre-to-casing .075 -> .175), drivers and lead axle fixed.
    foreach(int tw in new[]{28,29}){var twRow=fleet.Cast<JObject>().Single(r=>(int)r["id"]==tw);
@@ -57,6 +58,12 @@ internal static class Program {
    Check(((JArray)easyRider["bogiePivots"]).Values<float>().SequenceEqual(new[]{7.73f,-.88f}) &&
     ((JArray)easyRider["axles"]).Values<float>().Take(3).SequenceEqual(new[]{10.603f,8.42f,7.04f}),
     "Easy Rider's front bogie moves aft 50 mm and its front single sits at Z10.603 (as far ahead of the cylinders as the near pony wheel is behind them)");
+   int stirling=(int)WheelArrangementType.s422;
+   var stirlingRow=fleet.OfType<JObject>().Single(row=>(int)row["id"]==stirling);
+   Check(WheelArrangement.LocomotiveWheels(stirling).SequenceEqual(new[]{4,2,2}) && WheelArrangement.IsSingleDriver(stirling) &&
+    !PoweredTenderPolicy.Supports(stirling) && ((JArray)stirlingRow["axles"]).Values<float>().SequenceEqual(new[]{10.75f,9.65f,5.526f,2.9f}),
+    "4-2-2 Stirling Single: lead bogie axles Z10.75/9.65 about the Super Single's front axle, its driver and trailing axle unchanged");
+   Check(BodyPhysicsProfile.Delta(stirling)==BodyPhysicsProfile.Delta((int)WheelArrangementType.s222),"4-2-2 uses the Super Single body recipe length");
    var tenWheeler=fleet.OfType<JObject>().Single(row=>(int)row["id"]==3);
    Check(Math.Abs((float)tenWheeler["guideRear"]-7.005f)<.002f && Math.Abs((float)tenWheeler["guideLength"]-1.938f)<.003f,
     $"Ten-Wheeler guide shortens at the cylinder end and holds its rear plate: rear {tenWheeler["guideRear"]}, length {tenWheeler["guideLength"]}");
@@ -121,7 +128,7 @@ internal static class Program {
   }
   Check("[Rearranged front frame 37] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Little Boy discovers its reused Mallet frame");
   Check(!"[Rearranged front frame 50] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Unrelated frame cache cannot hide the shared-geometry contract");
-  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==102,"102 matrix cases");Check(matrix.Count(c=>!c.Tender)==54,"All54 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==48,"All48 supported powered cases");Check(matrix.Distinct().Count()==102,"No duplicate modes");
+  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==103,"103 matrix cases");Check(matrix.Count(c=>!c.Tender)==55,"All55 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==48,"All48 supported powered cases (the 4-2-2, like the 2-2-2, has none)");Check(matrix.Distinct().Count()==103,"No duplicate modes");
   foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount)){Check(matrix.Count(c=>c.Id==id&&!c.Tender)==1,"Every arrangement tested ordinary");Check(matrix.Count(c=>c.Id==id&&c.Tender)==(PoweredTenderPolicy.Supports(id)?1:0),"Powered exclusions match runtime policy");}
   foreach(var c in matrix){
    Check(Accept(c.Id,c.Tender,Good(c.Id,c.Tender)),"Valid matrix presentation accepted");

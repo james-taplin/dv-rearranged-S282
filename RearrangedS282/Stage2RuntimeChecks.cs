@@ -516,8 +516,9 @@ namespace RearrangedS282
             if(Needs((float?)row["dryMassKg"],111000f+((float?)row["geometryDeltaKg"]??float.NaN),.25f))
                 throw new InvalidOperationException("Native dry mass disagrees with the component ledger.");
 #if B99_STIRLING_SINGLE
-            if((bool?)row["superSingle"]!=(id==36)||(int?)row["singleMotions"]!=(id==36?2:0)||
-                id==36&&(((int?)row["singleRenderers"]??0)<2||Needs((float?)row["driverDiameterM"],2f*StirlingLayout.DriverRadius)))
+            bool single=WheelArrangement.IsSingleDriver(id);
+            if((bool?)row["superSingle"]!=single||(int?)row["singleMotions"]!=(single?2:0)||
+                single&&(((int?)row["singleRenderers"]??0)<2||Needs((float?)row["driverDiameterM"],2f*StirlingLayout.DriverRadius)))
                 throw new InvalidOperationException("Super Single motion/driver ownership is incomplete.");
 #endif
         }
@@ -658,7 +659,7 @@ namespace RearrangedS282
                             (bool)changed["engineBrakingReaderBound"] || subject.SimController.drivingForce.generatedForce != 0f))
                             throw new InvalidOperationException("The zero-driver novelty retained traction or engine braking.");
                         result["explosionMaterialRenderers"] = runner.ExplosionMaterialRendererCount;
-                        if (id == (int)WheelArrangementType.s222)
+                        if (WheelArrangement.IsSingleDriver(id))
                         {
                             result["prototypeDriverDiameterMetres"] = runner.GiantSingleDriverDiameter;
                             result["prototypeDriverColliderCount"] = runner.GiantSingleDriverColliderCount;

@@ -801,6 +801,37 @@ internal static class FleetRules
     }
     static float R3(float v) => (float)Math.Round(v, 3);
 
+    // James, 26 Nov 2026: 4-2-2 Stirling Single = the Super Single (fitted kit, single driver, trailing axle)
+    // with a lead bogie centred on its former front axle. Constants are read from StirlingLayout.cs.
+    internal static string StirlingSource;
+    private static JObject StirlingBogie(int id)
+    {
+        float S(string name)
+        {
+            var m = Regex.Match(StirlingSource ?? "", @"\b" + name + @"\s*=\s*(?<v>-?[0-9.]+)f");
+            if (!m.Success) throw new Exception("Fleet model cannot read Stirling " + name);
+            return F(m.Groups["v"].Value);
+        }
+        float centre = S("FrontCarryingZ"), half = S("BogieHalfWheelbase"), driverZ = S("DriverZ"), trailZ = S("RearCarryingZ");
+        float radius = S("RearCarryingRadius") * .8f, flange = radius * .38681f / .355f; // FrontCarryingRadius, FlangeRatio
+        float rail = S("RailY"), driverR = (S("BoilerAxisY") + S("BoilerRadius") - rail) * .5f;
+        float cylinderBottom = rail + driverR - S("CylinderRadius");
+        float front = centre + half, rear = centre - half;
+        var faults = new JArray();
+        if (front - rear < 2f * flange + .1f) faults.Add("Bogie wheel flanges are less than 100 mm apart.");
+        // At the pilot frame's lowest height (y.3) the front flange stays 20 mm behind it.
+        if (front + (float)Math.Sqrt(flange * flange - (radius - .3f) * (radius - .3f)) > PilotBeamRearZ - .02f) faults.Add("Front bogie wheel reaches the pilot frame.");
+        if (radius + flange > cylinderBottom - .1f) faults.Add("Bogie wheel tops are within 100 mm of the outside cylinders.");
+        if (rear - flange < driverZ + driverR + .028f + .4f) faults.Add("Rear bogie flange is within 400 mm of the driver.");
+        // build_model.py: front spring z10.20 +/- .40 with .032 eyes; the axles (taken as r.09) must pass outside it.
+        if (rear + .09f > centre - .432f || front - .09f < centre + .432f) faults.Add("The authored front spring is not between the bogie axles.");
+        return new JObject {
+            ["id"] = id, ["name"] = WheelArrangement.WheelArrangementNames[id], ["source"] = "source",
+            ["axles"] = new JArray(new[] { front, rear, driverZ, trailZ }.Select(v => (object)R3(v))),
+            ["leadTreadDiameter"] = R3(2f * radius), ["driverDiameter"] = R3(2f * driverR), ["faults"] = faults
+        };
+    }
+
     private static JObject Inspection(int id)
     {
         float f = Const("FrontPivotZ"), r = Const("RearPivotZ");
@@ -838,7 +869,8 @@ internal static class FleetRules
         for (int id = 0; id < WheelArrangement.SupportedCount; id++)
         {
             bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39;
-            rows.Add(id == (int)WheelArrangementType.s686 ? Inspection(id) : Evaluate(bespoke ? Logged(id) : Conventional(id)));
+            rows.Add(id == (int)WheelArrangementType.s686 ? Inspection(id) : id == (int)WheelArrangementType.s422 ? StirlingBogie(id)
+                : Evaluate(bespoke ? Logged(id) : Conventional(id)));
         }
         return rows;
     }

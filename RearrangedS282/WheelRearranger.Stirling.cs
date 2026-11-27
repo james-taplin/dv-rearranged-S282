@@ -9,12 +9,15 @@ namespace RearrangedS282
         private StirlingOutlets stirlingOutlets;
         // Invoke after the legacy 2-2-2 selectors, before the existing native
         // Bogie.AxleInfo rebuild in TrySwitchStage2.
-        private void ApplyStirlingCarryingGeometry()
+        // The 4-2-2 also passes the second lead axle ShowProper4LeadingWheels activated: its bogie's rear axle.
+        private void ApplyStirlingCarryingGeometry(int id)
         {
             if (!StirlingSingleActive) return;
             stirlingCarrying?.Dispose();
+            bool bogie = id == (int)WheelArrangementType.s422;
             stirlingCarrying = StirlingCarryingGeometry.Apply(loco, firstFrontAxle, firstRearAxle, secondRearAxle,
-                firstFrontAxleSupport, firstFrontAxleSupportLOD, secondRearAxleSupport);
+                firstFrontAxleSupport, firstFrontAxleSupportLOD, secondRearAxleSupport,
+                bogie ? secondFrontAxle : null, bogie ? secondFrontAxleSupport : null, bogie ? secondFrontAxleSupportLOD : null);
         }
         private void FinishStirlingPresentation()
         {

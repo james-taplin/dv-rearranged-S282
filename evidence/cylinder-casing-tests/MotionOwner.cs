@@ -30,11 +30,13 @@ namespace RearrangedS282
         private void ShowValveGear(){reachRodSupport.gameObject.SetActive(true);}
         private void HideReachRod(){foreach(var d in new[]{driveL,driveR})d.Find("s282_mech_cutoff_rod").gameObject.SetActive(false);}
     }
-    internal enum WheelArrangementType{s440=0,s442=1,s444=2,s460=3,s462=4,s464=5,s282=10,s280Big=12,s282Big=13,s284Big=14,s0120=27,s4122=30,s4444=32,s404=33,s260=34,s240=35,s222=36,s22222=38,s262=44,s24440=47,s482Big=48,s462Scotch=49}
+    internal enum WheelArrangementType{s440=0,s442=1,s444=2,s460=3,s462=4,s464=5,s282=10,s280Big=12,s282Big=13,s284Big=14,s0120=27,s4122=30,s4444=32,s404=33,s260=34,s240=35,s222=36,s22222=38,s262=44,s24440=47,s482Big=48,s462Scotch=49,s422=54}
     internal static class WheelArrangement
     {
         // This rigid-layout harness does not model articulated assembly setup.
         internal static bool IsArticulatedId(int id)=>false;
+        // Mirrors WheelArrangement.IsSingleDriver (2-2-2 Super Single and 4-2-2 Stirling Single).
+        internal static bool IsSingleDriver(int id)=>id==(int)WheelArrangementType.s222||id==(int)WheelArrangementType.s422;
         internal static string[] WheelArrangementNames=Enumerable.Range(0,51).Select(i=>"fixture "+i).ToArray();
     }
     internal static class AssetBundleLoader{internal static GameObject FranklinBValveGear=null,FranklinBValveGear4444=null;}

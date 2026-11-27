@@ -43,7 +43,7 @@ namespace RearrangedS282
             var mass = car.massController;
             var result = new JObject {
                 ["schema"] = 1, ["car"] = car.ID, ["arrangementId"] = id,
-                ["experimental"] = id == (int)WheelArrangementType.s222,
+                ["experimental"] = WheelArrangement.IsSingleDriver(id),
                 ["driverRadiusM"] = N(sim.drivingForce?.wheelRadius),
                 ["totalAxles"] = car.NumberOfAxles, ["poweredAxles"] = powered,
                 ["totalMassKg"] = N(mass?.TotalMass), ["baseMassKg"] = N(mass?.CarMass),
