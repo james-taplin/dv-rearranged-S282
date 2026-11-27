@@ -753,6 +753,10 @@ evidence/body-length-tests/*
 !evidence/joint-rest-pose-tests/
 evidence/joint-rest-pose-tests/*
 !evidence/joint-rest-pose-tests/Probe.cs
+# Three-cylinder fixture sources only; the native mesh/definition inputs it reads stay local.
+!evidence/three-cylinder-tests/
+evidence/three-cylinder-tests/*
+!evidence/three-cylinder-tests/*.cs
 # Blender's previous-save copy stays local; preserve the current authored file.
 Stirling/models/*.blend1
 

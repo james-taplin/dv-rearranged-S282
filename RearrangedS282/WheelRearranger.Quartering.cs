@@ -25,7 +25,16 @@ namespace RearrangedS282
                 throw new InvalidOperationException("Native S282 drivetrain offsets are not quartered.");
         }
 
-        private float CaptureQuarteringCycle() => DriveQuartering.Capture(lfAnimator, nativeLeftPhase);
+        // Left drive offset last applied: native, or a third behind the right
+        // crank for three cylinders (ThreeCylinderPhasing). The right drive
+        // always keeps its native offset, so its wheels never jump on a switch.
+        private bool threeCylinderPhased;
+        private float AppliedLeftPhase => threeCylinderPhased ?
+            ThreeCylinderPhasing.LeftPhase(nativeLeftPhase, nativeRightPhase) : nativeLeftPhase;
+        private float AppliedOffset(PoweredWheelRotationViaAnimation.AnimatorStartTimeOffsetPair setup) =>
+            setup.animator == lfAnimator ? AppliedLeftPhase : setup.startTimeOffset;
+
+        private float CaptureQuarteringCycle() => DriveQuartering.Capture(lfAnimator, AppliedLeftPhase);
 
         private int QuarteringState(Animator animator)
         {
@@ -38,13 +47,16 @@ namespace RearrangedS282
 
         // Call only after all controller swaps, parenting and frame activation.
         // The existing native registration includes all active locomotive engines.
-        private void ApplyDriverQuartering(float cycle, bool retainOnDisable)
+        // threeCylinder is passed by the caller, not read from currentWA: the
+        // return-to-stock path runs this while currentWA still holds the old ID.
+        private void ApplyDriverQuartering(float cycle, bool retainOnDisable, bool threeCylinder = false)
         {
             if (quarteringRotation == null) return; // untouched/native-only stock
+            threeCylinderPhased = threeCylinder;
             foreach (var setup in quarteringRotation.animatorSetups)
                 if (setup.animator != null && setup.animator.isActiveAndEnabled)
                     DriveQuartering.Play(setup.animator, QuarteringState(setup.animator),
-                        cycle + setup.startTimeOffset, retainOnDisable);
+                        cycle + AppliedOffset(setup), retainOnDisable);
         }
 
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
@@ -136,7 +148,7 @@ namespace RearrangedS282
                 for (int i = 0; i < active.Length; i += 2)
                     rows.Add(QuarteringPairReport("locomotive " + (i / 2 + 1), active[i].animator,
                         i + 1 < active.Length ? active[i + 1].animator : null,
-                        active[i].startTimeOffset, i + 1 < active.Length ? active[i + 1].startTimeOffset : nativeRightPhase));
+                        AppliedOffset(active[i]), i + 1 < active.Length ? AppliedOffset(active[i + 1]) : nativeRightPhase));
             }
             if (poweredTenderSelected)
                 rows.Add(QuarteringPairReport("powered tender", tenderDriveL?.GetComponent<Animator>(),
@@ -201,6 +213,9 @@ namespace RearrangedS282
             row["phaseErrorDegrees"] = error;
             row["leftState"] = ls.fullPathHash; row["rightState"] = rs.fullPathHash;
             var wheels = new JArray();
+            // 90 degrees for a native quartered pair, 120 for three cylinders.
+            float expected = ThreeCylinderPhasing.SeparationDegrees(leftOffset, rightOffset);
+            row["expectedSeparationDegrees"] = expected;
             for (int axle = 1; axle <= 7; axle++)
             {
                 var l = left.transform.Find("s282_wheels_driving_" + axle);
@@ -213,7 +228,7 @@ namespace RearrangedS282
                 // World rotations would include different articulation yaw.
                 float gap = la && ra ? Quaternion.Angle(l.localRotation, r.localRotation) : 0f;
                 wheels.Add(new JObject { ["axle"] = axle, ["bothActive"] = la && ra,
-                    ["separationDegrees"] = gap, ["passed"] = la && ra && Mathf.Abs(gap - 90f) <= 1f });
+                    ["separationDegrees"] = gap, ["passed"] = la && ra && Mathf.Abs(gap - expected) <= 1f });
             }
             row["wheels"] = wheels;
             row["passed"] = ls.fullPathHash != 0 && ls.fullPathHash == rs.fullPathHash && error <= 1f &&

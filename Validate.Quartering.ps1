@@ -6,6 +6,7 @@ $project=@"
 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DefineConstants>B99_ALL_STANDARD;B99_STRUCTURAL_DIAGNOSTICS</DefineConstants><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources><NoWarn>CS0649</NoWarn></PropertyGroup><ItemGroup>
 <Compile Include="$PSScriptRoot/RearrangedS282/DriveQuartering.cs"/>
 <Compile Include="$PSScriptRoot/RearrangedS282/WheelRearranger.Quartering.cs"/>
+<Compile Include="$PSScriptRoot/RearrangedS282/ThreeCylinderPhasing.cs"/>
 <Compile Include="$PSScriptRoot/RearrangedS282/TenderDriveAnimation.cs"/>
 <Compile Include="$PSScriptRoot/RearrangedS282/WheelArrangement.cs"/>
 <Compile Include="$PSScriptRoot/RearrangedS282/PoweredTenderPolicy.cs"/>

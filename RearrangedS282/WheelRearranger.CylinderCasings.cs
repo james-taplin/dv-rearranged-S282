@@ -151,10 +151,17 @@ namespace RearrangedS282
             id == (int)WheelArrangementType.s460 ||
             (id >= (int)WheelArrangementType.s0120 && id <= (int)WheelArrangementType.s4122);
 
+        // Three-cylinder test (ThreeCylinderCasingShape): set by the caller before
+        // ApplyCylinderCasings; remodels the outside barrels to the smaller bore,
+        // including on the otherwise untouched stock 2-8-2.
+        private bool threeCylinderCasings;
+        private void SetThreeCylinderCasings(bool enabled) => threeCylinderCasings = enabled;
+
         private void ApplyCylinderCasings(int id)
         {
             workingBoreScales.Clear();
-            if (id == (int)WheelArrangementType.s282 || id == (int)WheelArrangementType.s262 ||
+            bool three = threeCylinderCasings;
+            if ((id == (int)WheelArrangementType.s282 && !three) || id == (int)WheelArrangementType.s262 ||
                 id == (int)WheelArrangementType.s260 || id == (int)WheelArrangementType.s686) return;
             if (WheelArrangement.IsArticulatedId(id)) CacheFranklinCasings();
             bool fullArrangement = UsesFullCylinderCasings(id);
@@ -192,13 +199,16 @@ namespace RearrangedS282
                 float targetY = CylinderCasingShape.ComputeTargetY(sy, template.MinY, template.PistonY, originY);
                 // The legacy barrel mapper blends 85% of the requested bulk
                 // correction; full normalization restores nominal barrel size.
-                RecordWorkingBoreScale(filter,fullCasing?1f:sy+(targetY-sy)*CylinderCasingShape.BulkStrength);
-                if (Mathf.Abs(targetY - sy) < .001f && !compactRearNose && !compactTriplexNose) continue;
+                bool remodel = three && !template.Franklin;
+                RecordWorkingBoreScale(filter,(fullCasing?1f:sy+(targetY-sy)*CylinderCasingShape.BulkStrength)*
+                    (remodel?ThreeCylinderCasingShape.BoreScale:1f));
+                if (Mathf.Abs(targetY - sy) < .001f && !compactRearNose && !compactTriplexNose && !remodel) continue;
                 var meshFromMappedNative = filter.transform.worldToLocalMatrix * nativeToWorld;
                 var vertices = new Vector3[template.Vertices.Length];
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     var point = template.NativeFromMesh.MultiplyPoint3x4(template.Vertices[i]);
+                    if (remodel) point = ThreeCylinderCasingShape.Outside(point);
                     point = fullCasing ? CylinderCasingShape.NormalizePrairie(point, sy, sz)
                         : CylinderCasingShape.TransformVertex(point, sy, sz, targetY,
                             template.RearZ, template.FullZ, template.PistonY, template.Franklin);
@@ -223,6 +233,15 @@ namespace RearrangedS282
                     }
                 }
                 catch { Object.Destroy(copy); throw; }
+            }
+            if (three && !normalizedCasing && casingMeshes.Count > 0)
+            {
+                // Native casing frame is the body frame here: cocks, drain pipes and
+                // particle outlets follow the remodelled barrels without normalization.
+                ApplyPrairieFittings(body, Matrix4x4.identity, 1f, 1f);
+                Main.Logger.Log($"{WheelArrangement.WheelArrangementNames[id]} three-cylinder test: outside barrels remodelled to bore x" +
+                    $"{ThreeCylinderCasingShape.BoreScale:F3}; {casingMeshes.Count} casing meshes, {prairieFittingMeshes.Count} cock/pipe meshes and " +
+                    $"{prairieEmitterBackups.Count} particle outlets follow; valve chests, steam pipes and stroke unchanged.");
             }
             if (normalizedCasing)
             {
@@ -251,7 +270,8 @@ namespace RearrangedS282
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     var native = fitting.Vertices[i];
-                    var target = nativeToCurrent.MultiplyPoint3x4(CylinderCasingShape.NormalizePrairie(native, sy, sz));
+                    var shaped = threeCylinderCasings ? ThreeCylinderCasingShape.Outside(native) : native;
+                    var target = nativeToCurrent.MultiplyPoint3x4(CylinderCasingShape.NormalizePrairie(shaped, sy, sz));
                     if (fitting.Pipe)
                     {
                         float weight = Mathf.Clamp01((fitting.HighY - native.y) / (fitting.HighY - fitting.LowY));
@@ -275,8 +295,9 @@ namespace RearrangedS282
             {
                 if (emitter.part == null) continue;
                 prairieEmitterBackups.Add((emitter.part, emitter.part.localPosition));
+                var shapedEmitter = threeCylinderCasings ? ThreeCylinderCasingShape.Outside(emitter.native) : emitter.native;
                 emitter.part.position = body.TransformPoint(nativeToCurrent.MultiplyPoint3x4(
-                    CylinderCasingShape.NormalizePrairie(emitter.native, sy, sz)));
+                    CylinderCasingShape.NormalizePrairie(shapedEmitter, sy, sz)));
             }
         }
 
