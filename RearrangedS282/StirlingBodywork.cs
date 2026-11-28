@@ -181,7 +181,9 @@ namespace RearrangedS282
                 var copy=Instantiate(filter.gameObject,filter.transform.parent,false);
                 copy.name="[Stirling second lead suspension "+side+"]";
                 copy.GetComponent<MeshFilter>().sharedMesh=mesh;
-                copy.transform.position+=car.transform.TransformVector(Vector3.forward*(StirlingLayout.BogieRearZ-StirlingLayout.FrontCarryingZ));
+                // The lease is not parented to the car yet. Use its authored frame
+                // so parenting applies the car's rotation only once to this offset.
+                copy.transform.position+=Root.TransformVector(Vector3.forward*(StirlingLayout.BogieRearZ-StirlingLayout.FrontCarryingZ));
             }
         }
 

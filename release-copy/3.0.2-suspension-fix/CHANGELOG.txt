@@ -1,0 +1,33 @@
+REARRANGED S282 B99 FORK 3.0.2
+28 November 2026
+
+Changes since 3.0.1
+
+- added the 4-2-2 Stirling Single, using the Super Single's bodywork,
+  large driver, motion and suspension with a four-wheel leading bogie.
+- moved the second lead axle on the 4-2-2 back 1.1m. the front axle,
+  driver, trailing axle and the rest of the locomotive stay where they were.
+- added copies of the lead leaf springs, axleboxes and hangers above the
+  second lead axle on both sides.
+- fixed those copied springs floating forward, sideways or above the axle
+  when the locomotive is facing a different direction or sitting on a slope.
+- moved the lead axle and its supports back 15cm on all three high-speed
+  2-8-x variants: the Consolidation, Mikado and Berkshire.
+- added an optional three-cylinder setup for the normal and high-speed
+  2-8-2 Mikados, with an inside cylinder, Gresley conjugated valve gear,
+  120-degree crank spacing and six-beat chuffs. the outside cylinders are
+  smaller to keep the same total piston area. this option is still experimental.
+- made the three-cylinder option selectable separately for each Mikado
+  in the UMM settings. uncheck it and reapply to go back to two cylinders.
+- added the inside-cylinder and valve-gear details in the native rod and
+  casing finishes.
+- fixed the cranks stepping by 30 degrees during repeated arrangement changes.
+- updated the structural test to check the selected cylinder setup and
+  return to a proper stock two-cylinder locomotive afterwards.
+- corrected the independent-engine settling check so small drivers use
+  the same stopped-speed tolerance as the normal conversion check.
+- fixed a shutdown error caused by refreshing gadget colliders after
+  they had already been destroyed.
+
+the earlier "borrowed source mesh" conversion refusal is still unresolved,
+so please don't take the settling change as a confirmed fix for that one.

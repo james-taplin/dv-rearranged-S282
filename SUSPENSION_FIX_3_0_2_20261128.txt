@@ -1,0 +1,39 @@
+3.0.2 copied suspension correction - 28 November 2026
+
+James reported the 4-2-2's second lead axle spring copies floating forward,
+sideways and upward. He authorized fixing, committing, rebuilding, updating
+the 3.0.2 release ZIP and installing it, with a complete plain-text changelog.
+
+Confirmed cause: StirlingBodywork.Attach calls CopyBogieSprings before its
+container is parented to the car. The copy offset was transformed through
+car.transform, then rotated by that car again when the container was parented.
+The old native fixture called CopyBogieSprings after parenting and used an
+identity car pose, so it did not validate the production ordering/rotation.
+That earlier validation was insufficient for this defect.
+
+The fixture now detaches the lease to reproduce Attach's order, places the
+car at (340,17,-280) with Euler rotation (11,73,-7), copies, then parents.
+The previous release DLL fails with -1.548913 m lateral error. It checks all
+three offset axes. The corrected DLL passes 47,611 native fit checks,
+including the existing UV, material/explosion and retirement cases.
+
+The fix uses Root.TransformVector for the offset in the authored bodywork
+frame, before parenting applies the car's rotation. The second axle remains
+at Z8.55, front at Z10.75, driver at Z5.526 and trailing at Z2.90. No axle,
+spring shape, source suspension or high-speed geometry is changed here.
+
+One integrated Stage 3 core/bridge release build with version 3.0.2 passed
+with zero warnings/errors. Evidence: build/suspension-fix-302-20261128 and
+build/stirling-fit/suspension-302-{baseline,fixed}-20261128. Tests used a
+separate extracted fixture mod. Earlier axle/matrix checks retain their
+original provenance; no unchanged geometry suites were repeated.
+
+Updated UMM ZIP and receipts: release/3.0.2-suspension-fix.
+New plain-text notes: release-copy/3.0.2-suspension-fix; installed notes use
+docs/3.0.2-suspension-fix and README-3.0.2-suspension-fix.txt. Previous
+packages/documents are preserved. The install receipt records final file
+verification and preserved Settings.xml/documents. No backup copy is needed;
+the existing built ZIPs remain reinstall sources. No Nexus upload or push.
+
+Actual gameplay acceptance remains James's testing. No DV session was launched.
+The unrelated earlier borrowed-source conversion refusal remains unresolved.

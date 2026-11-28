@@ -189,7 +189,16 @@ public static partial class BodyRecipeProbe
         var suspensionSources=authored.GetComponentsInChildren<MeshFilter>(true)
             .Where(f=>f.name=="chassis_suspension_left"||f.name=="chassis_suspension_right").ToDictionary(f=>f,f=>f.sharedMesh);
         Check(suspensionSources.Count==2,"Both authored lead suspension donors are present");
+        // Attach copies the springs before parenting the lease to the car. Exercise
+        // that order with a translated, pitched/yawed/rolled car, not just identity.
+        var container=((Component)lease).transform;
+        var carPosition=car.transform.position;var carRotation=car.transform.rotation;
+        car.transform.position=new Vector3(340f,17f,-280f);
+        car.transform.rotation=Quaternion.Euler(11f,73f,-7f);
+        container.SetParent(null,false);
         Call(lease.GetType(),"CopyBogieSprings",lease);
+        container.SetParent(car.transform,false);
+        car.transform.position=carPosition;car.transform.rotation=carRotation;
         var springCopies=authored.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("[Stirling second lead suspension ")).ToArray();
         Check(springCopies.Length==2,"Second lead axle gets both copied suspension assemblies");
         foreach(var copy in springCopies)
@@ -199,7 +208,10 @@ public static partial class BodyRecipeProbe
             var mesh=copy.sharedMesh;
             Check(mesh.vertexCount>0&&mesh.vertexCount<donor.sharedMesh.vertexCount,"Copies only the front suspension islands: "+side);
             Check(mesh.subMeshCount==donor.sharedMesh.subMeshCount&&mesh.uv.Length==mesh.vertexCount,"Copied suspension retains material sections and UVs: "+side);
-            Near(car.transform.InverseTransformPoint(copy.transform.position).z-car.transform.InverseTransformPoint(donor.transform.position).z,-1.65f,"Copied lead spring centres on second axle at Z8.55");
+            var offset=car.transform.InverseTransformVector(copy.transform.position-donor.transform.position);
+            Near(offset.x,0f,"Copied lead suspension has no lateral drift after parenting");
+            Near(offset.y,0f,"Copied lead suspension has no vertical drift after parenting");
+            Near(offset.z,-1.65f,"Copied lead spring centres on second axle at Z8.55 after parenting");
             Check(mesh.bounds.min.z>9.74f&&mesh.bounds.max.z<10.68f&&mesh.bounds.min.y>.30f&&mesh.bounds.max.y<.98f,"Spring copy excludes long equaliser and other axle suspension: "+side);
             Check(Mathf.Max(Mathf.Abs(mesh.bounds.min.x),Mathf.Abs(mesh.bounds.max.x))<.668f,"Copied suspension stays inboard of the lead wheel faces: "+side);
         }
