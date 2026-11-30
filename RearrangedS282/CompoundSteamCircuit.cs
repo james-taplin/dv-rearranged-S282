@@ -224,7 +224,11 @@ namespace RearrangedS282
             engine.intakeFlowNormalizedReadOut.Value=(float)(state.Intake/state.MaximumIntake);
             engine.exhaustFlowReadOut.Value=high?0:(float)state.Exhaust;
             engine.exhaustPressureReadOut.Value=high?1:(float)Math.Max(1,state.AdmissionPressure*engine.cutoff/100000d);
-            engine.exhaustTemperatureReadOut.Value=(float)state.ExhaustTemperature;
+            // Native S282 wires boiler.FEEDWATER_TEMPERATURE to the main engine's
+            // EXHAUST_TEMPERATURE, which native ReciprocatingSteamEngine never
+            // writes (stock feedwater 0 C). The ideal-gas stage temperature
+            // (300-415 C at low speed) made the injector heat the boiler past
+            // its safety valve (Erie report, 30 Nov 2026); leave the port native.
             float cock=Mathf.Clamp01(engine.cylinderCockControl.Value),crack=engine.isCylinderCrackedReadOut.Value>0?5:0,total=cock+crack;
             engine.cylinderCockFlowNormalizedReadOut.Value=total>0?Mathf.Clamp01((float)state.Vent*cock/total/.05f):0;
             engine.cylinderCrackFlowNormalizedReadOut.Value=total>0?Mathf.Clamp01((float)state.Vent*crack/total/.05f):0;

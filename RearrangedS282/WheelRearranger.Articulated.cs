@@ -707,6 +707,7 @@ namespace RearrangedS282
             articulatedPoweredAnchors.Clear();
             for(int i=articulatedMoved.Count-1;i>=0;i--) articulatedMoved[i].Restore();
             articulatedMoved.Clear();
+            SetOilCupRayPassThrough(false);
             foreach (var asset in articulatedAssets) if(asset!=null) asset.gameObject.SetActive(false);
             SuspendMalletGeometry();
             if(articulatedRearL!=null) articulatedRearL.gameObject.SetActive(false);

@@ -222,6 +222,7 @@ namespace RearrangedS282
                         else if (id == (int)WheelArrangementType.s24440) ApplyTriplexGeometry(true, true);
                         else if (IsBigMallet(id) || id == (int)WheelArrangementType.s28882) ApplyBigMalletGeometry((WheelArrangementType)id);
                         else ApplyArticulatedGeometry(id);
+                        SetOilCupRayPassThrough(true);
                     }
                     else
                     {

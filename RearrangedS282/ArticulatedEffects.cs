@@ -308,6 +308,21 @@ namespace RearrangedS282
                     }
                     Controller.entries = Controller.entries.Append(reader).ToArray();
                     readers.Add(reader); Initialized = true; reader.Init(Car, Flow);
+                    // Native per-engine steam-chest admission layer, at that
+                    // engine's cylinders on its own INTAKE_FLOW_NORMALIZED
+                    // (30 Nov 2026 report: chest sound only from the front engine).
+                    var chestTemplate = Template<LayeredAudioPortReader>(Car, r => r.gameObject.name == "SteamChestAdmission_Layered" &&
+                        r.portId == owner.Simulation.MainEngine.intakeFlowNormalizedReadOut.id);
+                    if (chestTemplate == null) throw new InvalidOperationException("Native steam-chest admission audio template missing.");
+                    var chest = Copy(chestTemplate.gameObject, secondary.Root, secondary.Name + " steam-chest admission"); Copies.Add(chest);
+                    chest.transform.localRotation = Quaternion.identity;
+                    chest.transform.localPosition = owner.SecondaryOutletLocal(
+                        chestTemplate.transform.root.InverseTransformPoint(chestTemplate.transform.position), secondary);
+                    var admission = chest.GetComponent<LayeredAudioPortReader>();
+                    admission.portId = engine.intakeFlowNormalizedReadOut.id;
+                    RequirePorts(Flow, admission.portId);
+                    Controller.entries = Controller.entries.Append(admission).ToArray();
+                    mechanisms.Add(admission); admission.Init(Car, Flow);
                     if (secondary.Tender)
                     {
                         var mechanism = Template<LayeredAudioPortReader>(Car, r => r.gameObject.name == "Mechanism_Layered" &&
