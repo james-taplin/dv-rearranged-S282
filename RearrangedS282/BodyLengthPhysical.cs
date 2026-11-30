@@ -14,12 +14,15 @@ namespace RearrangedS282
         private readonly List<Action> apply=new List<Action>(),restore=new List<Action>(),assert=new List<Action>();
         private readonly List<Func<Action>> snapshots=new List<Func<Action>>();
         private readonly List<Mesh> meshes=new List<Mesh>();
-        private readonly List<(MeshCollider Collider,Mesh Source,Mesh Target)> bindings=new List<(MeshCollider,Mesh,Mesh)>();
+        private readonly List<(MeshCollider Collider,Mesh Source,Mesh Target,Mesh StockFallback)> bindings=
+            new List<(MeshCollider,Mesh,Mesh,Mesh)>();
         private readonly List<(Transform Mount,Vector3 Target,string Label)> mounts=new List<(Transform,Vector3,string)>();
         internal readonly HashSet<Transform> Owned=new HashSet<Transform>();
-        private void Plan<T>(Transform owner,Func<T> read,Action<T> write,T target,Func<T,T,bool> equal)
+        private void Plan<T>(Transform owner,Func<T> read,Action<T> write,T target,Func<T,T,bool> equal,Action<T> restoreValue=null)
         {
-            var original=read();restore.Add(()=>{if(owner!=null)write(original);});apply.Add(()=>{if(owner!=null)write(target);});
+            var original=read();
+            restore.Add(()=>{if(owner!=null)(restoreValue??write)(original);});
+            apply.Add(()=>{if(owner!=null)write(target);});
             snapshots.Add(()=>{if(owner==null)return ()=>{};var value=read();return ()=>{if(owner!=null)write(value);};});Owned.Add(owner);
             bool generated=owner.name.StartsWith("[Gadget",StringComparison.Ordinal);
             assert.Add(()=>{if(owner==null){if(generated)return;throw new InvalidOperationException("Required native body contact was destroyed.");}if(!equal(read(),target))throw new InvalidOperationException("Committed native body surface/mount changed: "+owner.name);});
@@ -29,9 +32,19 @@ namespace RearrangedS282
         internal void Restore()
         {
             foreach(var action in restore)action();
-            foreach(var binding in bindings)
-                if(binding.Collider!=null&&(binding.Source==null||binding.Collider.sharedMesh!=binding.Source))
-                    throw ContactError(binding.Collider,"restore","Borrowed source mesh was not restored");
+            foreach(var (collider,source,_,fallback) in bindings)
+            {
+                if(collider==null||(source!=null&&collider.sharedMesh==source))continue;
+                var failure=ContactError(collider,"restore","Borrowed source mesh was not restored");
+                if(!TryBindFallback(collider,fallback))throw failure;
+                Main.Logger.Warning(failure.Message+" Rebound the exact readable stock export for "+fallback.name+".");
+            }
+        }
+        private static bool TryBindFallback(MeshCollider collider,Mesh fallback)
+        {
+            if(fallback==null)return false;
+            collider.sharedMesh=fallback;
+            return collider.sharedMesh==fallback;
         }
         internal void Assert(){foreach(var action in assert)action();}
         // Coupler chain/hose mounts are visual only and native code can move
@@ -56,7 +69,7 @@ namespace RearrangedS282
         {
             foreach(var binding in bindings)
             {
-                if(binding.Collider!=null&&binding.Source==null)
+                if(binding.Collider!=null&&binding.Source==null&&binding.StockFallback==null)
                     throw ContactError(binding.Collider,"release","Borrowed native source mesh was destroyed");
                 if(binding.Collider!=null&&meshes.Contains(binding.Collider.sharedMesh))
                     throw ContactError(binding.Collider,"release","Generated mesh is still bound; retained instead of destroying it");
@@ -66,7 +79,12 @@ namespace RearrangedS282
         internal void DetachForDestroy()
         {
             foreach(var binding in bindings)
-                if(binding.Collider!=null&&binding.Collider.sharedMesh==binding.Target)binding.Collider.sharedMesh=binding.Source;
+            {
+                var collider=binding.Collider;
+                if(collider==null||collider.sharedMesh!=binding.Target||binding.Target==binding.Source)continue;
+                if(binding.Source!=null)collider.sharedMesh=binding.Source;
+                if(binding.Source==null||collider.sharedMesh!=binding.Source)TryBindFallback(collider,binding.StockFallback);
+            }
         }
 
         // Exact native roles, independent of optional integrations' colliders
@@ -186,8 +204,12 @@ namespace RearrangedS282
                             resized.Add(key,target);
                         }
                         if(!generated)meshCount++;
-                        Plan(mesh.transform,()=>mesh.sharedMesh,v=>mesh.sharedMesh=v,target,(a,b)=>a==b);
-                        bindings.Add((mesh,source,target));
+                        // Resize already cached the readable stock geometry for a GPU-only
+                        // source. Keep it available if Unity cannot bind the original again.
+                        var stockFallback=target!=source&&!source.isReadable?MeshFinder.Instance.ReadableBodyMesh(source):null;
+                        Plan(mesh.transform,()=>mesh.sharedMesh,v=>mesh.sharedMesh=v,target,(a,b)=>a==b,
+                            v=>{if(v!=null)mesh.sharedMesh=v;});
+                        bindings.Add((mesh,source,target,stockFallback));
                     }
                     else if(collider is BoxCollider box)
                     {

@@ -43,10 +43,26 @@ namespace RearrangedS282
                 name!="s282_locomotive_smokebox_door_LOD1"&&name!="s282_headlight_glass")
                 throw new InvalidOperationException("Unmeasured unreadable body mesh: "+name);
             if(bodyExports.TryGetValue(name,out var cached))return cached;
+            // AssetStudio never overwrites: with name.obj present it writes name_#N.obj
+            // and the first export ever made would be read forever. Remove earlier
+            // exports so this session reads its own, as for the retarget rods.
+            foreach(var stale in Directory.Exists(exportPathFull)?Directory.GetFiles(exportPathFull,name+"*.obj"):Array.Empty<string>())
+            {
+                var file=Path.GetFileNameWithoutExtension(stale);
+                if(file==name||file.StartsWith(name+"_#",StringComparison.Ordinal))File.Delete(stale);
+            }
             generateMeshFromGameFiles(name);
             var readable=new OBJLoader().Load(Path.Combine(exportPathFull,name+".obj"));
             if(readable==null||!readable.isReadable||readable.vertexCount==0)
                 throw new InvalidOperationException("Native body export is unavailable: "+name);
+            // The exporter writes one OBJ triangle per native triangle. Index counts and
+            // bounds remain available on the GPU-only native mesh, so a truncated or
+            // foreign export is refused here instead of becoming a partial collider.
+            long nativeIndices=0,exportIndices=0;
+            for(int s=0;s<mesh.subMeshCount;s++)nativeIndices+=mesh.GetIndexCount(s);
+            for(int s=0;s<readable.subMeshCount;s++)exportIndices+=readable.GetIndexCount(s);
+            if(exportIndices!=nativeIndices)
+            {UnityEngine.Object.Destroy(readable);throw new InvalidOperationException("Native body export "+name+" has "+exportIndices/3+" triangles; the game mesh has "+nativeIndices/3+".");}
             // Restore AssetStudio's X reflection while retaining imported hard
             // edge normals and UVs. Never change the production Read/Write flag.
             var vv=readable.vertices;for(int i=0;i<vv.Length;i++)vv[i].x=-vv[i].x;readable.vertices=vv;
@@ -54,6 +70,15 @@ namespace RearrangedS282
             for(int s=0;s<readable.subMeshCount;s++)
             {var tt=readable.GetTriangles(s);for(int i=0;i<tt.Length;i+=3){int t=tt[i];tt[i]=tt[i+2];tt[i+2]=t;}readable.SetTriangles(tt,s);}
             readable.RecalculateTangents();readable.RecalculateBounds();
+            // Every vertex of the two player/item contact exports is referenced, so their
+            // bounds must equal the native mesh's (measured 30 Nov 2026).
+            if(name=="s282_body_player_collider"||name=="s282_body_item_collider")
+            {
+                var a=readable.bounds;var b=mesh.bounds;
+                if((a.center-b.center).magnitude>.01f||(a.size-b.size).magnitude>.01f)
+                {UnityEngine.Object.Destroy(readable);throw new InvalidOperationException("Native body export "+name+" bounds "+a+" differ from the game mesh "+b+".");}
+            }
+            readable.name=name;
             UnityEngine.Object.DontDestroyOnLoad(readable);bodyExports.Add(name,readable);return readable;
         }
 #endif
