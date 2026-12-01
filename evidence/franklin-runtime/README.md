@@ -4,6 +4,20 @@ This is a private Unity 2019.4.40f1 player probe, not a shipped mod feature. It
 does not launch the game, change installed files, create a package or touch saves.
 Native geometry exports and compiled probes remain under ignored `build/`.
 
+## Superseding Franklin renderer correction — 6 November 2026
+
+Version2.0.9.9 hides the native Walschaerts cutoff-base detail/coarse renderers
+on Franklin31/32/38/40/47 while preserving the active animated source. The stud
+was penetrating a filled Franklin cover, not entering a modeled socket. Actual
+main/coupling rod bearings use the separate native driver-pin presentation.
+
+The probe now requires those unused Franklin renderers to remain hidden and
+excludes them from rendered collision pairs and independent crosshead grids.
+Main rods, real native pin seating and remaining Franklin parts keep their checks.
+Native/Walschaerts controls retain visible cutoff-base checks. Historical passages
+below that require a visible Franklin crank are superseded. See the current
+handover and FRANKLIN_CRANK_ROLE_INVESTIGATION_2026_11_06.md for bounded evidence.
+
 ## Superseding triplex findings — 4 November 2026
 
 The later authorised repair is documented in `FRANKLIN_REPAIR_2_0_9_4.md`.

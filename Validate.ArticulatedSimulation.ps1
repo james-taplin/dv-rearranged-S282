@@ -15,13 +15,14 @@ $end = $source.LastIndexOf('#endif')
 if ($start -lt 0 -or $end -lt $start) { throw 'Actual production native-engine gate section was not found.' }
 # Compile the exact production subtype bodies, with the real native engine,
 # definitions, ports and Unity's own managed math. No native physics stand-ins.
-$gate = 'using LocoSim.Definitions; using LocoSim.Implementations; namespace RearrangedS282 {' + [Environment]::NewLine + $source.Substring($start, $end - $start)
+$gate = 'using LocoSim.Definitions; using LocoSim.Implementations; using Newtonsoft.Json.Linq; namespace RearrangedS282 {' + [Environment]::NewLine + $source.Substring($start, $end - $start)
 $gate | Set-Content -LiteralPath (Join-Path $projectDirectory 'ActualEngineGate.cs') -Encoding utf8
 $project = @"
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources><NoWarn>SYSLIB0050</NoWarn></PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><DefineConstants>B99_ALL_STANDARD</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources><NoWarn>SYSLIB0050</NoWarn></PropertyGroup>
   <ItemGroup>
     <Compile Include="$projectDirectory\ActualEngineGate.cs" />
+    <Compile Include="$root\RearrangedS282\CompoundSteamCycle.cs"/><Compile Include="$root\RearrangedS282\CompoundSteamCircuit.cs"/>
     <Compile Include="$root\evidence\articulated-simulation-tests\NativeProbe.cs" />
     <Reference Include="DV.Simulation"><HintPath>$publicized</HintPath></Reference>
     <Reference Include="DV.Utils"><HintPath>$managed\DV.Utils.dll</HintPath></Reference>
@@ -48,10 +49,11 @@ $graphProject = @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><DefineConstants>B99_ALL_STANDARD</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources></PropertyGroup>
   <ItemGroup>
-    <Compile Include="$sourcePath" />
+    <Compile Include="$sourcePath" /><Compile Include="$root\RearrangedS282\S282Target.cs" />
     <Compile Include="$root\RearrangedS282\IndependentDriveReplication.cs" />
     <Compile Include="$root\evidence\articulated-simulation-tests\GraphStubs.cs" />
     <Compile Include="$root\evidence\articulated-simulation-tests\GraphProbe.cs" />
+    <Compile Include="$root\evidence\articulated-simulation-tests\CompoundGraphBoundary.cs" />
     <Reference Include="Newtonsoft.Json"><HintPath>$managed\Newtonsoft.Json.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

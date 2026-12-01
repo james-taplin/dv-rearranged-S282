@@ -716,7 +716,7 @@ public static partial class FranklinRuntimeProbe
     }
     static void CaptureIndependent(Layout layout,int phase,int steps)
     {
-        foreach(var p in layout.Pairs.Where(x=>x.Label.Contains("following crosshead")))
+        foreach(var p in layout.Pairs.Where(x=>x.Label.Contains("following crosshead")&&(layout.Wals||x.A.name!="s282_mech_connect_to_cutoff_base")))
         {
             if(phase==0){p.PhaseA=new Matrix4x4[steps];p.PhaseB=new Matrix4x4[steps];p.BoundsA=new Bounds[steps];p.BoundsB=new Bounds[steps];}
             p.PhaseA[phase]=p.A.transform.localToWorldMatrix;p.PhaseB[phase]=p.B.transform.localToWorldMatrix;
@@ -725,7 +725,7 @@ public static partial class FranklinRuntimeProbe
     }
     static void CheckIndependent(Layout layout,int id,float yaw,float cutoff)
     {
-        foreach(var p in layout.Pairs.Where(x=>x.Label.Contains("following crosshead")))
+        foreach(var p in layout.Pairs.Where(x=>x.Label.Contains("following crosshead")&&(layout.Wals||x.A.name!="s282_mech_connect_to_cutoff_base")))
         {
             int steps=p.PhaseA.Length;p.IndependentPairs+=(long)steps*steps;
             var a=p.BoundsA[0];var b=p.BoundsB[0];foreach(var bounds in p.BoundsA)a.Encapsulate(bounds);foreach(var bounds in p.BoundsB)b.Encapsulate(bounds);
@@ -747,6 +747,14 @@ public static partial class FranklinRuntimeProbe
     {
         foreach(var pair in layout.Pairs)
         {
+            if(!layout.Wals&&pair.A.name=="s282_mech_connect_to_cutoff_base")
+            {
+                Require(pair.A.gameObject.activeInHierarchy&&pair.A.sharedMesh!=null&&!pair.A.GetComponent<MeshRenderer>().enabled,
+                    "Franklin unused return-crank source retained with renderer suppressed");
+                var coarse=pair.A.transform.Find("s282_mech_connect_to_cutoff_base_LOD1");
+                Require(coarse==null||!coarse.GetComponent<MeshRenderer>().enabled,"Franklin unused coarse return crank suppressed");
+                continue;
+            }
             if(!Visible(pair.A)||!Visible(pair.B))throw new InvalidOperationException("A required probe pair is not rendered: "+pair.Label);
             var a=WorldBounds(pair.A);var b=WorldBounds(pair.B);
             if(pair.Label.Contains("following casing"))pair.MinimumFollowingZGap=Mathf.Min(pair.MinimumFollowingZGap,a.min.z-b.max.z);

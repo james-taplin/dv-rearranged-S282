@@ -120,8 +120,8 @@ public static partial class FranklinRuntimeProbe
             d.MainNear=AttachmentFit(AttachmentRendered(drive,AttachmentMainPath),"main rod near eye",-1);
             d.MainFar=AttachmentFit(AttachmentRendered(drive,AttachmentMainPath),"main rod far eye",1);
             d.Crosshead=AttachmentFit(AttachmentRendered(drive,"s282_mech_push_rod"),"crosshead pin boss",crosshead:true);
-            d.Crank=AttachmentFit(AttachmentRendered(drive,AttachmentCrankPath),"cutoff crank base boss",crank:true);
-            d.CrankTip=AttachmentFit(AttachmentRendered(drive,AttachmentCrankPath),"eccentric arm other boss (intentional offset from base)",tip:true);
+            d.Crank=AttachmentFit(AttachmentRendered(drive,AttachmentCrankPath),id==10?"native Walschaerts crank plate profile":"unused Walschaerts crank plate profile",crank:true);
+            d.CrankTip=AttachmentFit(AttachmentRendered(drive,AttachmentCrankPath),id==10?"native Walschaerts crank distal stud":"unused Walschaerts crank distal stud",tip:true);
             MeshFilter Pin(int wheel)
             {
                 var root=drive.Cast<Transform>().SingleOrDefault(t=>t.name=="[Rearranged native driver pin] wheel "+wheel&&t.gameObject.activeInHierarchy);
@@ -258,7 +258,7 @@ public static partial class FranklinRuntimeProbe
             Require(d.MainPinSeating.MaxAxialGap<.0002f,d.Label+" native long pin reaches the main eye axially");
             Require(d.MainPinSeating.MinimumEyeAxialCoverage>.999f,
                 d.Label+" native long pin shaft spans the full main-eye axial thickness");
-            Require(d.HiddenCrankSamples==0,d.Label+" native eccentric crank bearing remains rendered");
+            Require(d.HiddenCrankSamples==samples,d.Label+" unused Walschaerts crank remains hidden while actual driver-pin seating is retained");
             foreach(var pin in new[]{d.PresentedPin1,d.PresentedPin2}.Where(p=>p.Filter!=null))
                 Require(Mathf.Abs(pin.Filter.transform.localPosition.x)<.00001f,
                     d.Label+" native pin preserves its absolute mesh X coordinates");

@@ -22,10 +22,20 @@ internal static class GraphProbe {
  }
  static string Shape(SimConnectionDefinition graph)=>string.Join("|",graph.executionOrder.Select(d=>d.ID))+"#"+string.Join("|",graph.connections.Select(w=>w.fullPortIdOut+">"+w.fullPortIdIn))+"#"+string.Join("|",graph.portReferenceConnections.Select(w=>w.portReferenceId+">"+w.portId));
  static int Main(string[] args){try{
+  foreach(bool earlyScope in new[]{false,true}) {
+   var unique=new Car();unique.car.uniqueCar=!earlyScope;S282Target.UniqueSpawnInProgress=earlyScope;unique.Init();S282Target.UniqueSpawnInProgress=false;
+   var prepared=ArticulatedSimulation.Ensure(unique.car);
+   Check(!prepared.IsActive&&!prepared.IsMiddleActive&&unique.sim.connectionsDefinition!=unique.original,"Unique S282 prepares a per-instance dormant graph before native initialization, early scope "+earlyScope);
+   unique.car.uniqueCar=false;prepared.Apply(31);prepared.Restore();
+   Check(ArticulatedSimulation.Ensure(unique.car)==prepared&&!prepared.IsActive,"Late ownership flag validation retains prepared simulation and stock restoration");
+  }
+  var foreignLivery=new Car();foreignLivery.car.carLivery=new TrainCarLivery();foreignLivery.Init();
+  Check(foreignLivery.car.GetComponent<ArticulatedSimulation>()==null&&foreignLivery.sim.connectionsDefinition==foreignLivery.original,"Exact production livery guard excludes foreign vehicle even with an S282 body");
   var a=new Car();string baseline=Shape(a.original);var oldDamagers=a.damage.mechanicalPTDamagerPortIds;var oldHealth=a.damage.mechanicalPTHealthStateExternalInPortIds;
   a.Init();var owner=ArticulatedSimulation.Ensure(a.car);var graph=a.sim.connectionsDefinition;
   Check(graph!=a.original&&Shape(a.original)==baseline,"Preparation creates owned graph and leaves all original connection arrays and ordering unchanged");
-  Check(graph.executionOrder.Where(d=>a.original.executionOrder.Contains(d)).SequenceEqual(a.original.executionOrder),"Every original native definition and relative execution order is retained");
+  Check(graph.executionOrder.Where(d=>a.original.executionOrder.Any(o=>o.ID==d.ID)).Select(d=>d.ID).SequenceEqual(a.original.executionOrder.Select(d=>d.ID)),"Every native component ID and relative execution order is retained");
+  Check(graph.executionOrder.Single(d=>d.ID==a.main.ID) is CompoundMainDefinition && graph.executionOrder.Where(d=>d.ID!=a.main.ID&&a.original.executionOrder.Contains(d)).Count()==a.original.executionOrder.Length-1,"Only the per-car main factory is wrapped; all other native definitions retain identity");
   Check(graph.executionOrder.Count(d=>d.ID==ArticulatedSimulation.RearEngineId)==1&&graph.executionOrder.Count(d=>d.ID==ArticulatedSimulation.MiddleEngineId)==1&&graph.executionOrder.Length==a.original.executionOrder.Length+43,"Exactly one rear and one triplex middle native engine, three native sums and 38 independent-drive outputs are added");
   var outputs=graph.executionOrder.OfType<ConfigurablePortDefinition>().ToArray();
   Check(outputs.Length==38&&outputs.Select(d=>d.ID).Distinct().Count()==38&&outputs.All(d=>d.ID.StartsWith(IndependentDriveReplication.Prefix)&&d.value==0&&d.port.Type==PortType.READONLY_OUT&&d.port.ValueType==PortValueType.STATE),"Independent outputs have stable unique native read-only state definitions before simulation initialization");

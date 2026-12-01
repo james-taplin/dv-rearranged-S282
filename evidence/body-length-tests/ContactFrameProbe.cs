@@ -39,6 +39,8 @@ public static partial class BodyRecipeProbe
     }
     static IEnumerator RunContactFrameCases(GameObject template)
     {
+        var borrowed=RunBorrowedCabContactCases(template);
+        while(borrowed.MoveNext())yield return borrowed.Current;
         var native=RunNativeGadgetLifecycle(template);
         while(native.MoveNext())yield return native.Current;
         var replica=RunNetworkBoilerReplica(template);while(replica.MoveNext())yield return replica.Current;
@@ -79,6 +81,89 @@ public static partial class BodyRecipeProbe
                 yield return null;
             }
         }
+    }
+    static IEnumerator RunBorrowedCabContactCases(GameObject template)
+    {
+        var car=Rig(template);
+        var walkable=car.interior.Find("[walkable]");
+        var collider=walkable.Find("MeshCollider").GetComponent<MeshCollider>();
+        var original=collider.sharedMesh;
+        var body=car.interior.gameObject.AddComponent<Rigidbody>();body.isKinematic=true;
+        walkable.gameObject.SetActive(true);
+        collider.gameObject.SetActive(true);
+        collider.enabled=true;
+        var layout=Activator.CreateInstance(T("BodyLengthLayout"),F,null,
+            new object[]{9,(float)Call("BodyPhysicsProfile","Delta",9)},null);
+        float rearShift=(float)Get(layout,"RearShift");
+        foreach(bool activeAtConversion in new[]{false,true})
+        {
+            walkable.gameObject.SetActive(true);
+            var source=UnityEngine.Object.Instantiate(original);source.name=original.name;
+            collider.sharedMesh=source;
+            source.UploadMeshData(true);
+            Physics.SyncTransforms();
+            var stockRay=new Ray(new Vector3(.5f,1.8f,.2f),Vector3.down);
+            Check(collider.Raycast(stockRay,out var stockDeck,.5f),"Stock walkable mesh supports the cab deck");
+            walkable.gameObject.SetActive(activeAtConversion);
+            var physical=Call("BodyLengthPhysical","Prepare",car,layout);
+            Call(physical.GetType(),"Apply",physical);Call(physical.GetType(),"Assert",physical);
+            var resized=collider.sharedMesh;
+            walkable.gameObject.SetActive(true);
+            Physics.SyncTransforms();yield return null;
+            var convertedRay=new Ray(stockRay.origin+Vector3.forward*rearShift,Vector3.down);
+            Check(collider.Raycast(convertedRay,out var convertedDeck,.5f),"Converted walkable mesh supports the shifted cab deck");
+            Near(convertedDeck.point.y,stockDeck.point.y,"Cab deck height after 2-8-0 conversion");
+            walkable.gameObject.SetActive(activeAtConversion);
+            Mark("GPU-only walkable restore: active="+activeAtConversion+" options="+collider.cookingOptions);
+            Call(physical.GetType(),"Restore",physical);((IDisposable)physical).Dispose();
+            Check(collider.sharedMesh==source&&!source.isReadable,"Stock GPU-only walkable mesh is rebound");
+            walkable.gameObject.SetActive(true);Physics.SyncTransforms();
+            Check(collider.Raycast(stockRay,out var restoredDeck,.5f),"Stock deck is walkable again after restoration");
+            Near(restoredDeck.point.y,stockDeck.point.y,"Restored cab deck height");
+            yield return null;
+            Check(resized==null,"Converted mesh released after rebinding GPU-only stock contact");
+            collider.sharedMesh=original;
+            UnityEngine.Object.Destroy(source);
+        }
+        var retiredStock=UnityEngine.Object.Instantiate(original);retiredStock.name=original.name;
+        collider.sharedMesh=retiredStock;
+        retiredStock.UploadMeshData(true);
+        var recipe=Call("BodyLengthRecipe","Native",9);
+        var restoration=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
+        var retiredConversion=collider.sharedMesh;
+        UnityEngine.Object.Destroy(retiredStock);yield return null;
+        Check(retiredStock==null&&collider.sharedMesh==retiredConversion,"Fixture retires the unbound stock walkable source");
+        Call(restoration.GetType(),"RestoreStock",restoration);
+        Check(collider.sharedMesh!=null&&collider.sharedMesh.name==original.name,"Stock walkable contact recovered after native source retirement");
+        Physics.SyncTransforms();
+        Check(collider.Raycast(new Ray(new Vector3(.5f,1.8f,.2f),Vector3.down),out _,.5f),"Recovered stock cab deck is walkable");
+        yield return null;
+        Check(retiredConversion==null,"Converted walkable mesh released after recovering stock");
+        restoration=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
+        Call(restoration.GetType(),"RestoreStock",restoration);
+        Check(collider.sharedMesh!=null&&collider.sharedMesh.name==original.name,"Recovered stock contact supports another full conversion and return");
+
+        var items=car.interior.Find("[items]/MeshCollider").GetComponent<MeshCollider>();
+        var originalItems=items.sharedMesh;
+        var retiredItems=UnityEngine.Object.Instantiate(originalItems);retiredItems.name=originalItems.name;
+        items.sharedMesh=retiredItems;
+        retiredItems.UploadMeshData(true);
+        var otherRecipe=Call("BodyLengthRecipe","Native",11);
+        restoration=Call("BodyLengthRestoration","RestoreEarly",car,otherRecipe);
+        var convertedItems=items.sharedMesh;
+        Check(convertedItems!=retiredItems,"The second arrangement replaces the native item surface");
+        UnityEngine.Object.Destroy(retiredItems);yield return null;
+        Call(restoration.GetType(),"RestoreStock",restoration);
+        Check(items.sharedMesh!=null&&items.sharedMesh.isReadable&&items.sharedMesh.name==originalItems.name,
+            "The same fallback recovers the separate stock item collider");
+        yield return null;
+        Check(convertedItems==null,"Converted item mesh is released after stock recovery");
+        restoration=Call("BodyLengthRestoration","RestoreEarly",car,otherRecipe);
+        Call(restoration.GetType(),"RestoreStock",restoration);
+        Check(items.sharedMesh!=null&&items.sharedMesh.name==originalItems.name,
+            "A recovered item collider supports a repeat switch");
+        UnityEngine.Object.Destroy(car.interior.gameObject);UnityEngine.Object.Destroy(car.gameObject);
+        yield return null;
     }
     static IEnumerator RunNativeGadgetLifecycle(GameObject template)
     {

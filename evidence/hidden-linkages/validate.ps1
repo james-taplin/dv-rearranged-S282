@@ -30,6 +30,7 @@ foreach($member in @('public bool IsChildOf\(Transform t\)','public static Vecto
 }
 $stubs=$stubs.Replace('public Vector3[] vertices=Array.Empty<Vector3>();','private Vector3[] data=Array.Empty<Vector3>(); public Vector3[] FixturePositions=>data.ToArray(); public Vector3[] vertices {get {if(!isReadable)throw new InvalidOperationException("Native mesh is CPU-unreadable");return data.ToArray();}set{data=value.ToArray();}}')
 $stubs=$stubs.Replace('public int vertexCount=>vertices.Length;','public int vertexCount=>data.Length;')
+$stubs=$stubs.Replace('set{data=value.ToArray();}','set{VertexUploads++;data=value.ToArray();}')
 $stubs=$stubs.Replace('public void RecalculateBounds()=>throw new InvalidOperationException("Legacy retarget must retain its existing LOD bounds policy");','public void RecalculateBounds(){}')
 $stubCopy=Join-Path $OutputDirectory 'Fixture.Stubs.cs'
 Set-Content -LiteralPath $stubCopy -Value $stubs -Encoding UTF8

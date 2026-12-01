@@ -82,6 +82,24 @@ internal static class DriveProbe
             Check(host.Outputs.Matches(MultiplayerSync.SessionEpoch,12,2),"Host publishes valid per-group outputs tied to the current arrangement revision");
             host.Definitions[0].Engine.torqueOut.Value=10000;host.Definitions[1].Engine.torqueOut.Value=20000;
             Check(!host.NativeForceAllowed()&&host.Vehicle.Bogies.All(b=>b.appliedForce==500),"Host limits and applies each native group force exactly once through its mapped bogie");
+            var forceInput=new[]{1200f,-450f};var contacts=new int[,]{{2,1},{0,3}};var forceBuffer=new float[2];
+            var expected=GroupForceRouting.Distribute(forceInput,contacts);
+            GroupForceRouting.DistributeInto(forceInput,contacts,forceBuffer);
+            Check(forceBuffer.SequenceEqual(expected)&&forceBuffer[0]==800&&forceBuffer[1]==-50,"Reusable force buffer preserves shared-bogie allocation and opposing force signs");
+            forceInput[0]=forceInput[1]=0;GroupForceRouting.DistributeInto(forceInput,contacts,forceBuffer);
+            Check(forceBuffer.All(f=>f==0),"Reused output never retains prior force");
+            for(int i=0;i<100;i++)GroupForceRouting.DistributeInto(forceInput,contacts,forceBuffer);
+            long allocatedBefore=GC.GetAllocatedBytesForCurrentThread();
+            for(int i=0;i<10000;i++)GroupForceRouting.DistributeInto(forceInput,contacts,forceBuffer);
+            long bufferBytes=GC.GetAllocatedBytesForCurrentThread()-allocatedBefore;
+            Check(bufferBytes==0,"10000 warmed force routing calls allocate zero managed bytes");
+            allocatedBefore=GC.GetAllocatedBytesForCurrentThread();
+            for(int i=0;i<10000;i++)GC.KeepAlive(GroupForceRouting.Distribute(forceInput,contacts));
+            long allocatingBytes=GC.GetAllocatedBytesForCurrentThread()-allocatedBefore;
+            host.Definitions[0].Engine.torqueOut.Value=host.Definitions[1].Engine.torqueOut.Value=0;
+            foreach(var bogie in host.Vehicle.Bogies)bogie.appliedForce=0;
+            host.NativeForceAllowed();
+            Check(host.Vehicle.Bogies.All(b=>b.appliedForce==0),"Production force path clears cached forces when torque stops");
             Role(false);
             Check(!host.NativeForceAllowed(),"Authority loss blocks force application before the owner next updates");
             int writes=NativeSlipRuntimeState.GroupWrites;NativeSlipRuntimeState.Latest.Prepare();
@@ -97,6 +115,7 @@ internal static class DriveProbe
             Check(new[]{guest,host,pending,replaced}.SelectMany(c=>c.Definitions).All(d=>d.Engine.crankRpm.connectionErrors==0),"All activation/retirement paths avoid native duplicate-connection errors");
             Directory.CreateDirectory(args[0]);File.WriteAllText(Path.Combine(args[0],"drive-authority.json"),new JObject{
                 ["passed"]=true,["count"]=checks.Count,["checks"]=new JArray(checks),
+                ["routingCalls"]=10000,["allocatingRouteBytes"]=allocatingBytes,["bufferRouteBytes"]=bufferBytes,
                 ["limitations"]="Entire production IndependentDrive, IndependentDriveReplication and GroupForceRouting execute with narrow Unity/native ECS/animation API substitutes. Confirms ownership boundaries and integration calls, not real physics magnitudes, native ECS scheduling, network delivery or native animation evaluation. Separate native World and Unity phase fixtures cover those available native boundaries."
             }.ToString());Console.WriteLine("PASS "+checks.Count+" independent-drive authority checks");return 0;
         }

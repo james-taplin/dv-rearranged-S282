@@ -71,6 +71,14 @@ internal static class Program
                 }
             }
         }
+        if (caps)
+        {
+            int firstCap = mesh.LastCentreline.Count * Original.Profile.Length;
+            for (int i = firstCap; i < mesh.UV.Count; i++)
+                Check(mesh.UV[i].x > AtlasMin.x && mesh.UV[i].x < AtlasMax.x &&
+                    mesh.UV[i].y > AtlasMin.y && mesh.UV[i].y < AtlasMax.y,
+                    name + " end cap samples outside the native pipe shaft island");
+        }
         Sound(mesh);
     }
     private static void Main(string[] args)

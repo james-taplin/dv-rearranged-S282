@@ -5,7 +5,7 @@ using System.Linq;
 using N = System.Numerics;
 namespace UnityEngine
 {
-    public class Object { public string name; }
+    public class Object { public string name; public int GetInstanceID()=>System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this); }
     public class Component : Object
     {
         public GameObject gameObject;
@@ -146,6 +146,9 @@ namespace RearrangedS282
         internal static bool Owns(Animator animator) => Owned.Contains(animator);
     }
     internal sealed class MalletAnimatorMirror : MonoBehaviour { internal bool CopySpeed = true; }
+    // Minimal ownership boundary; the Unity fixture separately exercises the
+    // real FranklinUnitPresentation and its LOD/mesh lifecycle.
+    internal sealed class FranklinUnitPresentation : MonoBehaviour { internal Transform DiagnosticMainRod { get; set; } }
     internal static class AssetBundleLoader
     {
         public static RuntimeAnimatorController FranklinBAnimCtrl = new() { State = DriveQuartering.FranklinState };

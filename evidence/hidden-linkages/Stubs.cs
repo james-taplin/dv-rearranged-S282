@@ -5,6 +5,7 @@ namespace UnityEngine
 {
     public sealed partial class Mesh
     {
+        public static long VertexUploads;
         public int[] GetTriangles(int section){if(section!=0)throw new InvalidOperationException("Native linkage fixture has one submesh");return triangles.ToArray();}
         public void SetTriangles(int[] value,int section){if(section!=0)throw new InvalidOperationException("Native linkage fixture has one submesh");triangles=value.ToArray();}
     }

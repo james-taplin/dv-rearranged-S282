@@ -291,6 +291,9 @@ internal static class HiddenLinkageFixture
                 rig.Pose(clip,frame);reference.Pose(clip,frame);
                 var source=rig.parts.ToDictionary(x=>x.Key,x=>(p:x.Value.localPosition,q:x.Value.localRotation,s:x.Value.localScale));
                 Update(rig);poses++;
+                long uploaded=Mesh.VertexUploads;
+                Update(rig);
+                Check(Mesh.VertexUploads==uploaded,"Identical pose skips mesh uploads while preserving transform/LOD updates");
                 foreach(var spec in relevant)
                 {
                     var proxy=rig.Proxy(spec.path);var mesh=proxy.GetComponent<MeshFilter>().sharedMesh;

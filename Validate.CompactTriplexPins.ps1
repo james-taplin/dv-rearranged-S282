@@ -12,13 +12,13 @@ $engine=Extract 'RearrangedS282/WheelRearranger.Articulated.cs' 'private void Co
 $single=Extract 'RearrangedS282/WheelRearranger.Triplex.cs' 'private void ConfigureSingleDriverDrive('
 foreach ($body in @($engine,$single)) {
  if (-not $body.Contains('main.GetComponent<MeshRenderer>().enabled = true;') -or
-     -not $body.Contains('cutoff.GetComponent<MeshRenderer>().enabled = true;')) { throw 'Shared Franklin renderer restoration missing' }
+     -not $body.Contains('cutoff.GetComponent<MeshRenderer>().enabled = false;')) { throw 'Shared Franklin main-rod restoration or obsolete crank hiding missing' }
 }
-$oldEngine=$engine.Replace('main.GetComponent<MeshRenderer>().enabled = true;','').Replace('cutoff.GetComponent<MeshRenderer>().enabled = true;','').Replace('ConfigureEngineDrive(','ConfigurePreviousEngineDrive(')
-$oldSingle=$single.Replace('main.GetComponent<MeshRenderer>().enabled = true;','').Replace('cutoff.GetComponent<MeshRenderer>().enabled = true;','').Replace('ConfigureSingleDriverDrive(','ConfigurePreviousSingleDriverDrive(')
+$oldEngine=$engine.Replace('main.GetComponent<MeshRenderer>().enabled = true;','').Replace('ConfigureEngineDrive(','ConfigurePreviousEngineDrive(')
+$oldSingle=$single.Replace('main.GetComponent<MeshRenderer>().enabled = true;','').Replace('ConfigureSingleDriverDrive(','ConfigurePreviousSingleDriverDrive(')
 $previous=$current.Replace('ConfigureTriplexDrive(','ConfigurePreviousTriplexDrive(').Replace('ConfigureEngineDrive(','ConfigurePreviousEngineDrive(').Replace('ConfigureSingleDriverDrive(','ConfigurePreviousSingleDriverDrive(')
-# The previous compact triplex already repaired its pin, but not a hidden main rod.
-$previous=$previous.Replace('ConfigurePreviousEngineDrive(drive, MeshFinder.Instance.DuplexMainRodMesh, true);', 'ConfigurePreviousEngineDrive(drive, MeshFinder.Instance.DuplexMainRodMesh, true); RequireArticulatedPart(drive, "s282_mech_wheels_connect/s282_mech_connect_to_cutoff_base").GetComponent<MeshRenderer>().enabled = true;')
+# Negative controls omit only main-rod renderer restoration. The obsolete arm's
+# visibility is independent of the inherited hidden-main-rod defect.
 $stubs=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'evidence/steam-pipe-tests/ActorStubs.cs') -Raw
 $stubs=$stubs.Replace('public sealed class Animator:MonoBehaviour{}','public sealed class Animator:MonoBehaviour{ public object runtimeAnimatorController; }')
 $stubs=$stubs.Replace('public Quaternion localRotation = Quaternion.identity;','public Quaternion localRotation = Quaternion.identity; public Vector3 localEulerAngles { set { localRotation=Quaternion.Euler(value.x,value.y,value.z); } }')
