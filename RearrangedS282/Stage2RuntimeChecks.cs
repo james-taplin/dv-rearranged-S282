@@ -384,6 +384,7 @@ namespace RearrangedS282
                 if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
                 controlBefore=Capture(control);
                 rotationBaseline=CaptureRotation(subject);report["bodyRotationBaseline"]=rotationBaseline;
+                report["bodyDynamoBaseline"]=CaptureDynamo(subject);
                 // Validate the attached tender and free rear before any test
                 // mutation; the real conversion checks the swept path each time.
                 using(BodyLengthTender.Begin(subject,subject.GetComponent<BodyLengthRestoration>()?.Layout?.Delta??0f)){}
@@ -401,6 +402,7 @@ namespace RearrangedS282
                 {
                     if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
                     row["rotationBefore"]=CaptureRotation(subject);
+                    row["dynamoBefore"]=CaptureDynamo(subject);
                     switched=runner.TrySwitchStructuralBody(id,false);
                     if(!switched)throw new InvalidOperationException(runner.LastConventionalError??"Manual body conversion refused.");
                 }
@@ -409,6 +411,9 @@ namespace RearrangedS282
                 yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
                 for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&!runner.BigEndCupsReady;frame++)yield return null;
                 yield return new WaitForEndOfFrame();
+                // Evidence only: never changes the case result.
+                row["dynamoAfter"]=CaptureDynamo(subject);
+                row["dynamoComparison"]=CompareDynamo((JObject)report["bodyDynamoBaseline"],(JObject)row["dynamoAfter"]);
                 try
                 {
                     if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
@@ -565,6 +570,8 @@ namespace RearrangedS282
                 if (!prepared) throw new InvalidOperationException("Could not prepare unpowered stock reference.");
                 tenderBaseline = CaptureTenderBogies(subject);
                 before = Capture(subject); controlBefore = Capture(control);
+                report["dynamoBaseline"] = CaptureDynamo(subject);
+                report["linkageFramesStock"] = runner.LinkageFrameReport();
             }
             catch (Exception ex) { report["error"] = ex.ToString(); }
             if (before != null && controlBefore != null)
@@ -586,12 +593,17 @@ namespace RearrangedS282
                     bool switched = false;
                     yield return WaitForConversionReady(runner);
                     if (AbortForReadiness(report, subject, control)) break;
+                    result["dynamoBefore"] = CaptureDynamo(subject);
                     try { result["rotationBefore"]=CaptureRotation(subject);switched = runner.TrySwitchStructural(id, test.Tender); }
                     catch (Exception ex) { result["error"] = ex.ToString(); }
                     yield return new WaitForFixedUpdate();
                     yield return new WaitForFixedUpdate();
                     for (int frame = 0; frame < 120 && StructuralReadinessError(subject, control) == null && (!runner.BigEndCupsReady || test.Tender && runner.TenderEffectsRoot == null); frame++) yield return null;
                     yield return new WaitForEndOfFrame();
+                    // Evidence only: never changes the case result.
+                    result["dynamoAfter"] = CaptureDynamo(subject);
+                    result["dynamoComparison"] = CompareDynamo((JObject)report["dynamoBaseline"], (JObject)result["dynamoAfter"]);
+                    if (switched) { try { result["linkageFrames"] = runner.LinkageFrameReport(); } catch (Exception ex) { result["linkageFramesError"] = ex.ToString(); } }
                     if (AbortForReadiness(report, subject, control))
                     {
                         result["status"] = "aborted-readiness";
@@ -697,6 +709,8 @@ namespace RearrangedS282
                     {
                         result["restored"] = Capture(subject);
                         result["tenderRestored"] = CaptureTenderBogies(subject);
+                        result["dynamoRestored"] = CaptureDynamo(subject);
+                        result["dynamoRestoredComparison"] = CompareDynamo((JObject)report["dynamoBaseline"], (JObject)result["dynamoRestored"]);
                         if (!JToken.DeepEquals(before, result["restored"]) || !JToken.DeepEquals(controlBefore, Capture(control)) ||
                             !JToken.DeepEquals(tenderBaseline, result["tenderRestored"]) || runner.PoweredTenderSelected || runner.TenderEffectsRoot != null)
                             throw new InvalidOperationException("Stock restoration or second-car isolation failed.");

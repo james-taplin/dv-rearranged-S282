@@ -1,6 +1,8 @@
 param(
  [string]$OutputDirectory=(Join-Path $PSScriptRoot '..\..\build\offline-validation\HiddenLinkages'),
- [string]$ExportDirectory=(Join-Path $PSScriptRoot '..\..\build\hidden-linkages\export-smoke')
+ [string]$ExportDirectory=(Join-Path $PSScriptRoot '..\..\build\hidden-linkages\export-smoke'),
+ # 3.0.4-indev+ in-game structural report: measured drive roots, lubricator and pins.
+ [string]$StructuralReport='B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282\stage2-runtime-checks.json'
 )
 $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
@@ -14,11 +16,9 @@ if([IO.Path]::GetFullPath($ExportDirectory) -ne [IO.Path]::GetFullPath($exportTa
 }
 & 'C:\Users\james\AppData\Local\Python\pythoncore-3.14-64\python.exe' (Join-Path $PSScriptRoot 'measure_native.py') --output (Join-Path $OutputDirectory 'native-measurements.json')
 if($LASTEXITCODE -ne 0){throw 'Native measurement baseline failed'}
-foreach($entry in @(@('layout_provenance.py','layout-provenance.json'),@('articulated_layouts.py','articulated-layouts.json'))) {
-    $helper=$entry[0]
-    & 'C:\Users\james\AppData\Local\Python\pythoncore-3.14-64\python.exe' (Join-Path $PSScriptRoot $helper) --output (Join-Path $OutputDirectory $entry[1])
-    if($LASTEXITCODE -ne 0){throw "Actual-source map provenance failed: $helper"}
-}
+if(-not(Test-Path -LiteralPath $StructuralReport)){throw "Missing structural report: $StructuralReport"}
+& 'C:\Users\james\AppData\Local\Python\pythoncore-3.14-64\python.exe' -I (Join-Path $PSScriptRoot 'structural_layouts.py') --report $StructuralReport --conventional (Join-Path $OutputDirectory 'layout-provenance.json') --articulated (Join-Path $OutputDirectory 'articulated-layouts.json')
+if($LASTEXITCODE -ne 0){throw 'Structural report layouts are missing or inconsistent'}
 $stubs=Get-Content -LiteralPath (Join-Path $root 'evidence\fourteen-spacing-tests\Stubs.cs') -Raw
 $stubs=$stubs.Replace('public sealed class Transform :','public sealed partial class Transform :')
 $stubs=$stubs.Replace('public struct Matrix4x4','public partial struct Matrix4x4')
@@ -54,9 +54,10 @@ Set-Content -LiteralPath $projectPath -Value $project -Encoding UTF8
 if($LASTEXITCODE -ne 0){throw 'Hidden linkage geometry validation failed'}
 $report=Join-Path $OutputDirectory 'validation.json'
 $result=Get-Content -LiteralPath $report -Raw|ConvertFrom-Json
-$provenance=@('RearrangedS282\DriveRetarget.cs','RearrangedS282\MeshFinder.cs','RearrangedS282\RodRemesher.cs','RearrangedS282\WheelRearranger.HiddenLinkages.cs','RearrangedS282\WheelArrangement.cs','evidence\hidden-linkages\Program.cs','evidence\hidden-linkages\Owner.cs','evidence\hidden-linkages\Stubs.cs','evidence\hidden-linkages\validate.ps1','evidence\hidden-linkages\measure_native.py','evidence\hidden-linkages\layout_provenance.py','evidence\hidden-linkages\articulated_layouts.py')|ForEach-Object {
+$provenance=@('RearrangedS282\DriveRetarget.cs','RearrangedS282\MeshFinder.cs','RearrangedS282\RodRemesher.cs','RearrangedS282\WheelRearranger.HiddenLinkages.cs','RearrangedS282\WheelArrangement.cs','evidence\hidden-linkages\Program.cs','evidence\hidden-linkages\Owner.cs','evidence\hidden-linkages\Stubs.cs','evidence\hidden-linkages\validate.ps1','evidence\hidden-linkages\measure_native.py','evidence\hidden-linkages\structural_layouts.py')|ForEach-Object {
     [pscustomobject]@{path=$_;sha256=(Get-FileHash -LiteralPath (Join-Path $root $_) -Algorithm SHA256).Hash}
 }
 $result|Add-Member sourceHashes $provenance
+$result|Add-Member structuralReport ([pscustomobject]@{path=$StructuralReport;sha256=(Get-FileHash -LiteralPath $StructuralReport -Algorithm SHA256).Hash})
 $result|Add-Member utc ([DateTime]::UtcNow.ToString('o'))
 $result|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $report -Encoding UTF8

@@ -1,3 +1,36 @@
+## 1 December 2026: 3.0.4-indev structural capture build (built and installed; not committed, pushed or published)
+
+The version string reuses the 14 Nov 3.0.4-indev number at James's request. Its
+package is in release/3.0.4-indev/structural-capture-20261201; the older
+review-fixes folder there is untouched. Seeded from the 3.0.3 ZIP with new
+core/bridge DLLs, both built with 0 warnings and 0 errors (Stage 3). ZIP SHA256
+77271CA0...CC38ED; 42 files installed and hash-verified; Settings.xml
+preserved. The previous 3.0.3 report is in
+build/release-3.0.4-indev/pre-install-stage2-runtime-checks-3.0.3.json.
+
+The structural test now records, as evidence only (never affects a case):
+- `dynamoBaseline`, plus `dynamoBefore`/`dynamoAfter`/`dynamoComparison` and
+  `dynamoRestored` per running-gear case, with the same per body-suite row. It
+  captures the C_Dynamo hierarchy: local and car-frame rotations, rigidbody
+  poses, hinge angle/anchors/spring/limits, ownership by BodyLengthCab and the
+  DV control value. Lead from Alex052560 (Nexus): after conversion the switch is
+  handle-down when off and turns the other way. The suspect is
+  GeometryState restoring stale localRotation onto C_Dynamo parts
+  (WheelRearranger.Conventional.cs ~513-527).
+- `linkageFrames` per case (`linkageFramesStock` at stock): drive L/R
+  body-frame pose, lubricator localPosition and the articulated pin.
+
+The hidden-linkage fixtures (evidence/hidden-linkages/validate.ps1 and
+Validate.LittleBoyLinkages.ps1) now read layouts from a structural report via
+structural_layouts.py (-StructuralReport, default: the installed report), not
+from layout_provenance.py, articulated_layouts.py or prepare_linkage_replay.py.
+Those scripts are retained but unused. Program.cs uses each measured root
+pose when present. Both fixtures FAIL until a 3.0.4-indev structural run
+exists. A synthetic report smoke-test showed the fixture compiles and runs.
+
+Needs: James's in-game structural run on 3.0.4-indev, then both fixtures
+rerun against it.
+
 ## 29 November 2026: first-step cab collision follow-up
 
 Checked the installed Assembly-CSharp.dll with ILSpy. On entry,

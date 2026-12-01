@@ -170,6 +170,9 @@ internal static class HiddenLinkageFixture
                 foreach(var rig in new[]{left,right})
                 {
                     rig.drive.localPosition=new(0,0,offset);rig.drive.localScale=new(rig.left?-1:1,scale,scale);
+                    // Structural-report layouts carry each root's measured body-frame pose.
+                    if(layout.TryGetProperty(rig.left?"driveL":"driveR",out var measured))
+                    {rig.drive.localPosition=V(measured.GetProperty("position"));rig.drive.localScale=V(measured.GetProperty("scale"));}
                     if(articulated)
                     {
                         float pin=layout.GetProperty("pinZ").GetSingle();var turn=Matrix4x4.TRS(new(0,0,pin),Quaternion.AngleAxis(yaw,Vector3.up),Vector3.one)*Matrix4x4.TRS(new(0,0,-pin),Quaternion.identity,Vector3.one);

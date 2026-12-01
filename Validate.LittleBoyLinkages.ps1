@@ -1,6 +1,7 @@
 param(
  [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build\offline-validation\LittleBoyLinkages'),
- [string]$GeometryReceipt=(Join-Path $PSScriptRoot 'build\offline-validation\LittleBoy\validation.json'),
+ # 3.0.4-indev+ in-game structural report: measured ID50 drive roots, lubricator and pin.
+ [string]$StructuralReport='B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282\stage2-runtime-checks.json',
  [string]$ExportDirectory=(Join-Path $PSScriptRoot 'build\hidden-linkages\export-smoke')
 )
 $ErrorActionPreference='Stop'
@@ -13,8 +14,9 @@ Get-ChildItem -LiteralPath $ExportDirectory -Filter '*.obj' -File|ForEach-Object
 $fixture=Join-Path $PSScriptRoot 'evidence\hidden-linkages'
 $python='C:\Users\james\AppData\Local\Python\pythoncore-3.14-64\python.exe'
 $maps=Join-Path $OutputDirectory 'little-boy-map.json'
-& $python (Join-Path $PSScriptRoot 'evidence\little-boy-tests\prepare_linkage_replay.py') --output $maps --geometry-receipt $GeometryReceipt
-if($LASTEXITCODE -ne 0){throw 'ID37/50 map provenance did not match'}
+if(-not(Test-Path -LiteralPath $StructuralReport)){throw "Missing structural report: $StructuralReport"}
+& $python -I (Join-Path $fixture 'structural_layouts.py') --report $StructuralReport --little-boy $maps
+if($LASTEXITCODE -ne 0){throw 'ID50 structural report layout is missing or inconsistent'}
 $measure=Join-Path $OutputDirectory 'native-measurements.json'
 & $python (Join-Path $fixture 'measure_native.py') --output $measure
 if($LASTEXITCODE -ne 0){throw 'Native linkage measurement failed'}
