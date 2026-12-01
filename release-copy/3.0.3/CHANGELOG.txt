@@ -6,7 +6,12 @@ Changes since 3.0.2
 - fixed falling through the cab floor, or being pushed out of the cab,
   on a converted locomotive when ZCouplers' "Toggle Buffers Visuals" is
   off. that setting switches the S282 over to its older walkable
-  colliders, which now move and stretch with a converted body.
+  colliders.
+- the S282's older walkable colliders ([walkable]/[old]) now move and
+  stretch with a converted body. the cab group slides with the cab, and
+  the other boxes and capsules stretch across a body cut or move with
+  their part of the body. the cylinder pieces stay with the arrangement
+  code that already moves them.
 - fixed returning a converted locomotive to stock failing with
   "Borrowed source mesh was not restored". the mod now falls back to the
   exact stock walkable mesh when the game won't rebind its own.
