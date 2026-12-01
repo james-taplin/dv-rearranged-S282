@@ -1,0 +1,60 @@
+Rearranged S282 B99 Fork 3.0.3
+Wheel arrangements in radio order
+
+* Optional powered tender available. The Erie enables it by default.
+
+ 0  4-4-0 American *
+ 1  4-4-2 Atlantic *
+ 2  4-4-4 Reading *
+ 3  4-6-0 Ten-wheeler *
+ 4  4-6-2 Pacific *
+ 5  4-6-4 Hudson *
+ 6  0-8-0 Eight–wheel switcher *
+ 7  0-8-2 *
+ 8  0-8-4 *
+ 9  2-8-0 Consolidation *
+10  2-8-2 Mikado *
+11  2-8-4 Berkshire *
+12  2-8-0 High-speed Consolidation *
+13  2-8-2 High-speed Mikado *
+14  2-8-4 High-speed Berkshire *
+15  4-8-0 Twelve wheeler *
+16  4-8-2 Mountain *
+17  4-8-4 Northern *
+18  0-10-0 Ten-wheel switcher *
+19  0-10-2 Union *
+20  0-10-4 *
+21  2-10-0 Decapod *
+22  2-10-2 Santa Fe *
+23  2-10-4 Texas *
+24  4-10-0 Mastodon *
+25  4-10-2 Southern Pacific *
+26  4-10-4 *
+27  0-12-0 Twelve-wheel switcher *
+28  2-12-0 *
+29  2-12-2 *
+30  4-12-2 Union Pacific *
+31  2-4-4-2 Articulated *
+32  4-4-4-4 Articulated *
+33  4-0-4 Drivers not found
+34  2-6-0 Mogul *
+35  2-4-0 *
+36  2-2-2 Super Single
+37  2-6-6-2 Articulated Mallet *
+38  2-2-2-2-2 Articulated Triplex
+39  4-14-4 *
+40  0-2-2-2-0 Articulated Triplex
+41  0-8-8-0 Angus *
+42  2-6-8-0 Gt. Northern *
+43  2-8-8-8-2 Erie Triplex *
+44  2-6-2 Prairie *
+45  2-6-6-0 Articulated Mallet *
+46  2-10-10-2 Articulated Mallet *
+47  2-4-4-4-0 Articulated Triplex
+48  4-8-2 Express *
+49  4-6-2 Scotch Glider *
+50  4-6-6-4 Little Boy
+51  4-6-2 Alternate *
+52  0-6-6-0 *
+53  6-8-6 Easy Rider *
+54  4-2-2 Stirling Single

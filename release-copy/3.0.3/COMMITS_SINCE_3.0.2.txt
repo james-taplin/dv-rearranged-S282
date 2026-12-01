@@ -1,0 +1,9 @@
+Commits on 3.X.X-dev since the 3.0.2 release (f353ebb7):
+
+bcf8a93e Checkpoint: cab-test2 walkable restore fallback and fresh body exports
+64cad19e Checkpoint: compound feedwater, extra-engine chest sound, articulated oil cup rays
+c0e004cf Record 3.0.2 release texts and 29 Nov cab investigation notes
+6ff1afd9 Record 3.x repair ledger, cab collision brief and 3.0.3 review brief
+815f1745 Record open 3.x compatibility reports in TODO
+4038a371 Commit preserved test fixture updates after compile check
+f1f7c2b7 Move the native [walkable]/[old] colliders with a converted body

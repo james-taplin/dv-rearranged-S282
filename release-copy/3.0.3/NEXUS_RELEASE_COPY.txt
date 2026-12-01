@@ -1,0 +1,19 @@
+REARRANGED S282 B99 FORK 3.0.3
+
+55 wheel arrangements for the native S282 in Derail Valley B99.
+Install the complete ZIP through Unity Mod Manager 0.27.3 or later.
+Requires Locomotive Mesh Splitter and DV Car Changer for B99.
+Multiplayer is optional. For multiplayer, every peer needs the same
+complete 3.0.3 package and DV Multiplayer 0.1.16.0-beta.
+
+Fixes falling through or being pushed out of a converted cab with
+ZCouplers' buffer visuals off, and the "Borrowed source mesh was not
+restored" error when returning to stock. The compound injector no
+longer raises boiler pressure. Extra engines get their own steam-chest
+sound and easier-to-click oil cups on articulated layouts.
+Keep Settings.xml when updating. Select 3.0.3 explicitly if the manager
+regards an installed 3.0.9.x development build as numerically newer.
+
+See README.txt, UMM_OPTIONS.txt and CHANGELOG.txt for use and changes.
+
+Prepared for manual Nexus upload; no upload has been performed.
