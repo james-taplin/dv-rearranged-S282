@@ -1,5 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DV.ModularAudioCar;
 using DV.Simulation.Controllers;
@@ -81,8 +82,33 @@ namespace RearrangedS282
             SetThreeCylinderCasings(ThreeCylinderWanted(id) && id != (int)WheelArrangementType.s282);
         }
 
+        // James, 1 Dec 2026: the native front boiler support (a trapezoidal plate across the frames
+        // at z10.52, between the two Gresley lever planes) hid the inside cylinder and the levers
+        // clipped through it. Its renderers are hidden while the three-cylinder option is active and
+        // restored on every switch. Presentation only: colliders, mass and body recipes are unchanged.
+        private const string FrontBoilerSupport = "s282a_front_boiler_support";
+        private readonly List<(Renderer Renderer, bool Enabled)> threeCylinderHiddenPlates = new List<(Renderer, bool)>();
+
+        private void HideFrontBoilerSupport()
+        {
+            foreach (var renderer in loco.GetComponentsInChildren<Renderer>(true))
+                if (renderer != null && renderer.name.StartsWith(FrontBoilerSupport, StringComparison.Ordinal))
+                {
+                    threeCylinderHiddenPlates.Add((renderer, renderer.enabled));
+                    renderer.enabled = false;
+                }
+            if (threeCylinderHiddenPlates.Count == 0) Main.Logger.Warning("Three-cylinder test: the native front boiler support plate was not found to hide.");
+        }
+
+        private void RestoreFrontBoilerSupport()
+        {
+            foreach (var (renderer, enabled) in threeCylinderHiddenPlates) if (renderer != null) renderer.enabled = enabled;
+            threeCylinderHiddenPlates.Clear();
+        }
+
         private void SuspendThreeCylinder()
         {
+            RestoreFrontBoilerSupport();
             if (threeCylinderMotion != null) { threeCylinderMotion.Dispose(); threeCylinderMotion = null; }
             threeCylinderAudio?.Restore(); threeCylinderAudio = null; threeCylinderReader = null;
             threeCylinderEngine?.Restore();
@@ -154,10 +180,11 @@ namespace RearrangedS282
             threeCylinderMotion = ThreeCylinderInsideMotion.Bind(driveR, secondRightDriveWheel, secondLeftDriveWheel, rodMaterial,
                 ThreeCylinderCasingRenderer(), renderers => explosionMaterials?.Forget(renderers),
                 driveR.Find("s282_mech_cylinder_rod"), driveL.Find("s282_mech_cylinder_rod"), threeCylinderCasingFrontZ);
+            HideFrontBoilerSupport();
 
             Main.Logger.Log($"Three-cylinder test on {WheelArrangement.WheelArrangementNames[id]}: {engine.numCylinders} cylinders, bore {engine.cylinderBore:F3} m " +
                 $"(casing scale x{ThreeCylinderCasingShape.BoreScale:F3}), 120-degree cranks, {(threeCylinderAudio != null ? "six-beat chuffs" : "six-beat chuffs when the audio loads")}, " +
-                $"inside cylinder and Gresley gear (casing front z{threeCylinderCasingFrontZ:F3}).");
+                $"inside cylinder and Gresley gear (casing front z{threeCylinderCasingFrontZ:F3}); {threeCylinderHiddenPlates.Count} front boiler support renderer(s) hidden.");
         }
     }
 }
