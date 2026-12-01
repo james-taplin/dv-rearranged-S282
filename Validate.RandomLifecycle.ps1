@@ -94,6 +94,9 @@ namespace RearrangedS282 {
    Check(!added.spawn686 && !added.RandomWAs.Contains(WheelArrangementType.s686),"6-8-6 Easy Rider random-spawn option defaults off and stays outside the default pool");
    Check(!added.spawn422 && !added.RandomWAs.Contains(WheelArrangementType.s422),"4-2-2 Stirling Single random-spawn option defaults off and stays outside the default pool");
    Check(!added.spawn2882Simple && !added.RandomWAs.Contains(WheelArrangementType.s2882Simple),"2-8-8-2 Simple Simon random-spawn option defaults off and stays outside the default pool");
+   Check(Enumerable.Range(0,WheelArrangement.SupportedCount).Where(TrailingBogieFrameOptions.Supports).SequenceEqual(new[]{2,5,8,11,14,17,20,23,26,32,33,39}),"Two-axle trailing bogie frame is offered on every x-x-4 (including the 4-0-4) except the 4-6-6-4, which already has it");
+   Check(added.trailingBogieFrameArrangements.Length==0 && !Enumerable.Range(0,WheelArrangement.SupportedCount).Any(added.TrailingBogieFrame),"Two-axle trailing bogie frame defaults off");
+   var framed=new Settings{trailingBogieFrameArrangements=new[]{17,50,10}};Check(framed.TrailingBogieFrame(17) && !framed.TrailingBogieFrame(50) && !framed.TrailingBogieFrame(10),"Only supported x-x-4 entries take effect");
    added.spawn462Scotch=true;added.spawn4664LittleBoy=true;added.OnChange();
    Check(added.RandomWAs.Contains(WheelArrangementType.s462Scotch) && added.RandomWAs.Contains(WheelArrangementType.s4664LittleBoy),"Both new random-spawn options can be opted in");
    var addedXml=new StringWriter();new XmlSerializer(typeof(Settings)).Serialize(addedXml,added);
@@ -152,6 +155,7 @@ $files = @($harnessPath,
     (Join-Path $PSScriptRoot 'RearrangedS282\PoweredTenderPolicy.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\ThreeCylinderPolicy.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\TruckOptions.cs'),
+    (Join-Path $PSScriptRoot 'RearrangedS282\TrailingBogieFrameOptions.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\WheelArrangement.cs'),
     (Join-Path $PSScriptRoot 'RearrangedS282\ConventionalArrangementState.cs'))
 $managed = 'B:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed'

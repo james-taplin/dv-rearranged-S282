@@ -291,6 +291,7 @@ namespace RearrangedS282
                 var stock = CloneSettings(Main.settings);
                 stock.poweredTenderArrangements = Array.Empty<int>();
                 stock.removedTrailingTruckArrangements=Array.Empty<int>();
+                stock.trailingBogieFrameArrangements=Array.Empty<int>();
                 stock.threeCylinderArrangements=Array.Empty<int>();
                 preparing[car.CarGUID] = stock;
                 OnApplied(car, (int)WheelArrangementType.s282);
@@ -521,6 +522,7 @@ namespace RearrangedS282
             // this copy only, preserving the user's own saved preferences.
             clone.poweredTenderArrangements = clone.poweredTenderArrangements?.Where(PoweredTenderPolicy.Supports).Distinct().ToArray() ?? Array.Empty<int>();
             clone.removedTrailingTruckArrangements=clone.removedTrailingTruckArrangements?.Where(TruckOptions.Supports).Distinct().ToArray()??Array.Empty<int>();
+            clone.trailingBogieFrameArrangements=clone.trailingBogieFrameArrangements?.Where(TrailingBogieFrameOptions.Supports).Distinct().ToArray()??Array.Empty<int>();
             clone.threeCylinderArrangements=clone.threeCylinderArrangements?.Where(ThreeCylinderPolicy.Supports).Distinct().ToArray()??Array.Empty<int>();
             return clone;
         }
@@ -534,6 +536,7 @@ namespace RearrangedS282
                 (settings.poweredTenderArrangements == null || settings.poweredTenderArrangements.Length <= WheelArrangement.SupportedCount &&
                     settings.poweredTenderArrangements.All(PoweredTenderPolicy.Supports)) &&
                 (settings.removedTrailingTruckArrangements==null || settings.removedTrailingTruckArrangements.Length<=WheelArrangement.SupportedCount && settings.removedTrailingTruckArrangements.All(TruckOptions.Supports)) &&
+                (settings.trailingBogieFrameArrangements==null || settings.trailingBogieFrameArrangements.Length<=WheelArrangement.SupportedCount && settings.trailingBogieFrameArrangements.All(TrailingBogieFrameOptions.Supports)) &&
                 (settings.threeCylinderArrangements==null || settings.threeCylinderArrangements.Length<=WheelArrangement.SupportedCount && settings.threeCylinderArrangements.All(ThreeCylinderPolicy.Supports));
         }
 

@@ -49,6 +49,20 @@ namespace RearrangedS282
             AddLittleBoyTruckFrame(rearBogie, secondRearAxle, thirdRearAxle);
         }
 
+        // James, 1 Dec 2026 (per-arrangement option, TrailingBogieFrameOptions): an x-x-4's
+        // four-wheel trailing truck can take this same frame.
+        // Presentation only, after every geometry pass has placed the trailing axles: the
+        // Little Boy's frame (native tender bogie frame scaled to the axle pair) replaces the
+        // pony-style support. Owned by inspectionOwned, so every switch removes it.
+        private void ApplyTrailingBogieFrame(int id)
+        {
+            if(!secondRearAxle.gameObject.activeInHierarchy||!thirdRearAxle.gameObject.activeInHierarchy)
+            {Main.Logger.Warning($"Two-axle trailing bogie frame skipped for {WheelArrangement.WheelArrangementNames[id]}: no active four-wheel trailing truck.");return;}
+            secondRearAxleSupport.gameObject.SetActive(false);
+            AddLittleBoyTruckFrame(rearBogie,secondRearAxle,thirdRearAxle);
+            Main.Logger.Log($"Two-axle trailing bogie frame on {WheelArrangement.WheelArrangementNames[id]}.");
+        }
+
         private void AddLittleBoyTruckFrame(Transform bogie, Transform a, Transform b)
         {
             float half = System.Math.Abs(a.localPosition.z - b.localPosition.z) * .5f;

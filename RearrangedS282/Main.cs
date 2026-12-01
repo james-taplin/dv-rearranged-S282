@@ -112,6 +112,7 @@ namespace RearrangedS282
                     GUI.enabled = optionsEnabled && !MultiplayerSync.IsClient;
                     DrawPoweredTenderSettings();
                     DrawTrailingTruckSettings();
+                    DrawTrailingBogieFrameSettings();
                     DrawThreeCylinderSettings();
                     GUI.enabled = optionsEnabled;
 					if (CommsRadioS282Rearranger.ReapplyStatus != null) GUILayout.Label(CommsRadioS282Rearranger.ReapplyStatus);
@@ -218,6 +219,22 @@ namespace RearrangedS282
                 bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — remove locomotive trailing truck");
                 if(selected&&!previous)settings.removedTrailingTruckArrangements=settings.removedTrailingTruckArrangements.Append(id).ToArray();
                 if(!selected&&previous)settings.removedTrailingTruckArrangements=settings.removedTrailingTruckArrangements.Where(x=>x!=id).ToArray();
+            }
+        }
+        private static bool showTrailingBogieFrameSettings;
+        private static void DrawTrailingBogieFrameSettings()
+        {
+            showTrailingBogieFrameSettings=GUILayout.Toggle(showTrailingBogieFrameSettings,"Four-wheel trailing trucks — bogie frame options");
+            if(!showTrailingBogieFrameSettings)return;
+            GUILayout.Label("Checked x-x-4 arrangements give their four-wheel trailing truck the two-axle bogie frame of the 4-6-6-4 Little Boy and 6-8-6 Easy Rider. Looks only: axles, wheels and physics are unchanged. Ignored while that arrangement's trailing truck is removed. Reapply while stopped.");
+            settings.trailingBogieFrameArrangements??=Array.Empty<int>();
+            for(int id=0;id<WheelArrangement.SupportedCount;id++)
+            {
+                if(!TrailingBogieFrameOptions.Supports(id))continue;
+                bool previous=settings.TrailingBogieFrame(id);
+                bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — two-axle trailing bogie frame");
+                if(selected&&!previous)settings.trailingBogieFrameArrangements=settings.trailingBogieFrameArrangements.Append(id).ToArray();
+                if(!selected&&previous)settings.trailingBogieFrameArrangements=settings.trailingBogieFrameArrangements.Where(x=>x!=id).ToArray();
             }
         }
         private static bool showThreeCylinderSettings;

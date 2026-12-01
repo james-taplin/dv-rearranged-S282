@@ -1,3 +1,30 @@
+## 1 December 2026: two-axle trailing bogie frame option for x-x-4 (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+James asked for an option to give an x-x-4's rear truck the 4-6-6-4 / 6-8-6
+two-axle bogie. It follows the existing per-arrangement truck options:
+Settings.trailingBogieFrameArrangements, a UMM checklist ("Four-wheel
+trailing trucks â€” bogie frame options"), and the per-car multiplayer
+profile (clone, validate, stock reset).
+
+Offered on IDs 2, 5, 8, 11, 14, 17, 20, 23, 26, 32, 33 and 39. The 4-6-6-4
+is excluded because it already has the frame. Defaults off.
+
+After all geometry passes, WheelRearranger.ApplyTrailingBogieFrame hides
+secondRearAxleSupport and adds the Little Boy frame (the native tender
+bogie frame scaled to the axle pair's wheelbase and radius, centred between
+them) through AddLittleBoyTruckFrame. Presentation only: axles, wheels,
+bogies and mass are unchanged. The frame is owned by inspectionOwned, so
+every switch removes it. It is skipped (with a warning) when the truck is
+removed or no four-wheel trailing truck is active.
+
+Validated: Stage 3 core 0 warnings/errors; RandomLifecycle 1,566 (pins the
+offered IDs, default off, unsupported entries ignored); RadioSettings 610;
+Multiplayer 219 + 225; FleetFeatures 22,785 + 18.
+
+Needs in game: the frame on each offered layout, especially the 4-4-4-4,
+4-14-4 and 4-0-4, whose trailing trucks have their own geometry.
+"Per loco" was implemented as per arrangement, like the other truck options.
+
 ## 1 December 2026: 2-8-8-2 Simple Simon added as ID55 (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 James asked for a 2-8-8-2 "Simple Simon" with non-compound engines. It is

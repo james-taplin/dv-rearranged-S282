@@ -277,6 +277,7 @@ namespace RearrangedS282
                     ApplyFranklinDriverPins(id);
                     trailingTruckRemoved=removeTruck;
                     if(removeTruck)RemoveSelectedTrailingTruck();
+                    else if(ArrangementSettings?.TrailingBogieFrame(id)==true)ApplyTrailingBogieFrame(id);
                     foreach (var bogie in loco.Bogies)
                         bogie.axles = Enumerable.Range(0, bogie.transform.Find("bogie_car").childCount)
                             .Select(i => bogie.transform.Find("bogie_car").GetChild(i))

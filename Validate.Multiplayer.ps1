@@ -36,7 +36,7 @@ $coreProject = @"
 "@
 $coreProjectPath = Join-Path $OutputDirectory 'Core.Validation.csproj'
 $coreProject=$coreProject.Replace('<Compile Include="'+$fixture+'\CoreStubs.cs"/>','<Compile Include="'+$guardFile+'"/><Compile Include="'+$fixture+'\CoreStubs.cs"/>')
-$coreProject=$coreProject.Replace('<Compile Include="'+$fixture+'\CoreStubs.cs"/>','<Compile Include="'+$PSScriptRoot+'\RearrangedS282\TruckOptions.cs"/><Compile Include="'+$fixture+'\CoreStubs.cs"/>')
+$coreProject=$coreProject.Replace('<Compile Include="'+$fixture+'\CoreStubs.cs"/>','<Compile Include="'+$PSScriptRoot+'\RearrangedS282\TruckOptions.cs"/><Compile Include="'+$PSScriptRoot+'\RearrangedS282\TrailingBogieFrameOptions.cs"/><Compile Include="'+$fixture+'\CoreStubs.cs"/>')
 $coreReport = Join-Path $OutputDirectory 'core-validation.json'
 Set-Content -LiteralPath $coreProjectPath -Value $coreProject -Encoding utf8
 & 'C:\Program Files\dotnet\dotnet.exe' run --project $coreProjectPath -c Release -- $coreReport

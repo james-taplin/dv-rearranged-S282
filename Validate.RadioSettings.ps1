@@ -8,7 +8,7 @@ $project=@"
 <ItemGroup><Compile Include="$PSScriptRoot\RearrangedS282\Main.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\CommsRadioS282Rearranger.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\WheelArrangement.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\PoweredTenderPolicy.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\S282Target.cs"/><Compile Include="$PSScriptRoot\RearrangedS282\S282Target.Restoration.cs"/><Compile Include="$PSScriptRoot\evidence\spawn-ownership-tests\Restoration.cs"/><Reference Include="Newtonsoft.Json"><HintPath>B:\SteamLibrary\steamapps\common\Derail Valley\DerailValley_Data\Managed\Newtonsoft.Json.dll</HintPath></Reference><Compile Include="$fixture\Stubs.cs"/><Compile Include="$fixture\Program.cs"/></ItemGroup>
 </Project>
 "@
-$project=$project.Replace('<Compile Include="'+$fixture+'\Stubs.cs"/>','<Compile Include="'+$PSScriptRoot+'\RearrangedS282\TruckOptions.cs"/><Compile Include="'+$fixture+'\Stubs.cs"/>')
+$project=$project.Replace('<Compile Include="'+$fixture+'\Stubs.cs"/>','<Compile Include="'+$PSScriptRoot+'\RearrangedS282\TruckOptions.cs"/><Compile Include="'+$PSScriptRoot+'\RearrangedS282\TrailingBogieFrameOptions.cs"/><Compile Include="'+$fixture+'\Stubs.cs"/>')
 $project=$project.Replace('<Compile Include="'+$fixture+'\Stubs.cs"/>','<Compile Include="'+$PSScriptRoot+'\RearrangedS282\ThreeCylinderPolicy.cs"/><Compile Include="'+$fixture+'\Stubs.cs"/>')
 $projectPath=Join-Path $OutputDirectory 'RadioSettings.Validation.csproj'
 $report=Join-Path $OutputDirectory 'validation.json'

@@ -142,6 +142,9 @@ namespace RearrangedS282
 		public int[] poweredTenderArrangements = new[] { 43 };
 		public int[] removedTrailingTruckArrangements = Array.Empty<int>();
 		internal bool RemoveTrailingTruck(int id) => TruckOptions.Supports(id) && removedTrailingTruckArrangements != null && removedTrailingTruckArrangements.Contains(id);
+		// x-x-4 arrangements whose four-wheel trailing truck takes the Little Boy / Easy Rider two-axle bogie frame.
+		public int[] trailingBogieFrameArrangements = Array.Empty<int>();
+		internal bool TrailingBogieFrame(int id) => TrailingBogieFrameOptions.Supports(id) && trailingBogieFrameArrangements != null && trailingBogieFrameArrangements.Contains(id);
 		internal bool PoweredTenderEnabled(int id) => PoweredTenderPolicy.Supports(id) && poweredTenderArrangements != null && poweredTenderArrangements.Contains(id);
 		// Three cylinders, 120-degree cranks, inside motion and Gresley conjugated gear (WheelRearranger.ThreeCylinder).
 		public int[] threeCylinderArrangements = Array.Empty<int>();
