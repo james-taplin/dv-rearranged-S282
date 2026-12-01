@@ -1,3 +1,41 @@
+## 1 December 2026 (afternoon): ghost dynamo reproduced; generator-on structural build installed (not committed, pushed or published)
+
+James reproduced the flicker himself (12:01 video, L-045: stock -> 2-10-2 ->
+4-4-4-4 by radio). The handwheel angle changes frame to frame and the log has
+no dynamo error. Log copy: build/release-3.0.4-indev/runs/.
+
+The 11:50 structural report shows the switch's rest angle creeping about
+0.003 deg per body conversion (0.04 -> 0.52 deg over 150). The hinge anchors
+match the switch position in every case.
+
+The at-rest wrapper was tried again and not shipped. The new native probe
+evidence/dynamo-joint-tests/RecaptureProbe.cs (gravity, spring, 0..90
+limits, switch turned 60 deg) shows that no joint write, connectedBody
+assignment, SetActive cycle or root shift re-captures the frame: 13 operations, 0.000 deg.
+
+Native RotaryBase (ILSpy) adds the Rigidbody, HingeJoint and
+HingeJointAngleFix at runtime. The switch value comes from the
+HingeJointAngleFix transform angle, measured from its Awake rotation. Its
+OnDisable snaps the switch to its stock local pose and OnEnable restores the
+disable-time pose. AcceptSetValue writes localRotation directly. These are the
+current suspects, untested.
+
+The new structural phase dynamoOnSuite sets the generator to its other end,
+runs body conversions 27, 46, 9, 31 and back to the original, and samples
+value, hinge and angle-fix for 50 physics steps after each. It is evidence
+only, reported in the status line. The control value read is fixed (it now
+matches ControlImplBase).
+
+Package: release/3.0.4-indev/dynamo-on-20261201. Core E442AA1F; 0 warnings,
+0 errors; installed and hash-verified; Settings.xml preserved.
+
+Other issues in James's log:
+- Stock -> 27/32 refused on a second loco: "unmeasured rotated body box
+  crosses a length cut: GameObject" (3.0.3 [walkable]/[old] path; the object
+  probably comes from another mod).
+- A NullReferenceException in LMS ReloadAllGadgetMeshes via
+  StirlingPresentation.Dispose when a loco is destroyed.
+
 ## 1 December 2026: 3.0.4-indev structural capture build (built and installed; not committed, pushed or published)
 
 The version string reuses the 14 Nov 3.0.4-indev number at James's request. Its

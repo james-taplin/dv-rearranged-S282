@@ -1,5 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
+using System.Collections;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -52,12 +53,13 @@ namespace RearrangedS282
                         }
                         (part["joints"] as JArray??(JArray)(part["joints"]=new JArray())).Add(j);
                     }
-                    foreach(var control in t.GetComponents<MonoBehaviour>().Where(c=>c!=null&&c.GetType().Namespace=="DV.CabControls"))
-                    {
-                        var value=control.GetType().GetProperty("Value")?.GetValue(control,null);
-                        (part["controls"] as JArray??(JArray)(part["controls"]=new JArray())).Add(new JObject{["type"]=control.GetType().Name,
-                            ["value"]=value is float f?(JToken)f:null});
-                    }
+                    // The concrete rotary lives outside DV.CabControls; match its base class.
+                    foreach(var control in t.GetComponents<DV.CabControls.ControlImplBase>())
+                        (part["controls"] as JArray??(JArray)(part["controls"]=new JArray())).Add(new JObject{["type"]=control.GetType().FullName,
+                            ["value"]=control.Value});
+                    // Native RotaryBase derives the value from this transform angle, not the hinge.
+                    var fix=t.GetComponent<HingeJointAngleFix>();
+                    if(fix!=null)part["angleFix"]=new JObject{["enabled"]=fix.enabled,["angle"]=fix.Angle,["percentage"]=fix.Percentage};
                     parts.Add(part);
                 }
             }
@@ -89,6 +91,102 @@ namespace RearrangedS282
             }
             catch(Exception ex){result["error"]=ex.ToString();}
             return result;
+        }
+
+        // Switch-on body conversions (1 Dec 2026). James reproduced the flicker
+        // after radio body conversions; the main suites only ever run with the
+        // generator off. Turn it to the other end, convert through a short,
+        // medium, articulated and long body and back, sampling the switch every
+        // physics step for a second after each settle. Evidence only.
+        internal static readonly int[] DynamoOnCases={27,46,9,31,10};
+        private const float DynamoStableDeg=2f;
+
+        internal static DV.CabControls.ControlImplBase DynamoControl(TrainCar car)
+        {
+            var root=car.loadedExternalInteractables!=null?car.loadedExternalInteractables.transform.Find(DynamoPath):null;
+            return root!=null?root.GetComponent<DV.CabControls.ControlImplBase>():null;
+        }
+
+        private static JObject SampleDynamo(TrainCar car)
+        {
+            var control=DynamoControl(car);
+            var hinge=control!=null?control.GetComponent<HingeJoint>():null;
+            var fix=control!=null?control.GetComponent<HingeJointAngleFix>():null;
+            return new JObject{["value"]=control!=null?(JToken)control.Value:null,["hinge"]=hinge!=null?(JToken)hinge.angle:null,
+                ["angleFix"]=fix!=null?(JToken)fix.Angle:null};
+        }
+
+        private static JObject Range(JArray samples,string key)
+        {
+            var values=samples.Select(s=>s[key]).Where(v=>v!=null&&v.Type!=JTokenType.Null).Select(v=>(float)v).ToArray();
+            return values.Length==0?null:new JObject{["min"]=values.Min(),["max"]=values.Max(),["span"]=values.Max()-values.Min()};
+        }
+
+        private static IEnumerator SampleDynamoSeconds(TrainCar car,JObject row)
+        {
+            var samples=new JArray();
+            for(int i=0;i<50;i++){yield return new WaitForFixedUpdate();samples.Add(SampleDynamo(car));}
+            row["samples"]=samples;
+            row["valueRange"]=Range(samples,"value");row["hingeRange"]=Range(samples,"hinge");row["angleFixRange"]=Range(samples,"angleFix");
+        }
+
+        internal static IEnumerator RunDynamoOn(WheelRearranger runner,TrainCar subject,TrainCar control,JObject report)
+        {
+            var suite=new JObject{["ran"]=false};report["dynamoOnSuite"]=suite;
+            var dynamo=DynamoControl(subject);
+            if(dynamo==null){suite["skipReason"]="External C_Dynamo control is not loaded.";yield break;}
+            int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;
+            float originalValue=dynamo.Value,target=originalValue<.5f?1f:0f;
+            suite["ran"]=true;suite["originalValue"]=originalValue;suite["targetValue"]=target;suite["originalArrangement"]=original;
+            var rows=new JArray();suite["changes"]=rows;bool stable=true;
+            dynamo.SetValue(target);
+            for(int i=0;i<30;i++)yield return new WaitForFixedUpdate();
+            var baseline=CaptureDynamo(subject);suite["onBaseline"]=baseline;
+            var start=new JObject();yield return SampleDynamoSeconds(subject,start);suite["onBeforeConversions"]=start;
+            foreach(int id in DynamoOnCases.Concat(new[]{original}))
+            {
+                Status="Generator-on body conversion "+(rows.Count+1)+"/"+(DynamoOnCases.Length+1)+": "+WheelArrangement.WheelArrangementNames[id];
+                var row=new JObject{["from"]=(int)runner.currentWA,["id"]=id};rows.Add(row);
+                var ready=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                while(ready.MoveNext())yield return ready.Current;
+                bool switched=false;
+                try
+                {
+                    if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                    row["dynamoBefore"]=CaptureDynamo(subject);
+                    bool last=rows.Count==DynamoOnCases.Length+1;
+                    switched=runner.TrySwitchStructuralBody(id,last&&originalTender);
+                    if(!switched)throw new InvalidOperationException(runner.LastConventionalError??"Generator-on body conversion refused.");
+                }
+                catch(Exception ex){row["error"]=ex.ToString();stable=false;}
+                if(!switched)break;
+                yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
+                for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&!runner.BigEndCupsReady;frame++)yield return null;
+                yield return new WaitForEndOfFrame();
+                row["dynamoAfter"]=CaptureDynamo(subject);
+                row["dynamoComparison"]=CompareDynamo(baseline,(JObject)row["dynamoAfter"]);
+                yield return SampleDynamoSeconds(subject,row);
+                float valueSpan=(float?)row["valueRange"]?["span"]??0f,fixSpan=(float?)row["angleFixRange"]?["span"]??0f;
+                float rotation=(float?)row["dynamoComparison"]?["maxLocalRotationChangeDeg"]??0f;
+                float valueError=Math.Abs(((float?)row["valueRange"]?["max"]??target)-target);
+                row["stable"]=valueSpan<.02f&&fixSpan<DynamoStableDeg&&rotation<DynamoStableDeg&&valueError<.02f;
+                if((bool)row["stable"]!=true)stable=false;
+                WriteReport(report);
+            }
+            suite["stable"]=stable;
+            try{var back=DynamoControl(subject);if(back!=null)back.SetValue(originalValue);}
+            catch(Exception ex){suite["restoreValueError"]=ex.ToString();}
+            for(int i=0;i<30;i++)yield return new WaitForFixedUpdate();
+            suite["restoredValue"]=DynamoControl(subject)?.Value;
+            suite["arrangementRestored"]=(int)runner.currentWA==original&&runner.PoweredTenderSelected==originalTender;
+            suite["limitations"]="Evidence only; does not change the structural pass. Generator switched by the native SetValue path, not a hand grab; stationary.";
+        }
+
+        internal static string DynamoOnStatus(JObject report)
+        {
+            var suite=report["dynamoOnSuite"];
+            if(suite==null||(bool?)suite["ran"]!=true)return " Generator-on conversions did not run.";
+            return (bool?)suite["stable"]==true?" Generator-on conversions: switch stable.":" Generator-on conversions: SWITCH UNSTABLE, see dynamoOnSuite.";
         }
 
         private static Quaternion Q(JArray q)=>new Quaternion((float)q[0],(float)q[1],(float)q[2],(float)q[3]);

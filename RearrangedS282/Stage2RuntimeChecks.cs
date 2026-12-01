@@ -360,9 +360,11 @@ namespace RearrangedS282
             var report=new JObject{["version"]=Main.RunningVersion,["mode"]="repeated manual body conversions",["suiteSelectionReason"]="Subject already has body/mass selection enabled",
                 ["subject"]=subject.ID,["control"]=control.ID,["passed"]=false};
             yield return RunBodyChanges(runner,subject,control,report);
+            if((bool?)report["manualBodyConversionVerified"]==true)yield return RunDynamoOn(runner,subject,control,report);
             report["passed"]=(bool?)report["manualBodyConversionVerified"]==true;
             WriteReport(report);
             Running=false;Status=(bool)report["passed"]?"Repeated body-length, boiler, tender and structural checks passed; see report.":"Repeated body conversion checks failed; see report.";
+            Status+=DynamoOnStatus(report);
             Main.Logger.Log(Status);
         }
 
@@ -770,13 +772,17 @@ namespace RearrangedS282
                 report["passed"] = (bool?)report["aborted"] != true && results.Count == cases.Length && results.All(r => (bool)r["passed"]) && returns.All(r => (bool)r["passed"]) && restored && preferencesUnchanged && report["restoreError"] == null;
             }
             if(CanRunBodySuite(report))
+            {
                 yield return RunBodyChanges(runner,subject,control,report);
+                if((bool?)report["manualBodyConversionVerified"]==true)yield return RunDynamoOn(runner,subject,control,report);
+            }
             report["passed"]=(bool?)report["passed"]==true&&(bool?)report["manualBodyConversionVerified"]==true;
             report["limitations"] = "Running-gear matrix plus repeated manual body conversions when preparation succeeds. Stationary only; driving, loaded pull, slip onset, audio, particles, rotation and distant/unload behaviour need manual testing.";
             WriteReport(report);
             Running = false;
             Status = (bool)report["passed"] ? "All " + cases.Length + " stationary running-gear cases, repeated Erie and manual body conversions passed. See stage2-runtime-checks.json."
                 : (bool?)report["aborted"] == true ? "Structural test stopped: " + (string)report["error"] : "Structural checks failed. See stage2-runtime-checks.json and the game log.";
+            Status += DynamoOnStatus(report);
             Main.Logger.Log(Status);
         }
 #endif

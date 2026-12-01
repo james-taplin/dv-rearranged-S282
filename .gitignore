@@ -762,3 +762,8 @@ Stirling/models/*.blend1
 
 # Local build, validation and install output (game-derived data, packages, receipts) stays on disk only.
 /build/
+
+# Native Unity dynamo hinge fixtures (Validate.DynamoJoint.ps1 and the 1 Dec 2026 recapture probe).
+!evidence/dynamo-joint-tests/
+evidence/dynamo-joint-tests/*
+!evidence/dynamo-joint-tests/*.cs
