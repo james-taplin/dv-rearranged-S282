@@ -1,3 +1,9 @@
+## 1 December 2026 (night): 2-2-2 headlight glass fallback; three-cylinder frame box opened (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+**2-2-2 headlight glass.** L-028's structural run refused 0->36: `ext headlights_glass_F` carried a 294-triangle `s282_headlight_glass` (a lamp kit under the native name; native 98), and `MeshFinder.ReadableBodyMesh` rejected the export. `StirlingPresentation.Attach` now leaves a non-native glass, its glares, beams and lights at native width and logs "2-2-2: headlight glass left at native width". Body contact exports remain strict.
+
+**Three-cylinder frame box.** The inside cylinder sat inside a closed native box in `s282a_body` (LOD0 island, 88 triangles, x +/-.517, y .852..1.946, z1.82..10.505; measured from build/body-contact-3.0.5 lms-lod0). `ThreeCylinderBodyCut` (called from `ApplyThreeCylinder` after `HideFrontBoilerSupport`, restored with it) moves the island's vertices ahead of the inside piston-rod gland back onto that plane, and adds two .025 m plates in the body's own finish (sampled from the box side wall) at x +/-.492..517, y .86..1.91, from the cut to min(equal-lever swing, air pump rear z9.91 - .03). Cut z: stock and 4-8-x 8.68, high-speed 8.87, 0-8-x 9.00 (all inside the box). Restore only returns the original mesh while the cut copy is still on the filter. On LOD1 the box is merged with pilot geometry to z11.36 and is left unchanged. Builds with 0 warnings; Validate.ThreeCylinder and CatalogueContinuity pass. No in-game check yet: plate finish/facing, the view of the inside cylinder, and LOD switching are James's to confirm.
+
 ## 1 December 2026 (evening): ghost dynamo fixed (3.1.0 source; committed; rebuilt and installed; not pushed or published)
 
 Cause, reproduced in James's 3.1.0 structural run (15:25, dynamoOnSuite):

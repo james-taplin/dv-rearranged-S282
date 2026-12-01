@@ -104,6 +104,27 @@ namespace RearrangedS282
         {
             foreach (var (renderer, enabled) in threeCylinderHiddenPlates) if (renderer != null) renderer.enabled = enabled;
             threeCylinderHiddenPlates.Clear();
+            threeCylinderBodyCut?.Restore(); threeCylinderBodyCut = null;
+        }
+
+        // James, 1 Dec 2026: open the native frame box ahead of the inside piston-rod gland and
+        // carry the boiler on thin side plates (ThreeCylinderBodyCut). Runs after the body
+        // presentation has shaped s282a_body (PrepareThreeCylinder restored it first).
+        private ThreeCylinderBodyCut.Result threeCylinderBodyCut;
+
+        private void CutFrameBox()
+        {
+            var gland = ThreeCylinderInsideLayout.AxisPoint(ThreeCylinderInsideLayout.CrossheadFrontS + ThreeCylinderInsideLayout.CrossheadHalfLength);
+            float cutZ = loco.transform.InverseTransformPoint(driveR.TransformPoint(new Vector3(0f, gland.Y, gland.Z))).z;
+            // Plates stop ahead of the equal lever's swing and short of the native air pump.
+            // threeCylinderCasingFrontZ is in MovingParts_LOD0's frame (ApplyCylinderCasings).
+            var moving = transform.Find("LocoS282A_Body/MovingParts_LOD0") ?? driveR.parent;
+            float leverZ = loco.transform.InverseTransformPoint(moving.TransformPoint(new Vector3(0f, 0f, threeCylinderCasingFrontZ))).z +
+                ThreeCylinderValveGear.EqualLeverAhead - ThreeCylinderValveGear.LeverHalfDepth - ThreeCylinderValveGear.LeverEndRadius - .02f;
+            float plateFront = Mathf.Min(leverZ, ThreeCylinderBodyCut.AirPumpRearZ - .03f);
+            threeCylinderBodyCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plateFront);
+            if (threeCylinderBodyCut.Cut == 0) Main.Logger.Warning("Three-cylinder test: the native frame box was not found to open.");
+            else Main.Logger.Log($"Three-cylinder test: frame box opened ahead of z{cutZ:F3} on {threeCylinderBodyCut.Cut} body LOD(s); {threeCylinderBodyCut.Plates} boiler support plate(s) to z{plateFront:F3}.");
         }
 
         private void SuspendThreeCylinder()
@@ -181,6 +202,7 @@ namespace RearrangedS282
                 ThreeCylinderCasingRenderer(), renderers => explosionMaterials?.Forget(renderers),
                 driveR.Find("s282_mech_cylinder_rod"), driveL.Find("s282_mech_cylinder_rod"), threeCylinderCasingFrontZ);
             HideFrontBoilerSupport();
+            CutFrameBox();
 
             Main.Logger.Log($"Three-cylinder test on {WheelArrangement.WheelArrangementNames[id]}: {engine.numCylinders} cylinders, bore {engine.cylinderBore:F3} m " +
                 $"(casing scale x{ThreeCylinderCasingShape.BoreScale:F3}), 120-degree cranks, {(threeCylinderAudio != null ? "six-beat chuffs" : "six-beat chuffs when the audio loads")}, " +

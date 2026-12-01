@@ -58,7 +58,22 @@ namespace RearrangedS282
                 if (headlight != null)
                 {
                     var glass = headlight.Find("ext headlights_glass_F")?.GetComponent<MeshFilter>();
-                    if (glass != null) owner.Narrow(car, glass, true);
+                    // A lamp kit (DVCarChanger) can replace the glass under its native name: L-028's
+                    // had 294 triangles against the native 98 (James's 3.1.0 structural run, 1 Dec
+                    // 2026), and the native export check refused the whole conversion. The glass is
+                    // presentation only: leave a non-native glass, and its glare and beams, at
+                    // native width. Body contact exports stay strict (MeshFinder).
+                    bool narrowGlass = true;
+                    if (glass != null)
+                    {
+                        try { owner.Narrow(car, glass, true); }
+                        catch (InvalidOperationException error)
+                        {
+                            narrowGlass = false;
+                            Main.Logger?.Log("2-2-2: headlight glass left at native width (" + error.Message + ").");
+                        }
+                    }
+                    if (narrowGlass)
                     foreach (string name in new[] { "HeadlightHigh/Glare", "HeadlightHigh/VolumetricBeam", "HeadlightsLow/Glare", "HeadlightsLow/VolumetricBeam", "LightLow", "LightHigh" })
                     {
                         var part = headlight.Find(name); if (part == null) continue;

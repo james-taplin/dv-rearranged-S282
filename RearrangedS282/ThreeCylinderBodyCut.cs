@@ -1,0 +1,168 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RearrangedS282
+{
+    // James, 1 Dec 2026: on three-cylinder conversions the inside cylinder sits inside a closed
+    // box in the native split body (s282a_body): an 88-triangle island between the frames,
+    // x +/-.517, y .852..1.946, from z1.82 back at the firebox to z10.505 under the smokebox
+    // (measured on the LOD0 contact frames, build/body-contact-3.0.5). Shorten that island so
+    // its front face stands just behind the inside piston-rod gland, and carry the boiler on
+    // two thin plates in the body's own material, continuing the box's side walls forward on
+    // top of the frames. Presentation only: colliders, mass and body recipes are unchanged.
+    internal static class ThreeCylinderBodyCut
+    {
+        private const float BoxHalfWidth = .517f, BoxBottom = .852f, BoxTop = 1.946f, BoxFront = 10.505f, Tolerance = .03f;
+        // Plates: on the frames (top y.91) up to the front running board (y1.908); they stop
+        // short of the native air pump, which reaches in to x.40 from z9.91.
+        internal const float PlateThickness = .025f, PlateBottom = .86f, PlateTop = 1.91f, AirPumpRearZ = 9.91f;
+
+        internal sealed class Result
+        {
+            internal int Cut, Plates;
+            private readonly List<Action> undo = new List<Action>();
+            internal void Add(Action action) => undo.Add(action);
+            internal void Restore() { for (int i = undo.Count - 1; i >= 0; i--) undo[i](); undo.Clear(); }
+        }
+
+        // cutZ and plateFrontZ in car metres (z forward).
+        internal static Result Apply(TrainCar car, float cutZ, float plateFrontZ)
+        {
+            var result = new Result();
+            var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
+            if (body == null) return result;
+            foreach (int lod in new[] { 0, 1 })
+            {
+                var level = body.Find("Static_LOD" + lod);
+                var root = level != null ? level.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) : null;
+                var filter = root != null ? root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_body") : null;
+                var original = filter != null ? filter.sharedMesh : null;
+                if (original == null) continue;
+                var copy = Cut(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, cutZ, plateFrontZ, out bool plates);
+                if (copy == null) continue;
+                filter.sharedMesh = copy;
+                result.Cut++; if (plates) result.Plates += 2;
+                // Only put the original back while this copy is still shown; a later body
+                // presentation that replaced it owns that mesh.
+                result.Add(() => { if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original; Object.Destroy(copy); });
+            }
+            return result;
+        }
+
+        private static Mesh Cut(Mesh source, Matrix4x4 toCar, float cutZ, float plateFrontZ, out bool plates)
+        {
+            plates = false;
+            if (!source.isReadable) return null;
+            var vertices = source.vertices;
+            int n = vertices.Length;
+            var car = new Vector3[n];
+            for (int i = 0; i < n; i++) car[i] = toCar.MultiplyPoint3x4(vertices[i]);
+
+            // Islands: triangles joined by shared indices or welded positions.
+            var parent = new int[n];
+            for (int i = 0; i < n; i++) parent[i] = i;
+            int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+            void Union(int a, int b) { a = Find(a); b = Find(b); if (a != b) parent[a] = b; }
+            var triangles = new int[source.subMeshCount][];
+            for (int s = 0; s < triangles.Length; s++)
+            {
+                triangles[s] = source.GetTriangles(s);
+                for (int i = 0; i + 2 < triangles[s].Length; i += 3) { Union(triangles[s][i], triangles[s][i + 1]); Union(triangles[s][i], triangles[s][i + 2]); }
+            }
+            var welded = new Dictionary<Vector3Int, int>();
+            for (int i = 0; i < n; i++)
+            {
+                var key = Vector3Int.RoundToInt(vertices[i] * 10000f);
+                if (welded.TryGetValue(key, out int other)) Union(i, other); else welded.Add(key, i);
+            }
+            var min = new Dictionary<int, Vector3>(); var max = new Dictionary<int, Vector3>();
+            for (int i = 0; i < n; i++)
+            {
+                int r = Find(i);
+                min[r] = min.TryGetValue(r, out var lo) ? Vector3.Min(lo, car[i]) : car[i];
+                max[r] = max.TryGetValue(r, out var hi) ? Vector3.Max(hi, car[i]) : car[i];
+            }
+            var boxes = min.Keys.Where(r =>
+                Mathf.Abs(min[r].x + BoxHalfWidth) < Tolerance && Mathf.Abs(max[r].x - BoxHalfWidth) < Tolerance &&
+                Mathf.Abs(min[r].y - BoxBottom) < Tolerance && Mathf.Abs(max[r].y - BoxTop) < Tolerance &&
+                Mathf.Abs(max[r].z - BoxFront) < .2f && min[r].z < cutZ - .5f).ToList();
+            if (boxes.Count != 1 || !(cutZ < max[boxes[0]].z - .05f)) return null;
+            int box = boxes[0];
+            int sub = Array.FindIndex(triangles, t => t.Length > 0 && Find(t[0]) == box);
+            if (sub < 0) for (int s = 0; s < triangles.Length && sub < 0; s++) if (triangles[s].Any(i => Find(i) == box)) sub = s;
+            if (sub < 0) return null;
+
+            // Shorten: every box vertex ahead of the cut moves back onto it. The front faces
+            // (+z) then tile the full section at the cut; side, top and step faces collapse.
+            var toMesh = toCar.inverse;
+            for (int i = 0; i < n; i++)
+                if (Find(i) == box && car[i].z > cutZ) vertices[i] = toMesh.MultiplyPoint3x4(new Vector3(car[i].x, car[i].y, cutZ));
+
+            var copy = Object.Instantiate(source);
+            copy.name = "Three-cylinder " + source.name;
+            var normals = new List<Vector3>(); source.GetNormals(normals);
+            var tangents = new List<Vector4>(); source.GetTangents(tangents);
+            var colors = new List<Color>(); source.GetColors(colors);
+            var uvs = new List<Vector2>[4];
+            for (int c = 0; c < 4; c++) { uvs[c] = new List<Vector2>(); source.GetUVs(c, uvs[c]); }
+            var list = new List<Vector3>(vertices);
+            var faces = new List<int>(triangles[sub]);
+
+            // Plates take the finish of the box's own side wall behind the cut.
+            int sample = -1;
+            for (int i = 0; i < n && sample < 0; i++)
+                if (Find(i) == box && car[i].z < cutZ - .1f && Mathf.Abs(car[i].x) > BoxHalfWidth - .01f && car[i].y < 1.6f) sample = i;
+            if (sample < 0) for (int i = 0; i < n && sample < 0; i++) if (Find(i) == box) sample = i;
+            float front = Mathf.Min(plateFrontZ, max[box].z);
+            if (front > cutZ + .1f)
+            {
+                plates = true;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float outer = side * BoxHalfWidth, inner = side * (BoxHalfWidth - PlateThickness);
+                    Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
+                    // outer, inner, top, front and rear faces (the bottom stands on the frame)
+                    Quad(P(outer, PlateBottom, cutZ), P(outer, PlateTop, cutZ), P(outer, PlateTop, front), P(outer, PlateBottom, front), Vector3.right * side);
+                    Quad(P(inner, PlateBottom, cutZ), P(inner, PlateTop, cutZ), P(inner, PlateTop, front), P(inner, PlateBottom, front), Vector3.left * side);
+                    Quad(P(inner, PlateTop, cutZ), P(outer, PlateTop, cutZ), P(outer, PlateTop, front), P(inner, PlateTop, front), Vector3.up);
+                    Quad(P(inner, PlateBottom, front), P(outer, PlateBottom, front), P(outer, PlateTop, front), P(inner, PlateTop, front), Vector3.forward);
+                    Quad(P(inner, PlateBottom, cutZ), P(outer, PlateBottom, cutZ), P(outer, PlateTop, cutZ), P(inner, PlateTop, cutZ), Vector3.back);
+                }
+            }
+
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 carNormal)
+            {
+                var normal = toMesh.MultiplyVector(carNormal).normalized;
+                var tangentDirection = toMesh.MultiplyVector(Mathf.Abs(carNormal.x) > .5f ? Vector3.forward : Vector3.right).normalized;
+                int start = list.Count;
+                foreach (var p in new[] { a, b, c, d })
+                {
+                    list.Add(toMesh.MultiplyPoint3x4(p));
+                    if (normals.Count > 0) normals.Add(normal);
+                    if (tangents.Count > 0) tangents.Add(new Vector4(tangentDirection.x, tangentDirection.y, tangentDirection.z, 1f));
+                    if (colors.Count > 0) colors.Add(colors[sample]);
+                    for (int ch = 0; ch < 4; ch++) if (uvs[ch].Count > 0) uvs[ch].Add(uvs[ch][sample]);
+                }
+                // Unity draws the side where Cross(b - a, c - a) faces the viewer.
+                bool flip = Vector3.Dot(Vector3.Cross(list[start + 1] - list[start], list[start + 2] - list[start]), normal) < 0f;
+                if (flip) faces.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
+                else faces.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+            }
+
+            if (list.Count > 65535) copy.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            copy.SetVertices(list);
+            if (normals.Count > 0) copy.SetNormals(normals);
+            if (tangents.Count > 0) copy.SetTangents(tangents);
+            if (colors.Count > 0) copy.SetColors(colors);
+            for (int ch = 0; ch < 4; ch++) if (uvs[ch].Count > 0) copy.SetUVs(ch, uvs[ch]);
+            copy.SetTriangles(faces, sub);
+            copy.RecalculateBounds();
+            return copy;
+        }
+    }
+}
+#endif
