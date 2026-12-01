@@ -1,3 +1,12 @@
+## 1 December 2026 (night, later): three-cylinder front steps, running board and grab rails (3.1.0 source; committed checkpoint; not built for release, installed, pushed or published)
+
+James asked, on three-cylinder conversions, to move the front steps forward to his red line, stretch the running board to meet them, and remove the front vertical grab rails. `ThreeCylinderFrontSteps` (applied after the frame-box cut, restored with it):
+- moves `s282a_steps_l/r` (LOD0 and LOD1 split) forward by the step's own depth, .484 m (z10.364..10.848; the new top lands over the old bottom, as drawn), or further to clear the 2:1 lever, capped where the step foot meets the buffer beam (z11.354 + .02);
+- stretches the `s282a_running_boards` front-end vertices (|x| .75..1.22, y 2.10..2.30, z 10.30..10.52) forward by the same amount; the original returns only while the copy is shown;
+- disables the `s282a_handrail_f` renderers.
+Clearance at the 2:1 lever (step face measured 10.628 at y1.347, slope -.313): stock and 4-8-x .484 m, 377 mm; 0-8-x .484 m, 57 mm; high-speed .526 m (beam cap), about 4 mm overlap at the lever's outer boss.
+**Gap:** presentation only. The walkable and item colliders still carry the native steps (x .84..1.17, treads y1.31/1.59/1.90, collider z = car z - 4.88) and the front grab rail; BodyLengthPhysical binds and asserts those meshes on committed bodies, so they are not swapped. Players can still stand on the old, now invisible, steps and touch the removed rails until a collider change is designed with the body-physical contact plan. No in-game check yet.
+
 ## 1 December 2026 (night): 2-2-2 headlight glass fallback; three-cylinder frame box opened (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 **2-2-2 headlight glass.** L-028's structural run refused 0->36: `ext headlights_glass_F` carried a 294-triangle `s282_headlight_glass` (a lamp kit under the native name; native 98), and `MeshFinder.ReadableBodyMesh` rejected the export. `StirlingPresentation.Attach` now leaves a non-native glass, its glares, beams and lights at native width and logs "2-2-2: headlight glass left at native width". Body contact exports remain strict.
