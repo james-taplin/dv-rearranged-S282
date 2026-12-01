@@ -67,7 +67,7 @@ public static partial class BodyRecipeProbe
     }
     static void Refuse(Action action,string label)
     {bool refused=false;try{action();}catch(Exception){refused=true;}Check(refused,label);}
-    static readonly float[] FleetDelta={-1,.15f,.95f,.60f,.56f,2.135f,-1.57f,-.32f,.18f,-1.23f,0,.5f,.219f,1.419f,1.919f,.27f,.7f,1.29f,0f,.68f,1.18f,.32f,1,1.5f,1.52f,2.2f,2.7f,.294f,.67f,1.25f,2.15f,1.14f,1.54f,0,-2.156f,-1,-2,2.145f,1.6f,3.77f,2,3.686f,3.292f,2,-1.498f,2,6.883f,2,1.66f,.70f,3.769f,-.159f,1.822f,2.706f,-2};
+    static readonly float[] FleetDelta={-1,.15f,.95f,.60f,.56f,2.135f,-1.57f,-.32f,.18f,-1.23f,0,.5f,.219f,1.419f,1.919f,.27f,.7f,1.29f,0f,.68f,1.18f,.32f,1,1.5f,1.52f,2.2f,2.7f,.294f,.67f,1.25f,2.15f,1.14f,1.54f,0,-2.156f,-1,-2,2.145f,1.6f,3.77f,2,3.686f,3.292f,2,-1.498f,2,6.883f,2,1.66f,.70f,3.769f,-.159f,1.822f,2.706f,-2,4.278f}; // 55: 2-8-8-2 Simple Simon
     static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));

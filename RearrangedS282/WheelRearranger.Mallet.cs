@@ -399,6 +399,7 @@ namespace RearrangedS282
                     break;
                 case WheelArrangementType.s08880:
                 case WheelArrangementType.s0660:
+                case WheelArrangementType.s2882Simple:
                 case WheelArrangementType.s2680:
                 case WheelArrangementType.s28882:
                 case WheelArrangementType.s2660:

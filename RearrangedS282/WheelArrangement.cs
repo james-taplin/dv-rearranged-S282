@@ -64,6 +64,7 @@ namespace RearrangedS282
 		s0660 = 52,
 		s686 = 53,
 		s422 = 54,
+		s2882Simple = 55,
 		/*s2680,
 		s4664*/
 	}
@@ -90,9 +91,10 @@ namespace RearrangedS282
 			id == (int)WheelArrangementType.s2662 || id == (int)WheelArrangementType.s22222 || id == (int)WheelArrangementType.s02220 ||
 			id == (int)WheelArrangementType.s08880 || id == (int)WheelArrangementType.s2680 || id == (int)WheelArrangementType.s28882 ||
 			id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s210102 || id == (int)WheelArrangementType.s24440 ||
-			id == (int)WheelArrangementType.s4664LittleBoy || id == (int)WheelArrangementType.s0660;
+			id == (int)WheelArrangementType.s4664LittleBoy || id == (int)WheelArrangementType.s0660 ||
+			id == (int)WheelArrangementType.s2882Simple;
 		public static bool IsSupportedId(int id) => IsConventionalId(id) || IsArticulatedId(id) || id == (int)WheelArrangementType.s404;
-		public const int SupportedCount = 55;
+		public const int SupportedCount = 56;
 
 		// Wheels physically on the locomotive car. The 2-8-8-8-2's third engine
 		// and trailing truck ride under the tender, a separate car.
@@ -189,6 +191,7 @@ namespace RearrangedS282
 			"0-6-6-0",
 			"6-8-6 Easy Rider",
 			"4-2-2 Stirling Single",
+			"2-8-8-2 Simple Simon",
 			/*"2-6-8-0",
 			"4-6-6-4 Challenger"*/
 		};
@@ -250,6 +253,7 @@ namespace RearrangedS282
 			0,//"0-6-6-0",
 			12,//"6-8-6 Easy Rider",
 			6,//"4-2-2 Stirling Single",
+			4,//"2-8-8-2 Simple Simon",
 		};
 	}
 }

@@ -1,3 +1,38 @@
+## 1 December 2026: 2-8-8-2 Simple Simon added as ID55 (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+James asked for a 2-8-8-2 "Simple Simon" with non-compound engines. It is
+a Big Mallet table entry (Front 4, Rear 4, both trucks), built like the
+2-10-10-2:
+- 1.2 m drivers (SimpleSimonDriverScale .8426) with the front cylinders at
+  the stock face.
+- Body Delta[55] = 4.278 m, which puts the cab front at the front of the
+  trailing wheel. FleetRules measures 0.000 m from the cab and the same
+  .405 m driver-cab gap as ID46.
+- Simple engines: not in CompoundSteamCircuit.Supports or
+  ChuffStageTuning.HasLowPressureFront, so it gets equal simple engines like
+  the other simple duplexes (IsDuplexId includes 55).
+- Powered tender eligible, like the 2-10-10-2. Extended body preset.
+  Hidden-linkage repair enabled. A default-off random-spawn toggle.
+
+Catalogue: 56 IDs; the structural matrix has 105 cases (56 ordinary, 49
+powered). CatalogueContinuity's baseline is now 1c65795d (55 IDs).
+
+Validated: Stage 3 core 0 warnings/errors; StructuralMatrix 5,961 (FleetRules
+0 faults); CatalogueContinuity 449; RandomLifecycle 1,563; RadioSettings 610;
+ArticulatedGeometry 4,003; ArticulatedSimulation 62; EqualEngines 101;
+FleetFeatures 22,785 + 18; Multiplayer 219 + 225; CylinderCasings 697,522;
+RearDriverFollowers 126; DriverLayouts 43,496; ChuffStageTuning 91;
+CompoundGauges 22; StepClearance 10; BodyRecipes 926,520
+(candidate core 650D4EAD, ID55 boiler 25,232 L).
+
+Validate.BigEndOiling fails on a stale pre-3.0.3 point-layout assertion.
+That failure is unrelated to this change.
+
+Needs in game: spawn and convert to ID55 (geometry, rods, oil cups, steam
+pipes, audio), a powered-tender case, and a structural run. The structural
+run will also give ID55 linkage frames; add 55 to structural_layouts.py
+ARTICULATED after it.
+
 ## 1 December 2026 (afternoon): ghost dynamo reproduced; generator-on structural build installed (not committed, pushed or published)
 
 James reproduced the flicker himself (12:01 video, L-045: stock -> 2-10-2 ->

@@ -30,6 +30,7 @@ namespace RearrangedS282
                     return true;
                 case WheelArrangementType.s4144:
                 case WheelArrangementType.s210102:
+                case WheelArrangementType.s2882Simple:
                     preset = BodyLengthPreset.Extended;
                     return true;
                 default:

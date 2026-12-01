@@ -18,6 +18,7 @@ namespace RearrangedS282
     // - 2-8-8-0: the Erie 2-8-8-8-2's locomotive half (TenderEngine adds the third).
     // - 2-6-6-0: 3+3 with a leading truck.
     // - 2-10-10-2: 5+5 with both trucks; small drivers, all pull and no speed.
+    // - 2-8-8-2 Simple Simon: 4+4 with both trucks, simple (non-compound) engines.
     // Extra physical powered axles (beyond the six native ones) are created lazily.
     internal partial class WheelRearranger
     {
@@ -39,6 +40,10 @@ namespace RearrangedS282
         internal const float GreatNorthernDriverScale = .8426f;
         // The 0-8-8-0 Angus likewise takes 1.2 m drivers (James, 20 Nov 2026); its front cylinders keep their .6 m advance.
         internal const float AngusDriverScale = .8426f;
+        // James, 1 Dec 2026: the 2-8-8-2 Simple Simon is the 2-10-10-2 with four-coupled engines: 1.2 m drivers,
+        // front cylinders at the stock face, the cab front at the front of its trailing wheel (Delta[55]).
+        // Both engines are simple, sized equally like the other simple duplexes (not in CompoundSteamCircuit).
+        internal const float SimpleSimonDriverScale = .8426f;
         internal const float TrucklessMalletDriverSizeFactor = 1.07f;
         // James, 22 Nov 2026: at least 5 cm between the front cylinders and the front steps on every 0-x-x.
         // The front engine's cylinders, guides and cocks are drawn this far (body metres) back toward its
@@ -52,9 +57,11 @@ namespace RearrangedS282
         // James, 23 Nov 2026 (2-8-8-8-2 Erie): lead axle 7 cm forward; nothing else changes.
         internal const float ErieLeadForwardM = .07f;
         private static bool UsesFixedDriverScale(WheelArrangementType kind) =>
-            kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s0660 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680;
+            kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s0660 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680 ||
+            kind == WheelArrangementType.s2882Simple;
         private static float FixedDriverScale(WheelArrangementType kind) =>
-            kind == WheelArrangementType.s210102 ? TenTenDriverScale : kind == WheelArrangementType.s2680 ? GreatNorthernDriverScale
+            kind == WheelArrangementType.s210102 ? TenTenDriverScale : kind == WheelArrangementType.s2882Simple ? SimpleSimonDriverScale
+            : kind == WheelArrangementType.s2680 ? GreatNorthernDriverScale
             : kind == WheelArrangementType.s0660 ? AngusDriverScale * TrucklessMalletDriverSizeFactor
             : kind == WheelArrangementType.s08880 ? AngusDriverScale : BigMalletDriverScale;
 
@@ -69,6 +76,7 @@ namespace RearrangedS282
                 case WheelArrangementType.s2660: return new MalletSpec { Front = 3, Rear = 3, Leading = true,
                     FrontCylinderSetback = -SixSixFrontCylinderAdvanceM, LeadForward = SixSixLeadForwardM, Name = "2-6-6-0" };
                 case WheelArrangementType.s210102: return new MalletSpec { Front = 5, Rear = 5, Leading = true, Trailing = true, Name = "2-10-10-2" };
+                case WheelArrangementType.s2882Simple: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true, Name = "2-8-8-2 Simple Simon" };
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
@@ -97,7 +105,8 @@ namespace RearrangedS282
         private BigMalletLayout bigMallet;
 
         internal static bool IsBigMallet(int id) => id == (int)WheelArrangementType.s08880 || id == (int)WheelArrangementType.s2680 ||
-            id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s0660 || id == (int)WheelArrangementType.s210102;
+            id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s0660 || id == (int)WheelArrangementType.s210102 ||
+            id == (int)WheelArrangementType.s2882Simple;
 
         // Extra powered axles in use by the current layout (for the powered list).
         private IEnumerable<Transform> BigMalletExtraAxles() => bigMalletFrontAxles.Concat(bigMalletRearAxles).Where(t => t != null);

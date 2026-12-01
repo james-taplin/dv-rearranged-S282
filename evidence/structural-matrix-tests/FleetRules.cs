@@ -487,6 +487,14 @@ internal static class FleetRules
                 L.WheelFrontAtCab = true;
                 D(.7121f * bs, rz); T(rz - .7121f * bs - .355f - .41f - tShift); break;
             }
+            case 55:
+            {   // 2-8-8-2 Simple Simon (James, 1 Dec 2026): the 2-10-10-2 rule with four-coupled engines; simple
+                // engines change nothing here. 1.2 m drivers, front cylinders at the stock face, cab front at the
+                // front of the trailing wheel.
+                float bs = Const("SimpleSimonDriverScale"), rz = BigRear(4, 4, 0f, true, "SimpleSimonDriverScale");
+                L.WheelFrontAtCab = true;
+                D(.7121f * bs, rz); T(rz - .7121f * bs - .355f - .41f - tShift); break;
+            }
             case 38:
             {
                 D(.60f, 7.53f, 4.04f, .55f); T(-.50f);
