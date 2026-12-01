@@ -14,22 +14,38 @@ using L = RearrangedS282.ThreeCylinderInsideLayout;
 internal static class InsideLayoutChecks
 {
     const float Anchor = 8.0018787f;
-    // Stock 2-8-2 (native drive, scale 1) and the high-speed 2-8-2 (1.2765 about driver 1).
-    internal static readonly (string Name, float Scale, float CasingFrontZ, float PonyZ, float PonyRadius)[] Mikados =
-        { ("stock Mikado", 1f, 10.22f, 10.55f, .355f), ("high-speed Mikado", 1.2765f, 10.526f, 10.878f, .325f) };
-    static float Scale;
+    // Each eight-coupled drive placement: car z = Offset + Scale * drive z, car y = Scale * drive y.
+    // Stock 2-8-2 (native drive) and high-speed 2-8-2 (1.2765 about driver 1) as measured in game.
+    // 1 Dec 2026 expansion to the conventional x-8-x whose cylinders follow the drive (ThreeCylinderPolicy;
+    // the 6-8-6 and the 4-8-2 Express, at 1.11 set back from stock cylinders, are excluded):
+    // drive frames from James's 11:50 structural report (linkageFrames), cylinder fronts and lead
+    // axles from FleetRules, lead radii from WheelRearranger.NativeCylinders (4-8-0/2 .345, 4-8-4
+    // .31). In the 4-8-x the lead bogie takes driver 1's place and driver 2
+    // stays the crank axle. Casing fronts follow FleetRules' cylinder front for each placement.
+    internal static readonly (string Name, float Scale, float Offset, float CasingFrontZ, (float Z, float R)[] Lead)[] Layouts =
+    {
+        ("stock Mikado", 1f, 0f, 10.22f, new[] { (10.55f, .355f) }),
+        ("high-speed Mikado", 1.2765f, Anchor * (1f - 1.2765f), 10.526f, new[] { (10.878f, .325f) }),
+        ("0-8-0 / 0-8-2 / 0-8-4", 1f, .32f, 10.54f, new (float, float)[0]),
+        ("4-8-0 / 4-8-2", 1f, 0f, 10.22f, new[] { (8.30f, .345f), (10.60f, .345f) }),
+        ("4-8-4 Northern", 1f, 0f, 10.22f, new[] { (8.30f, .31f), (10.60f, .31f) }),
+    };
+    // The two layouts the detailed-part solids were logged on (PartsChecks).
+    internal static (string Name, float Scale, float Offset, float CasingFrontZ, (float Z, float R)[] Lead)[] Mikados => new[] { Layouts[0], Layouts[1] };
+    static float Scale, Offset;
     internal static float CarY(float y) => y * Scale;
-    internal static float CarZ(float z) => Anchor + (z - Anchor) * Scale;
+    internal static float CarZ(float z) => Offset + z * Scale;
     internal static float Car(float length) => length * Scale;
     static L.YZ Dir(float turns) { double a = 2 * Math.PI * turns; return new L.YZ(-(float)Math.Cos(a), (float)Math.Sin(a)); }
 
     internal static void Run(List<string> report)
     {
-        foreach (var m in Mikados) Run(report, m.Name, m.Scale, m.CasingFrontZ, m.PonyZ, m.PonyRadius);
+        foreach (var m in Layouts) Run(report, m.Name, m.Scale, m.Offset, m.CasingFrontZ, m.Lead);
     }
 
-    static void Run(List<string> report, string name, float scale, float casingFrontZ, float ponyZ, float ponyRadius)
+    static void Run(List<string> report, string name, float scale, float offset, float casingFrontZ, (float Z, float R)[] lead)
     {
+        Offset = offset;
         Scale = scale;
         var C = (Action<bool, string>)ThreeCylinderChecks.Check;
         void Near(float a, float b, string why, float tol) => C(Math.Abs(a - b) <= tol, why + $" ({a:G6} vs {b:G6})");
@@ -90,12 +106,15 @@ internal static class InsideLayoutChecks
         C(coverTop <= boilerBottom - .05f, $"Cylinder stays below the boiler ({(boilerBottom - coverTop) * 1000:F0} mm)");
         float frontZ = CarZ(front.Z + (L.CylinderRadius + .012f) * L.Axis.Y);
         C(frontZ <= casingFrontZ, $"{name}: inside cylinder ends behind the outside casings' front (z{frontZ:F3})");
-        float bottomAtPony = CarY(L.AxisHeightAt(L.LeadingAxleZ + (ponyZ - Anchor) / Scale) - L.CylinderRadius / L.Axis.Z);
-        C(frontZ < ponyZ - ponyRadius || bottomAtPony >= ponyRadius + .1f, $"{name}: inside cylinder clears the pony axle");
+        foreach (var (ponyZ, ponyRadius) in lead)
+        {
+            float bottomAtPony = CarY(L.AxisHeightAt((ponyZ - Offset) / Scale) - L.CylinderRadius / L.Axis.Z);
+            C(frontZ < ponyZ - ponyRadius || bottomAtPony >= ponyRadius + .1f, $"{name}: inside cylinder clears the lead axle at z{ponyZ:F2}");
+        }
         float casingHalf = (L.CylinderRadius + .012f);
         C(casingHalf < L.WheelInnerFaceX - .2f, "Inside cylinder fits between the frames");
         float rearZ = CarZ(L.AxisPoint(L.CylinderRearS).Z), crossFront = CarZ(L.AxisPoint(L.CrossheadFrontS).Z), crossRear = CarZ(L.AxisPoint(L.CrossheadRearS).Z);
-        C(crossRear > 7.6f && crossFront < 9.0f, "Inside crosshead runs in line with the outside crossheads (z7.6-9.0)");
+        C(crossRear > CarZ(7.6f) && crossFront < CarZ(9.0f), $"{name}: inside crosshead runs in line with the outside crossheads");
 
         report.Add("");
         report.Add($"Inside motion ({name}, car metres):");

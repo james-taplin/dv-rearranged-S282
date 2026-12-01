@@ -117,8 +117,8 @@ internal static class ValveGearChecks
         Near(V.Turns(-1f, 0f), 0f, "Pin straight down is turn 0", 1e-6f);
         Near(V.Turns(0f, 1f), .25f, "Pin forward is a quarter", 1e-6f);
 
-        // 4. Fit on both Mikados (car metres): levers between casings and frame end, inside spindle into the inside cylinder.
-        foreach (var m in InsideLayoutChecks.Mikados)
+        // 4. Fit on every three-cylinder drive placement (car metres): levers between casings and frame end, inside spindle into the inside cylinder.
+        foreach (var m in InsideLayoutChecks.Layouts)
         {
             float s = m.Scale;
             float valveY = V.NativeValveY * s;
@@ -137,9 +137,14 @@ internal static class ValveGearChecks
             C(leverBack >= m.CasingFrontZ + .03f, $"{m.Name}: levers stay ahead of the outside casings ({(leverBack - m.CasingFrontZ) * 1000:F0} mm)");
             C(leverFront <= 11.23f - .1f, $"{m.Name}: levers stay behind the pilot cross-member (front z{leverFront:F3})");
             C(valveY + V.LeverHalfDepth <= 2.6096185f - .65f - .1f, $"{m.Name}: levers stay below the boiler");
+            // The fulcrum stretcher (ThreeCylinderParts) sits FulcrumRise below the lever plane; any lead wheel under the levers must pass beneath it.
+            float stretcherBottom = valveY - ThreeCylinderValveGear.FulcrumRise - .025f;
+            foreach (var (leadZ, leadR) in m.Lead)
+                if (leadZ + leadR > leverBack && leadZ - leadR < leverFront)
+                    C(stretcherBottom > 2f * leadR + .1f, $"{m.Name}: fulcrum stretcher clears the lead wheel at z{leadZ:F2} ({(stretcherBottom - 2f * leadR) * 1000:F0} mm)");
             // Inside cylinder front cover at the lever height: the spindle's gland.
             var axisFront = L.AxisPoint(L.CylinderFrontS);
-            float coverZ = InsideLayoutChecksCar(axisFront.Z, s), coverY = axisFront.Y * s, coverR = (L.CylinderRadius + .012f) * s;
+            float coverZ = m.Offset + axisFront.Z * s, coverY = axisFront.Y * s, coverR = (L.CylinderRadius + .012f) * s;
             C(Math.Abs(valveY - coverY) <= coverR - .06f, $"{m.Name}: inside valve spindle enters the inside cylinder's front cover ({(coverR - Math.Abs(valveY - coverY)) * 1000:F0} mm inside its edge)");
             float spindleReach = V.EqualLeverAhead + 1f;
             float tipMin = insideMin;
@@ -149,5 +154,4 @@ internal static class ValveGearChecks
         }
     }
 
-    static float InsideLayoutChecksCar(float z, float scale) => 8.0018787f + (z - 8.0018787f) * scale;
 }
