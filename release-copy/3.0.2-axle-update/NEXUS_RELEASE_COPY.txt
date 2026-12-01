@@ -1,0 +1,39 @@
+3.0.2 axle placement update - 27 November 2026
+
+- Moves only the 4-2-2 Stirling Single's second lead axle back 1.1 m,
+  from Z9.65 to Z8.55. Its front axle stays at Z10.75, driver at Z5.526,
+  and trailing axle at Z2.90. Native supports follow the moved axle.
+- Copies the existing lead leaf springs, axleboxes and hangers onto both
+  sides of that second axle. Existing suspension and the bogie pivot stay
+  fixed. The copies retain native material/paint/explosion ownership and
+  retire with the existing bodywork lease. No new bundle is needed.
+- Moves the lead axle and supports back 15 cm on all three high-speed
+  2-8-x variants: Consolidation, Mikado and Berkshire. Wheel sizes and
+  the remainder of their geometry are retained.
+
+This package still identifies as 3.0.2. Replace the complete package when
+updating; retain Settings.xml. Prepared for release only, not installed.
+Offline geometry/native-fixture validation does not replace James's
+in-game motion, clearance, curve or conversion checks.
+
+REARRANGED S282 B99 FORK 3.0.2
+
+55 wheel arrangements for the native S282 in Derail Valley B99.
+Install the complete ZIP through Unity Mod Manager 0.27.3 or later.
+Requires Locomotive Mesh Splitter and DV Car Changer for B99.
+Multiplayer is optional. For multiplayer, every peer needs the same
+complete 3.0.2 package and DV Multiplayer 0.1.16.0-beta.
+
+Adds the 4-2-2 Stirling Single and experimental three-cylinder options
+for the two Mikados, plus quartering, settling and shutdown corrections.
+Keep Settings.xml when updating. Select 3.0.2 explicitly if the manager
+regards the installed 3.0.2.x development build as numerically newer.
+
+See README.txt, UMM_OPTIONS.txt and CHANGELOG.txt for use and changes.
+The latest supplied structural run passed on 3.0.2.5-indev: 103 running-
+gear cases and 150 manual body conversions, with three-cylinder selections
+off. It predates the final settling
+and shutdown corrections. Motion and clearance were not verified by that
+stationary run. The earlier borrowed-source conversion error is unresolved.
+
+Prepared for manual Nexus upload; no upload has been performed.

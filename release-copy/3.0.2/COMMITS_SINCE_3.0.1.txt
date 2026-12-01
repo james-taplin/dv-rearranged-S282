@@ -1,0 +1,22 @@
+3.0.2 source provenance
+
+Baseline: rebuilt 3.0.1, release branch 3.0.X-release at 9a5ba779.
+Source: 3.X.X-dev. All release-branch runtime patches are also present
+as equivalent development patches (checked with git cherry both ways).
+Release-only identity and historical release documents are preserved in
+their existing version folders. No release-branch runtime fix is omitted.
+
+New commits since rebuilt 3.0.1 (oldest first):
+
+84f55d87 Add the 4-2-2 Stirling Single arrangement (3.0.2 checkpoint)
+c72f3362 Record the 3.0.2-indev build with the 4-2-2 Stirling Single
+98074f06 Record the 3.0.2-indev install over 3.0.1
+99624a37 Add three-cylinder engine, audio, phasing, motion, gear and casings (checkpoint, not wired)
+c0a5966f Wire the three-cylinder test checkbox for the 2-8-2 and high-speed 2-8-2
+25c1db56 Fix the 30-degree crank step per change and native-stock structural returns
+29d35b9f Let the structural harness expect three cylinders on the test cases
+3213077c Make the three-cylinder option a per-arrangement list in the UMM options
+042e593e Detail the third cylinder and Gresley gear in native rod and casing finishes
+a27d9143 Match independent conversion settling to native speed tolerance
+9bd610c6 Avoid refreshing retired LMS gadget contacts during body teardown
+c78968ed Update radio fixture for three-cylinder arrangement controls

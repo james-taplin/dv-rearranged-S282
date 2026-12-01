@@ -1,3 +1,236 @@
+## 29 November 2026: first-step cab collision follow-up
+
+Checked the installed Assembly-CSharp.dll with ILSpy. On entry,
+TrainPhysicsLod.OnPlayerCarChanged requests SetLod(-1, false). SetLod
+returns before touching colliders if the highest LOD is locked or the
+requested LOD already matches. On an actual transition, LOD -1 through 2
+enables the walkable group and sets TrainCarInteriorPhysics.syncColliders
+true. LOD 3 through 5 disables both. TrainCarInteriorPhysics.SyncPosition
+copies the car pose to the interior transform and writes the rigidbody pose
+only when syncColliders is true. Its LateUpdate is disabled while stationary.
+These are native conditions shared with stock. Loady's log does not show
+which branch ran or a pose mismatch. The existing contact fixture sets
+activation explicitly and synchronizes transforms before sampling.
+
+Decision: retain the cab-test stock rebind. No live contact evidence yet
+justifies forcing an LOD refresh or changing the cab mesh. For a reporter
+who reproduces it, a single same-locomotive stock / affected / stock capture
+should compare actual walkable activation, direct floor/boiler hits, the
+player-filtered floor hit, interior transform/rigidbody and player poses,
+and the first movement delta/contact. Sample conversion end, teleport end
+and the first move, before any diagnostic sync or refresh. Keep upward
+ejection and downward fall separate pending those observations.
+
+## DVStateProbe 0.1.4 installed for the S282 cab investigation
+
+James authorized build and installation. Source, UMM ZIP, install receipt
+and offline Unity smoke evidence are in B:\GitHub repo\DVStateProbe-0.1.4.
+The tested and installed DLLs match. Five smoke checks verified hook
+registration and cleanup, active and inactive collider ray reads, and
+no collider changes during capture. Full gameplay and hotkey acceptance
+remain with James. Existing DVStateProbe.log was preserved at installation.
+
+James's 23:51 single-player run on L-021 validated the hotkey and complete
+capture on installed 3.0.2. He did not reproduce the bug. Stock and
+converted readings used the same enabled layer-11 collider with its mesh
+swapped to the generated ID9 2-8-0 mesh. The cab and boiler rays hit after
+conversion and at first movement. After teleport the LOD was -1 and the
+underfoot ray hit. The first movement was (0.0037, -0.0020, -0.0082) m
+with CollisionFlags.Below and contact on the same walkable collider.
+Preserved control excerpt in B:\GitHub repo\DVStateProbe-0.1.4\validation\james-passing-cab-control-20261129.txt.
+This confirms the probe works in game and provides a passing comparison
+for a run from someone who gets the fault.
+
+In non-VR, teleport into a stationary stock S282 and press left Ctrl +
+left Shift + F10. Get out, change that same locomotive to 2-8-0, teleport
+back in and tap W once. The capture records baseline, conversion,
+teleport and first movement, then stops. The capture also times out
+after two minutes. Read Mods/DVStateProbe/DVStateProbe.log before another
+game restart. No Rearranged S282 production file was changed.
+
+## 29 November 2026: James's non-reproduction on installed 3.0.2
+
+James tested and reports no cab issue. The local Player.log written at
+23:16:40 and UMM Log.txt written at 23:16:36 show 3.0.2, installed core
+SHA256 B87F2520732C7B8CDBC08A26E64ED567DE1A4517BE5618EF52AE0EBADD689BD3.
+This is the suspension revision. Cab Immersion Pack 1.0.6, LMS 1.1.9,
+DV Car Changer 1.5.4 and S282 Model Tweaks 1.1.0 loaded. Rearranged S282
+reports Multiplayer absent. PhysX Simulation Rework and Realistic Firing
+are absent from this session's loaded list.
+
+The log records L-064 restored from save as 4-14-4 at lines 7767–7775.
+On L-021, it records stock → 2-8-0 → 0-8-4 and entry after each manual
+change at 9019–9116. It contains no manual 4-6-6-4 or stock return in that
+sequence. Neither log shows a Rearranged switch refusal, borrowed-source
+error, collider teardown stack or Multiplayer HookControls exception.
+The unrelated UMM warning concerns the saved coupler partner for L-064.
+Other Unity exceptions inspected occur after quit.
+
+This is a passing local control in James's mod stack and session. The logs
+do not contain frame-level collider activation, ray hits or contact data,
+and the setup differs from Loady's hosted run.
+
+## 29 November 2026: 3.0.2 reports of falling through the converted S282
+
+One Nexus report identifies the 4-6-6-4 Little Boy and 4-14-4 and says x-8-x
+and x-10-x were unaffected. mredinius also reports those smaller arrangements.
+They describe falling through the floor and walking through cab/boiler.
+Their reports do not include logs, exact package revisions or session roles.
+Do not equate the downward symptom with loady740's upward ejection.
+
+Compared the 3.0.1 rebuild checkpoint 9a5ba779 to the original 3.0.2
+checkpoint 9bd610c6. Body mesh generation, cab movement, collision recipe
+and body deltas for arrangements 50 and 39 are unchanged. The physical
+collider change affects the Stirling Single refinement. The LMS gadget
+refresh change is gated to destruction. The later suspension revision
+adds a mesh-island selector for Stirling suspension without changing Resize.
+
+The original 3.0.2 and 3.0.1 rebuild package DLLs each passed the bounded
+Unity fixture in `build/loady740-cab/long-contact-release-comparison`.
+The walkable group was inactive during conversion and reactivated before
+testing. Each package returned a boiler walkable ray hit at each of 10
+states and produced identical results across 120 capsule movement samples
+for stock, ID50 and ID39. The cab moved back 3.769 m or 3.770 m and capsule
+movement differed from translated stock by less than 0.7 mm. No sample
+fell through. The fixture sets activation explicitly and does not run
+native game distance-LOD events or the session's complete player lifecycle.
+
+In installed DV, TrainPhysicsLod.SetLod is the caller of ToggleWalkable.
+PlayerManager.CarChanged requests the highest physics LOD on entry and
+that path enables walkable colliders. Passing through both floor and
+boiler points toward checking this shared live collider and its physics
+shape before changing cab-specific offsets. On the first bad step,
+record actual physics LOD, walkable hierarchy activation, MeshCollider
+enabled/layer/mesh, and ray hits on the floor and boiler. No collider
+regression or common cause across reporters has been established.
+
+## 29 November 2026: loady740 — cab ejection persists on 3.0.2-cab-test
+
+The follow-up log confirms 3.0.2-cab-test and a hosted DV Multiplayer
+0.1.16 session. On L-000 the walkable stock rebind falls back successfully
+at line 4410, and the radio switches stock → 2-8-0 → stock → 0-8-4 → stock
+and repeats 2-8-0 with no refusal. Loady confirms stock restores cab access,
+and both converted bodies still have the climb/teleport-and-move problem.
+The log records multiple enter/exit pairs after conversion, with no player
+pose or hit collider recorded on the frame of ejection.
+
+The first-person capsule check used the exact packaged core, locally
+extracted stock meshes, measured native walkable triggers/ladders and the
+authored teleport destination. In a private Unity 2019.4 fixture, 120
+short movement samples from teleport or the rear ladder lip covered stock,
+2-8-0 and 0-8-4 at aligned and offset car/interior poses. On the converted
+bodies the cab shifted +1.23 m or -0.18 m, and the measured movement differed
+from the corresponding stock movement by at most 0.63 mm. Maximum rise
+was 3.1 cm across stock and converted bodies. This check did not reproduce
+roof ejection. It uses a Unity CharacterController at representative radii
+and does not execute the DV input/reparent lifecycle or peer transport.
+Raw results and the scratch fixture are in `build/loady740-cab/cab-motion`,
+with the reported arrangements in `reported-arrangements/cab-motion.json`.
+
+The log's later line 4516 exception matches the archived Multiplayer DLL
+by MVID. It reads InteriorControlsManager.Initialized in the cab-control
+hook, after the earlier 2-8-0 entry/exit episodes. It does not identify the
+collider or cause of the ejection. The Realistic Firing log separately shows
+the stoker manifold following the cab and the booster controls remaining
+pinned to car-frame Z -0.24 m through all three configurations. This is
+concrete evidence for the appliance report.
+
+The live cab ejection remains unresolved. The next discriminating comparison
+is a fresh stock → 2-8-0 in single-player with the same mods and test build.
+If it also occurs there,
+capture the first movement's player/interior poses and collision hit to
+locate the divergence. No production code or package change followed this
+log review, and gameplay testing remains James-owned.
+
+PhysX Simulation Rework follow-up: the supplied MP 1.04.1 ZIP matches the
+author's GitHub release byte-for-byte. The earlier ZIP is the single-player
+edition. Static inspection of the MP DLL found no cab collider or player
+movement writes. Its PlayerManager.set_Car postfix records consist/joint
+state, and its other player transform read is an audio distance check.
+The MP joint hooks can change break behavior under their specific
+derailment/network conditions. Loady's log shows MP settings/packet setup
+and no PhysX coupler or derailment event during the cab attempts. This
+lowers confidence in a direct PhysX cause. A one-mod live comparison would
+still test indirect interaction.
+
+## 29 November 2026: loady740 — live stock restoration refusal on 3.0.2
+
+The new Player.log matches the locally installed 3.0.2 suspension revision
+(core MVID 3324b86c-03a6-447b-9ea4-03b780c0a423). L-076 changes from stock to
+2-8-0 in the hosted multiplayer session at lines 4215–4226. The first return
+fails in BodyLengthPhysical.Restore at lines 4345–4357. The live interior
+`[walkable]/MeshCollider` still reports the generated ID 9 mesh. The following
+attempts fail the committed Exterior check before conversion, and teardown
+records the still-bound walkable mesh. The log identifies the failed bind
+but cannot distinguish a lost stock source from a rejected reassignment.
+
+The installed 3.0.2 binary and the existing offline Unity rig passed stock
+and converted deck raycasts and stock restoration with a live GPU-only stock
+source and the real installed asset export. A separate fault injection retired
+the stock copy while the converted mesh was bound and reproduced the first
+exception in the same native restore stack. In that baseline the getter
+reported null after the attempted write. This does not identify the source's
+state during loady740's run.
+
+The candidate keeps the original stock rebind and, for an unreadable stock
+source, tries the existing readable stock export if the original bind fails.
+The export retains the original role name for a subsequent conversion.
+Readback still validates the binding and the release guard retains a generated
+mesh while a collider still uses it. The regression checks recovering the
+stock deck, releasing the former mesh after restoration and repeating the
+conversion on the same rig. Evidence is in `build/loady740-cab`.
+The integrated core/bridge build passed with zero warnings and errors.
+Candidate contact checks passed 5,558 and body restore passed 1,946. Both
+reports identify core SHA256 C8BB6D3C01882819525D412AFBD802CD175AA0434DE9159DB757A620EA211D39.
+The 41-entry `Rearranged S282 B99 Fork 3.0.2-cab-test.zip` in the same
+folder uses the suspension revision ZIP and replaces both DLLs and the UMM
+manifest. Verified archive SHA256
+8BB75CB0A03BC911C5BC692303F65E6F52812CDCF25565CCC7D3D4A310187BF3.
+It is a local test build awaiting installation and gameplay testing.
+The full 7z archive in the same folder is 1,983,600 bytes. All 41 extracted
+files passed SHA256 comparison with the ZIP. The strongest tested standard
+Deflate ZIP was 2,888,498 bytes. The 7z file is the manual-extraction option.
+Follow-up verification used the same packaged core and the native exporter
+for the walkable collider on 2-8-0 and the item collider on 2-8-4 Berkshire.
+Both recovered after fault-injected source retirement and supported a repeat
+conversion. The expanded contact suite passed 5,562 checks in
+`build/loady740-cab/contact-generalization`. The shared recovery covers
+unavailable or unaccepted GPU-only originals with a known readable export.
+Other types of collider failure and live gameplay remain outside that proof.
+
+The first-conversion stall, roof ejection and floating Realistic Firing
+appliances are still open. The offline deck rays are limited to the stock
+and shifted deck and do not exercise the player controller or third-party
+appliances. Live acceptance remains James-owned. On a fresh stationary
+locomotive in the same multiplayer setup, check cab access immediately
+after 2-8-0, then return to 2-8-2 and repeat without clearing the locomotive.
+
+## 29 November 2026: loady740 — repeat switching and cab access on 3.0.1
+
+The supplied Player.log identifies Rearranged S282 3.0.1, Locomotive Mesh
+Splitter 1.1.9 and a hosted DV Multiplayer 0.1.16 session. Line 4840 records
+stock 2-8-2 to 2-8-0. The log contains one conversion attempt and no recorded
+radio refusal. At lines 4973–4982, L-047 is removed and presentation teardown
+calls LMS mesh refresh after a collider has been destroyed. LMS also reports
+two vertex/triangle warnings while splitting the S282 at startup. Their
+relationship to the live symptoms is unknown. The attached log includes
+Realistic Firing, and the reporter says the symptoms also occurred without it.
+
+The teardown stack matches the existing native regression fixture under
+`build/release-3.0.2-final/baseline-contact`. Commit 9bd610c6 already fixes it
+in 3.0.2 by skipping LMS contact refresh during destruction. The original
+3.0.2 ZIP core matches the hash in the passing 5,539-check contact fixture.
+The later suspension revision retains the same body teardown code. Live
+refresh still runs during arrangement changes. The initial stall, repeat
+radio refusal and cab ejection remain unresolved.
+
+Retest with 3.0.2 in the same session setup. On a freshly spawned stationary
+S282, select 2-8-0, climb in and walk around, then select stock 2-8-2 and
+2-8-0 again without respawning. If a step fails, capture the exact first radio
+message and Player.log from that run before clearing the locomotive. The
+no-Realistic-Firing log would help if the issue persists there. This review
+used the supplied log, existing offline evidence and package hashes.
+
 ## 27 November 2026: 3.0.1 Triplex report — conversion settling tolerance fix (commit only)
 
 James requested a fix-only commit. Player-prev.log from Downloads identifies core 3.0.1,

@@ -1,0 +1,80 @@
+REARRANGED S282 3.0.2 RELEASE HANDOVER - 27 November 2026
+
+Prepared and installed at James's request. Not uploaded or pushed.
+This record supplements CURRENT_HANDOVER.md without replacing old documents.
+
+Final UMM archive:
+release/3.0.2/Rearranged S282 B99 Fork 3.0.2.zip
+SHA256 ED233FF7D436CC059352722B71A6A1AE32E80D9E6F2A2B1ECE7C66B107DB2183
+41 entries, all under RearrangedS282/ with forward-slash paths.
+Info.json and both DLL informational versions are 3.0.2; assemblies 3.0.2.0.
+Core 3F15E3E1FF14DB7AF8D1092AFCD1017B06609FF76A1B795EA3EB216B3F879CCF
+Bridge 37C169FF32F44B047332A0A5B6EC0A89F37C0600E89D9E1A67851B8E3FAA9ED3
+
+Source/build:
+Single integrated core/bridge build from 3.X.X-dev 9bd610c6, with explicit
+Stage=3 and 3.0.2 version/title/product properties; zero warnings/errors.
+Source project/Info.json development defaults remain 3.0.9.9-indev.
+Source hashes: build/release-3.0.2-final/source-manifest.json.
+Build and native fixture evidence: build/release-3.0.2-final.
+The subsequent c78968ed commit only updates the radio test fixture.
+Unrelated pre-existing working changes were preserved and not committed.
+Existing local fixture changes were used by some source suites; their results
+do not establish native transport, driving, motion or visual acceptance.
+
+Both branches checked with git cherry in both directions against the rebuilt
+3.0.1 release branch 9a5ba779. All release runtime patches are equivalent to
+patches in development. Release-only history/identity/documents are unchanged.
+No branch merge, old-version document rewrite, or additional production build.
+Seed package: release/3.0.1-rebuild, verified EBD03993...E9F350.
+Full new commit list: release-copy/3.0.2/COMMITS_SINCE_3.0.1.txt.
+
+Latest supplied gameplay evidence:
+Installed report from 27 Nov 21:56 on 3.0.2.5-indev passed 103 running-gear
+cases and 150 manual body conversions, plus final stock/mechanical/attitude
+restoration and tender preference preservation. Three-cylinder selections
+were off; motionVerified and clearanceVerified were false. Report retained
+unchanged in the installation and copied into the build evidence folder.
+Player.log ended 22:41. It showed a body presentation shutdown exception
+through LMS ReloadAllGadgetMeshes after a collider was destroyed. The actual
+installed 3.0.2.5 DLL reproduced that exact stack in the existing native
+contact fixture. 9bd610c6 skips contact refreshing only during teardown;
+live conversions retain the original refresh path. The candidate passes
+5,539 contact checks, including the new destroyed-collider regression.
+Other shutdown errors involve native GlobalShopController/Bolt and DoubleTrack;
+they were recorded, not attributed to this mod or changed here.
+
+Other validation:
+Candidate DLL: body restore 1,946; body recipes 926,364.
+Source: three-cylinder engine 66,390 and quartering 166; structural matrix
+5,903 / 103 cases; radio/settings 599; random lifecycle 1,553; independent
+settling 21; multiplayer core 225 and bridge 219; PhysicsGate 101/22,785/18.
+The radio fixture initially lacked the new settings fields/audio hook/policy;
+c78968ed fixes that fixture and adds actual GUI policy checks. Its rerun passes.
+No rebuild was made for fixture/documentation changes. Earlier transition
+evidence is retained with its original provenance, not claimed as a new run.
+
+Packaging correction:
+The native body fixture generated three game-mesh OBJ exports under staging
+assets. They were removed before finalizing the archive; only the three
+authored OBJ files from the seed are distributed. One newly installed export
+was removed; two pre-existing installed caches were preserved. The invalid
+intermediate ZIP was deleted, not kept as a backup. Final archive paths and
+every entry's hash were checked; the binary hashes did not change.
+
+Installation:
+DV was closed. All 41 final package files verified against the installation.
+Settings.xml, the structural report and all 18 existing document files were
+preserved byte-for-byte. New plain-text documentation lives in docs/3.0.2,
+with README-3.0.2.txt at the mod root. No backup copies/folders were created;
+existing built ZIPs remain reinstall sources. Existing unrelated files and
+runtime caches were retained. Receipts: release/3.0.2/build-receipt.json and
+install-receipt.json.
+
+Awaiting James's game testing:
+Final 3.0.2 has not run in DV. The original borrowed-source restoration report
+remains unresolved; do not claim it fixed. a27d9143 corrects a demonstrated
+RPM/surface-speed tolerance mismatch but the reporter's log lacks group RPM
+and slip values needed to prove that was their specific cause. Check Erie ->
+GT Northern and stock returns, then shutdown/reload. Three-cylinder motion,
+clearance and live multiplayer acceptance remain James-owned checks.

@@ -1,0 +1,21 @@
+REARRANGED S282 B99 FORK 3.0.2
+
+55 wheel arrangements for the native S282 in Derail Valley B99.
+Install the complete ZIP through Unity Mod Manager 0.27.3 or later.
+Requires Locomotive Mesh Splitter and DV Car Changer for B99.
+Multiplayer is optional. For multiplayer, every peer needs the same
+complete 3.0.2 package and DV Multiplayer 0.1.16.0-beta.
+
+Adds the 4-2-2 Stirling Single and experimental three-cylinder options
+for the two Mikados, plus quartering, settling and shutdown corrections.
+Keep Settings.xml when updating. Select 3.0.2 explicitly if the manager
+regards the installed 3.0.2.x development build as numerically newer.
+
+See README.txt, UMM_OPTIONS.txt and CHANGELOG.txt for use and changes.
+The latest supplied structural run passed on 3.0.2.5-indev: 103 running-
+gear cases and 150 manual body conversions, with three-cylinder selections
+off. It predates the final settling
+and shutdown corrections. Motion and clearance were not verified by that
+stationary run. The earlier borrowed-source conversion error is unresolved.
+
+Prepared for manual Nexus upload; no upload has been performed.

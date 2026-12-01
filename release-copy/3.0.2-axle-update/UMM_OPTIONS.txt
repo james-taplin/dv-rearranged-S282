@@ -1,0 +1,54 @@
+Rearranged S282 settings
+
+Open Ctrl+F10, then REARRANGED S282 B99 FORK 3.0.2. Highlight a
+locomotive with the Wheel Rearranger radio. After changing its appearance,
+tender or trailing-truck preference, use REAPPLY CURRENT ARRANGEMENT
+with the locomotive stopped and the regulator closed.
+
+Tenders and trailing trucks
+
+Enable the powered tender for the layouts where you want it. The Erie uses
+it by default. Couple a regular S282 tender and reapply the layout. The
+tender draws steam from the locomotive boiler. Eligible layouts are marked
+in ARRANGEMENTS.txt. Tender wheelslip is simplified.
+
+The locomotive trailing-truck option removes the truck on selected layouts
+and changes the driven share of the locomotive's weight. Tender trucks
+retain their own settings.
+
+Cylinders, running gear and oiling
+
+Working cylinder capacity follows the fitted casing automatically. Compound
+layouts use the rear high-pressure engine to feed the front low-pressure
+engine through a receiver. On a powered Erie the receiver also supplies
+the tender engine.
+
+Choose valve-gear appearance and truck styles in the mod settings. Curve
+drag and flange squeal are optional. Big-end oil cups are enabled by
+default. Enable automatic oiling if you want the cups filled and closed
+automatically.
+
+Saves and random spawns
+
+Random spawning uses the arrangements enabled in your pool. A manual radio
+selection is saved with the locomotive. Keep the mod enabled when saving a
+world whose converted locomotives you want to retain.
+
+Multiplayer
+
+For online play, install the same complete 3.0.2 package on every peer
+alongside DV Multiplayer 0.1.16.0-beta. Multiplayer is optional for solo
+play. Each player uses their own radio. The host controls guest permissions
+and the settings applied to shared locomotives.
+
+Three-cylinder arrangement options (test)
+
+Expand the three-cylinder list and check the 2-8-2 Mikado or 2-8-2
+High-speed Mikado independently. Reapply the current arrangement while
+stopped with the regulator closed. Uncheck and reapply for two cylinders.
+The third cylinder has its own inside motion and conjugated gear. Outside
+cranks use 120-degree spacing, audio has six beats, and all three barrels
+are sized to preserve the original total piston area. This remains an
+experimental option. It is off by default for new settings; updates keep
+your existing selections. The latest structural run had this option off and is stationary evidence,
+not a claim of motion, clearance or multiplayer acceptance for this option.

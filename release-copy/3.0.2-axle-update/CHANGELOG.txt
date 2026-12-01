@@ -1,0 +1,76 @@
+3.0.2 axle placement update - 27 November 2026
+
+- Moves only the 4-2-2 Stirling Single's second lead axle back 1.1 m,
+  from Z9.65 to Z8.55. Its front axle stays at Z10.75, driver at Z5.526,
+  and trailing axle at Z2.90. Native supports follow the moved axle.
+- Copies the existing lead leaf springs, axleboxes and hangers onto both
+  sides of that second axle. Existing suspension and the bogie pivot stay
+  fixed. The copies retain native material/paint/explosion ownership and
+  retire with the existing bodywork lease. No new bundle is needed.
+- Moves the lead axle and supports back 15 cm on all three high-speed
+  2-8-x variants: Consolidation, Mikado and Berkshire. Wheel sizes and
+  the remainder of their geometry are retained.
+
+This package still identifies as 3.0.2. Replace the complete package when
+updating; retain Settings.xml. Prepared for release only, not installed.
+Offline geometry/native-fixture validation does not replace James's
+in-game motion, clearance, curve or conversion checks.
+
+Rearranged S282 B99 Fork 3.0.2
+27 November 2026
+
+Changes since 3.0.1
+
+- Adds the 4-2-2 Stirling Single, with a four-wheel leading bogie and the
+  Super Single's fitted body, large driver, motion and suspension.
+- Adds an optional three-cylinder setup for the 2-8-2 Mikado and
+  2-8-2 High-speed Mikado, selected separately in the UMM options.
+  It includes an inside cylinder, Gresley conjugated valve gear,
+  120-degree crank phasing, six-beat chuffs and resized outside barrels
+  preserving total piston area. The option is marked experimental.
+- Prevents unwanted 30-degree crank steps on arrangement changes and keeps
+  structural-test returns to stock independent of the cylinder option.
+- Updates structural checks for the selected three-cylinder setup.
+- Uses the native stationary speed tolerance for independent engine
+  settling, avoiding a stricter fixed RPM threshold on small drivers.
+  The original reporter's borrowed-source mesh error remains unresolved.
+- Stops body teardown from asking LMS to refresh already destroyed
+  gadget colliders during shutdown. Live conversions still refresh them.
+
+Rearranged S282 B99 Fork 3.0.1
+25 November 2026
+
+Changes since 3.0.0
+
+- On the large-driver layouts (4-, 6- and large 8-coupled) the reverser
+  reach rods sit outboard on a lengthened cross-shaft pin, clear of the
+  boiler, instead of running inside it.
+- Removing or reloading a locomotive no longer logs errors from the cab
+  fittings after the cab interior has been unloaded.
+- The reach rod's cab end now moves with the cab when the body length
+  changes.
+- Mesh files load correctly on systems that use a comma as the decimal
+  separator.
+- In multiplayer, boiler state from other mods' extra fields no longer
+  stops a locomotive syncing to other players.
+
+Rearranged S282 B99 Fork 3.0.0
+24 November 2026
+
+Changes since the 2.1 series
+
+- Manual conversions resize the locomotive body and boiler for the chosen
+  layout. Driver loading, boiler water and the physical mass of the
+  locomotive contribute to adhesion. Saved conversions restore on load.
+- The catalogue now has 54 choices. New entries include the 4-6-2
+  Alternate, 0-6-6-0 and 6-8-6 Easy Rider. The 2-2-2 Super Single gains
+  dedicated bodywork, motion, reverser and suspension.
+- Working cylinder capacity follows the fitted casing. Simple articulated
+  engine groups use equal cylinder sizing. Compound layouts retain
+  separate high- and low-pressure engines and a receiver.
+- Wheel, rod, cylinder and spring placement has been revised across the
+  catalogue. Cab fittings and controls follow the converted body. Compound
+  locomotives have a housed low-pressure receiver gauge.
+- Saved tender seating handles couplings where one side holds the chain.
+  Powered-tender underframe meshes can load while another application is
+  reading the same asset.
