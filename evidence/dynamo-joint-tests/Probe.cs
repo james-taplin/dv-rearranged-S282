@@ -7,8 +7,11 @@ using UnityEngine;
 
 // Native Unity PhysX check of the 30 Nov 2026 dynamo hypothesis: does
 // BodyLengthCab's flag/anchor write (or production Restore) on a runtime rotary
-// hinge turned away from rest recapture its spring frame? Result: it does not,
-// so that hypothesis is disproved and no hinge change ships.
+// hinge turned away from rest recapture its spring frame? This generic setup says
+// no. 1 Dec 2026: it was misleading. James's 3.1.0 dynamoOnSuite and the
+// game-ordered GameSequenceProbe show the re-capture does happen in the game's
+// order (switch turned by its transform, separate interior/external roots), and
+// production now turns the switch to rest for the write (JointAnchorRestoration).
 public static class DynamoJointProbe
 {
     static int checks;
@@ -62,7 +65,7 @@ public static class DynamoJointProbe
                 UnityEngine.Object.DestroyImmediate(parent);
             }
             File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["results"]=rows,
-                ["scope"]="Native Unity PhysX HingeJoint; BodyLengthCab write pattern and production JointAnchorRestoration.Restore keep the spring frame; the joint-recapture dynamo hypothesis is disproved. Not a game-loaded C_Dynamo or HingeJointAngleFix run."}.ToString());
+                ["scope"]="Native Unity PhysX HingeJoint in a generic setup; BodyLengthCab write pattern and production JointAnchorRestoration.Restore keep the spring frame here. Does not reproduce the in-game fault; see GameSequenceProbe."}.ToString());
         }
         catch(Exception ex)
         {

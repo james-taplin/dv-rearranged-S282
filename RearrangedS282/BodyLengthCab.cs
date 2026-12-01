@@ -67,8 +67,15 @@ namespace RearrangedS282
             joints.Add(joint,new JointPose{Anchor=alreadyMoved?original-offset:original,Auto=auto});ownedJoints.Add(joint);
             // A joint created after the root moved already has the correct native
             // anchor. Existing joints still point to the fixed interior body.
-            if(joint.autoConfigureConnectedAnchor)joint.autoConfigureConnectedAnchor=false;
-            if(!alreadyMoved)joint.connectedAnchor=original+offset;
+            // Turn a native rotary (the C_Dynamo switch) to its hinge zero for the write;
+            // see JointAnchorRestoration.TurnToRest.
+            var rest=JointAnchorRestoration.TurnToRest(joint);
+            try
+            {
+                if(joint.autoConfigureConnectedAnchor)joint.autoConfigureConnectedAnchor=false;
+                if(!alreadyMoved)joint.connectedAnchor=original+offset;
+            }
+            finally{rest.Return();}
         }
         private bool InsideMoved(Transform part)
         {

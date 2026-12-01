@@ -1,3 +1,40 @@
+## 1 December 2026 (evening): ghost dynamo fixed (3.1.0 source; committed; rebuilt and installed; not pushed or published)
+
+Cause, reproduced in James's 3.1.0 structural run (15:25, dynamoOnSuite):
+- With the generator ON (hinge 90.6 deg), the first body conversion's hinge
+  write (BodyLengthCab.RememberJoint: auto-configure off, connected anchor
+  moved) re-captured the C_Dynamo hinge frame at the current deflection.
+- The spring then drove the switch a further 90 deg to 180 deg, past its
+  0..90 limits, where it reads off.
+- Later conversions oscillated: value 0<->1, 38-77 deg within a second. That
+  is the Nexus twitching and Alex's reversed handle.
+- Off, the same mechanism only creeps about 0.003 deg per conversion.
+
+Native reproduction: evidence/dynamo-joint-tests/GameSequenceProbe.cs
+follows the game's order:
+- separate interior and external roots;
+- the switch turned by RotaryBase.AcceptSetValue's transform write;
+- RememberJoint before ShiftRoot.
+
+Without a fix: 90 -> 180 deg. A rigidbody-only at-rest turn does NOT fix it:
+Unity derives the frame from the transform.
+
+Fix: JointAnchorRestoration.TurnToRest wraps both hinge-write sites
+(BodyLengthCab.RememberJoint, JointAnchorRestoration.Restore). It turns the
+hinged body's transform AND rigidbody back to the hinge's zero angle, both
+from the rigidbody pose, for the write, then returns both. It is a
+struct-based, allocation-free scan path. Production now holds the switch at
+90 deg (0.00 drift) on and off.
+
+The 30 Nov "disproved" probe text is corrected. Validate.DynamoJoint.ps1 now
+runs Probe, RecaptureProbe and GameSequenceProbe. GameSequenceProbe fails
+if production drifts >0.5 deg, or if the unwrapped control stops
+reproducing the fault.
+
+Needs: James's structural rerun; dynamoOnSuite must report "switch stable".
+In normal play, check the generator on through radio body conversions. The
+wrapper also covers interior cab controls jointed to moved bodies.
+
 ## 1 December 2026: two-axle trailing bogie frame option for x-x-4 (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 James asked for an option to give an x-x-4's rear truck the 4-6-6-4 / 6-8-6
