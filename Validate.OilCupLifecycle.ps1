@@ -1,4 +1,6 @@
-param([string]$AssemblyPath=(Join-Path $PSScriptRoot 'build\runtime-trial-1.13.4\bin\RearrangedS282.dll'))
+# Compiled-wiring checks on a current core DLL (e.g. build\release-3.0.3\candidate\RearrangedS282.dll).
+# The 1.13.4 trial build it originally defaulted to no longer exists (1 Dec 2026).
+param([Parameter(Mandatory=$true)][string]$AssemblyPath)
 $ErrorActionPreference='Stop'
 Add-Type -Path (Join-Path $PSScriptRoot 'lib\AssetStudioModCLI_net472_win32_64\Mono.Cecil.dll')
 $module=[Mono.Cecil.ModuleDefinition]::ReadModule($AssemblyPath)
@@ -31,7 +33,7 @@ try {
         Check (@($capture.Body.Instructions | Where-Object { $_.OpCode.Name -eq 'ldstr' -and $_.Operand -eq $key }).Count -gt 0) "Runtime diagnostics include $key"
     }
     $report=[ordered]@{passed=$true;checks=$checks.Count;results=$checks.ToArray();dllSHA256=(Get-FileHash $AssemblyPath).Hash;limitations='Compiled wiring inspection only; no live Unity pooling, refilling, deletion or controller dispatch.'}
-    $output=Join-Path $PSScriptRoot 'build\oilcup-lifecycle-1.13.4'
+    $output=Join-Path $PSScriptRoot ('build\oilcup-lifecycle\'+(Get-FileHash $AssemblyPath).Hash.Substring(0,12))
     New-Item -ItemType Directory -Path $output -Force | Out-Null
     $report | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $output 'validation.json')
     $report | ConvertTo-Json -Depth 4

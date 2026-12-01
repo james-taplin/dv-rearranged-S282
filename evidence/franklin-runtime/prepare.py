@@ -24,6 +24,49 @@ def member(text, declaration):
     return text[start:end]
 
 
+def production_constants():
+    """Every float const declared in the mod source: name -> (owner class, expression)."""
+    found = {}
+    for path in sorted((ROOT/'RearrangedS282').glob('*.cs')):
+        text = path.read_text(encoding='utf-8-sig')
+        for match in re.finditer(r'(?:internal|private|public)\s+const\s+float\s+([^;]+);', text):
+            owner = re.findall(r'class\s+(\w+)', text[:match.start()])
+            for part in match.group(1).split(','):
+                name, _, expression = part.partition('=')
+                found.setdefault(name.strip(), (owner[-1] if owner else '', expression.strip()))
+    return found
+
+
+def resolve_constants(code, declared, provenance, label):
+    """Declare production constants used by extracted bodies but not by the fixture header.
+
+    Added 1 Dec 2026: the hand-copied header missed constants added to the mod later
+    (TrucklessFrontCylinderSetbackM, MalletTrailingGap, AngusFrontCylinderSetbackM,
+    BodyPhysicsProfile.*). Values come from current source and are recorded in provenance.
+    """
+    table = production_constants()
+    local, profile, pending = [], [], [code]
+    while pending:
+        text = pending.pop()
+        for name in sorted(set(re.findall(r'\bBodyPhysicsProfile\.(\w+)', text))):
+            if name in table and name not in profile:
+                profile.append(name)
+                pending.append(table[name][1])
+        for name in sorted(set(re.findall(r'\b([A-Z]\w*)\b', text))):
+            if (name in table and name not in declared and name not in local
+                    and table[name][0] != 'BodyPhysicsProfile'
+                    and not re.search(r'\b' + name + r'\s*=', code)):
+                local.append(name)
+                pending.append(table[name][1])
+    lines = [f' const float {n}={table[n][1]};' for n in local]
+    if profile:
+        lines.append(' static class BodyPhysicsProfile {'
+                     + ''.join(f'public const float {n}={table[n][1]};' for n in profile) + '}')
+    for n in local + profile:
+        provenance[f'{label}:const {n}'] = table[n][1]
+    return '\n'.join(lines) + '\n' if lines else ''
+
+
 def prepare(output_directory=OUT):
     methods = []
     provenance = {}
@@ -128,7 +171,10 @@ internal sealed class FranklinConfiguration {
   MoveArticulatedPart(articulatedPin,articulatedMiddleRoot);
  }
 '''
-    (output_directory/'ProductionConfiguration.cs').write_text(header.replace('PRODUCTION_SWING_LITERAL',swing_literal)+'\n'.join(methods)+'\n}\n',encoding='utf-8')
+    header = header.replace('PRODUCTION_SWING_LITERAL', swing_literal)
+    body = '\n'.join(methods)
+    extra = resolve_constants(body, set(re.findall(r'\b(\w+)\s*=', header)), provenance, 'ProductionConfiguration')
+    (output_directory/'ProductionConfiguration.cs').write_text(header+extra+body+'\n}\n',encoding='utf-8')
     wals_methods=[]
     for filename,declarations in {
         'WheelRearranger.Mallet.cs':['private sealed class MalletLayout','private float MeasureNativeCylinderFront(', 'private MalletLayout MeasureMallet(', 'private void ConfigureMalletDrive('],
@@ -174,7 +220,17 @@ internal sealed class WalsConfiguration {
   if(coupled==3){ConfigureMalletDrive(drive,clone);HoldMalletDriverPitch(drive);}else ConfigureLongEngine(drive,coupled,clone);
  }
 '''
-    (output_directory/'ProductionWalsConfiguration.cs').write_text(wals_header.replace('PRODUCTION_GAP_LITERAL',gap_literal)+'\n'.join(wals_methods)+'\n}\n',encoding='utf-8')
+    # Expression-bodied helpers that MeasureBigMallet calls (added to the mod 20-23 Nov 2026).
+    big_source = (ROOT/'RearrangedS282/WheelRearranger.BigMallet.cs').read_text(encoding='utf-8-sig')
+    for declaration in ['private static bool UsesFixedDriverScale(', 'private static float FixedDriverScale(']:
+        start = big_source.index(declaration)
+        body = big_source[start:big_source.index(';', start) + 1]
+        provenance['WheelRearranger.BigMallet.cs:' + declaration] = hashlib.sha256(body.encode()).hexdigest().upper()
+        wals_methods.append(body)
+    wals_header = wals_header.replace('PRODUCTION_GAP_LITERAL', gap_literal)
+    wals_body = '\n'.join(wals_methods)
+    wals_extra = resolve_constants(wals_body, set(re.findall(r'\b(\w+)\s*=', wals_header)), provenance, 'ProductionWalsConfiguration')
+    (output_directory/'ProductionWalsConfiguration.cs').write_text(wals_header+wals_extra+wals_body+'\n}\n',encoding='utf-8')
     mesh_source=(ROOT/'RearrangedS282/MeshFinder.cs').read_text(encoding='utf-8-sig')
     rod_members=[]
     for declaration in ['readonly struct Range','private static readonly Range[] verticesToMoveBackward','private static readonly Range[] verticesToMoveForward325','private static readonly Range[] verticesToMoveForward015','private static readonly Range[] facesToHideFor4Coupled','private static readonly Range[] facesToHideFor6Coupled','private void getSideRodMeshes(']:

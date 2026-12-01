@@ -1,9 +1,14 @@
+# Historical release-delta check: proves 1.22.4 changed only tender-audio wiring relative to
+# 1.22.3 (protected method bodies byte-identical). It compares those two specific builds and is
+# not meant to run against current code. Those trial builds are no longer on disk (1 Dec 2026);
+# current tender audio is covered by Validate.TenderAudio.ps1 and Validate.TenderEffectCleanup.ps1.
 param(
  [string]$AssemblyPath=(Join-Path $PSScriptRoot 'build\runtime-trial-1.22.4\bin\RearrangedS282.dll'),
  [string]$BaselineAssemblyPath=(Join-Path $PSScriptRoot 'build\runtime-trial-1.22.3\bin\RearrangedS282.dll'),
  [string]$OutputDirectory=(Join-Path $PSScriptRoot 'build\runtime-trial-1.22.4\audio-integration')
 )
 $ErrorActionPreference='Stop'
+foreach($path in $AssemblyPath,$BaselineAssemblyPath){if(-not(Test-Path -LiteralPath $path)){throw "Historical 1.22.3/1.22.4 comparison: build not present ($path). Use Validate.TenderAudio.ps1 for current code."}}
 Add-Type -Path (Join-Path $PSScriptRoot 'lib\AssetStudioModCLI_net472_win32_64\Mono.Cecil.dll')
 # Reuse the established opcode/branch/local normalizer, without running another suite.
 $validationSource=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Validate.CylinderCasingIntegration.ps1') -Raw

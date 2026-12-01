@@ -91,23 +91,29 @@ def main():
         'WheelRearranger.PrairieSpacing.cs': ['drive.localPosition += Vector3.forward * forward;'],
         'WheelRearranger.ConnectingRodSpacing.cs': [
             'var delta = -transform.TransformDirection(Vector3.forward).normalized * amount;', 'drive.position += delta;'],
+        # 21 Nov 2026: the 4-6-2 Alternate shares this path with ReservoirClearDriverScale;
+        # for the Scotch Glider (alternate false) the projected algebra is unchanged.
         'WheelRearranger.ScotchGlider.cs': [
+            'float scale = alternate ? ReservoirClearDriverScale : ScotchDriverScale;',
             'float driverDatumZ = secondRightDriveWheel.localPosition.z;',
-            'float shiftZ = (oldScale - ScotchDriverScale) * driverDatumZ;',
+            'float shiftZ = (oldScale - scale) * driverDatumZ;',
             'drive.localPosition += Vector3.forward * shiftZ;',
             'drive.localScale = new Vector3(drive.localScale.x, scale, scale);'],
         'WheelRearranger.FourteenCoupled.cs': [
             'layout.DriverZ[6] = native[5] - layout.Pitch;',
             'float forwardOffset = cylinderFront * (1f - s);',
-            'layout.Offset = forwardOffset - FourteenEngineBackM + FourteenCylinderAdvanceM;',
+            # 20-23 Nov 2026: the cylinder offset (layout.Offset) now centres the cylinders
+            # between the lead axles. The drive offset below is algebraically unchanged:
+            # stockOffset - DriverShift - CylinderAdvance = forward - EngineBack - DriverShift.
+            'float stockOffset = forwardOffset - FourteenEngineBackM + FourteenCylinderAdvanceM;',
             'layout.Scale = s * FourteenDriverSizeFactor;',
-            'layout.DriveOffset = layout.Offset - FourteenDriverShift - FourteenCylinderAdvanceM',
+            'layout.DriveOffset = stockOffset - FourteenDriverShift - FourteenCylinderAdvanceM',
             '+ (s - layout.Scale) * layout.DriverZ[0];']}
     for file, fragments in required.items():
         for fragment in fragments:
             assert fragment in files[file], 'Projection needs review: ' + file + ': ' + fragment
     chain = files['WheelRearranger.Conventional.cs']
-    assert chain.index('ApplyLegacyGeometry(id);') < chain.index('ApplyScotchGliderGeometry();') < chain.index('ApplyLargeDriverClearance(id,') < chain.index('ApplyThreeDriverForwardSpacing(') < chain.index('ApplyConnectingRodSpacing(id);')
+    assert chain.index('ApplyLegacyGeometry(id);') < chain.index('ApplyScotchGliderGeometry(id == (int)WheelArrangementType.s462Alternate);') < chain.index('ApplyLargeDriverClearance(id,') < chain.index('ApplyThreeDriverForwardSpacing(') < chain.index('ApplyConnectingRodSpacing(id);')
     scale_limit = constant(clearance, 'ReservoirClearDriverScale')
     clearance_ids = [ids[n] for n in re.findall(r'id == \(int\)WheelArrangementType\.(\w+)', clearance.split('private void ApplyLargeDriverClearance')[0])]
     rearward_source = member(files['WheelRearranger.ConnectingRodSpacing.cs'], 'internal static float RequestedDriverRearwardM(int id)')

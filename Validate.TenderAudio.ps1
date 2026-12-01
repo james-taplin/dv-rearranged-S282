@@ -35,7 +35,8 @@ internal static void Seat(ChuffClipsSimReader r,Transform t)=>SeatTenderChuffs(r
 $generated | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ActualTenderAudio.cs') -Encoding utf8
 # Reuse existing managed scene/math stand-ins. IsChildOf is the only added API.
 $stubs=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'evidence\steam-pipe-tests\ActorStubs.cs') -Raw
-$stubs=$stubs.Replace('public Transform Find(string path)', 'public bool IsChildOf(Transform p){for(var t=parent;t!=null;t=t.parent)if(ReferenceEquals(t,p))return true;return false;} public Transform Find(string path)')
+# ActorStubs gained its own Unity-style IsChildOf (self counts); add it only if absent.
+if($stubs -notmatch 'public bool IsChildOf\('){$stubs=$stubs.Replace('public Transform Find(string path)', 'public bool IsChildOf(Transform p){for(var t=this;t!=null;t=t.parent)if(ReferenceEquals(t,p))return true;return false;} public Transform Find(string path)')}
 $stubs | Set-Content -LiteralPath (Join-Path $OutputDirectory 'SceneStubs.cs') -Encoding utf8
 $fixture=Join-Path $PSScriptRoot 'evidence\tender-audio-tests'
 $project=@"

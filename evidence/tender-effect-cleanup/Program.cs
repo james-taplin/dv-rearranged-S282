@@ -67,7 +67,9 @@ namespace UnityEngine {
  internal sealed class LODGroup {internal LOD[] Levels;internal LOD[] GetLODs()=>Levels;internal void SetLODs(LOD[] levels)=>Levels=levels;internal void RecalculateBounds(){}}
 }
 namespace RearrangedS282 {
- internal sealed class TrainCar {internal string ID="tender";}
+ internal sealed class TrainCar {internal string ID="tender";internal GameObject loadedExternalInteractables;internal readonly BodyMassPhysics Mass=new();internal T GetComponent<T>() where T:class=>Mass as T;}
+ // Later DetachTenderEngine also releases tender big-end cups and tender body mass.
+ internal sealed class BodyMassPhysics {internal bool Enabled=true;internal void SetEnabled(bool value){Enabled=value;}}
  internal static class Main {internal static readonly FakeLogger Logger=new();internal sealed class FakeLogger{internal void Log(string value){}}}
  internal static partial class ArticulatedEffects {
   internal static GameObject CurrentCopy;internal static ErieTenderPresentation CurrentPresentation;internal static bool CapturedOutletDuringRelease;
@@ -86,5 +88,7 @@ namespace RearrangedS282 {
   internal bool HiddenRestored=>tenderHidden.Count==0;internal bool RootCleared=>tenderEngineRoot==null&&tenderEngineCar==null&&tenderDriveL==null&&tenderDriveR==null&&tenderForceN==0f&&tenderLimitN==0f&&tenderDemandN==0f&&!tenderSlipping;
   internal void Prepare(GameObject root,ErieTenderPresentation p,TrainCar car){tenderEngineRoot=root.transform;tenderPresentation=p;tenderEngineCar=car;host=car;var native=new GameObject("native wheel");native.SetActive(false);tenderHidden.Add(native);}
   private T GetComponent<T>() where T:class=>host as T;private void RefreshSteamConnectionsForTender(){RefreshCount++;}
+  internal int CupClears,OilRefreshes;private bool skipWheelArrangementChange;private TrainCar loco=>host;
+  private void ClearBigEndCups(){CupClears++;}private void RefreshBigEndOiling(GameObject external){OilRefreshes++;}
  }
 }

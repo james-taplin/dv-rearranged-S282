@@ -175,9 +175,12 @@ public static partial class FranklinRuntimeProbe
     static void Retarget(Transform drive,float shift,Transform root)
     {
         var type=production.GetType("RearrangedS282.DriveRetarget",true);
-        var bind=type.GetMethods(Static).Single(m=>m.Name=="Bind"&&m.GetParameters().Length==4);
-        var classifier=Delegate.CreateDelegate(bind.GetParameters()[2].ParameterType,type.GetMethod("FranklinRole",Static));
-        bind.Invoke(null,new object[]{drive,shift,classifier,root});
+        // Bind gained an optional trailing mainRodPivotShift (default 0); pass every
+        // remaining optional parameter its declared default, as production callers do.
+        var bind=type.GetMethods(Static).Single(m=>m.Name=="Bind"&&m.GetParameters().Length>=4&&m.GetParameters().Skip(4).All(p=>p.IsOptional));
+        var parameters=bind.GetParameters();
+        var classifier=Delegate.CreateDelegate(parameters[2].ParameterType,type.GetMethod("FranklinRole",Static));
+        bind.Invoke(null,new object[]{drive,shift,classifier,root}.Concat(parameters.Skip(4).Select(p=>p.DefaultValue)).ToArray());
     }
     static MeshFilter Rendered(Transform source)
     {
