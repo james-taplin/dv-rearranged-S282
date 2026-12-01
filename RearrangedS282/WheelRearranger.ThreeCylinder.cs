@@ -113,7 +113,7 @@ namespace RearrangedS282
         // presentation has shaped s282a_body (PrepareThreeCylinder restored it first).
         private ThreeCylinderBodyCut.Result threeCylinderBodyCut;
 
-        private void CutFrameBox()
+        private void CutFrameBox(int id)
         {
             var gland = ThreeCylinderInsideLayout.AxisPoint(ThreeCylinderInsideLayout.CrossheadFrontS + ThreeCylinderInsideLayout.CrossheadHalfLength);
             float cutZ = loco.transform.InverseTransformPoint(driveR.TransformPoint(new Vector3(0f, gland.Y, gland.Z))).z;
@@ -128,15 +128,25 @@ namespace RearrangedS282
             else Main.Logger.Log($"Three-cylinder test: frame box opened ahead of z{cutZ:F3} on {threeCylinderBodyCut.Cut} body LOD(s); {threeCylinderBodyCut.Plates} boiler support plate(s) to z{plateFront:F3}.");
 
             // James, 1 Dec 2026: steps forward clear of the 2:1 lever, running board to meet them,
-            // front grab rails removed (ThreeCylinderFrontSteps).
+            // front grab rails removed (ThreeCylinderFrontSteps); on the high-speed Mikado the running
+            // boards, steps and front grab rails are hidden instead. Contacts follow in both cases.
+            bool hide = IsHighSpeed(id);
             float twoToOneFront = casingFront + ThreeCylinderValveGear.TwoToOneLeverAhead + ThreeCylinderValveGear.LeverHalfDepth + ThreeCylinderValveGear.LeverEndRadius;
             float leverY = loco.transform.InverseTransformPoint(driveR.TransformPoint(new Vector3(0f, ThreeCylinderValveGear.NativeValveY, 0f))).y;
             float shift = ThreeCylinderFrontSteps.Shift(twoToOneFront, leverY);
-            threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, shift);
-            float clearance = ThreeCylinderFrontSteps.StepFaceZ(leverY) + shift - twoToOneFront;
-            if (threeCylinderFrontSteps.Steps == 0) Main.Logger.Warning("Three-cylinder test: the native front steps were not found to move.");
-            else Main.Logger.Log($"Three-cylinder test: front steps {threeCylinderFrontSteps.Steps} moved {shift:F3} m forward ({clearance * 1000f:F0} mm ahead of the 2:1 lever at y{leverY:F2}); " +
-                $"running board stretched on {threeCylinderFrontSteps.Boards} LOD(s); {threeCylinderFrontSteps.Rails} front grab rail renderer(s) hidden.");
+            threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, shift, hide);
+            var steps = threeCylinderFrontSteps; var contacts = steps.Edit;
+            string colliders = $"{steps.Contacts} contact mesh(es): {contacts.Steps} step, {contacts.Rails} grab rail, {contacts.Boards} board and {contacts.Brackets} bracket island(s); {steps.LegacyStairs} legacy front stair box(es)";
+            if (hide)
+                Main.Logger.Log($"Three-cylinder test (high-speed): running boards ({steps.Boards}), front steps ({steps.Steps}) and front grab rails ({steps.Rails}) hidden; {colliders} removed or disabled.");
+            else
+            {
+                float clearance = ThreeCylinderFrontSteps.StepFaceZ(leverY) + shift - twoToOneFront;
+                Main.Logger.Log($"Three-cylinder test: front steps {steps.Steps} moved {shift:F3} m forward ({clearance * 1000f:F0} mm ahead of the 2:1 lever at y{leverY:F2}); " +
+                    $"running board stretched on {steps.Boards} LOD(s); {steps.Rails} front grab rail renderer(s) hidden; {colliders} moved, stretched or removed.");
+            }
+            if (steps.Steps == 0) Main.Logger.Warning("Three-cylinder test: the native front steps were not found.");
+            if (steps.Contacts == 0) Main.Logger.Warning("Three-cylinder test: the walkable/item contacts could not be edited; the native steps and rails still collide.");
         }
 
         private ThreeCylinderFrontSteps.Result threeCylinderFrontSteps;
@@ -216,7 +226,7 @@ namespace RearrangedS282
                 ThreeCylinderCasingRenderer(), renderers => explosionMaterials?.Forget(renderers),
                 driveR.Find("s282_mech_cylinder_rod"), driveL.Find("s282_mech_cylinder_rod"), threeCylinderCasingFrontZ);
             HideFrontBoilerSupport();
-            CutFrameBox();
+            CutFrameBox(id);
 
             Main.Logger.Log($"Three-cylinder test on {WheelArrangement.WheelArrangementNames[id]}: {engine.numCylinders} cylinders, bore {engine.cylinderBore:F3} m " +
                 $"(casing scale x{ThreeCylinderCasingShape.BoreScale:F3}), 120-degree cranks, {(threeCylinderAudio != null ? "six-beat chuffs" : "six-beat chuffs when the audio loads")}, " +

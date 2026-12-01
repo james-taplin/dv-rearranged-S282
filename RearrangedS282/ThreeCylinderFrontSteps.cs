@@ -11,12 +11,14 @@ namespace RearrangedS282
     // native angled front steps. Move both steps forward so their top lands over the old
     // bottom (the step's own depth, z10.364..10.848 measured on the LOD0 split), stretch the
     // running board's front end forward to meet them, and remove the front vertical grab rails
-    // (s282a_handrail_f). Where the levers stand further forward (the high-speed drive) the
-    // steps go far enough to clear them, short of the buffer beam.
+    // (s282a_handrail_f). Where the levers stand further forward the steps go far enough to
+    // clear them, short of the buffer beam. On the high-speed Mikado (James, same evening) the
+    // running boards, steps and front grab rails are hidden instead.
     //
-    // Presentation only. The walkable and item colliders still carry the native steps and
-    // front grab rails: they are bound and asserted by BodyLengthPhysical on committed bodies,
-    // so they are not swapped here.
+    // The walkable and item contacts follow (ContactOverlay, layered over whatever
+    // BodyLengthPhysical bound): step islands move (or go), the front grab rail islands go, the
+    // board walk surface's front end stretches (or the boards and their brackets go). The legacy
+    // ZCouplers "front stairs" boxes move with the steps (or are disabled).
     internal static class ThreeCylinderFrontSteps
     {
         internal const float StepTopZ = 10.364f, StepBottomZ = 10.848f, StepShiftM = StepBottomZ - StepTopZ;
@@ -26,21 +28,27 @@ namespace RearrangedS282
         internal const float BeamRearZ = 11.354f, MaxShiftM = BeamRearZ + .02f - StepBottomZ;
         // Running board front end: the only board vertices ahead of z10.30 at the steps (y2.19..2.23).
         private const float BoardMinX = .75f, BoardMaxX = 1.22f, BoardMinY = 2.10f, BoardMaxY = 2.30f, BoardFrom = 10.30f, BoardTo = 10.52f;
+        private static readonly string[] ContactPaths = { "[colliders]/[walkable]/MeshCollider", "[colliders]/[items]/MeshCollider" };
+        private static readonly string[] LegacyStairs = { "[colliders]/[walkable]/[old]/Exterior/front stairs", "[colliders]/[walkable]/[old]/Exterior/front stairs (1)" };
 
         internal static float Shift(float leverFrontZ, float leverY) =>
             Mathf.Clamp(Mathf.Max(StepShiftM, leverFrontZ + .02f - StepFaceZ(leverY)), StepShiftM, MaxShiftM);
 
         internal sealed class Result
         {
-            internal int Steps, Boards, Rails;
+            internal int Steps, Boards, Rails, Contacts, LegacyStairs;
+            internal ContactEdit Edit;
             private readonly List<Action> undo = new List<Action>();
             internal void Add(Action action) => undo.Add(action);
             internal void Restore() { for (int i = undo.Count - 1; i >= 0; i--) undo[i](); undo.Clear(); }
         }
 
-        internal static Result Apply(TrainCar car, float shift)
+        internal sealed class ContactEdit { internal int Steps, Rails, Boards, Brackets; }
+
+        // hide: the high-speed Mikado (boards, steps and rails go); otherwise steps move by shift.
+        internal static Result Apply(TrainCar car, float shift, bool hide)
         {
-            var result = new Result();
+            var result = new Result { Edit = new ContactEdit() };
             var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
             if (body == null) return result;
             var forward = car.transform.TransformVector(Vector3.forward * shift);
@@ -51,34 +59,76 @@ namespace RearrangedS282
                 if (root == null) continue;
                 foreach (var part in root.GetComponentsInChildren<Transform>(true))
                 {
-                    if (part.name == "s282a_steps_l" || part.name == "s282a_steps_r")
+                    bool step = part.name == "s282a_steps_l" || part.name == "s282a_steps_r";
+                    bool rail = part.name.StartsWith("s282a_handrail_f", StringComparison.Ordinal);
+                    bool board = part.name == "s282a_running_boards";
+                    if (step && !hide)
                     {
                         var local = part.localPosition;
                         result.Add(() => { if (part != null) part.localPosition = local; });
                         part.position += forward;
                         result.Steps++;
                     }
-                    else if (part.name.StartsWith("s282a_handrail_f", StringComparison.Ordinal))
+                    else if (rail || hide && (step || board))
                         foreach (var renderer in part.GetComponents<Renderer>())
                         {
                             bool enabled = renderer.enabled;
                             result.Add(() => { if (renderer != null) renderer.enabled = enabled; });
                             renderer.enabled = false;
-                            result.Rails++;
+                            if (rail) result.Rails++; else if (step) result.Steps++; else result.Boards++;
                         }
                 }
-                var board = root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_running_boards");
-                var original = board != null ? board.sharedMesh : null;
+                if (hide) continue;
+                var filter = root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_running_boards");
+                var original = filter != null ? filter.sharedMesh : null;
                 if (original == null || !original.isReadable) continue;
-                var copy = Stretch(original, car.transform.worldToLocalMatrix * board.transform.localToWorldMatrix, shift);
+                var copy = Stretch(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, shift);
                 if (copy == null) continue;
-                board.sharedMesh = copy;
+                filter.sharedMesh = copy;
                 result.Boards++;
                 // Only put the original back while this copy is still shown (BodyLengthPresentation
                 // may have replaced the board since).
-                result.Add(() => { if (board != null && board.sharedMesh == copy) board.sharedMesh = original; Object.Destroy(copy); });
+                result.Add(() => { if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original; Object.Destroy(copy); });
+            }
+
+            foreach (string path in ContactPaths)
+            {
+                var collider = BodyLengthLayout.Resolve(car.transform, path)?.GetComponent<MeshCollider>();
+                if (collider == null) continue;
+                var stats = result.Edit;
+                if (ContactOverlay.Set(collider, mesh => EditContacts(mesh, ContactFrame(car, collider.transform), shift, hide, stats)))
+                {
+                    result.Contacts++;
+                    result.Add(() => ContactOverlay.Clear(collider));
+                }
+            }
+            foreach (string path in LegacyStairs)
+            {
+                var stairs = BodyLengthLayout.Resolve(car.transform, path);
+                if (stairs == null) continue;
+                if (hide)
+                    foreach (var collider in stairs.GetComponents<Collider>())
+                    {
+                        bool enabled = collider.enabled;
+                        result.Add(() => { if (collider != null) collider.enabled = enabled; });
+                        collider.enabled = false;
+                    }
+                else
+                {
+                    var local = stairs.localPosition;
+                    result.Add(() => { if (stairs != null) stairs.localPosition = local; });
+                    stairs.position += forward;
+                }
+                result.LegacyStairs++;
             }
             return result;
+        }
+
+        // BodyLengthPhysical.NativeBodyFrame: the contact groups live under the separate interior.
+        private static Matrix4x4 ContactFrame(TrainCar car, Transform part)
+        {
+            var frame = car.interior != null && part.IsChildOf(car.interior) ? car.interior : car.transform;
+            return frame.worldToLocalMatrix * part.localToWorldMatrix;
         }
 
         private static Mesh Stretch(Mesh source, Matrix4x4 toCar, float shift)
@@ -97,6 +147,91 @@ namespace RearrangedS282
             var copy = Object.Instantiate(source);
             copy.name = "Three-cylinder " + source.name;
             copy.vertices = vertices;
+            copy.RecalculateBounds();
+            return copy;
+        }
+
+        // Native contact islands (s282_body_player_collider and _item_collider share them; car
+        // metres, measured from the exported colliders 1 Dec 2026, collider z = car z - 4.88):
+        //   steps    stringers and treads, |x| .84..1.16, y 1.04..2.19, z 10.36..10.85
+        //   rails    vertical grab rails |x| .82..92, y 1.03..2.65, z 9.93..11.04; cross bar |x|<.89, y 2.06..2.10, z 11.00..11.04
+        //   boards   walk surface |x| .705..1.17, y 2.18..2.23, z .86..10.50; brackets |x| .61..1.10, y 2.00..2.20, under .2 m long
+        internal enum Island { Other, Step, Rail, Board, Bracket }
+        internal static Island Classify(Vector3 min, Vector3 max, float absMin, float absMax)
+        {
+            const float e = .02f;
+            if (absMin >= .83f && absMax <= 1.17f && min.y >= 1.0f && max.y <= 2.2f + e && min.z >= 10.35f && max.z <= 10.86f) return Island.Step;
+            if (absMin >= .80f && absMax <= .93f && min.y >= 1.0f && max.y <= 2.66f && max.y - min.y > 1f && min.z >= 9.92f && max.z <= 11.05f) return Island.Rail;
+            if (absMax <= .9f && min.y >= 2.05f && max.y <= 2.10f && min.z >= 10.99f && max.z <= 11.05f) return Island.Rail;
+            if (absMin >= .70f && absMax <= 1.18f && min.y >= 2.17f && max.y <= 2.24f && max.z - min.z > 5f) return Island.Board;
+            // The board runs from z.86; small cab-front pieces in the item contact (z -.2...64) are not brackets.
+            if (absMin >= .60f && absMax <= 1.11f && min.y >= 1.99f && max.y <= 2.20f && max.z - min.z < .2f && min.z >= .8f) return Island.Bracket;
+            return Island.Other;
+        }
+
+        private static Mesh EditContacts(Mesh source, Matrix4x4 toCar, float shift, bool hide, ContactEdit stats)
+        {
+            var vertices = source.vertices;
+            int n = vertices.Length;
+            var car = new Vector3[n];
+            for (int i = 0; i < n; i++) car[i] = toCar.MultiplyPoint3x4(vertices[i]);
+            var parent = new int[n];
+            for (int i = 0; i < n; i++) parent[i] = i;
+            int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+            void Union(int a, int b) { a = Find(a); b = Find(b); if (a != b) parent[a] = b; }
+            var triangles = new int[source.subMeshCount][];
+            for (int s = 0; s < triangles.Length; s++)
+            {
+                triangles[s] = source.GetTriangles(s);
+                for (int i = 0; i + 2 < triangles[s].Length; i += 3) { Union(triangles[s][i], triangles[s][i + 1]); Union(triangles[s][i], triangles[s][i + 2]); }
+            }
+            var welded = new Dictionary<Vector3Int, int>();
+            for (int i = 0; i < n; i++)
+            {
+                var key = Vector3Int.RoundToInt(vertices[i] * 10000f);
+                if (welded.TryGetValue(key, out int other)) Union(i, other); else welded.Add(key, i);
+            }
+            var min = new Dictionary<int, Vector3>(); var max = new Dictionary<int, Vector3>();
+            var absMin = new Dictionary<int, float>(); var absMax = new Dictionary<int, float>();
+            for (int i = 0; i < n; i++)
+            {
+                int r = Find(i); var p = car[i]; float ax = Mathf.Abs(p.x);
+                if (min.TryGetValue(r, out var lo)) { min[r] = Vector3.Min(lo, p); max[r] = Vector3.Max(max[r], p); absMin[r] = Mathf.Min(absMin[r], ax); absMax[r] = Mathf.Max(absMax[r], ax); }
+                else { min[r] = p; max[r] = p; absMin[r] = ax; absMax[r] = ax; }
+            }
+            var kind = new Dictionary<int, Island>();
+            int steps = 0, rails = 0, boards = 0, brackets = 0;
+            foreach (int r in min.Keys)
+            {
+                var k = Classify(min[r], max[r], absMin[r], absMax[r]);
+                if (k == Island.Bracket && !hide) k = Island.Other;
+                kind[r] = k;
+                if (k == Island.Step) steps++; else if (k == Island.Rail) rails++; else if (k == Island.Board) boards++; else if (k == Island.Bracket) brackets++;
+            }
+            if (steps == 0 && rails == 0 && boards == 0) return null;
+            stats.Steps = steps; stats.Rails = rails; stats.Boards = boards; stats.Brackets = brackets;
+
+            var toMesh = toCar.inverse;
+            if (!hide)
+                for (int i = 0; i < n; i++)
+                {
+                    var k = kind[Find(i)];
+                    if (k == Island.Step || k == Island.Board && car[i].z > BoardFrom)
+                        vertices[i] = toMesh.MultiplyPoint3x4(car[i] + Vector3.forward * shift);
+                }
+            var copy = Object.Instantiate(source);
+            copy.vertices = vertices;
+            for (int s = 0; s < triangles.Length; s++)
+            {
+                var kept = new List<int>(triangles[s].Length);
+                for (int i = 0; i + 2 < triangles[s].Length; i += 3)
+                {
+                    var k = kind[Find(triangles[s][i])];
+                    if (k == Island.Rail || hide && k != Island.Other) continue;
+                    kept.Add(triangles[s][i]); kept.Add(triangles[s][i + 1]); kept.Add(triangles[s][i + 2]);
+                }
+                copy.SetTriangles(kept, s);
+            }
             copy.RecalculateBounds();
             return copy;
         }

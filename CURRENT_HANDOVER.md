@@ -1,3 +1,12 @@
+## 1 December 2026 (night, latest): three-cylinder front contacts; high-speed Mikado boards hidden (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+Follows the steps checkpoint below. The walkable and item contacts now match the presentation:
+- `ContactOverlay` layers an edit over a body contact MeshCollider. `BodyLengthPhysical` now reads and writes those meshes through `ContactOverlay.Read/Write` (prepare, plan read/write, restore, fallback, dispose, detach), so its bindings, restores and committed-surface asserts always see their own base mesh, and a base bound later is edited again. The shown copy keeps the base mesh's name for the native role checks and DV's cloned contacts. With no layer the calls pass through: BodyRestore (1,946) and BodyRecipes (926,520) pass on candidate core FE608F57.
+- `ThreeCylinderFrontSteps` edits both contacts by island (car frame; contact z = car z - 4.88; classifier checked offline against the exported player/item colliders): 22 step pieces move by the step shift, 3 front grab rail pieces (two vertical rails, cross bar) are removed, and the board walk surface's front end stretches. Legacy ZCouplers `[old]/Exterior/front stairs` boxes move with the steps.
+- **High-speed Mikado** (`IsHighSpeed`, James): the running boards, front steps and front grab rails are hidden (LOD0/1 renderers) and their contact islands removed, including the board support brackets (z >= .8; 18 walkable, 36 item). The legacy front stairs boxes are disabled. Not handled: the high-speed air tanks raised onto the board (`ApplyHighSpeedTanks`) now sit over nothing; the legacy `[old]` board boxes are unidentified and left; on the item contact the board's rear part (z .86..4.77) is merged into another island and remains.
+- `Validate.BodyTransitionChecks` does not compile on HEAD (stale stubs: CaptureDynamo, MultiplayerSync members) and was not run.
+No in-game check yet: climbing the moved steps, absence of the old steps/rails, and the high-speed boards are James's to confirm.
+
 ## 1 December 2026 (night, later): three-cylinder front steps, running board and grab rails (3.1.0 source; committed checkpoint; not built for release, installed, pushed or published)
 
 James asked, on three-cylinder conversions, to move the front steps forward to his red line, stretch the running board to meet them, and remove the front vertical grab rails. `ThreeCylinderFrontSteps` (applied after the frame-box cut, restored with it):

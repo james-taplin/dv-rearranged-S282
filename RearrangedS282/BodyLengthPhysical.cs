@@ -34,7 +34,7 @@ namespace RearrangedS282
             foreach(var action in restore)action();
             foreach(var (collider,source,_,fallback) in bindings)
             {
-                if(collider==null||(source!=null&&collider.sharedMesh==source))continue;
+                if(collider==null||(source!=null&&ContactOverlay.Read(collider)==source))continue;
                 var failure=ContactError(collider,"restore","Borrowed source mesh was not restored");
                 if(!TryBindFallback(collider,fallback))throw failure;
                 Main.Logger.Warning(failure.Message+" Rebound the exact readable stock export for "+fallback.name+".");
@@ -43,8 +43,8 @@ namespace RearrangedS282
         private static bool TryBindFallback(MeshCollider collider,Mesh fallback)
         {
             if(fallback==null)return false;
-            collider.sharedMesh=fallback;
-            return collider.sharedMesh==fallback;
+            ContactOverlay.Write(collider,fallback);
+            return ContactOverlay.Read(collider)==fallback;
         }
         internal void Assert(){foreach(var action in assert)action();}
         // Coupler chain/hose mounts are visual only and native code can move
@@ -71,7 +71,7 @@ namespace RearrangedS282
             {
                 if(binding.Collider!=null&&binding.Source==null&&binding.StockFallback==null)
                     throw ContactError(binding.Collider,"release","Borrowed native source mesh was destroyed");
-                if(binding.Collider!=null&&meshes.Contains(binding.Collider.sharedMesh))
+                if(binding.Collider!=null&&meshes.Contains(ContactOverlay.Read(binding.Collider)))
                     throw ContactError(binding.Collider,"release","Generated mesh is still bound; retained instead of destroying it");
             }
             foreach(var mesh in meshes)if(mesh!=null)Object.Destroy(mesh);meshes.Clear();bindings.Clear();
@@ -81,12 +81,14 @@ namespace RearrangedS282
             foreach(var binding in bindings)
             {
                 var collider=binding.Collider;
-                if(collider==null||collider.sharedMesh!=binding.Target||binding.Target==binding.Source)continue;
-                if(binding.Source!=null)collider.sharedMesh=binding.Source;
-                if(binding.Source==null||collider.sharedMesh!=binding.Source)TryBindFallback(collider,binding.StockFallback);
+                if(collider==null||ContactOverlay.Read(collider)!=binding.Target||binding.Target==binding.Source)continue;
+                if(binding.Source!=null)ContactOverlay.Write(collider,binding.Source);
+                if(binding.Source==null||ContactOverlay.Read(collider)!=binding.Source)TryBindFallback(collider,binding.StockFallback);
             }
         }
 
+        // Contact meshes are read and written through ContactOverlay, so a three-cylinder
+        // presentation edit layered over them never reads as a changed committed surface.
         // Exact native roles, independent of optional integrations' colliders
         // and of the names assigned to our generated replacement meshes.
         private static readonly (string Path,string Mesh)[] contacts={
@@ -119,7 +121,7 @@ namespace RearrangedS282
                 }
                 var colliders=part!=null?part.GetComponents<MeshCollider>():Array.Empty<MeshCollider>();
                 if(colliders.Length!=1)throw new InvalidOperationException("Native body contact "+phase+" requires one MeshCollider at "+role.Path+"; car="+car.ID+", found="+colliders.Length);
-                var collider=colliders[0];var source=collider.sharedMesh;
+                var collider=colliders[0];var source=ContactOverlay.Read(collider);
                 if(source==null||stock&&source.name!=role.Mesh)
                     throw ContactError(collider,phase,"Required "+role.Mesh+" at "+role.Path+" is missing or replaced");
                 result.Add(collider,role.Mesh);
@@ -190,7 +192,7 @@ namespace RearrangedS282
                             part=contacts.Select(c=>c.Mesh).FirstOrDefault(name=>mesh.sharedMesh!=null&&mesh.sharedMesh.name==name);
                             if(part==null)throw ContactError(mesh,"prepare","Unrecognized native cloned gadget contact");
                         }
-                        var source=mesh.sharedMesh;
+                        var source=ContactOverlay.Read(mesh);
                         if(part=="s282_cab_LOD2"||part=="s282_glass")
                         {Move(mesh.transform,layout.RearShift);continue;}
                         var key=(source,toCar,part);
@@ -207,8 +209,8 @@ namespace RearrangedS282
                         // Resize already cached the readable stock geometry for a GPU-only
                         // source. Keep it available if Unity cannot bind the original again.
                         var stockFallback=target!=source&&!source.isReadable?MeshFinder.Instance.ReadableBodyMesh(source):null;
-                        Plan(mesh.transform,()=>mesh.sharedMesh,v=>mesh.sharedMesh=v,target,(a,b)=>a==b,
-                            v=>{if(v!=null)mesh.sharedMesh=v;});
+                        Plan(mesh.transform,()=>ContactOverlay.Read(mesh),v=>ContactOverlay.Write(mesh,v),target,(a,b)=>a==b,
+                            v=>{if(v!=null)ContactOverlay.Write(mesh,v);});
                         bindings.Add((mesh,source,target,stockFallback));
                     }
                     else if(collider is BoxCollider box)
