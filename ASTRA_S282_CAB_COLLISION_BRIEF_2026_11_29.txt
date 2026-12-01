@@ -1,0 +1,174 @@
+Rearranged S282 cab collision investigation
+Brief for Astra · 29 November 2026
+
+Question to resolve
+
+Players can lose cab access after changing an S282 wheel arrangement on
+3.0.2. Two Nexus reports describe falling through the cab floor and being
+able to walk through the boiler. Loady740 describes being pushed up through
+the roof when moving after teleporting in. Find the first live state that
+differs from the stock locomotive. Determine whether the reports share a
+cause. Recommend a minimal repair only once the evidence supports it.
+
+The working directory is B:\GitHub repo\rearranged-s282-multiplayer.
+Read the first sections of CURRENT_HANDOVER.md and the applicable AGENTS.md
+instructions. There are pre-existing working changes. The current source
+includes the cab-test stock mesh fallback, which is absent from the original
+3.0.2 DLL. Use the named release binaries for historical comparisons.
+James owns in-game testing. Use offline probes and existing evidence.
+Give James one specific live check if it is needed to separate hypotheses.
+Keep the investigation focused on the reported symptoms. Reuse native methods
+and existing fixtures. A new hook or dependency needs evidence of a gap.
+
+Reports and chronology
+
+- Nexus, 29 November. One reporter on 3.0.2 with the latest required mods can
+  teleport into the cab of a 4-6-6-4 or 4-14-4, but moving drops them to the
+  ground. They can then walk through the cab and boiler. They report that the
+  x-8-x and x-10-x arrangements they tried were unaffected. mredinius reports
+  the same symptom on every arrangement they tried, including x-8-x and
+  x-10-x. The posts give no logs, session roles, exact package hashes, or
+  sequence beyond teleporting and moving.
+- Loady740 separately reported being unable to climb in after rearrangement,
+  and being pushed up through the roof on first movement after teleporting.
+  This was already reported on 3.0.1 and reportedly persisted with Realistic
+  Firing removed at that stage. The first 3.0.1 log records an LMS gadget
+  collider exception on despawn. 3.0.2 fixed that teardown path.
+- Loady's next 3.0.2 log captured a separate live refusal on 2-8-0 to stock.
+  BodyLengthPhysical.Restore tried to bind the stock walkable mesh and the
+  getter still showed the generated 2-8-0 mesh. Further attempts found the
+  partially restored body and refused on the Exterior check. The cab-test
+  adds recovery using the existing readable stock export if the original
+  GPU-only mesh cannot be rebound.
+- On 3.0.2-cab-test, Loady confirmed that radio switching works repeatedly.
+  The log shows the fallback running successfully, followed by a return to
+  stock. On L-000, stock → 2-8-0 → stock → 0-8-4 → stock succeeds, with a
+  further 2-8-0 round trip. Stock restores cab access. The climb/ejection
+  issue persists on the converted body. DV Multiplayer 0.1.16.0 was hosting.
+
+Primary evidence
+
+- Latest log and Loady's own account
+  C:\Users\james\.codex\attachments\ed0ca082-12c5-4e12-a512-d4144f887d49\Pasted text.txt
+  Lines 919–925 identify the build, 1975–1977 the hosted session, 4192–4200
+  the first conversion, 4202–4406 repeated entry/exit events, 4410–4414
+  successful recovery, 4446–4454 the 0-8-4 conversion, and 4587–4613 the
+  later successful switches. The log gives no controller pose or collider
+  hit on the frame the player moves. Enter/exit messages alone cannot show
+  what moved the player.
+- Earlier live restore failure
+  C:\Users\james\.codex\attachments\7b49e1be-ffce-4ab2-9a0b-7dbcd1ed95a3\Pasted text.txt
+  Lines 4345–4375 contain both refusals and the restore stack. The exact
+  version was the suspension revision of 3.0.2, core MVID
+  3324b86c-03a6-447b-9ea4-03b780c0a423.
+- First 3.0.1 report
+  C:\Users\james\.codex\attachments\e4d8d82b-caa5-457f-87a2-565adf54bd1b\Pasted text.txt
+  The logged sharedMesh exception at lines 4977–4982 is on despawn.
+
+Source and release comparison
+
+- Original 3.0.2 is from 9bd610c6. Compare with the 3.0.1 rebuild
+  checkpoint 9a5ba779. The 4-6-6-4 (ID 50) and 4-14-4 (ID 39) keep the
+  same body deltas, cab movement, collision recipes and mesh deformation
+  code. The direct physical collider diff is in Stirling Single refinement.
+  The LMS gadget refresh change is limited to destruction. The later
+  suspension revision at f353ebb7 adds a mesh-island selector for Stirling
+  suspension. The common Resize path remains the same.
+- Start in RearrangedS282/BodyLengthPhysical.cs (PrepareNative, RequiredContacts,
+  NativeBodyFrame, Apply and Restore), BodyLengthMesh.cs (Resize),
+  BodyLengthCab.cs (Set and Scan), BodyLengthRestoration.cs (RestoreEarly,
+  RegeneratingContacts and RestoreStock), BodyLengthNativePlacement.cs
+  (native gadget generation), and WheelRearranger.BodyLength.cs and
+  WheelRearranger.Conventional.cs for the transaction order. Consult
+  MultiplayerSync.cs if the live divergence proves session-specific.
+- The exact offline-tested core SHA256 values are
+  3.0.1 rebuild C90246CB6955CF76EC0BF2938CB03557D65DF453E192176AA15746E1450A6DBA
+  3.0.2 original 3F15E3E1FF14DB7AF8D1092AFCD1017B06609FF76A1B795EA3EB216B3F879CCF
+  3.0.2-cab-test C8BB6D3C01882819525D412AFBD802CD175AA0434DE9159DB757A620EA211D39
+  Use the original ZIPs under release/3.0.1-rebuild, release/3.0.2 and
+  release/3.0.2-suspension-fix, and cab-test under build/loady740-cab.
+
+What the offline checks establish
+
+- The 3.0.1 rebuild and original 3.0.2 package DLLs were exercised in
+  Unity 2019.4 against measured native S282 geometry. The probe converted with
+  the walkable group inactive, explicitly reactivated it, and got a boiler
+  ray hit at all ten tested states per package. The arrays of all 120 capsule
+  movement samples per package were identical across versions. Stock, 4-6-6-4
+  and 4-14-4 were tested at aligned and offset car/interior poses. Cab shifts
+  were -3.769 m and -3.770 m. Movement differed by less than 0.7 mm from the
+  corresponding translated stock sample. No sample fell through.
+  Evidence and scratch probe source are under
+  B:\GitHub repo\rearranged-s282-multiplayer\build\loady740-cab\long-contact-release-comparison.
+- With the packaged cab-test DLL, another 120 capsule movement samples
+  covered stock, 2-8-0 and 0-8-4 from the authored teleport point and rear
+  ladder lip. The cab shifted +1.23 m and -0.18 m. Maximum rise for stock and
+  converted bodies was 3.1 cm. Movement differed from stock by at most
+  0.63 mm after accounting for cab translation. The capsule stayed out of
+  the roof. Raw data are under build/loady740-cab/cab-motion/reported-arrangements.
+- These are offline contact tests. They explicitly control walkable
+  activation and move a Unity CharacterController with representative radii.
+  They do not run the full DV input, teleport and reparent lifecycle, native
+  distance-LOD event ordering, multiplayer transport or Loady's mod stack.
+  Reuse the probe only when it can test a new boundary. A second passing
+  geometry sweep alone will not identify a live failure.
+
+Investigate in this order
+
+1. Trace the live collider lifecycle. The S282's shared player surface is
+   [interior]/[walkable]/MeshCollider, stock mesh s282_body_player_collider.
+   Installed TrainPhysicsLod.SetLod calls TrainCarColliders.ToggleWalkable.
+   On PlayerManager.CarChanged, native entry requests physics LOD -1 and
+   enables the walkable group. Compare the native SetLod early return,
+   actual collider state, and the separate interior rigidbody's pose and
+   syncColliders flag. If practical, exercise the real activation boundary
+   in the existing offline fixture. The fixture currently forces activation,
+   which bypasses the very state that may differ.
+2. Distinguish missing geometry from misplacement. One short live capture
+   should sample stock as a control, then the affected converted body at
+   conversion end, teleport completion, and the first controller move.
+   Record arrangement, session role, PlayerManager.Car, physics LOD, player
+   and cab teleport world poses, car/interior transforms and interior
+   rigidbody pose. For the exact walkable collider record hierarchy
+   activation, collider enabled status, layer, attached rigidbody, bounds,
+   mesh name/ID and readback. Try a direct Collider.Raycast at the expected
+   cab floor and boiler and a player-layer-equivalent physics query. Capture
+   the controller's movement delta, collision flags and first actual hit if
+   available. A direct mesh hit with a missed filtered query points to layer
+   or collision filtering. A hit at the expected floor but a miss under
+   the player's feet points to pose or handoff. A missing hit at both
+   expected surfaces with an enabled collider points to the live mesh
+   binding, physics shape or its world transform. A sharp positive player
+   delta with contact is a different result from falling.
+3. Follow a specific environment lead only if the evidence calls for it.
+   Loady's Multiplayer exception at line 4516 occurs in
+   NetworkedTrainCar.HookControls while reading
+   InteriorControlsManager.Initialized and follows earlier 2-8-0 incidents.
+   It gives no movement or collider hit. James has Cab Immersion Pack and
+   has been unable to reproduce. The matched PhysX Simulation Rework MP
+   1.04.1 DLL has no direct walkable or player-movement writes. Its player
+   hooks log consist state and measure distance for audio. Joint break
+   hooks could interact indirectly, but Loady's run logs no matching
+   event. Evidence is in build/loady740-cab/physx-review. A same-build,
+   same-mod single-player control isolates hosted-session involvement
+   better than changing several mods at once.
+
+Related issue for context
+
+Realistic Firing 1.27.3 reports that the stoker manifold follows the cab
+shift while the booster controls stay pinned at Z -0.24 m in the car frame.
+See Loady's latest log at 4175–4177, 4216–4218 and 4472–4474. This explains
+why some appliances float or become embedded. Treat the appliance alignment
+as a separate compatibility report unless live contact evidence connects it
+to the player ejection.
+
+Expected handback
+
+Identify the first divergence with the smallest reproducible sequence and
+evidence from source, logs or a failing offline test. Say which symptom it
+explains and what remains unknown. If the failure needs live evidence, give
+James a single concrete A/B or a short capture specification with expected
+outcomes. If the evidence supports a repair, specify the smallest native
+change, the before/after check and a stock → affected arrangement → stock
+acceptance sequence on the same locomotive. Keep the already demonstrated
+cab-test restoration behavior intact.
