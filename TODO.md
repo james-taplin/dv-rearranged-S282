@@ -1,5 +1,56 @@
 # B99 to-do ledger
 
+## Open compatibility reports
+
+### COMPAT-RF-ARTICULATION — articulated layouts fall back to stock
+
+**State:** Open. Reporter found two workarounds. Exact Rearranged S282 and Realistic Firing versions, the cause of the changed traction input, and reproduction on the current build are unverified.
+
+**Reported 21 November 2026 by Foxgirl1806.** Selecting an articulated layout returned the locomotive to stock with the message “The S282's articulated native simulation is not ready. S282 traction input is already modified. reload the save or respawn this car before selecting an articulated arrangement”. Reloading and respawning both failed to clear it. The F10 test also failed on every layout the reporter tried with more than one set of cylinders.
+
+| Settings tried | Reporter result |
+|---|---|
+| Set RF’s S282 booster to **Never fitted** | Failure persisted. |
+| Disable RF’s **Realistic Cylinders** | Articulated selection worked. |
+| Re-enable **Realistic Cylinders** and turn off Rearranged’s cylinder-size option | Articulated selection still worked. |
+
+Kacper310510 asked whether changing the settings requires a full game restart. The supplied thread leaves that open. Jim suggested the booster check on 21 November and acknowledged the results on 22 November. [Nexus report and replies](https://www.nexusmods.com/derailvalley/mods/1777?tab=posts&jump_to_comment=180269793)
+
+The [articulated simulation guard](RearrangedS282/ArticulatedSimulation.cs#L202) checks whether the traction wire still reads the main engine’s `TORQUE_OUT`. The two successful setting combinations suggest an interaction, but the report does not identify which component rewired traction. [3.x made geometry-scaled cylinders mandatory](SIM_REPAIR_LEDGER_3x_2026_11_23.md#item-3-as-done), so the Rearranged-side toggle only applies to builds that still expose it. A follow-up needs exact builds, the traction wire’s source at refusal, and whether the setting change takes effect after a fresh spawn or a game restart.
+
+### COMPAT-RF-OVERSPEED — 4-12-2 Speed Boy runaway
+
+**State:** Historical report, unresolved. The reporter found a workaround by switching off Realistic Firing’s **Realistic Cylinders**. Root cause and reproduction on a current build remain unverified.
+
+**Reported 17 October 2026 by thomas404dk.** Thomas reported reaching **376 km/h** in the 4-12-2 and later **462 km/h** in the Speed Boy before the game crashed. After Jim asked for a retest with Realistic Cylinders off, Thomas reported that the runaway stopped. The follow-up identified Rearranged S282 **1.3.3**, Realistic Firing **1.12.0**, and DV Utilities with **no-derail** enabled. Other cheat settings were unknown. [Nexus report and retest](https://www.nexusmods.com/derailvalley/mods/1777?tab=posts&jump_to_comment=177692481) · [Reporter’s overspeed clip](https://medal.tv/games/derail-valley/clips/nKfXLPvSafnNb2ufW?invite=cr-MSw0S0YsNjk4MzczMDc2)
+
+The recorded clip shows **274–282 km/h at 14% regulator**, with boiler pressure at 14.0 bar and steam-chest pressure at 10.9 bar in the sampled interval. The peak speeds and crash remain reporter observations. Infinite steam was reported for a later 0-8-0 run. A controlled check of this report needs separate stock and 4-12-2 runs with Realistic Cylinders enabled and disabled, recording road speed, crank RPM, slip and torque. [Historical power audit](CURRENT_HANDOVER.md#overspeed-report-read-only-power-audit-17-october-2026)
+
+### COMPAT-DELTA-TRUCK — Delta fitment prevents clean removal and deletion
+
+**State:** Compatibility fix included in **1.3.6 Beta 2** and checked offline. In-game acceptance of the original apply/remove/delete sequence remains unverified.
+
+**Reported 17 October 2026 by thomas404dk in the same Nexus thread.** With Cruzer’s Loco Tweaks in the mod stack, applying **Delta Trailing Trucks** to a **4-12-2** or **2-12-2** broke the locomotive’s geometry and prevented removal of the Delta trucks. Attempting to delete the locomotive left a silent, drivable locomotive with collision still active. [Nexus follow-up](https://www.nexusmods.com/derailvalley/mods/1777?tab=posts&jump_to_comment=177701919) · [Reporter’s Delta clip](https://medal.tv/games/derail-valley/clips/nKiHanM8JMPmz-jY3?invite=cr-MSxqdmosNjk4MzczMDc2)
+
+The compatibility fix targets the Delta bogie swap from S282 Model Tweaks with DV Car Changer. It applies Delta visuals to the existing unpowered trailing axle while preserving Rearranged’s axle registration. The historical fixture passed 129 checks. In-game acceptance calls for applying and removing Delta on both layouts, then deleting a Delta-equipped locomotive and confirming it disappears with its collision. [Fix and validation notes](CURRENT_HANDOVER.md#delta-compatibility136-installed-for-testing18-october2026) · [Beta 2 changelog](release-copy/1.3.6-Beta2/CHANGELOG.txt)
+
+## First stable 2.1 package — 11 November 2026
+
+Prepared at James's request as **REARRANGED S282 B99 FORK 2.1**, version2.1.0.
+The complete UMM-ready ZIP includes all implemented original/B99 features and
+fixes through owned-locomotive/oil-save support and the final Franklin pin repair.
+See `STABLE_2_1_RELEASE.md` for the authoritative desktop ZIP and cumulative copy.
+39 files,80 package checks,30 protected members byte-identical; compiled method
+comparison permits only the requested UMM title literal. Local source checkpoint
+and receipts preserved. No installation, upload or push. James owns gameplay and
+live multiplayer acceptance; earlier version-specific evidence remains historical.
+
+## Post-2.1 roadmap
+
+| Work | State | Next step and acceptance |
+|---|---|---|
+| Franklin Type B visible drive | Implemented in2.0.9.9.1, retained in2.1 with structural-report and Model Tweaks pin repairs; see [implementation](FRANKLIN_20991_TEST_INSTALL.md) and [latest repair](FRANKLIN_PIN_REPAIR_20261111.md) | James's gameplay acceptance remains. The present shaft enters an existing solid cover; internal gears and a machined input are not modelled. Any broader historical-mechanism redesign remains separate future research under [the comparison plan](FRANKLIN_POST_2_1_PLAN.md), not an unfinished prerequisite for this package. Preserve phase, articulation and physics; do not revive the old clipping native arm. |
+
 ## 2.0.9.8 Nexus final beta preparation — 5 November 2026
 
 Nexus final-beta ZIP and current release copy are complete, including the full
