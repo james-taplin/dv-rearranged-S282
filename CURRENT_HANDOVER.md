@@ -6,7 +6,8 @@ Settings.trailingBogieFrameArrangements, a UMM checklist ("Four-wheel
 trailing trucks â€” bogie frame options"), and the per-car multiplayer
 profile (clone, validate, stock reset).
 
-Offered on IDs 2, 5, 8, 11, 14, 17, 20, 23, 26, 32, 33 and 39. The 4-6-6-4
+Offered on IDs 2, 5, 8, 11, 14, 17, 20, 23 and 26 (James excluded the 4-4-4-4,
+4-14-4 and 4-0-4 the same day). The 4-6-6-4
 is excluded because it already has the frame. Defaults off.
 
 After all geometry passes, WheelRearranger.ApplyTrailingBogieFrame hides
@@ -21,8 +22,7 @@ Validated: Stage 3 core 0 warnings/errors; RandomLifecycle 1,566 (pins the
 offered IDs, default off, unsupported entries ignored); RadioSettings 610;
 Multiplayer 219 + 225; FleetFeatures 22,785 + 18.
 
-Needs in game: the frame on each offered layout, especially the 4-4-4-4,
-4-14-4 and 4-0-4, whose trailing trucks have their own geometry.
+Needs in game: the frame on each offered layout.
 "Per loco" was implemented as per arrangement, like the other truck options.
 
 ## 1 December 2026: 2-8-8-2 Simple Simon added as ID55 (3.1.0 source; committed; not built for release, installed, pushed or published)
