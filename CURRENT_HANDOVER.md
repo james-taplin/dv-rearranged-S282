@@ -1,3 +1,7 @@
+## 1 December 2026 (night): three-cylinder gear chest hidden (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+James: hide the gear chest on the pilot deck on three-cylinder conversions. `ThreeCylinderFrontSteps` now disables the `s282a_toolbox` renderers (LOD0/1 split) and removes its contact island from the walkable and item colliders (one 38-triangle island in each, |x| <= .361, y 1.005..1.301, z 10.708..11.056 car; the only island inside those bounds). Restored with the rest of the front. Legacy ZCouplers `[old]` boxes for it are unidentified and left. Builds with 0 warnings; not checked in game.
+
 ## 1 December 2026 (night, latest): three-cylinder front contacts; high-speed Mikado boards hidden (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 Follows the steps checkpoint below. The walkable and item contacts now match the presentation:

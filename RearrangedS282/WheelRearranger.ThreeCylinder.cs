@@ -136,14 +136,14 @@ namespace RearrangedS282
             float shift = ThreeCylinderFrontSteps.Shift(twoToOneFront, leverY);
             threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, shift, hide);
             var steps = threeCylinderFrontSteps; var contacts = steps.Edit;
-            string colliders = $"{steps.Contacts} contact mesh(es): {contacts.Steps} step, {contacts.Rails} grab rail, {contacts.Boards} board and {contacts.Brackets} bracket island(s); {steps.LegacyStairs} legacy front stair box(es)";
+            string colliders = $"{steps.Contacts} contact mesh(es): {contacts.Steps} step, {contacts.Rails} grab rail, {contacts.Toolboxes} gear chest, {contacts.Boards} board and {contacts.Brackets} bracket island(s); {steps.LegacyStairs} legacy front stair box(es)";
             if (hide)
-                Main.Logger.Log($"Three-cylinder test (high-speed): running boards ({steps.Boards}), front steps ({steps.Steps}) and front grab rails ({steps.Rails}) hidden; {colliders} removed or disabled.");
+                Main.Logger.Log($"Three-cylinder test (high-speed): running boards ({steps.Boards}), front steps ({steps.Steps}), front grab rails ({steps.Rails}) and gear chest ({steps.Toolboxes}) hidden; {colliders} removed or disabled.");
             else
             {
                 float clearance = ThreeCylinderFrontSteps.StepFaceZ(leverY) + shift - twoToOneFront;
                 Main.Logger.Log($"Three-cylinder test: front steps {steps.Steps} moved {shift:F3} m forward ({clearance * 1000f:F0} mm ahead of the 2:1 lever at y{leverY:F2}); " +
-                    $"running board stretched on {steps.Boards} LOD(s); {steps.Rails} front grab rail renderer(s) hidden; {colliders} moved, stretched or removed.");
+                    $"running board stretched on {steps.Boards} LOD(s); {steps.Rails} front grab rail and {steps.Toolboxes} gear chest renderer(s) hidden; {colliders} moved, stretched or removed.");
             }
             if (steps.Steps == 0) Main.Logger.Warning("Three-cylinder test: the native front steps were not found.");
             if (steps.Contacts == 0) Main.Logger.Warning("Three-cylinder test: the walkable/item contacts could not be edited; the native steps and rails still collide.");

@@ -13,7 +13,8 @@ namespace RearrangedS282
     // running board's front end forward to meet them, and remove the front vertical grab rails
     // (s282a_handrail_f). Where the levers stand further forward the steps go far enough to
     // clear them, short of the buffer beam. On the high-speed Mikado (James, same evening) the
-    // running boards, steps and front grab rails are hidden instead.
+    // running boards, steps and front grab rails are hidden instead. James, same night: the
+    // gear chest (s282a_toolbox) on the pilot deck is hidden on every three-cylinder conversion.
     //
     // The walkable and item contacts follow (ContactOverlay, layered over whatever
     // BodyLengthPhysical bound): step islands move (or go), the front grab rail islands go, the
@@ -36,14 +37,14 @@ namespace RearrangedS282
 
         internal sealed class Result
         {
-            internal int Steps, Boards, Rails, Contacts, LegacyStairs;
+            internal int Steps, Boards, Rails, Toolboxes, Contacts, LegacyStairs;
             internal ContactEdit Edit;
             private readonly List<Action> undo = new List<Action>();
             internal void Add(Action action) => undo.Add(action);
             internal void Restore() { for (int i = undo.Count - 1; i >= 0; i--) undo[i](); undo.Clear(); }
         }
 
-        internal sealed class ContactEdit { internal int Steps, Rails, Boards, Brackets; }
+        internal sealed class ContactEdit { internal int Steps, Rails, Boards, Brackets, Toolboxes; }
 
         // hide: the high-speed Mikado (boards, steps and rails go); otherwise steps move by shift.
         internal static Result Apply(TrainCar car, float shift, bool hide)
@@ -62,6 +63,7 @@ namespace RearrangedS282
                     bool step = part.name == "s282a_steps_l" || part.name == "s282a_steps_r";
                     bool rail = part.name.StartsWith("s282a_handrail_f", StringComparison.Ordinal);
                     bool board = part.name == "s282a_running_boards";
+                    bool toolbox = part.name.StartsWith("s282a_toolbox", StringComparison.Ordinal);
                     if (step && !hide)
                     {
                         var local = part.localPosition;
@@ -69,13 +71,13 @@ namespace RearrangedS282
                         part.position += forward;
                         result.Steps++;
                     }
-                    else if (rail || hide && (step || board))
+                    else if (rail || toolbox || hide && (step || board))
                         foreach (var renderer in part.GetComponents<Renderer>())
                         {
                             bool enabled = renderer.enabled;
                             result.Add(() => { if (renderer != null) renderer.enabled = enabled; });
                             renderer.enabled = false;
-                            if (rail) result.Rails++; else if (step) result.Steps++; else result.Boards++;
+                            if (rail) result.Rails++; else if (toolbox) result.Toolboxes++; else if (step) result.Steps++; else result.Boards++;
                         }
                 }
                 if (hide) continue;
@@ -155,14 +157,16 @@ namespace RearrangedS282
         // metres, measured from the exported colliders 1 Dec 2026, collider z = car z - 4.88):
         //   steps    stringers and treads, |x| .84..1.16, y 1.04..2.19, z 10.36..10.85
         //   rails    vertical grab rails |x| .82..92, y 1.03..2.65, z 9.93..11.04; cross bar |x|<.89, y 2.06..2.10, z 11.00..11.04
+        //   toolbox  gear chest on the pilot deck, |x| < .37, y 1.005..1.301, z 10.708..11.056 (38 triangles)
         //   boards   walk surface |x| .705..1.17, y 2.18..2.23, z .86..10.50; brackets |x| .61..1.10, y 2.00..2.20, under .2 m long
-        internal enum Island { Other, Step, Rail, Board, Bracket }
+        internal enum Island { Other, Step, Rail, Board, Bracket, Toolbox }
         internal static Island Classify(Vector3 min, Vector3 max, float absMin, float absMax)
         {
             const float e = .02f;
             if (absMin >= .83f && absMax <= 1.17f && min.y >= 1.0f && max.y <= 2.2f + e && min.z >= 10.35f && max.z <= 10.86f) return Island.Step;
             if (absMin >= .80f && absMax <= .93f && min.y >= 1.0f && max.y <= 2.66f && max.y - min.y > 1f && min.z >= 9.92f && max.z <= 11.05f) return Island.Rail;
             if (absMax <= .9f && min.y >= 2.05f && max.y <= 2.10f && min.z >= 10.99f && max.z <= 11.05f) return Island.Rail;
+            if (absMax <= .37f && min.y >= .99f && max.y <= 1.31f && min.z >= 10.69f && max.z <= 11.07f) return Island.Toolbox;
             if (absMin >= .70f && absMax <= 1.18f && min.y >= 2.17f && max.y <= 2.24f && max.z - min.z > 5f) return Island.Board;
             // The board runs from z.86; small cab-front pieces in the item contact (z -.2...64) are not brackets.
             if (absMin >= .60f && absMax <= 1.11f && min.y >= 1.99f && max.y <= 2.20f && max.z - min.z < .2f && min.z >= .8f) return Island.Bracket;
@@ -200,16 +204,16 @@ namespace RearrangedS282
                 else { min[r] = p; max[r] = p; absMin[r] = ax; absMax[r] = ax; }
             }
             var kind = new Dictionary<int, Island>();
-            int steps = 0, rails = 0, boards = 0, brackets = 0;
+            int steps = 0, rails = 0, boards = 0, brackets = 0, toolboxes = 0;
             foreach (int r in min.Keys)
             {
                 var k = Classify(min[r], max[r], absMin[r], absMax[r]);
                 if (k == Island.Bracket && !hide) k = Island.Other;
                 kind[r] = k;
-                if (k == Island.Step) steps++; else if (k == Island.Rail) rails++; else if (k == Island.Board) boards++; else if (k == Island.Bracket) brackets++;
+                if (k == Island.Step) steps++; else if (k == Island.Rail) rails++; else if (k == Island.Board) boards++; else if (k == Island.Bracket) brackets++; else if (k == Island.Toolbox) toolboxes++;
             }
-            if (steps == 0 && rails == 0 && boards == 0) return null;
-            stats.Steps = steps; stats.Rails = rails; stats.Boards = boards; stats.Brackets = brackets;
+            if (steps == 0 && rails == 0 && boards == 0 && toolboxes == 0) return null;
+            stats.Steps = steps; stats.Rails = rails; stats.Boards = boards; stats.Brackets = brackets; stats.Toolboxes = toolboxes;
 
             var toMesh = toCar.inverse;
             if (!hide)
@@ -227,7 +231,7 @@ namespace RearrangedS282
                 for (int i = 0; i + 2 < triangles[s].Length; i += 3)
                 {
                     var k = kind[Find(triangles[s][i])];
-                    if (k == Island.Rail || hide && k != Island.Other) continue;
+                    if (k == Island.Rail || k == Island.Toolbox || hide && k != Island.Other) continue;
                     kept.Add(triangles[s][i]); kept.Add(triangles[s][i + 1]); kept.Add(triangles[s][i + 2]);
                 }
                 copy.SetTriangles(kept, s);
