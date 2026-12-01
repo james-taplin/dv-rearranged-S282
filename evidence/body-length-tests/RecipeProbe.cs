@@ -69,7 +69,7 @@ public static partial class BodyRecipeProbe
         foreach(JObject c in data["colliders"])
         {
             string path=(string)c["path"];
-            if(!path.StartsWith("[colliders]/")||path.Contains("/[old]/"))continue;
+            if(!path.StartsWith("[colliders]/")||path.Contains("/[old]/")&&!(includeLegacyWalkable&&path.StartsWith("[colliders]/[walkable]/[old]/")))continue;
             var entry=nodes[path].First(n=>JToken.DeepEquals(n.Item2["matrix"],c["matrix"]));var t=entry.Item1;
             Collider collider;
             switch((string)c["type"])
@@ -274,7 +274,15 @@ public static partial class BodyRecipeProbe
         T("MeshFinder").GetField("exportPaths",F).SetValue(null,paths);
         var harmony=new Harmony("s282.body.measured.recipes.fixture");
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
+        includeLegacyWalkable=(bool?)config["legacyWalkableOnly"]==true;
         var template=Template();Call("BodyLengthRecipe","RegisterNative",template);Mark("template ready");
+        if(includeLegacyWalkable)
+        {
+            var legacy=RunLegacyWalkableCases(template);while(legacy.MoveNext())yield return legacy.Current;
+            File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,
+                ["scope"]="Actual candidate prepare/apply/assert/restore of measured native [walkable]/[old] colliders for every body arrangement in Unity, aligned and recorded 3.0.4 poses. Does not run ZCouplers or DV gameplay."}.ToString());
+            yield break;
+        }
         RunFarFromOriginValidation(template);
         if((bool?)config["tenderOnly"]==true)
         {

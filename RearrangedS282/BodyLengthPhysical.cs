@@ -281,6 +281,101 @@ namespace RearrangedS282
                 }
             }
             if(meshCount!=3)throw new InvalidOperationException("Expected the measured player, item and camera body surfaces.");
+            PrepareLegacyWalkable(car,layout,Move);
+        }
+
+        // Native [walkable]/[old] primitives stay inactive in DV, but ZCouplers (buffer
+        // visuals off) enables them and disables the body player mesh. Keep them with
+        // the converted body: the whole Cab group slides with the cab; other shapes
+        // stretch when axis-aligned across a cut, otherwise move to their mapped centre.
+        // Never refuses a conversion. Measured 1 Dec 2026: 59 boxes/capsules, no meshes.
+        // Arrangement code (Mallet, Triplex, 4-14-4, articulated) owns these three.
+        private static readonly string[] LegacyOwnedElsewhere={"Exterior/cylinder","Exterior/cylinder (1)","Exterior/area_big_cylinder"};
+        private void PrepareLegacyWalkable(TrainCar car,BodyLengthLayout layout,Action<Transform,float,string> move)
+        {
+            var old=BodyLengthLayout.Resolve(car.transform,"[colliders]/[walkable]/[old]");
+            if(old==null)return;
+            var skipped=new HashSet<Transform>();
+            foreach(string path in LegacyOwnedElsewhere){var part=old.Find(path);if(part!=null)skipped.Add(part);}
+            bool Skip(Transform t){foreach(var s in skipped)if(t==s||t.IsChildOf(s))return true;return false;}
+            float Shift(float z)=>layout.MapZ(z)-z;
+            var cab=old.Find("Cab");
+            if(cab!=null)
+            {
+                // Rigid only if every collider in the group maps by the same amount.
+                bool rigid=true;
+                foreach(var collider in cab.GetComponentsInChildren<Collider>(true))
+                {
+                    var b=CarBounds(car,collider);
+                    if(Mathf.Abs(Shift(b.min.z)-layout.RearShift)>.00001f||Mathf.Abs(Shift(b.max.z)-layout.RearShift)>.00001f){rigid=false;break;}
+                }
+                if(rigid){if(layout.RearShift!=0f)move(cab,layout.RearShift,null);}
+                else cab=null;
+            }
+            foreach(var collider in old.GetComponentsInChildren<Collider>(true))
+            {
+                var t=collider.transform;
+                if(Skip(t)||(cab!=null&&(t==cab||t.IsChildOf(cab))))continue;
+                var toCar=NativeBodyFrame(car,t).worldToLocalMatrix*t.localToWorldMatrix;var fromCar=toCar.inverse;
+                if(collider is BoxCollider box)
+                {
+                    var b=CarBounds(car,box);
+                    float rear=Shift(b.min.z),front=Shift(b.max.z);
+                    if(Mathf.Abs(rear)<.00001f&&Mathf.Abs(front)<.00001f)continue;
+                    var axis=fromCar.MultiplyVector(Vector3.forward*(front-rear));
+                    var center=box.center;var size=box.size;
+                    if(Mathf.Abs(front-rear)>.00001f&&Mathf.Abs(axis.x)+Mathf.Abs(axis.y)<=.0001f&&size.z+axis.z>.001f)
+                    {center+=fromCar.MultiplyVector(Vector3.forward*((front+rear)*.5f));size.z+=axis.z;}
+                    else center+=fromCar.MultiplyVector(Vector3.forward*Shift(toCar.MultiplyPoint3x4(box.center).z));
+                    Plan(box.transform,()=>box.center,v=>box.center=v,center,BodyLengthRecipe.Near);
+                    if(size!=box.size)Plan(box.transform,()=>box.size,v=>box.size=v,size,BodyLengthRecipe.Near);
+                }
+                else if(collider is CapsuleCollider capsule)
+                {
+                    var a=Vector3.zero;a[capsule.direction]=1f;
+                    var carAxis=toCar.MultiplyVector(a);
+                    float half=Mathf.Max(capsule.height*.5f-capsule.radius,0f);
+                    float z0=toCar.MultiplyPoint3x4(capsule.center-a*half).z,z1=toCar.MultiplyPoint3x4(capsule.center+a*half).z;
+                    float s0=Shift(z0),s1=Shift(z1);
+                    if(Mathf.Abs(s0)<.00001f&&Mathf.Abs(s1)<.00001f)continue;
+                    var center=capsule.center;float height=capsule.height;
+                    if(Mathf.Abs(s1-s0)>.00001f&&Mathf.Abs(carAxis.x)+Mathf.Abs(carAxis.y)<=.0001f&&Mathf.Abs(carAxis.z)>.0001f)
+                    {
+                        center+=fromCar.MultiplyVector(Vector3.forward*((s0+s1)*.5f));
+                        // z1-z0 = 2*half*carAxis.z, so local length changes by (s1-s0)/carAxis.z.
+                        height+=(s1-s0)/carAxis.z;
+                        if(height<capsule.radius*2f)height=capsule.radius*2f;
+                    }
+                    else center+=fromCar.MultiplyVector(Vector3.forward*Shift(toCar.MultiplyPoint3x4(capsule.center).z));
+                    Plan(capsule.transform,()=>capsule.center,v=>capsule.center=v,center,BodyLengthRecipe.Near);
+                    if(Mathf.Abs(height-capsule.height)>.0001f)
+                        Plan(capsule.transform,()=>capsule.height,v=>capsule.height=v,height,(x,y)=>Mathf.Abs(x-y)<.0001f);
+                }
+                else if(collider is SphereCollider sphere)
+                {
+                    float shift=Shift(toCar.MultiplyPoint3x4(sphere.center).z);
+                    if(Mathf.Abs(shift)<.00001f)continue;
+                    var center=sphere.center+fromCar.MultiplyVector(Vector3.forward*shift);
+                    Plan(sphere.transform,()=>sphere.center,v=>sphere.center=v,center,BodyLengthRecipe.Near);
+                }
+                // Any other collider type is left as authored rather than refusing.
+            }
+        }
+        private static Bounds CarBounds(TrainCar car,Collider collider)
+        {
+            var t=collider.transform;var toCar=NativeBodyFrame(car,t).worldToLocalMatrix*t.localToWorldMatrix;
+            Vector3 c,e;
+            switch(collider)
+            {
+                case BoxCollider box:c=box.center;e=box.size*.5f;break;
+                case CapsuleCollider cap:{c=cap.center;var r=Vector3.one*cap.radius;r[cap.direction]=cap.height*.5f;e=r;break;}
+                case SphereCollider sph:c=sph.center;e=Vector3.one*sph.radius;break;
+                default:{var w=collider.bounds;var lc=NativeBodyFrame(car,t).InverseTransformPoint(w.center);return new Bounds(lc,Vector3.zero);}
+            }
+            var bounds=new Bounds(toCar.MultiplyPoint3x4(c),Vector3.zero);
+            foreach(int x in new[]{-1,1})foreach(int y in new[]{-1,1})foreach(int z in new[]{-1,1})
+                bounds.Encapsulate(toCar.MultiplyPoint3x4(c+Vector3.Scale(e,new Vector3(x,y,z))));
+            return bounds;
         }
         private static IEnumerable<Transform> Ancestors(Transform node,Transform root)
         {for(var t=node;t!=null&&t!=root;t=t.parent)yield return t;}

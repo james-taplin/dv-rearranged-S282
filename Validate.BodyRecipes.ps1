@@ -7,6 +7,7 @@
     [switch]$MassOnly,
     [switch]$TransitionsOnly,
     [switch]$ContactFramesOnly,
+    [switch]$LegacyWalkableOnly,
     [switch]$TenderOnly,
     [switch]$AllowOtherVersion
 )
@@ -30,7 +31,7 @@ New-Item -ItemType Directory -Force -Path $bin | Out-Null
 @"
 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net48</TargetFramework><EnableDefaultItems>false</EnableDefaultItems><LangVersion>9.0</LangVersion><NuGetAudit>false</NuGetAudit><AssemblyName>BodyRecipeProbe</AssemblyName></PropertyGroup><ItemGroup>
 <Compile Include="$PSScriptRoot/evidence/body-length-tests/RecipeProbe.cs"/><Compile Include="$PSScriptRoot/evidence/body-length-tests/TenderProbe.cs"/><Compile Include="$PSScriptRoot/evidence/body-length-tests/CruzProbe.cs"/><Compile Include="$PSScriptRoot/evidence/body-length-tests/InspectNative.cs"/><Compile Include="$PSScriptRoot/evidence/body-length-tests/PhysicsProbe.cs"/>
-<Compile Include="$PSScriptRoot/evidence/body-length-tests/ContactFrameProbe.cs"/>
+<Compile Include="$PSScriptRoot/evidence/body-length-tests/ContactFrameProbe.cs"/><Compile Include="$PSScriptRoot/evidence/body-length-tests/LegacyWalkableProbe.cs"/>
 <Reference Include="$managed/*.dll" Private="false"/><Reference Include="$managed/UnityModManager/0Harmony.dll" Private="false"/>
 </ItemGroup></Project>
 "@ | Set-Content -LiteralPath (Join-Path $probe 'Recipe.csproj') -Encoding utf8
@@ -42,7 +43,7 @@ if(-not(Test-Path -LiteralPath $mod)){
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/staging/RearrangedS282') -Destination $mod -Recurse
 }
 @{managed=$managed;lms=$lms} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bin 'inspect-config.json') -Encoding utf8
-@{core=[IO.Path]::GetFullPath($ProductionCore);managed=$managed;lms=$lms;mod=$mod;native=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/measurement/native.json');compatibilityOnly=[bool]$CompatibilityOnly;physicsOnly=[bool]$PhysicsOnly;massOnly=[bool]$MassOnly;transitionsOnly=[bool]$TransitionsOnly;contactFramesOnly=[bool]$ContactFramesOnly;tenderOnly=[bool]$TenderOnly;cc='B:/SteamLibrary/steamapps/common/Derail Valley/Mods/DVCarChanger'} |
+@{core=[IO.Path]::GetFullPath($ProductionCore);managed=$managed;lms=$lms;mod=$mod;native=(Join-Path $PSScriptRoot 'build/body-length-real-0.3.0/measurement/native.json');compatibilityOnly=[bool]$CompatibilityOnly;physicsOnly=[bool]$PhysicsOnly;massOnly=[bool]$MassOnly;transitionsOnly=[bool]$TransitionsOnly;contactFramesOnly=[bool]$ContactFramesOnly;legacyWalkableOnly=[bool]$LegacyWalkableOnly;tenderOnly=[bool]$TenderOnly;cc='B:/SteamLibrary/steamapps/common/Derail Valley/Mods/DVCarChanger'} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bin 'recipe-config.json') -Encoding utf8
 $run=Join-Path $out ('native-player-'+[Guid]::NewGuid().ToString('N'))
 & (Join-Path $PSScriptRoot 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName BodyRecipeProbe.dll -TypeName BodyRecipeProbe -OutputDirectory $run -MaxWorkingSetMB 4096 -TimeoutSeconds $(if($TransitionsOnly){1200}else{900}) # ~160 transitions at 3.5-5.5 s each on this machine; was 600/420 (timed out on slower runs, 23 Nov 2026)
