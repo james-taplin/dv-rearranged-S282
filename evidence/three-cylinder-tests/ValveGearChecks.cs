@@ -140,6 +140,16 @@ internal static class ValveGearChecks
             C(valveY + V.LeverHalfDepth <= 2.6096185f - .65f - .1f, $"{m.Name}: levers stay below the boiler");
             // The fulcrum stretcher (ThreeCylinderParts) stands on the pilot plate; any lead wheel under the levers must pass beneath it.
             float stretcherBottom = ThreeCylinderValveGear.PilotDeckTop;
+            // Pedestal from the seated stretcher up to the 2:1 lever's lower fork cheek.
+            float rise = V.FulcrumRiseTo(valveY, V.PilotDeckTop), pedestal = rise - V.LeverHalfDepth - .02f;
+            bool seated = Math.Abs(valveY - rise - V.StretcherHalfThickness - V.PilotDeckTop) < 1e-4f;
+            if (m.Name.StartsWith("2-12")) report.Add($"{m.Name}: fulcrum pedestal {pedestal * 1000:F0} mm, stretcher {(seated ? "on" : "NOT on")} the pilot plate (lever too low; awaits the normalised gear placement)");
+            else
+            {
+                C(seated, $"{m.Name}: fulcrum stretcher rests on the pilot plate");
+                C(pedestal >= .03f, $"{m.Name}: fulcrum pedestal reaches the lever's fork ({pedestal * 1000:F0} mm)");
+                report.Add($"{m.Name}: fulcrum pedestal {pedestal * 1000:F0} mm from the plate to the lever fork");
+            }
             foreach (var (leadZ, leadR) in m.Lead)
                 if (leadZ + leadR > leverBack && leadZ - leadR < leverFront)
                     C(stretcherBottom > 2f * leadR + .1f, $"{m.Name}: fulcrum stretcher clears the lead wheel at z{leadZ:F2} ({(stretcherBottom - 2f * leadR) * 1000:F0} mm)");

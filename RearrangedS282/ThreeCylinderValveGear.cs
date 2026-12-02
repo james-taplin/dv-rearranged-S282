@@ -43,9 +43,14 @@ namespace RearrangedS282
         internal const float FrameHalfSpan = .60f, FulcrumRise = .25f, StretcherHalfThickness = .025f;
         // James, 2 Dec 2026: the stretcher stands on the pilot plate, not hanging off the lever.
         // Top of the native pilot plate (s282a_pilot_frame, car y1.039 over z10.70..11.35,
-        // build/body-contact-3.0.5 LOD0). The bracket keeps its own height for now, so its
-        // fork no longer reaches the 2:1 lever.
+        // build/body-contact-3.0.5 LOD0). James, later: bring the pedestal back up from the
+        // seated stretcher to the lever's lower fork cheek, the stretcher staying put. So the
+        // rise (lever plane to stretcher centre) follows each layout's lever height above the plate.
+        // MinFulcrumRise keeps a pedestal when a lever sits too low for one (the plate would
+        // then be crossed; the fixture reports it).
         internal const float PilotDeckTop = 1.039f;
+        internal const float MinFulcrumRise = LeverHalfDepth + .02f + .03f;
+        internal static float FulcrumRiseTo(float leverY, float deckY) => Math.Max(leverY - deckY - StretcherHalfThickness, MinFulcrumRise);
 
         internal struct XZ
         {

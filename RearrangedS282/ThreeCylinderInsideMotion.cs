@@ -50,7 +50,7 @@ namespace RearrangedS282
         private readonly Transform[] leverPins = new Transform[6];
         internal ThreeCylinderValveGear.Levers LastLevers { get; private set; }
         private const float ExtensionTail = ThreeCylinderValveGear.ExtensionTail,
-            SpindleRadius = ThreeCylinderValveGear.SpindleRadius, FrameHalfSpan = ThreeCylinderValveGear.FrameHalfSpan, FulcrumRise = ThreeCylinderValveGear.FulcrumRise,
+            SpindleRadius = ThreeCylinderValveGear.SpindleRadius, FrameHalfSpan = ThreeCylinderValveGear.FrameHalfSpan,
             LeverEndRadius = ThreeCylinderValveGear.LeverEndRadius, FulcrumBossRadius = ThreeCylinderValveGear.FulcrumBossRadius, EqualBossRadius = ThreeCylinderValveGear.EqualBossRadius;
         private static readonly Quaternion RodAxis = Quaternion.Euler(15f, 0f, 0f);
         private const float RodSmallEndOffsetX = .084f;
@@ -158,7 +158,11 @@ namespace RearrangedS282
             twoToOne = Show("Conjugated gear 2:1 lever", P.Lever(new Vector2(-x, 0f), new Vector2(x * .5f, 0f), Vector2.zero, D, LeverEndRadius, FulcrumBossRadius));
             equalLever = Show("Conjugated gear equal lever", P.Lever(new Vector2(x * .5f, 0f), new Vector2(-x * .5f, 0f), Vector2.zero, D, LeverEndRadius, EqualBossRadius));
             link = Show("Conjugated gear link", P.LeverLink(ThreeCylinderValveGear.TwoToOneLeverAhead - ThreeCylinderValveGear.EqualLeverAhead, D, .04f));
-            fulcrumBracket = Show("Conjugated gear fulcrum bracket", P.FulcrumBracket(SX(FrameHalfSpan), FulcrumRise, D, FulcrumBossRadius));
+            // The stretcher rests on the pilot plate and the pedestal reaches up to the lever's fork.
+            float deckY = carFrame != null
+                ? transform.InverseTransformPoint(carFrame.TransformPoint(new Vector3(0f, ThreeCylinderValveGear.PilotDeckTop, 0f))).y
+                : ValveY - ThreeCylinderValveGear.FulcrumRise - ThreeCylinderValveGear.StretcherHalfThickness;
+            fulcrumBracket = Show("Conjugated gear fulcrum bracket", P.FulcrumBracket(SX(FrameHalfSpan), ThreeCylinderValveGear.FulcrumRiseTo(ValveY, deckY), D, FulcrumBossRadius));
             leftGland = Show("Conjugated gear spindle gland", P.Gland(r));
             rightGland = Show("Conjugated gear spindle gland", P.Gland(r));
             insideGland = Show("Conjugated gear inside spindle gland", P.Gland(r));
@@ -202,12 +206,7 @@ namespace RearrangedS282
             Place(twoToOne, Pt(levers.Fulcrum), Yaw(levers.ShortEnd - levers.LeftTip));
             Place(equalLever, Pt(levers.EqualCentre), Yaw(levers.RightTip - levers.EqualCentre));
             Place(link, Pt(levers.EqualCentre), Quaternion.identity);
-            // The stretcher's underside rests on the pilot plate (car frame), wherever the lever is.
-            var bracketAt = Pt(levers.Fulcrum);
-            if (carFrame != null)
-                bracketAt.y = transform.InverseTransformPoint(carFrame.TransformPoint(new Vector3(0f, ThreeCylinderValveGear.PilotDeckTop, 0f))).y
-                    + FulcrumRise + ThreeCylinderValveGear.StretcherHalfThickness;
-            Place(fulcrumBracket, bracketAt, Quaternion.identity);
+            Place(fulcrumBracket, Pt(levers.Fulcrum), Quaternion.identity);
             Place(leftGland, new Vector3(-ValveX, y, casingFrontZ), Quaternion.identity);
             Place(rightGland, new Vector3(ValveX, y, casingFrontZ), Quaternion.identity);
             var points = new[] { levers.LeftTip, levers.Fulcrum, levers.ShortEnd, levers.EqualCentre, levers.RightTip, levers.InsideTip };
