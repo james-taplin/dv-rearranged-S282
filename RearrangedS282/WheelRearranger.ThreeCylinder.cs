@@ -106,6 +106,7 @@ namespace RearrangedS282
             threeCylinderHiddenPlates.Clear();
             threeCylinderBodyCut?.Restore(); threeCylinderBodyCut = null;
             threeCylinderFrontSteps?.Restore(); threeCylinderFrontSteps = null;
+            RestoreAirPump();
         }
 
         // James, 1 Dec 2026: open the native frame box ahead of the inside piston-rod gland and
@@ -149,6 +150,81 @@ namespace RearrangedS282
             }
             if (steps.Steps == 0) Main.Logger.Warning("Three-cylinder test: the native front steps were not found.");
             if (steps.Contacts == 0) Main.Logger.Warning("Three-cylinder test: the walkable/item contacts could not be edited; the native steps and rails still collide.");
+            if (UsesTwelveSmallCylinderAdvance(id)) MoveAirPumpClearOfLevers(twoToOneFront);
+        }
+
+        // James, 2 Dec 2026 (3.1.1): the 2-12-x's low conjugated gear passes through the native air
+        // pump (ThreeCylinderBodyCut.AirPumpClearOfLevers). Move the pump forward (and up off the pilot
+        // plate) with its steam inlet pipe; stretch its outlet pipe forward from its rear end, which
+        // stays at the air tank. The compressor valve and label follow the pump.
+        private readonly List<(Transform Part, Vector3 Position, Vector3 Scale, Vector3 AppliedPosition, Vector3 AppliedScale)> threeCylinderAirPump =
+            new List<(Transform, Vector3, Vector3, Vector3, Vector3)>();
+
+        private void MoveAirPumpClearOfLevers(float leverFrontZ)
+        {
+            if (airPump == null || airPumpInputPipe == null || airPumpOutputPipe == null) return;
+            if (!CarBounds(airPump, out var pumpMin, out var pumpMax)) { Main.Logger.Warning("Three-cylinder: the native air pump's mesh was not found; it was not moved clear of the levers."); return; }
+            var (shift, lift) = ThreeCylinderBodyCut.AirPumpClearOfLevers(pumpMin.z, pumpMax.z, pumpMin.y, leverFrontZ);
+            if (shift <= 0f) return;
+            var car = loco.transform;
+            foreach (var part in new[] { airPump, airPumpInputPipe, airPumpOutputPipe })
+            {
+                var position = part.localPosition; var scale = part.localScale;
+                if (part == airPumpOutputPipe) StretchForward(part, shift);
+                else part.position += car.TransformVector(Vector3.forward * shift);
+                part.position += car.TransformVector(Vector3.up * lift);
+                threeCylinderAirPump.Add((part, position, scale, part.localPosition, part.localScale));
+            }
+            UpdateExternalControlPositions();
+            Main.Logger.Log($"Three-cylinder: air pump moved {shift:F3} m forward and {lift:F3} m up, clear of the 2:1 lever (front z{leverFrontZ:F3}; pump rear z{pumpMin.z:F3} -> z{pumpMin.z + shift:F3}).");
+        }
+
+        private void RestoreAirPump()
+        {
+            bool moved = false;
+            for (int i = threeCylinderAirPump.Count - 1; i >= 0; i--)
+            {
+                var (part, position, scale, applied, appliedScale) = threeCylinderAirPump[i];
+                // Only undo our own pose: arrangement code that has placed the part since keeps its placement.
+                if (part == null || part.localPosition != applied || part.localScale != appliedScale) continue;
+                part.localPosition = position; part.localScale = scale; moved = true;
+            }
+            threeCylinderAirPump.Clear();
+            if (moved) UpdateExternalControlPositions();
+        }
+
+        // A part's mesh bounds in the car's frame.
+        private bool CarBounds(Transform part, out Vector3 min, out Vector3 max)
+        {
+            min = Vector3.positiveInfinity; max = Vector3.negativeInfinity;
+            var mesh = part.GetComponent<MeshFilter>()?.sharedMesh;
+            if (mesh == null) return false;
+            var b = mesh.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                var p = loco.transform.InverseTransformPoint(part.TransformPoint(corner));
+                min = Vector3.Min(min, p); max = Vector3.Max(max, p);
+            }
+            return true;
+        }
+
+        // Lengthen a part along the car's forward axis by `shift` metres, its rear end held. Falls back
+        // to a plain move when its mesh or its own length axis does not lie along the car.
+        private void StretchForward(Transform part, float shift)
+        {
+            var car = loco.transform;
+            var mesh = part.GetComponent<MeshFilter>()?.sharedMesh;
+            var along = part.TransformVector(Vector3.forward);
+            float alignment = along.sqrMagnitude > 0f ? Vector3.Dot(along.normalized, car.forward) : 0f;
+            if (mesh == null || Mathf.Abs(alignment) < .99f) { part.position += car.TransformVector(Vector3.forward * shift); return; }
+            var b = mesh.bounds;
+            var rear = new Vector3(b.center.x, b.center.y, alignment > 0f ? b.min.z : b.max.z);
+            float length = Mathf.Abs(car.InverseTransformVector(part.TransformVector(Vector3.forward * b.size.z)).z);
+            if (!(length > .05f)) { part.position += car.TransformVector(Vector3.forward * shift); return; }
+            var rearWorld = part.TransformPoint(rear);
+            var scale = part.localScale; scale.z *= (length + shift) / length; part.localScale = scale;
+            part.position += rearWorld - part.TransformPoint(rear);
         }
 
         private ThreeCylinderFrontSteps.Result threeCylinderFrontSteps;

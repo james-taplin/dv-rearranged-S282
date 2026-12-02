@@ -1,3 +1,7 @@
+## 2 December 2026: 3.1.1 air-pump fix carried into 3.2.x-indev (version stays 3.2.0)
+
+James asked for af88ce7c (the 3.1.1 2-12-x air-pump move) on this branch, followed by a new build and install. The code, fixture and handover note were cherry-picked. The 3.1.1 version identity was dropped: Info.json and both projects remain at 3.2.0. The original 3.1.1 entry follows below.
+
 ## 2 December 2026: James's 3.2.0 structural runs reviewed (source fixes committed; installed build unchanged; not pushed or published)
 
 James ran the full test and then the articulated-only test on the installed 3.2.0 build (core FBB2A774…). The reports and Player.log are copied to build/release-3.2.0-indev/runs.
@@ -60,6 +64,26 @@ See ARTICULATED_PIPEWORK_3_2_0.md, "As built":
 - Lab: Validate.ArticulatedPipework.ps1.
 
 All 14 articulated layouts pass the fit lab (350 checks). Little Boy bracket fixed. On the 2-10-10-2 the HP fork is rerouted clear of the firebox brackets and front springs; its original 3.1.0 rear manifolds still touch the injector pipes. On curves the swinging engines still cross native frame faces. Installed as a 3.2.0 test build over 3.1.0, with the game closed. Only RearrangedS282.dll (SHA256 940DA8B0…AA25A), RearrangedS282.Multiplayer.dll (3EC8F163…48198) and Info.json (3.2.0) were replaced. The previous three files are backed up in build/install-backup-3.1.0 (local, not committed). In game, check 55 and 42 first: straight track and both bends, broadside and low front-quarter views.
+
+## 2 December 2026: 3.1.1 — air pump clear of the 2-12-x three-cylinder gear (committed on 3.X.X-dev in the rearranged-s282-3.1.x worktree; built and installed for James to test; not pushed or published)
+
+James reported a bug in the 3.1.0 release: on the 2-12-x three-cylinder conversions the air compressor clips. Everything else looked good. He asked for the repair as 3.1.1.
+
+Cause: the 2-12-x scales the whole front end by .84, so the conjugated gear runs low and narrow: lever plane y1.132, swept levers z9.898..10.292. Those levers pass straight through the native air pump (s282a_air_pump, car x-.85..-.30, y1.02..1.96, z9.89..10.46, from NativeMassMetrics). On every other three-cylinder layout the levers are at y1.347 or above and further forward, and James saw no clipping there.
+
+Fix:
+- `ThreeCylinderBodyCut.AirPumpClearOfLevers` gives the move: forward until the pump's rear is 40 mm ahead of the 2:1 lever's front, then up 10 mm clear of the pilot plate (top y1.039 from z10.70) where the pump then stands over it.
+- `WheelRearranger.CutFrameBox` applies it on the 2-12-0 and 2-12-2 only (UsesTwelveSmallCylinderAdvance). It measures the pump's mesh bounds at runtime in the car frame, moves the pump and its inlet pipe, and stretches the outlet pipe forward with its rear end, at the air tank, held. The compressor valve and label follow through the existing inlet-pipe offset in UpdateExternalControlPositions (MoveJointed).
+- RestoreFrontBoilerSupport undoes the move, but only where the part still holds the applied pose.
+- Fixture (ValveGearChecks): on the 2-12-x the pump moves 452 mm forward and 30 mm up, to z10.340..10.912 and y1.049..1.985. That puts its rear 48 mm ahead of the swept levers and fulcrum boss, behind the buffer beam, on the plate and under the running board. Validate.ThreeCylinder: 128,036 checks and quartering 166 pass.
+
+Not verified offline:
+- the pump's real mesh against the moved left front step's corner (bounding boxes overlap by 14 mm in x at z10.85..10.91);
+- the stretched outlet pipe's route under the levers.
+
+James's in-game look is the acceptance.
+
+Version identity is 3.1.1 (Info.json and both projects). The work is on 3.X.X-dev in its own worktree (B:\GitHub repo\rearranged-s282-3.1.x), because the main checkout is on 3.2.x-indev, where another session is working.
 
 ## 2 December 2026: 3.1.0 release documents (committed; release package built locally; not uploaded, pushed or published)
 
