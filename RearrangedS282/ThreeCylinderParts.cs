@@ -21,7 +21,7 @@ namespace RearrangedS282
     //           u .001-.082, v .636-.817; this patch is inside it).
     internal static class ThreeCylinderParts
     {
-        internal enum Finish { Rod, Casing }
+        internal enum Finish { Rod, Casing, Frame }
 
         internal readonly struct Patch
         {
@@ -32,7 +32,10 @@ namespace RearrangedS282
 
         internal static readonly Patch RodPatch = new Patch(.775f, .8374f, .010f, .0006f);
         internal static readonly Patch CasingPatch = new Patch(.010f, .645f, .040f, .050f);
-        internal static Patch For(Finish finish) => finish == Finish.Rod ? RodPatch : CasingPatch;
+        // Frame: the native inside frame box's own strip on the body material (LMS s282a_body box
+        // island, long bottom faces: u .590-.854, v .776-.790), as ThreeCylinderBodyCut's plates take.
+        internal static readonly Patch FramePatch = new Patch(.62f, .778f, .20f, .010f);
+        internal static Patch For(Finish finish) => finish == Finish.Rod ? RodPatch : finish == Finish.Casing ? CasingPatch : FramePatch;
 
         internal sealed class Part
         {
@@ -268,6 +271,10 @@ namespace RearrangedS282
             var part = Rod(Finish.Rod, .016f, 0f, drop, 10);
             part.Append(Lathe(Finish.Rod, new[] { new Vector2(drop * .55f, .028f), new Vector2(drop * .8f, .028f) }, 8));
             part.Append(Box(Finish.Rod, new Vector3(.09f, .015f, .02f), new Vector3(drop * .68f, .045f, 0f)));
+            // James, 2 Dec 2026: the jet turns forward and down (local +x down, +z forward).
+            float jet = drop * .9f, a = (float)Math.Cos(Math.PI / 4), b = (float)Math.Sin(Math.PI / 4);
+            var pipe = Lathe(Finish.Rod, new[] { new Vector2(0f, .013f), new Vector2(jet, .013f), new Vector2(jet, .019f), new Vector2(jet + .02f, .019f), new Vector2(jet + .02f, .009f) }, 10);
+            part.Append(pipe, p => new Vector3(drop + p.x * a - p.z * b, p.y, p.x * b + p.z * a));
             return part;
         }
 
@@ -417,6 +424,101 @@ namespace RearrangedS282
                 part.Append(Box(Finish.Rod, new Vector3(.4f * r, 2.2f * r, 2.5f * r), new Vector3(s * 1.13f * r, 0f, -.417f * r)));
             part.Append(Rod(Finish.Rod, r, 0f, length + baseBack, 12), XToZ(new Vector3(0f, 0f, -length)));
             return part;
+        }
+
+        // ---- inside cylinder bay (James, 2 Dec 2026) ---------------------------------------------
+        // In the car frame (x across, y up, z forward), from the inside cylinder's placement:
+        //   frame finish: two gussets behind the rear cover flange, from the boiler support side
+        //     plates to the cylinder, standing on a bottom plate that runs forward from the cut
+        //     frame box; a crossmember under the front of the barrel with two brackets up to it.
+        //   rod finish: live steam and exhaust pipes from the barrel top up to the smokebox,
+        //     relief valves at each end, a lubricator atomiser and its oil pipe from the side
+        //     plate, and the drain cocks' operating rod running back along the frames.
+        // rear/front: the casting's rear and front joints on the axis; axis: unit, forward.
+        internal const float SmokeboxUnderside = 1.879f;   // lowest s282a_body surface over the bay (LOD0, z8.6..9.2)
+        internal const float MinSteamPipeRise = .08f;
+        internal struct BayInfo
+        {
+            internal float GussetInnerX, GussetTop, CrossmemberHalfSpan, CrossmemberTop, CrossmemberBottom, CrossmemberZ, CrossmemberHalfDepth,
+                LivePipe, ExhaustPipe, RodLow;
+        }
+
+        internal static (Part Frame, Part Plumbing, BayInfo Info) Bay(Vector3 rear, Vector3 front, Vector3 axis, float radius, float scale, float frameHalfSpan, float yokeHalfSpan)
+        {
+            var frame = new Part(Finish.Frame); var plumbing = new Part(Finish.Rod); var info = new BayInfo();
+            var up = new Vector3(0f, axis.z, -axis.y);
+            float flange = radius + .035f, plateX = ThreeCylinderBodyCut.BoxHalfWidth - ThreeCylinderBodyCut.PlateThickness;
+            float YAt(float z) => rear.y + (z - rear.z) * axis.y / axis.z;
+            Part Mirror(Part part) { var m = new Part(part.Finish); m.Append(part, p => new Vector3(-p.x, p.y, p.z)); return m.Outward(); }
+            // Gussets: plates in the x-y plane behind the rear cover's flange, inner edge on the flange.
+            float gz = rear.z - .045f, gyc = YAt(gz), gx = Math.Max(yokeHalfSpan + .02f, radius * .8f);
+            float topIn = gyc + (float)Math.Sqrt(Math.Max(0f, flange * flange - gx * gx)) - .01f;
+            float topOut = Math.Min(topIn + .1f, ThreeCylinderBodyCut.PlateTop - .02f), floor = ThreeCylinderBodyCut.PlateBottom;
+            var outline = new List<Vector2> { new Vector2(plateX + .005f, floor - .01f), new Vector2(plateX + .005f, topOut), new Vector2(gx, topIn), new Vector2(gx, floor - .01f) };
+            var gusset = new Part(Finish.Frame);
+            gusset.Append(Plate(Finish.Frame, outline, .015f), p => new Vector3(p.x, p.z, gz + p.y));
+            gusset.Outward();
+            frame.Append(gusset); frame.Append(Mirror(gusset));
+            info.GussetInnerX = gx; info.GussetTop = topOut;
+            // Bottom plate from inside the cut frame box (box bottom y.852) to the gussets.
+            float plateRear = rear.z - (ThreeCylinderInsideLayout.GlandLength + ThreeCylinderInsideLayout.CoverThickness + .02f) * scale * axis.z, plateFront = gz + .015f;
+            frame.Append(Box(Finish.Frame, new Vector3(2f * plateX, .025f, plateFront - plateRear), new Vector3(0f, .8375f, (plateFront + plateRear) * .5f)));
+            // Front crossmember under the barrel, behind the front flange, and two brackets up to the barrel.
+            float cz = front.z - .12f * scale, barrelBottom = YAt(cz) - radius, cTop = barrelBottom - .015f, cHeight = .10f * scale, cDepth = .14f * scale;
+            // The native air pump reaches in to x.40 from z9.91 (as the side plates stop for it).
+            float cHalf = cz + cDepth * .5f > ThreeCylinderBodyCut.AirPumpRearZ - .01f ? Math.Min(frameHalfSpan, .38f) : frameHalfSpan;
+            frame.Append(Box(Finish.Frame, new Vector3(2f * cHalf, cHeight, cDepth), new Vector3(0f, cTop - cHeight * .5f, cz)));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float bx = .12f * scale, under = YAt(cz) - (float)Math.Sqrt(radius * radius - bx * bx) + .01f;
+                frame.Append(Box(Finish.Frame, new Vector3(.05f * scale, under - cTop + .01f, .10f * scale), new Vector3(side * bx, (under + cTop - .01f) * .5f, cz)));
+            }
+            info.CrossmemberTop = cTop; info.CrossmemberBottom = cTop - cHeight; info.CrossmemberZ = cz; info.CrossmemberHalfDepth = cDepth * .5f; info.CrossmemberHalfSpan = cHalf;
+            // Steam pipes from the barrel top up to the smokebox (ends 3 cm inside it), flanged at both ends.
+            float Top(float z, float x) => YAt(z) + (float)Math.Sqrt(Math.Max(0f, radius * radius - x * x)) - .01f;
+            float SteamPipe(float r, float x0, float z0, float x1, float dz)
+            {
+                var a = new Vector3(x0, Top(z0, x0), z0); var b = new Vector3(x1, SmokeboxUnderside + .03f, z0 + dz);
+                if (b.y - a.y >= MinSteamPipeRise) plumbing.Append(Pipe(a, b, r, true));   // else no room: left out
+                return b.y - a.y;
+            }
+            info.LivePipe = SteamPipe(.04f * scale, -.10f * scale, front.z - .22f * scale, -.22f, .08f);
+            info.ExhaustPipe = SteamPipe(.055f * scale, .10f * scale, rear.z + .22f * scale, .19f, -.05f);
+            // Relief valves on the barrel top at each end.
+            foreach (float z in new[] { front.z - .07f * scale, rear.z + .07f * scale })
+            {
+                var valve = Lathe(Finish.Rod, new[] { new Vector2(-.01f, .032f * scale), new Vector2(.02f, .032f * scale), new Vector2(.02f, .022f * scale),
+                    new Vector2(.07f * scale, .022f * scale), new Vector2(.07f * scale, .03f * scale), new Vector2(.085f * scale, .03f * scale),
+                    new Vector2(.085f * scale, .012f * scale), new Vector2(.1f * scale, .012f * scale) }, 12);
+                plumbing.Append(valve, XToY(new Vector3(0f, Top(z, 0f), z)));
+            }
+            // Lubricator atomiser on the barrel top and its oil pipe from the left side plate.
+            float mz = (front.z + rear.z) * .5f + .05f * scale, ax = -.05f * scale;
+            plumbing.Append(Box(Finish.Rod, new Vector3(.06f, .035f, .045f), new Vector3(ax, Top(mz, ax) + .015f, mz)));
+            plumbing.Append(Pipe(new Vector3(ax - .03f, Top(mz, ax) + .02f, mz), new Vector3(-plateX - .005f, ThreeCylinderBodyCut.PlateTop - .12f, mz - .15f), .008f, false));
+            // Drain cock operating rod: from the front cock's lever back past the rear cock towards the cut frame box.
+            Vector3 Lever(Vector3 joint, float along) => joint + axis * along - up * (radius + .10f * scale * .68f) + Vector3.right * .08f;
+            var frontLever = Lever(front, -.09f * scale); var rearLever = Lever(rear, .09f * scale);
+            var back = rearLever - axis * (.30f * scale);
+            plumbing.Append(Pipe(back, frontLever, .009f, false));
+            info.RodLow = Math.Min(back.y, frontLever.y) - .009f;
+            return (frame.Outward(), plumbing, info);
+        }
+
+        // Straight pipe from a to b (car frame) of radius r, optionally flanged at both ends.
+        internal static Part Pipe(Vector3 a, Vector3 b, float r, bool flanged)
+        {
+            var d = b - a; float length = d.magnitude;
+            if (!(length > .05f)) throw new ArgumentException("Pipe needs two ends.");
+            var u = d / length; var v = Math.Abs(u.y) < .9f ? Vector3.Cross(u, Vector3.up).normalized : Vector3.Cross(u, Vector3.right).normalized;
+            var w = Vector3.Cross(u, v);
+            var profile = flanged
+                ? new[] { new Vector2(0f, r * 1.7f), new Vector2(.02f, r * 1.7f), new Vector2(.02f, r), new Vector2(length - .02f, r), new Vector2(length - .02f, r * 1.7f), new Vector2(length, r * 1.7f) }
+                : new[] { new Vector2(0f, r), new Vector2(length, r) };
+            var lathe = Lathe(Finish.Rod, profile, 12);
+            var part = new Part(Finish.Rod);
+            part.Append(lathe, p => a + u * p.x + v * p.y + w * p.z);
+            return part.Outward();
         }
 
         // Stuffing-box gland on a chest or cover face, along local z from 0 forward.

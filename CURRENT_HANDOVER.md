@@ -1,3 +1,28 @@
+## 2 December 2026: inside cylinder bay detail (3.1.0 source; committed; built, packaged and installed as 3.1.0 - see below; not pushed or published)
+
+James: fill the open bay around the inside cylinder. `ThreeCylinderParts.Bay` is pure and works in the car frame from each layout's cylinder placement. `ThreeCylinderInsideMotion.BuildBay` shows its two meshes.
+
+Frame finish: new `Finish.Frame`, the native frame box's strip on the body material (u .590-.854, v .776-.790; the casing renderer's material, as the boiler support plates use).
+- Two gussets behind the rear cover flange, from the flange (inner x .20) out to the side plates (inner x .492) and up to y1.35 on the stock drive.
+- A bottom plate running forward from inside the cut frame box (top y.850, 2 mm under the box bottom to avoid z-fighting) to the gussets.
+- A crossmember (100 x 140 mm, scaled) just under the front of the barrel, with two brackets up to it. It narrows to x+-.38 where it would reach the native air pump (z9.91 onward: high-speed Mikado, 0-8-x).
+
+Rod finish:
+- Drain cocks now have jets angled 45 deg forward and down.
+- A live steam pipe (front, left) and an exhaust pipe (rear, right, larger) run from the barrel top to the smokebox underside (`SmokeboxUnderside` y1.879, the lowest s282a_body surface over the bay), flanged at both ends and ending 3 cm inside it. A pipe with less than 80 mm to rise is left out.
+- Relief valves on the barrel top at each end.
+- A lubricator atomiser with an oil pipe from the left side plate.
+- The drain cocks' operating rod running back along the frames.
+
+PartsChecks section 8 builds the bay for every fixture layout and checks:
+- Both meshes are valid outward solids.
+- The gussets span cylinder to plate.
+- Both pipes reach the smokebox: 539/591 mm on the stock drive, 157/224 mm on the high-speed Mikado, 760/803 mm on the 2-12-x.
+- Track and lead-wheel clearance.
+- Air pump clearance.
+
+The Frame patch is checked inside its native island. Validate.ThreeCylinder: 127,997 checks; builds with 0 warnings. Not checked in game: colours, the smokebox underside over the pipes, and whether the side plates are there to meet the gussets on every layout.
+
 ## 2 December 2026: no fulcrum pedestal where the lever sits too low (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 James: on the 2-12-x, get rid of the pedestal or shorten it. `ThreeCylinderValveGear.FulcrumBracketTo` drops the pedestal when it would be under 30 mm. A thinner stretcher then fills the gap from the pilot plate (y1.039) to the 2:1 lever's lower fork cheek, so the fork rests on it. On the 2-12-x (lever plane y1.132) that is a 19 mm stretcher. The other layouts are unchanged: 213 mm pedestal on the native drive, 586 mm on the high-speed Mikado. The stretcher's frame feet grow with it. ValveGearChecks checks the stretcher is on the plate for every layout, and on the 2-12-x that the fork cheek rests on it; PartsChecks validates the pedestal-less solid. Validate.ThreeCylinder passes; builds with 0 warnings. Not checked in game (the 2-12-x is not yet offered).

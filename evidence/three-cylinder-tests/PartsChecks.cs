@@ -102,7 +102,7 @@ internal static class PartsChecks
     {
         var C = (Action<bool, string>)ThreeCylinderChecks.Check;
         // 1. Native finishes: patches sit inside the measured native islands.
-        foreach (var (finish, u0, u1, v0, v1) in new[] { (P.Finish.Rod, .775f, .785f, .8374f, .8380f), (P.Finish.Casing, .001f, .082f, .636f, .817f) })
+        foreach (var (finish, u0, u1, v0, v1) in new[] { (P.Finish.Rod, .775f, .785f, .8374f, .8380f), (P.Finish.Casing, .001f, .082f, .636f, .817f), (P.Finish.Frame, .590f, .854f, .776f, .790f) })
             foreach (var corner in new[] { Vector2.zero, Vector2.one, new Vector2(1, 0), new Vector2(0, 1), new Vector2(-.5f, 2f) })
             {
                 var m = P.For(finish).Map(corner);
@@ -177,6 +177,30 @@ internal static class PartsChecks
             C(M.FrameHalfSpan < L.WheelInnerFaceX, $"{n}: fulcrum stretcher between the frames");
             report.Add($"  {n}: crosshead-to-gland {(glandRear - crossFront) * 1000:F0} mm, flange-to-boiler {(boiler - flangeTop) * 1000:F0} mm, " +
                 $"lever bosses {minPair * 1000:F0} mm, lever-to-gland {minGland * 1000:F0} mm, inside cover-to-lever {(z1 - M.LeverEndRadius - domeFront - P.GlandLength) * 1000:F0} mm");
+        }
+
+        // 8. Inside cylinder bay (James, 2 Dec 2026), on every layout: gussets, crossmember, steam
+        // pipes, relief valves, lubricator and drain rod, as ThreeCylinderInsideMotion.BuildBay builds them.
+        report.Add("Inside cylinder bay (car metres):");
+        float plateX = ThreeCylinderBodyCut.BoxHalfWidth - ThreeCylinderBodyCut.PlateThickness;
+        foreach (var lay in InsideLayoutChecks.Layouts)
+        {
+            float s = lay.Scale;
+            Vector3 Car(L.YZ p) => new Vector3(0f, p.Y * s, lay.Offset + p.Z * s);
+            var bay = P.Bay(Car(L.AxisPoint(L.CylinderRearS + L.CoverThickness)), Car(L.AxisPoint(L.CylinderFrontS - L.CoverThickness)),
+                new Vector3(0f, L.Axis.Y, L.Axis.Z), L.CylinderRadius * s, s, M.FrameHalfSpan, .18f);
+            string n = lay.Name; var i = bay.Info;
+            Valid(bay.Frame, $"{n}: bay frames"); Valid(bay.Plumbing, $"{n}: bay plumbing");
+            C(i.GussetInnerX < plateX - .05f && i.GussetTop > ThreeCylinderBodyCut.PlateBottom + .1f && i.GussetTop <= ThreeCylinderBodyCut.PlateTop,
+                $"{n}: rear gussets span cylinder to side plate (inner x{i.GussetInnerX:F3}, top y{i.GussetTop:F3})");
+            C(i.LivePipe >= P.MinSteamPipeRise && i.ExhaustPipe >= P.MinSteamPipeRise, $"{n}: both steam pipes reach the smokebox ({i.LivePipe * 1000:F0}, {i.ExhaustPipe * 1000:F0} mm)");
+            C(i.CrossmemberBottom > .3f && i.RodLow > .3f, $"{n}: crossmember and drain rod clear the track ({i.CrossmemberBottom:F3}, {i.RodLow:F3})");
+            C(i.CrossmemberZ + i.CrossmemberHalfDepth < ThreeCylinderBodyCut.AirPumpRearZ - .01f || i.CrossmemberHalfSpan <= .38f, $"{n}: front crossmember clears the native air pump");
+            foreach (var (leadZ, leadR) in lay.Lead)
+                if (Math.Abs(leadZ - i.CrossmemberZ) < leadR + i.CrossmemberHalfDepth)
+                    C(i.CrossmemberBottom > 2f * leadR + .03f, $"{n}: front crossmember clears the lead wheel at z{leadZ:F2}");
+            report.Add($"  {n}: gussets x{i.GussetInnerX:F3}..{plateX:F3} to y{i.GussetTop:F3}; crossmember z{i.CrossmemberZ:F3} x+-{i.CrossmemberHalfSpan:F2} y{i.CrossmemberBottom:F3}..{i.CrossmemberTop:F3}; " +
+                $"live/exhaust pipes {i.LivePipe * 1000:F0}/{i.ExhaustPipe * 1000:F0} mm");
         }
     }
 }

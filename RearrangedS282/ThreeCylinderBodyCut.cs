@@ -16,7 +16,7 @@ namespace RearrangedS282
     // top of the frames. Presentation only: colliders, mass and body recipes are unchanged.
     internal static class ThreeCylinderBodyCut
     {
-        private const float BoxHalfWidth = .517f, BoxBottom = .852f, BoxTop = 1.946f, BoxFront = 10.505f, Tolerance = .03f;
+        internal const float BoxHalfWidth = .517f; private const float BoxBottom = .852f, BoxTop = 1.946f, BoxFront = 10.505f, Tolerance = .03f;
         // Plates: on the frames (top y.91) up to the front running board (y1.908); they stop
         // short of the native air pump, which reaches in to x.40 from z9.91.
         internal const float PlateThickness = .025f, PlateBottom = .86f, PlateTop = 1.91f, AirPumpRearZ = 9.91f;

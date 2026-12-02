@@ -113,6 +113,7 @@ namespace RearrangedS282
             pistonGland = Show("Inside piston-rod gland", P.Gland(S(.034f)));
             drainFront = Show("Inside cylinder drain cock", P.DrainCock(S(.10f)));
             drainRear = Show("Inside cylinder drain cock", P.DrainCock(S(.10f)));
+            BuildBay();
             float guideLength = S(L.GuideFrontS - L.GuideRearS);
             guideUpper = Show("Inside slidebar", P.SlideBar(guideLength, S(L.CrossheadHalfWidth), S(L.GuideHalfThickness)));
             guideLower = Show("Inside slidebar", P.SlideBar(guideLength, S(L.CrossheadHalfWidth), S(L.GuideHalfThickness)));
@@ -224,6 +225,23 @@ namespace RearrangedS282
             return joint + axis * P.DomeFront;
         }
 
+        // James, 2 Dec 2026: the inside cylinder bay (ThreeCylinderParts.Bay), built in the car frame
+        // from this layout's cylinder placement and shown in place; it does not move.
+        private void BuildBay()
+        {
+            var m = DriveToRoot();
+            var rootToCar = carFrame != null ? carFrame.worldToLocalMatrix * transform.localToWorldMatrix : Matrix4x4.identity;
+            var rear = rootToCar.MultiplyPoint3x4(Point(m, L.AxisPoint(L.CylinderRearS + L.CoverThickness)));
+            var front = rootToCar.MultiplyPoint3x4(Point(m, L.AxisPoint(L.CylinderFrontS - L.CoverThickness)));
+            var axis = rootToCar.MultiplyVector(m.MultiplyVector(new Vector3(0f, L.Axis.Y, L.Axis.Z))).normalized;
+            var bay = P.Bay(rear, front, axis, S(L.CylinderRadius), scale, SX(FrameHalfSpan), SX(.18f));
+            var frame = Show("Inside cylinder bay frames", bay.Frame);
+            var plumbing = Show("Inside cylinder bay plumbing", bay.Plumbing);
+            var at = carFrame != null ? transform.InverseTransformPoint(carFrame.position) : Vector3.zero;
+            var turn = carFrame != null ? Quaternion.Inverse(transform.rotation) * carFrame.rotation : Quaternion.identity;
+            Place(frame, at, turn); Place(plumbing, at, turn);
+        }
+
         private Vector3 Point(Matrix4x4 m, L.YZ p, float x = 0f) => m.MultiplyPoint3x4(new Vector3(x, p.Y, p.Z));
         private static L.YZ Crank(Transform wheel)
         {
@@ -298,12 +316,12 @@ namespace RearrangedS282
         private Transform ShowMesh(string name, Mesh mesh, P.Finish finish)
         {
             meshes.Add(mesh);
-            if (finish == P.Finish.Casing && casingSource == null) finish = P.Finish.Rod;
+            if ((finish == P.Finish.Casing || finish == P.Finish.Frame) && casingSource == null) finish = P.Finish.Rod;
             var patch = P.For(finish);
             var uv = mesh.uv;
             for (int i = 0; i < uv.Length; i++) uv[i] = patch.Map(uv[i]);
             mesh.uv = uv; mesh.RecalculateTangents();
-            var source = finish == P.Finish.Casing ? casingSource : rodSource;
+            var source = finish == P.Finish.Casing || finish == P.Finish.Frame ? casingSource : rodSource;
             var go = new GameObject(name); go.layer = gameObject.layer;
             var part = go.transform; part.SetParent(transform, false); parts.Add(part);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
