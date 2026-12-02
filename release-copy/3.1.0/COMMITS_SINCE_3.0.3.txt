@@ -1,0 +1,29 @@
+Commits on 3.X.X-dev since the 3.0.3 release (fd22991c):
+
+4511ed69 Move the air compressor valve with its joint at rest, as the dynamo
+3fa08a32 Offer three cylinders on the 2-10-x and 2-12-x; drop (test) from the label
+02471f43 Share the car's reflection-probe anchor with the inside cylinder parts
+7a1f5677 Hide the front grab rails on the 2-2-2 and 4-2-2
+a5cbb975 Put the inside spindle on the cylinder's axis; move the high-speed gear forward
+026f6f0b Detail the inside cylinder bay
+ad8ba6b0 Drop the fulcrum pedestal where the lever sits too low
+6c2e7f09 Bring the fulcrum pedestal up from the pilot plate to the lever
+1b365596 Angle the inside valve spindle to the cover centre on a universal joint
+7e7547ea Seat the conjugated gear fulcrum bracket on the pilot plate
+1c95aab6 Hide the gear chest lid on three-cylinder conversions
+9cb5e4b6 Fix inward lathe sides on three-cylinder parts; check plate winding
+3cc4b417 Hide the pilot-deck gear chest on three-cylinder conversions
+d747e6e9 Move three-cylinder step and rail contacts; hide high-speed boards
+dab0cdfc Checkpoint: move three-cylinder front steps, stretch board, hide front rails
+8c1d25a6 Open the three-cylinder frame box; 2-2-2 headlight glass fallback
+245c7dc6 Link the fork's Nexus page so DVModManager can detect updates
+253396bd Fix the ghost dynamo: re-capture native rotary hinges at rest
+0457cb5f Offer three cylinders on the conventional x-8-x layouts
+4535656f Hide the front boiler support plate on three-cylinder conversions
+874a361e Exclude the 4-4-4-4, 4-14-4 and 4-0-4 from the trailing bogie frame option
+a13c339c Add a two-axle trailing bogie frame option for x-x-4 arrangements
+c16ada71 Add the 2-8-8-2 Simple Simon (ID55) with simple engines
+1c65795d Bump version identity to 3.1.0
+38b84066 Structural test: generator-on body conversions and native recapture probe
+d46ea7d9 Checkpoint 3.0.4-indev: structural dynamo capture and measured linkage frames
+6cecb29e List the moved [walkable]/[old] colliders in the 3.0.3 changelog

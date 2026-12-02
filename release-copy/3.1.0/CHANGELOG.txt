@@ -1,0 +1,140 @@
+REARRANGED S282 B99 FORK 3.1.0
+2 December 2026
+
+Changes since 3.0.3
+
+new
+
+- added the 2-8-8-2 Simple Simon (radio ID 55), an articulated
+  locomotive with two simple engines (no compounding). the powered
+  tender option is available on it.
+- three-cylinder conversions are no longer a test option. they can now
+  be fitted to 17 layouts: every 0-8-x, 2-8-x, high-speed 2-8-x and
+  4-8-x from the 0-8-0 to the 4-8-4, plus the 2-10-0, 2-10-2, 2-10-4,
+  2-12-0 and 2-12-2. each layout is ticked separately in the settings
+  and all are off by default. the 2-6-x is left out because its driving
+  axle sits too far forward for an inside cylinder.
+- added an optional two-axle trailing bogie frame, from the 4-6-6-4
+  Little Boy, for the four-wheel trailing truck on the 4-4-4, 4-6-4,
+  0-8-4, 2-8-4, high-speed 2-8-4, 4-8-4, 0-10-4, 2-10-4 and 4-10-4.
+  it changes the frame's look only: axles, wheels and physics are the
+  same. off by default.
+
+three-cylinder conversions
+
+- the inside cylinder is driven by Gresley conjugated valve gear. its
+  fulcrum bracket stands on the pilot plate, and the inside valve
+  spindle runs from a universal joint on the equal lever into the
+  centre of the cylinder's front cover, at the cylinder's own angle, on
+  every layout. on the high-speed 2-8-x the gear sits 20cm further
+  forward and the outside spindle extensions are lengthened to suit.
+- the inside cylinder bay is detailed: rear gussets and a bottom plate,
+  a front crossmember with brackets, drain cocks with jets angled
+  forward and down, live steam and exhaust pipes up to the smokebox,
+  relief valves, a lubricator atomiser and oil pipe, and the drain
+  cock rod.
+- the front of the frame is opened to show the inside cylinder. the
+  boiler support plate, the pilot-deck gear chest and its lid, and the
+  front grab rails are removed, and their collisions go with them. the
+  front steps move forward clear of the levers, and the running board
+  is lengthened to meet them. on the high-speed 2-8-x the running
+  boards, front steps and grab rails are removed instead.
+- the inside cylinder parts now follow the ambient lighting with the
+  rest of the locomotive. before, they could lag behind it or not
+  update at all.
+- pins, nuts, washers and bosses on the gear no longer disappear when
+  seen from some angles.
+- power: all three cylinders together keep the stock total piston area,
+  but each cylinder takes its own steam beat (six per turn). this gives
+  more pull at speed and at short cutoff than two cylinders.
+
+fixes
+
+- fixed the generator (dynamo) switch flipping, twitching or refusing
+  to switch off after a conversion while it was on. this was the known
+  issue on the 2-4-4-2 and 4-4-4-4, and on some other layouts too.
+- fixed the air compressor valve flickering after an arrangement
+  change. it now moves with its joint in the same way as the generator
+  switch.
+- 2-2-2 Super Single and 4-2-2 Stirling Single: the front vertical grab
+  rails are removed, along with their collisions.
+- 2-2-2 Super Single: a replaced (lamp-kit) headlight glass no longer
+  stops the conversion.
+- Info.json now links the Nexus page, so DVModManager can check for
+  updates.
+
+known issues
+
+- some multiplex layouts are reported to be missing exhaust chuffs.
+  please report which layouts.
+- three-cylinder conversions and the trailing bogie frame passed the
+  full stationary structural test. multiplayer has not been tested
+  with them yet.
+
+REARRANGED S282 B99 FORK 3.0.3
+1 December 2026
+
+Changes since 3.0.2
+
+- fixed falling through the cab floor, or being pushed out of the cab,
+  on a converted locomotive when ZCouplers' "Toggle Buffers Visuals" is
+  off. that setting switches the S282 over to its older walkable
+  colliders.
+- the S282's older walkable colliders ([walkable]/[old]) now move and
+  stretch with a converted body. the cab group slides with the cab, and
+  the other boxes and capsules stretch across a body cut or move with
+  their part of the body. the cylinder pieces stay with the arrangement
+  code that already moves them.
+- fixed returning a converted locomotive to stock failing with
+  "Borrowed source mesh was not restored". the mod now falls back to the
+  exact stock walkable mesh when the game won't rebind its own.
+- body mesh exports are refreshed each session and checked against the
+  native mesh before use.
+- fixed the injector raising boiler pressure on the compound layouts
+  (Erie, Angus, Great Northern, the Mallets and the 0-6-6-0). the injector
+  feedwater is back to stock temperature, so it cools the boiler again.
+- added the steam-chest admission sound for the rear, middle and Erie
+  tender engines. before, only the front engine made it.
+- made the oil cup lids easier to click on the articulated layouts.
+  invisible running-gear guards no longer block the click.
+
+known issues
+
+- on the 2-4-4-2 and 4-4-4-4 the dynamo may not switch off, or may
+  flicker under acceleration. relogging clears it.
+- some multiplex layouts are reported to be missing exhaust chuffs.
+  please report which layouts.
+
+REARRANGED S282 B99 FORK 3.0.2
+28 November 2026
+
+Changes since 3.0.1
+
+- added the 4-2-2 Stirling Single, using the Super Single's bodywork,
+  large driver, motion and suspension with a four-wheel leading bogie.
+- moved the second lead axle on the 4-2-2 back 1.1m. the front axle,
+  driver, trailing axle and the rest of the locomotive stay where they were.
+- added copies of the lead leaf springs, axleboxes and hangers above the
+  second lead axle on both sides.
+- fixed those copied springs floating forward, sideways or above the axle
+  when the locomotive is facing a different direction or sitting on a slope.
+- moved the lead axle and its supports back 15cm on all three high-speed
+  2-8-x variants: the Consolidation, Mikado and Berkshire.
+- added an optional three-cylinder setup for the normal and high-speed
+  2-8-2 Mikados, with an inside cylinder, Gresley conjugated valve gear,
+  120-degree crank spacing and six-beat chuffs. the outside cylinders are
+  smaller to keep the same total piston area. this option is still experimental.
+- made the three-cylinder option selectable separately for each Mikado
+  in the UMM settings. uncheck it and reapply to go back to two cylinders.
+- added the inside-cylinder and valve-gear details in the native rod and
+  casing finishes.
+- fixed the cranks stepping by 30 degrees during repeated arrangement changes.
+- updated the structural test to check the selected cylinder setup and
+  return to a proper stock two-cylinder locomotive afterwards.
+- corrected the independent-engine settling check so small drivers use
+  the same stopped-speed tolerance as the normal conversion check.
+- fixed a shutdown error caused by refreshing gadget colliders after
+  they had already been destroyed.
+
+the earlier "borrowed source mesh" conversion refusal is still unresolved,
+so please don't take the settling change as a confirmed fix for that one.

@@ -1,0 +1,31 @@
+REARRANGED S282 B99 FORK 3.1.0
+
+56 wheel arrangements for the native S282 in Derail Valley B99.
+Install the complete ZIP through Unity Mod Manager 0.27.3 or later.
+Requires Locomotive Mesh Splitter and DV Car Changer for B99.
+Multiplayer is optional. For multiplayer, every peer needs the same
+complete 3.1.0 package and DV Multiplayer 0.1.16.0-beta.
+
+Adds the 2-8-8-2 Simple Simon. Three-cylinder conversions are out of
+test and now cover 17 layouts, with Gresley conjugated valve gear and a
+detailed inside cylinder bay. x-x-4 layouts can take a two-axle trailing
+bogie frame. Fixes the generator switch flipping or flickering after a
+conversion (the 2-4-4-2 / 4-4-4-4 known issue) and the air compressor
+valve flicker.
+Keep Settings.xml when updating. Select 3.1.0 explicitly if the manager
+regards an installed 3.0.9.x development build as numerically newer.
+
+See README.txt, UMM_OPTIONS.txt and CHANGELOG.txt for use and changes.
+
+Upload notes (not for the page)
+
+- Set the Nexus mod version AND the file version to 3.1.0. DVModManager
+  reads the version from Nexus through Info.json's HomePage link
+  (nexusmods.com/derailvalley/mods/1777), and both must be updated for
+  its update check to work.
+- Page description: the arrangement count is now 56. The 2-4-4-2 /
+  4-4-4-4 dynamo known issue is fixed. Of the known requests, more
+  three-cylinder conversions, the 2-8-8-2 and the rear two-axle bogie
+  frame are done; Kitson-Meyer is still to come.
+
+Prepared for manual Nexus upload; no upload has been performed.

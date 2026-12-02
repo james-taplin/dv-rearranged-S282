@@ -1,3 +1,19 @@
+## 2 December 2026: 3.1.0 release documents (committed; release package built locally; not uploaded, pushed or published)
+
+James: after a good run and a passing structural test on the installed compressor-joint build (core 10998658, from 4511ed69), make a clean 3.1.0 Nexus UMM release with updated documents and the Info.json HomePage that DVModManager uses.
+
+DVModManager's wiki (Repository-Updates, Info-json-Reference) has two update routes:
+- GitHub: `Repository` points to a repository.json.
+- Nexus: `HomePage` matches `nexusmods.com/derailvalley/mods/<id>`, and `Version` must parse as System.Version.
+
+Info.json already has `HomePage` https://www.nexusmods.com/derailvalley/mods/1777 (245c7dc6) and `Version` 3.1.0, so it needs no change. The Nexus route works only if both the mod version and the file version on Nexus are set to 3.1.0 at upload; NEXUS_RELEASE_COPY.txt carries that note. The GitHub route is not used, because it would mean publishing a GitHub release.
+
+Structural evidence for the release: the 13:27 run (L-021, 105 cases, 152 body changes) passed. Every three-cylinder layout (17) and every trailing bogie frame (9) was enabled, and the dynamo-on suite was stable. It was stationary only; multiplayer was not tested with these options.
+
+release-copy/3.1.0 has the player documents: README, CHANGELOG, UMM_OPTIONS, ARRANGEMENTS (56 layouts, with a 3 marker on the 17 three-cylinder layouts), CREDITS, THIRD_PARTY_NOTICES, COMMITS_SINCE_3.0.3 and NEXUS_RELEASE_COPY. The CHANGELOG lists the Simple Simon, three-cylinder coverage and details, the bogie frame, the dynamo and compressor fixes, and the 2-2-2/4-2-2 grab rails.
+
+The package is seeded from the 3.0.3 ZIP in the same way as 3.0.3. It replaces docs/3.0.3 and README-3.0.3.txt with the 3.1.0 set and uses binaries built from this commit: build/release-3.1.0, release/3.1.0/nexus-20261202.
+
 ## 2 December 2026: air compressor valve moved with its joint, as the dynamo (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 James: apply the dynamo fix to the other body-mounted control, the air compressor wheel, which he may have seen flicker a few times in the last structural run. `WheelRearranger.UpdateExternalControlPositions` moved the external `Interactables/C_BrakeCompressor` (and the lubricator pivot) with the air pump/lubricator by writing their transforms alone, on every arrangement change. A joint to a body outside the control keeps its old connected anchor and pulls it back. `BodyLengthCab` already moves the C_Dynamo correctly.
