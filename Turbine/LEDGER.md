@@ -7,8 +7,8 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 | Item | Assembly | Parts and fit checks | Status |
 | --- | --- | --- | --- |
 | 1 | Turbine drive | Central reduction gearbox, middle-axle drive housings, larger right-hand forward turbine, smaller left-hand reverse turbine, mounting cradle, crossmembers, feet, covers and connection flanges. Establish the axle centres and steam port faces. | First fit model authored |
-| 2 | Leading truck | Three-axle frame, bolster, axleboxes, springing and brake gear. Start the fit at about 750 mm tread diameter. Check donor wheels before authoring replacements. | Planned |
-| 3 | Trailing truck | Deeper three-axle frame, bolster, axleboxes, springing and brake gear. Start the fit at about 880 mm tread diameter. Check firebox and cab clearance through swing and travel. | Planned |
+| 2 | Leading truck | Reuse the S282 small wheelsets and brake shoes, and the S282B axleboxes, springs and pivot ring. Make the side frames, bolster, shafts and brackets for the three-axle layout. | First fit model authored |
+| 3 | Trailing truck | Reuse native DV and S282 parts wherever they fit. Fit a deeper three-axle frame around the chosen donor wheels and fittings, starting near 880 mm tread diameter. Check firebox and cab clearance through swing and travel. | Planned |
 | 4 | Steam feeds and exhaust | Smokebox valve header, four forward feeds, one reverse feed, the larger exhaust ducting, collector, elbows, flanges and supports. Assess the four-outlet stack insert against the S282 smokebox. | Planned |
 | 5 | Front frame and saddle | Rebuilt cylinder bay with a smokebox saddle and crossmember, and defined support above the leading truck. | Planned |
 | 6 | Long body sections | Frame and boiler barrel inserts, seams, boards and brackets, rear frame and cab-floor transition. Shape the lower firebox and ashpan to the trailing truck envelope. | Planned |
@@ -36,6 +36,17 @@ Start with the turbine drive. Fit both trucks and the main exhaust on the same c
 - The gearbox sits in the volume of the current boxed S282 frame. Fit its mountings and the local frame opening together before integrating it. Use the stored socket faces to begin the pipe layout. Final placement follows the measured driver bank and fit of both trucks.
 
 Rebuild in Blender 5.3 with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_drive.py`. Add `-- --preview` for the two inspection renders in `build/turbine-drive`.
+
+## Item 2 checkpoint · 2 December 2026
+
+[Editable leading-truck structure](models/s282_turbine_leading_truck.blend) · [Authoring and local fit source](build_leading_truck.py)
+
+- Three native small wheelsets at **750 mm tread diameter** after radial scaling. Axle centres are at car Z **10.62, 9.51 and 8.40 m** at a provisional **1.11 m pitch**. The middle axle aligns with the native rail-follower pivot datum at Z 9.51 m. The visible bolster ring is at Y 0.913 m. The suspension and native joints will be fitted around these datums during integration.
+- The native small wheels keep their lateral dimensions. Reuse the S282 driver brake-shoe geometry fitted to the smaller tread, plus the S282B tender’s axlebox, spring and pivot-ring mesh sections. Both native wheel and tender LODs were checked. The stock tender side frame has two end journals and centre spring work where the third axle goes. The native `diesel_bogie_frame` export is about 2.97 m wide and 6.39 m long. Keeping the S282 donor details with a compact new three-axle frame fits this conversion’s envelope.
+- The original meshes are the side frames, pivot bolster and ties, journal shafts, and brake hangers and pins. Blender checked **22 closed authored parts** and fitted **28 reused meshes** per LOD. The full truck has at least **116 mm** to the measured low pilot beam plane over a conservative ±6° yaw envelope. Its rear envelope reaches car Z **7.919 m**. Allowing 100 mm to the stock leading driver flange gives a first-driver centre no farther forward than **Z 7.060 m**, roughly **0.94 m aft of stock**, as a layout input. Final rod, body, brake and track fit awaits the full chassis.
+- The committed Blend contains the original pieces and native locating datums. The full local assembly and render live under `build/turbine-leading-truck`, with donor exports kept in the ignored build area. Runtime integration can use the native materials and LOD owners when it binds the reused meshes.
+
+Rebuild the original pieces with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_leading_truck.py`. To assemble both native LOD fits and render the detailed one, add `-- --fit build/turbine-leading-truck/native`. That folder takes local AssetStudio OBJ exports `s282_wheels_front.obj` (path ID 3276), `s282_wheels_front_LOD1.obj` (3089), `s282_brake_shoes.obj` (3173), `bogie2_LOD0.obj` and `bogie2_LOD1.obj`. The checked resource file SHA-256 is `3e1ef2e596a76c7ab9f7d1b9ee3aafa52bc1565d506095e99ac910da3a35b5cf`.
 
 ## References
 
