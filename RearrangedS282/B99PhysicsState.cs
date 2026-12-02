@@ -141,6 +141,33 @@ namespace RearrangedS282
             // The optional native engine-braking reader divides force by powered
             // axle count. An unpowered vehicle has no engine braking to distribute.
             sim.wheelslipController.engineBrakingActivePort = powered ? originalEngineBrakingPort : null;
+            SetMainEngineTurning(powered);
+        }
+
+        // James, 2 Dec 2026 (3.1.1, 4-0-4 powered tender): with no drivers the native main engine
+        // still took steam and chuffed for a disabled DrivingForce. Lease its crank-speed input to a
+        // port held at zero (as IndependentDrive leases it) so it admits no steam; the tender engine
+        // reads its own crank reference and keeps turning with the car. Restored with traction.
+        private const string MainEngineId = "steamEngine";
+        private ReciprocatingSteamEngine stoppedEngine;
+        private Port stoppedRpm, stoppedOriginalRpm;
+        private void SetMainEngineTurning(bool turning)
+        {
+            if (!turning)
+            {
+                if (stoppedEngine != null) return;
+                var engine = sim.simFlow.OrderedSimComps.OfType<ReciprocatingSteamEngine>().FirstOrDefault(c => c.id == MainEngineId);
+                if (engine?.crankRpm == null) return;
+                stoppedRpm = new Port(engine.id, new LocoSim.Definitions.PortDefinition(LocoSim.Definitions.PortType.READONLY_OUT, LocoSim.Definitions.PortValueType.RPM, "STOPPED_CRANK_RPM"));
+                stoppedOriginalRpm = engine.crankRpm.port;
+                engine.crankRpm.port = stoppedRpm;
+                stoppedEngine = engine;
+                return;
+            }
+            if (stoppedEngine == null) return;
+            // Only take back our own lease.
+            if (ReferenceEquals(stoppedEngine.crankRpm.port, stoppedRpm)) stoppedEngine.crankRpm.port = stoppedOriginalRpm;
+            stoppedEngine = null; stoppedRpm = stoppedOriginalRpm = null;
         }
 
         private void RefreshForceLimit(int totalAxles, int poweredAxles)

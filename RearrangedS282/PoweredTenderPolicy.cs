@@ -2,11 +2,13 @@
 namespace RearrangedS282
 {
     // The third native engine can serve a tender unless three locomotive groups
-    // already own it. Unpowered novelty/unfinished giant prototype stay excluded.
+    // already own it. The unfinished giant prototype stays excluded. James, 2 Dec 2026
+    // (3.1.1): the unpowered 4-0-4 (ID 33) may take one; its tender is then its only drive
+    // (B99PhysicsState stops its driverless main engine taking steam).
     internal static class PoweredTenderPolicy
     {
         internal static bool Supports(int id) => WheelArrangement.IsSupportedId(id) &&
-            id != 33 && !WheelArrangement.IsSingleDriver(id) && id != (int)WheelArrangementType.s22222 && id != (int)WheelArrangementType.s02220 && id != (int)WheelArrangementType.s24440 &&
+            !WheelArrangement.IsSingleDriver(id) && id != (int)WheelArrangementType.s22222 && id != (int)WheelArrangementType.s02220 && id != (int)WheelArrangementType.s24440 &&
             id != (int)WheelArrangementType.s4664LittleBoy;
         internal static float RpmRatio(float hostRadius, float tenderRadius)
         {

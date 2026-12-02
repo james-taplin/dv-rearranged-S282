@@ -128,7 +128,7 @@ internal static class Program {
   }
   Check("[Rearranged front frame 37] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Little Boy discovers its reused Mallet frame");
   Check(!"[Rearranged front frame 50] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Unrelated frame cache cannot hide the shared-geometry contract");
-  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==105,"105 matrix cases");Check(matrix.Count(c=>!c.Tender)==56,"All56 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==49,"All49 supported powered cases (the 4-2-2, like the 2-2-2, has none)");Check(matrix.Distinct().Count()==105,"No duplicate modes");
+  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==106,"106 matrix cases");Check(matrix.Count(c=>!c.Tender)==56,"All56 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==50,"All50 supported powered cases (3.1.1 adds the 4-0-4; the 4-2-2, like the 2-2-2, has none)");Check(matrix.Distinct().Count()==106,"No duplicate modes");
   foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount)){Check(matrix.Count(c=>c.Id==id&&!c.Tender)==1,"Every arrangement tested ordinary");Check(matrix.Count(c=>c.Id==id&&c.Tender)==(PoweredTenderPolicy.Supports(id)?1:0),"Powered exclusions match runtime policy");}
   foreach(var c in matrix){
    Check(Accept(c.Id,c.Tender,Good(c.Id,c.Tender)),"Valid matrix presentation accepted");

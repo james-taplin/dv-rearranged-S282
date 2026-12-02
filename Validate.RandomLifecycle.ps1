@@ -40,7 +40,7 @@ namespace RearrangedS282 {
    Check(settings.polishedPacificHudsonValveGear && !settings.show6CoupledValveGear,"Pacific/Hudson polish default must not change saved global six-coupled default");
    Check((int)WheelArrangementType.s24440==47 && WheelArrangement.IsArticulatedId(47) && string.Join("-",WheelArrangement.LocomotiveWheels(47))=="2-4-4-4-0", "New six-axle locomotive triplex appends save ID47");
    Check(settings.PoweredTenderEnabled(43) && Enumerable.Range(0,WheelArrangement.SupportedCount).Where(i=>i!=43).All(i=>!settings.PoweredTenderEnabled(i)), "Only Erie keeps powered tender by default");
-   for(int id=-1;id<=WheelArrangement.SupportedCount;id++)Check(PoweredTenderPolicy.Supports(id)==(id>=0&&id<WheelArrangement.SupportedCount&&!new[]{33,36,38,40,47,50,54}.Contains(id)), "Tender compatibility is explicit for ID"+id);
+   for(int id=-1;id<=WheelArrangement.SupportedCount;id++)Check(PoweredTenderPolicy.Supports(id)==(id>=0&&id<WheelArrangement.SupportedCount&&!new[]{36,38,40,47,50,54}.Contains(id)), "Tender compatibility is explicit for ID"+id);
    settings.poweredTenderArrangements=new[]{0,10,37,43,47};
    Check(settings.PoweredTenderEnabled(0)&&settings.PoweredTenderEnabled(10)&&settings.PoweredTenderEnabled(37)&&!settings.PoweredTenderEnabled(47),"Rigid and duplex hosts opt in without stealing a third locomotive engine");
    var tenderSerializer=new XmlSerializer(typeof(Settings));var tenderWriter=new StringWriter();tenderSerializer.Serialize(tenderWriter,settings);
