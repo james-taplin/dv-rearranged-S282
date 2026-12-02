@@ -25,7 +25,7 @@ namespace RearrangedS282
             {
                 var bounds = island.Item2;
                 bool tank = Reservoir(bounds), pipe = ReservoirPipe(bounds), ashpan = Ashpan(bounds);
-                if (!tank && !pipe && !ashpan && ObsoleteContact(bounds)) { removed++; continue; }
+                if (!tank && !pipe && !ashpan && (ObsoleteContact(bounds) || FrontGrabRail(bounds))) { removed++; continue; }
                 retained++;
                 foreach (int i in island.Item1)
                 {
@@ -140,6 +140,15 @@ namespace RearrangedS282
             b.min.y > 1.60f && b.max.y < 2.21f && b.min.z > 6.90f && b.max.z < 9f;
         private static bool ReservoirPipe(Bounds b) => b.min.x * b.max.x > 0f && Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) > .50f &&
             b.min.y > 1.85f && b.max.y < 2.40f && b.min.z > 8.45f && b.max.z < 10f && b.size.z > .5f;
+        // James, 2 Dec 2026: the front vertical grab rails and their cross bar are hidden on the
+        // singles; the same measured islands the three-cylinder front removes (ThreeCylinderFrontSteps).
+        private static bool FrontGrabRail(Bounds b)
+        {
+            bool side = b.min.x * b.max.x > 0f;
+            float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)), inner = side ? Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) : 0f;
+            return ThreeCylinderFrontSteps.Classify(b.min, b.max, inner, outer) == ThreeCylinderFrontSteps.Island.Rail;
+        }
+
         private static bool ObsoleteContact(Bounds b)
         {
             float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)), inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));

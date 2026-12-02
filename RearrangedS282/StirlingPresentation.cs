@@ -35,6 +35,9 @@ namespace RearrangedS282
                     {
                         string name = filter.name;
                         if (Replaced(name)) { owner.Hide(filter.GetComponent<Renderer>()); continue; }
+                        // James, 2 Dec 2026: no front vertical grab rails on the 2-2-2 or 4-2-2
+                        // (their contact islands go in StirlingContactGeometry).
+                        if (name.StartsWith("s282a_handrail_f", StringComparison.Ordinal)) { owner.Hide(filter.GetComponent<Renderer>()); continue; }
                         if (name == "s282a_air_tank_l" || name == "s282a_air_tank_r")
                         { owner.Shape(car, filter, FitReservoirPoint); continue; }
                         if (name == "s282a_air_pump_output_pipe" || name == "s282a_air_pump_to_air_tank_l_pipe")

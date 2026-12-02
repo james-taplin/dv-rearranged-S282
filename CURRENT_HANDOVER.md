@@ -1,3 +1,7 @@
+## 2 December 2026: no front grab rails on the 2-2-2 and 4-2-2 (3.1.0 source; committed; built and installed with the next 3.1.0 package)
+
+James: hide the front vertical grab rails on the 2-2-2 Super Single and 4-2-2 Stirling Single. `StirlingPresentation` hides the `s282a_handrail_f` split renderers on both LODs, where it used to narrow them. It is restored with the rest of the presentation. `StirlingContactGeometry.Refine` drops the matching contact islands (both verticals and the cross bar) through the same measured classification the three-cylinder front uses (`ThreeCylinderFrontSteps.Classify` == Rail, car-frame bounds before narrowing). Builds with 0 warnings. There is no offline Stirling fixture, so this is not checked in game.
+
 ## 2 December 2026: inside spindle on the cylinder's axis; high-speed gear moved forward (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 James: on the three high-speed conversions the inside spindle was too steep (33 deg against the cylinder's 8.1) and too short. Move the conjugated gear forward and lengthen the rods back to the cylinders. The inside spindle must always lie at the cylinder's angle, with its length normalised across conversions.
