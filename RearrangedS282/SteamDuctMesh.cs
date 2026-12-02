@@ -224,6 +224,71 @@ namespace RearrangedS282
                 Shaft(centre - axis * (length * .5f - depth), centre + axis * (length * .5f - depth), axis, pipeRadius);
             }
 
+            // Lathe-turned casting on the original transfer profile: ball joints,
+            // socket housings, packed glands and branch bosses (3.2.0). Each
+            // station is (distance along axis, outside radius). Normals follow
+            // the meridian slope; a closing station of radius 0 caps the end.
+            internal void Revolve(Vector3 centre, Vector3 axis, IReadOnlyList<Vector2> stations, Vector3 rollReference = default)
+            {
+                Finite(centre); axis = Unit(axis);
+                if (stations == null || stations.Count < 2) throw new ArgumentException("Steam casting needs at least two lathe stations.");
+                var right = rollReference.sqrMagnitude > .000001f && Math.Abs(Vector3.Dot(Unit(rollReference), axis)) < .99f
+                    ? Unit(rollReference - axis * Vector3.Dot(rollReference, axis)) : Perpendicular(axis);
+                var up = Unit(Vector3.Cross(axis, right));
+                int first = Vertices.Count, width = radialSegments + 1;
+                float total = 0f;
+                for (int i = 1; i < stations.Count; i++)
+                {
+                    float sz = stations[i].x - stations[i - 1].x, sr = stations[i].y - stations[i - 1].y;
+                    if (!IsFinite(sz) || !IsFinite(sr) || stations[i].y < 0f) throw new ArgumentException("Steam casting station is not finite.");
+                    total += (float)Math.Sqrt(sz * sz + sr * sr);
+                }
+                if (total < .0001f) throw new ArgumentException("Steam casting has no meridian length.");
+                float travelled = 0f;
+                for (int row = 0; row < stations.Count; row++)
+                {
+                    if (row > 0)
+                    {
+                        float sz = stations[row].x - stations[row - 1].x, sr = stations[row].y - stations[row - 1].y;
+                        travelled += (float)Math.Sqrt(sz * sz + sr * sr);
+                    }
+                    // Meridian tangent from neighbouring stations (central difference).
+                    var before = stations[Math.Max(0, row - 1)]; var after = stations[Math.Min(stations.Count - 1, row + 1)];
+                    float dz = after.x - before.x, dr = after.y - before.y;
+                    float length = (float)Math.Sqrt(dz * dz + dr * dr);
+                    float nz = length < 1e-7f ? 0f : -dr / length, nr = length < 1e-7f ? 1f : dz / length;
+                    for (int col = 0; col <= radialSegments; col++)
+                    {
+                        var p = original.Profile[col] / Template.ShaftRadius; var radial = right * p.x + up * p.y;
+                        Add(centre + axis * stations[row].x + radial * stations[row].y, Unit(radial * nr + axis * nz + radial * 1e-6f),
+                            new Vector2(original.ProfileUV[col].x, Lerp(original.ProfileUV[col].y, original.EndV, travelled / total)));
+                    }
+                }
+                for (int row = 0; row + 1 < stations.Count; row++)
+                {
+                    bool forward = stations[row + 1].x >= stations[row].x;
+                    for (int col = 0; col < radialSegments; col++)
+                    {
+                        int a = first + row * width + col, b = a + 1, c = a + width, d = c + 1;
+                        if (forward) { Face(a, b, c); Face(b, d, c); } else { Face(a, c, b); Face(b, c, d); }
+                    }
+                }
+            }
+
+            // Ball of a steam joint; orientation-free, so it stays seated in its
+            // housing for every pose of the pipe that carries it.
+            internal void Sphere(Vector3 centre, float radius, Vector3 axis, int rings = 12)
+            {
+                Positive(radius, "ball radius");
+                var stations = new Vector2[rings + 1];
+                for (int i = 0; i <= rings; i++)
+                {
+                    double angle = Math.PI * i / rings;
+                    stations[i] = new Vector2(-(float)Math.Cos(angle) * radius, (float)Math.Sin(angle) * radius);
+                }
+                Revolve(centre, axis, stations);
+            }
+
             // A source-profile concentric reducer joins the smaller native boiler
             // neck to the minimum-width transfer run. Neither end fitting bends.
             internal void Reducer(Vector3 start, Vector3 end, float startRadius, float endRadius)

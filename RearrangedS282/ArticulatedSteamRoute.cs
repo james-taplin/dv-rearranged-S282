@@ -1,0 +1,457 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace RearrangedS282
+{
+    // Articulated live-steam, receiver and exhaust routes (3.2.0, design brief of
+    // 2 Dec 2026). Iron sections with separate joint centres: a curve changes the
+    // direction of a link or the overlap inside a gland, never the shape of a
+    // casting. Pure geometry in the steam body frame (MovingParts_LOD0, +Z
+    // pilot, +Y up); inputs are the actual chests at rest, limits are the native
+    // ironwork that stays on the boiler in every articulated layout (LMS LOD0).
+    internal static class ArticulatedSteamRoute
+    {
+        internal enum Owner { Body, Rear, Middle, Front }
+
+        internal const float BoardUnderside = 1.91f, BoardEdge = 1.17f;
+        internal const float ReservoirOuterX = 1.02f, ReservoirBottom = 1.61f;
+        internal const float LubricatorBottom = 1.80f;
+        internal const float FrameCrossTop = 1.20f;        // body cross member, centreline z 6.5..7.6
+        internal const float AshPanFront = 2.95f;          // firebox/ash pan fills the centre behind this
+        internal const float SmokeboxFrontUnderside = 1.754f, SmokeboxRearUnderside = 1.80f, SmokeboxStep = 9.6f;
+        internal const float SmokeboxFrontLimit = 10.05f;  // compressor z10.155, front boiler support z10.48
+        internal const float NativeChestZ = 9.49695f, NativeGuideYokeFront = 8.92f;
+        internal const float BallRatio = 1.42f, ReceiverRatio = 1.3f, ExhaustRatio = 1.0f;
+        internal const float HousingRatio = 1.22f, HousingDepth = 1.6f;
+        internal const float DefaultChestInnerX = .75f;
+        internal const float NominalLinkM = 2.0f;
+
+        internal sealed class Chest
+        {
+            internal Owner Owner;
+            internal int Side;
+            internal Vector3 Top, Face, Outward = Vector3.right, Up = Vector3.up, Forward = Vector3.forward;
+            internal float Scale = 1f;
+            internal float InnerX = DefaultChestInnerX;
+            internal Vector3 ManifoldInlet, ManifoldForward = Vector3.forward;
+            internal bool HasManifold;
+        }
+
+        internal sealed class Input
+        {
+            internal int Id;
+            internal bool Compound;
+            internal float Radius;
+            internal List<Chest> Chests = new List<Chest>();
+            internal Vector3 FrontPin;
+            internal Vector3? MiddlePin;
+            internal Vector3[] NeckStart = new Vector3[2], NeckDirection = new Vector3[2]; // index 0 left (-X), 1 right
+        }
+
+        internal sealed class Run
+        {
+            internal string Name; internal Owner Owner; internal Vector3[] Points; internal float Radius;
+            internal bool CapStart, CapEnd;
+        }
+        // Lathe casting fixed to an owner: flange, gland follower or branch boss.
+        internal sealed class Casting
+        {
+            internal string Name; internal Owner Owner; internal Vector3 Centre, Axis; internal Vector2[] Stations;
+            internal bool OriginalCollar; internal float CollarRadius;
+        }
+        // Socket housing bolted to its owner. Axis points from the ball centre
+        // into the housing (towards the pipe the owner carries).
+        internal sealed class Joint
+        {
+            internal string Name; internal Owner Owner; internal Vector3 Centre, Axis; internal float PipeRadius;
+            internal float BallRadius => PipeRadius * BallRatio;
+            internal bool Ball = true;
+            internal bool Cup; // seat below the ball: the pipe it carries leaves square to the arm
+        }
+        // Long link and short rocker across one moving boundary: three ball
+        // centres (fixed socket S, floating knuckle K, chest C).
+        internal sealed class Rocker
+        {
+            internal string Name; internal int Side; internal Owner Fixed, Chest;
+            internal Vector3 Socket, Port, RestKnuckle, ChestOutward;
+            internal float Link, Arm, Radius;
+        }
+        // Telescopic span: barrel anchored at A, packed sleeve anchored at B.
+        internal sealed class Slip
+        {
+            internal string Name; internal Owner A, B; internal Vector3 RestA, RestB;
+            internal float Radius, SleeveRadius, SleeveLength, BarrelLength;
+            internal bool SleeveSwings; // ball at B: sleeve follows the span; otherwise bolted to B's owner
+            internal float RestLength => (RestB - RestA).magnitude;
+        }
+
+        internal sealed class Design
+        {
+            internal string Family;
+            internal float FixedX, FixedY, LinkY, ReceiverY, Radius;
+            internal readonly List<Run> Runs = new List<Run>();
+            internal readonly List<Casting> Castings = new List<Casting>();
+            internal readonly List<Joint> Joints = new List<Joint>();
+            internal readonly List<Rocker> Rockers = new List<Rocker>();
+            internal readonly List<Slip> Slips = new List<Slip>();
+            internal readonly List<string> Notes = new List<string>();
+            internal readonly List<(int Side, Owner Owner, Vector3 Socket)> Sockets = new List<(int, Owner, Vector3)>();
+        }
+
+        internal static float EngineTop(Chest c) => c.Top.y + .035f;
+
+        internal static Design Build(Input input)
+        {
+            if (input == null || input.Chests.Count < 4) throw new ArgumentException("Articulated steam route needs at least two chests per side.");
+            float r = input.Radius;
+            var design = new Design { Radius = r };
+            var swinging = input.Chests.Where(c => c.Owner == Owner.Front || c.Owner == Owner.Middle).ToArray();
+            var fixedChests = input.Chests.Where(c => c.Owner == Owner.Body || c.Owner == Owner.Rear).ToArray();
+            if (swinging.Length == 0 || fixedChests.Length == 0) throw new ArgumentException("Articulated steam route needs fixed and swinging chests.");
+            bool triplex = input.Chests.Any(c => c.Owner == Owner.Middle);
+            design.Family = input.Compound ? "compound receiver" : triplex ? "simple three-engine feed" : "simple two-engine feed";
+
+            // Corridor. Simple: the link takes the low line just over the
+            // swinging chests; the fixed run sits one pipe higher, under the
+            // board and outboard of the reservoirs. Compound: the fixed HP feed
+            // itself takes the low line over the swinging LP engine.
+            float top = swinging.Max(EngineTop);
+            float ceiling = BoardUnderside - .02f - r;
+            if (input.Compound)
+            {
+                design.FixedY = Math.Min(ceiling, top + .04f + r);
+                design.LinkY = design.FixedY;
+            }
+            else
+            {
+                design.LinkY = top + r;
+                design.FixedY = design.LinkY + 2f * r + .035f;
+                if (design.FixedY > ceiling) { design.FixedY = ceiling; design.LinkY = Math.Max(top + r - .02f, ceiling - 2f * r - .03f); }
+            }
+            design.FixedX = Math.Max(1.13f, ReservoirOuterX + .025f + r);
+            if (design.FixedY + r > LubricatorBottom - .008f) design.FixedX = Math.Max(design.FixedX, BoardEdge + r + .012f);
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                var rear = fixedChests.Where(c => c.Side == side).OrderBy(c => c.Top.z).First();
+                var body = BodyRun(input, design, side, rear);
+                design.Runs.Add(body);
+                design.Sockets.Add((side, rear.Owner, rear.Top));
+                if (!input.Compound)
+                {
+                    var chests = swinging.Where(c => c.Side == side).OrderBy(c => c.Face.z).ToArray();
+                    // Body feeds the first swinging engine behind the boiler; a
+                    // triplex branches on the middle engine and crosses its pin.
+                    Owner fixedOwner = Owner.Body; Chest previous = null;
+                    float earliest = body.Points[body.Points.Length - 3].z + .70f;
+                    foreach (var chest in chests)
+                    {
+                        if (previous != null)
+                        {
+                            earliest = previous.Face.z + 1.05f;
+                            fixedOwner = previous.Owner;
+                        }
+                        // The span rotates about the pin of the engine carrying the chest.
+                        var pivot = chest.Owner == Owner.Middle && input.MiddlePin.HasValue ? input.MiddlePin.Value : input.FrontPin;
+                        AddRocker(design, side, chest, fixedOwner, earliest, previous, pivot);
+                        design.Sockets.Add((side, chest.Owner, chest.Face));
+                        previous = chest;
+                    }
+                }
+                else foreach (var chest in swinging.Where(c => c.Side == side)) design.Sockets.Add((side, chest.Owner, chest.Face));
+            }
+            if (input.Compound) AddReceiver(input, design);
+            AddFrontExhaust(input, design);
+            return design;
+        }
+
+        // Retained neck, prompt turn under the board into the fixed run, aft to
+        // the rear chest's original manifold.
+        private static Run BodyRun(Input input, Design design, int side, Chest rear)
+        {
+            int index = side > 0 ? 1 : 0;
+            var start = input.NeckStart[index]; var direction = input.NeckDirection[index];
+            float x = side * design.FixedX, y = design.FixedY;
+            var low = direction.y < -.3f ? start + direction * ((y - start.y) / direction.y) : new Vector3(start.x, y, start.z);
+            var turn = new Vector3(x, y, low.z - .42f);
+            if (!rear.HasManifold) throw new ArgumentException("Rear chest manifold inlet is unavailable.");
+            var inlet = rear.ManifoldInlet; var forward = Unit(rear.ManifoldForward);
+            var lead = inlet + forward * .35f;
+            var descend = new Vector3(x, y, lead.z + .55f);
+            var points = new List<Vector3> { start, low, turn };
+            if (descend.z < turn.z - .05f) points.Add(descend);
+            points.Add(lead); points.Add(inlet);
+            return new Run { Name = (side > 0 ? "right" : "left") + " fixed live-steam run", Owner = Owner.Body, Points = points.ToArray(), Radius = design.Radius };
+        }
+
+        internal const float DesignYawDeg = 8f, ReachReserveM = .03f;
+        // Distance range between the fixed socket and the chest ball while the
+        // chest swings about its pin through the design yaw.
+        internal static (float Min, float Max) Sweep(Vector3 socket, Vector3 port, Vector3 pivot)
+        {
+            float min = float.PositiveInfinity, max = 0f;
+            for (int i = -8; i <= 8; i++)
+            {
+                float a = DesignYawDeg * i / 8f * (float)Math.PI / 180f;
+                var d = port - pivot;
+                var turned = pivot + new Vector3(d.x * (float)Math.Cos(a) + d.z * (float)Math.Sin(a), d.y, -d.x * (float)Math.Sin(a) + d.z * (float)Math.Cos(a));
+                float distance = (turned - socket).magnitude;
+                min = Math.Min(min, distance); max = Math.Max(max, distance);
+            }
+            return (min, max);
+        }
+
+        private static void AddRocker(Design design, int side, Chest chest, Owner fixedOwner, float earliest, Chest previous, Vector3 pivot)
+        {
+            float r = design.Radius, ball = r * BallRatio;
+            var outward = Unit(chest.Outward); var up = Unit(chest.Up); var forward = Unit(chest.Forward);
+            // Flanged cup square to the chest face seats the ball from inboard;
+            // its rim stays inboard of the ball's equator so the rocker leaving
+            // upwards clears it.
+            var port = chest.Face + outward * (.045f + .9f * ball);
+            float rise = Math.Max(.16f, design.LinkY - port.y);
+            // Rocker stands slightly outboard (yaw tilts it inboard over the
+            // chest) and trails aft, so link and rocker meet at an open angle:
+            // two tubes on one ball overlap outside it once folded below ~90°.
+            var knuckle = port + up * rise + outward * .06f - forward * (.25f * rise);
+            knuckle.y = port.y + rise;
+            float arm = (knuckle - port).magnitude;
+            float sx = side * Math.Max(Math.Abs(knuckle.x) - .04f, design.FixedX + .20f);
+            float longest = Math.Max(.9f, Math.Min(knuckle.z - earliest, 2.8f));
+            float link = Math.Min(NominalLinkM, longest);
+            Vector3 socket = default;
+            for (; ; link += .1f)
+            {
+                socket = new Vector3(sx, knuckle.y, knuckle.z - link);
+                var reach = Sweep(socket, port, pivot);
+                float actual = (knuckle - socket).magnitude;
+                if ((reach.Max <= actual + arm - ReachReserveM && reach.Min >= Math.Abs(actual - arm) + ReachReserveM) || link + .1f > longest + 1e-4f) break;
+            }
+            link = (knuckle - socket).magnitude;
+            var sweep = Sweep(socket, port, pivot);
+            if (sweep.Max > link + arm - ReachReserveM)
+                design.Notes.Add($"{(side > 0 ? "right" : "left")} {chest.Owner.ToString().ToLowerInvariant()} rocker reaches {DesignYawDeg - (sweep.Max - link - arm + ReachReserveM) / Math.Max(.01f, (port - pivot).magnitude) * 57.3f:0.0}° of {DesignYawDeg:0}° design yaw");
+            string name = (side > 0 ? "right " : "left ") + (chest.Owner == Owner.Front ? "front" : "middle");
+            design.Rockers.Add(new Rocker { Name = name, Side = side, Fixed = fixedOwner, Chest = chest.Owner, Socket = socket, Port = port,
+                RestKnuckle = knuckle, ChestOutward = outward, Link = link, Arm = arm, Radius = r });
+            // Chest flange, housing and ball (chest owner).
+            design.Castings.Add(new Casting { Name = name + " chest flange", Owner = chest.Owner, Centre = chest.Face + outward * .014f, Axis = outward,
+                Stations = Flange(r) });
+            design.Joints.Add(new Joint { Name = name + " chest ball", Owner = chest.Owner, Centre = port, Axis = -outward, PipeRadius = r, Cup = true });
+            // Fixed socket: housing faces aft, its stub leaves the run that feeds it.
+            design.Joints.Add(new Joint { Name = name + " link socket", Owner = fixedOwner, Centre = socket, Axis = -Vector3.forward, PipeRadius = r });
+            var housingEnd = socket - Vector3.forward * (HousingDepth * ball);
+            if (fixedOwner == Owner.Body)
+            {
+                var tee = new Vector3(side * design.FixedX, design.FixedY, socket.z - .66f);
+                var bend = new Vector3(socket.x, socket.y, socket.z - .40f);
+                design.Runs.Add(new Run { Name = name + " link feed", Owner = Owner.Body, Points = new[] { tee, bend, housingEnd }, Radius = r });
+                design.Castings.Add(new Casting { Name = name + " branch boss", Owner = Owner.Body, Centre = tee, Axis = Vector3.forward,
+                    Stations = Boss(r, .24f) });
+            }
+            else
+            {
+                // Branch on the previous (swinging) engine: a second flange on its
+                // chest face, forward of its own rocker, rising to the link line.
+                var pout = Unit(previous.Outward); var pfwd = Unit(previous.Forward);
+                var root = previous.Face + pfwd * .24f - pout * .03f;
+                var outlet = root + pout * .20f;
+                var climb = new Vector3(outlet.x, socket.y, outlet.z + Math.Min(.34f, (housingEnd.z - outlet.z) * .4f));
+                design.Runs.Add(new Run { Name = name + " branch feed", Owner = previous.Owner, Points = new[] { root, outlet, climb, housingEnd }, Radius = r });
+                design.Castings.Add(new Casting { Name = name + " branch flange", Owner = previous.Owner, Centre = previous.Face + pfwd * .24f + pout * .012f,
+                    Axis = pout, OriginalCollar = true, CollarRadius = r });
+                design.Castings.Add(new Casting { Name = name + " branch boss", Owner = previous.Owner, Centre = root + pout * .03f, Axis = pout, Stations = Boss(r, .05f) });
+            }
+        }
+
+        // HP exhaust: fork through the rear saddle to one receiver ball on the
+        // pin's vertical axis; barrel forward between the frames into a packed
+        // sleeve bolted to the front saddle Y, which divides into the LP chests.
+        private static void AddReceiver(Input input, Design design)
+        {
+            float r = design.Radius * ReceiverRatio, ball = r * BallRatio;
+            var rear = input.Chests.Where(c => c.Owner == Owner.Body || c.Owner == Owner.Rear).OrderBy(c => c.Top.z).ToArray();
+            var front = input.Chests.Where(c => c.Owner == Owner.Front).ToArray();
+            float rearZ = rear.Where(c => c.Side > 0).Min(c => c.Top.z);
+            float y = FrameCrossTop + .035f + r;
+            design.ReceiverY = y;
+            bool ashPan = rearZ < AshPanFront;
+            float armX = ashPan ? .64f : .30f;
+            float turnZ = ashPan ? AshPanFront + .05f : rearZ + .18f;
+            float mergeZ = turnZ + armX + .05f;
+            var pin = input.FrontPin;
+            float ballZ = Math.Max(pin.z, mergeZ + .10f + HousingDepth * ball);
+            var pinBall = new Vector3(0f, y, ballZ);
+            if (Math.Abs(ballZ - pin.z) > .01f) design.Notes.Add($"receiver ball {ballZ - pin.z:0.00} m ahead of the pin axis (ash pan/fork room)");
+            var merge = new Vector3(0f, y, mergeZ);
+            design.Runs.Add(new Run { Name = "HP exhaust receiver root", Owner = Owner.Body, Points = new[] { merge, pinBall - Vector3.forward * (HousingDepth * ball) }, Radius = r });
+            design.Castings.Add(new Casting { Name = "rear saddle Y", Owner = Owner.Body, Centre = merge + Vector3.forward * .05f, Axis = Vector3.forward, Stations = Boss(r, .30f) });
+            foreach (int side in new[] { -1, 1 })
+            {
+                var chest = rear.First(c => c.Side == side);
+                float chestY = chest.Top.y - .12f * chest.Scale / .843f;
+                var root = new Vector3(side * (chest.InnerX - .035f), chestY, chest.Top.z);
+                var points = new List<Vector3> { root, new Vector3(side * armX, y, chest.Top.z + .12f) };
+                if (turnZ > chest.Top.z + .20f) points.Add(new Vector3(side * armX, y, turnZ));
+                points.Add(merge + Vector3.forward * .14f);
+                design.Runs.Add(new Run { Name = (side > 0 ? "right" : "left") + " HP exhaust to receiver", Owner = chest.Owner, Points = points.ToArray(), Radius = r * .86f });
+            }
+            design.Joints.Add(new Joint { Name = "receiver pin-axis ball", Owner = Owner.Body, Centre = pinBall, Axis = -Vector3.forward, PipeRadius = r });
+
+            // Packed sleeve bolted to a neck that drops forward into the front
+            // saddle casting between the LP chests (the casting carries the
+            // LP steam to both chests; see FrontSaddle).
+            var saddle = FrontSaddle(input, design);
+            float sleeve = .20f;
+            float sleeveFront = saddle.Z - .32f;
+            var mouth = new Vector3(0f, y, sleeveFront - sleeve);
+            design.Runs.Add(new Run { Name = "receiver inlet neck", Owner = Owner.Front, Radius = r,
+                Points = new[] { new Vector3(0f, y, sleeveFront - .02f), new Vector3(0f, y, sleeveFront + .10f), new Vector3(0f, saddle.Y, saddle.Z) } });
+            design.Castings.Add(new Casting { Name = "receiver packed sleeve", Owner = Owner.Front, Centre = mouth, Axis = Vector3.forward, Stations = Gland(r, sleeve) });
+            design.Slips.Add(new Slip { Name = "receiver barrel", A = Owner.Body, B = Owner.Front, RestA = pinBall, RestB = mouth, Radius = r,
+                SleeveRadius = r * 1.2f, SleeveLength = sleeve, BarrelLength = (mouth - pinBall).magnitude + sleeve * .55f, SleeveSwings = false });
+        }
+
+        // Native boiler-fixed ironwork between the front cylinders (LMS LOD0,
+        // stays on the boiler in every articulated layout): inward-facing
+        // saddle panels at |x| .219 whose lower edge falls from (z9.31, y1.466)
+        // to (z10.505, y.852); the air-pump delivery pipe running aft at x.57
+        // y1.155..1.197 for z9.05..9.95 (dropping from the reservoir at z~9.0);
+        // the pump itself from z9.906; frame stays and brackets ending z8.85.
+        internal const float SaddlePanelX = .219f, SaddlePanelRearZ = 9.31f, SaddlePanelTopY = 1.466f, SaddlePanelFall = .514f;
+        internal const float AirPumpRunBottom = 1.155f, FrontFrameTop = .915f, SmokeboxSaddleUnderside = 1.818f, SmokeboxSaddleRearZ = 9.10f;
+        internal const float SaddleWindowRear = 8.95f, SaddleWindowFront = 9.70f;
+        internal static float SaddlePanelBottom(float z) => SaddlePanelTopY - SaddlePanelFall * (z - SaddlePanelRearZ);
+
+        internal struct Saddle { internal float Z, Y, Radius; }
+        // Front engine saddle: one cross casting between the front chests, low
+        // between the frame tops and the air-pump pipe, under the boiler
+        // saddle panels. It gathers the front exhaust (and on a compound
+        // delivers receiver steam to the LP chests).
+        internal static Saddle FrontSaddle(Input input, Design design)
+        {
+            var front = input.Chests.Where(c => c.Owner == Owner.Front).ToArray();
+            float rc = Math.Min(design.Radius * ExhaustRatio * 1.1f, (AirPumpRunBottom - .012f - FrontFrameTop - .02f) * .5f);
+            float frontZ = front.Average(c => c.Face.z);
+            float z = Math.Max(SaddleWindowRear, Math.Min(SaddleWindowFront, frontZ));
+            float y = FrontFrameTop + .02f + rc;
+            return new Saddle { Z = z, Y = y, Radius = rc };
+        }
+
+        private static void AddFrontExhaust(Input input, Design design)
+        {
+            var front = input.Chests.Where(c => c.Owner == Owner.Front).ToArray();
+            var saddle = FrontSaddle(input, design);
+            float r = design.Radius * ExhaustRatio, ball = r * BallRatio, rc = saddle.Radius;
+            if (saddle.Y + rc > Math.Min(AirPumpRunBottom - .012f, SaddlePanelBottom(Math.Max(SaddlePanelRearZ, saddle.Z)) - .02f))
+                design.Notes.Add("front saddle casting is tight under the boiler saddle/air-pump pipe");
+            var centre = new Vector3(0f, saddle.Y, saddle.Z);
+            const float armX = .45f;
+            foreach (var chest in front)
+            {
+                int side = chest.Side;
+                float halfLength = .25f * chest.Scale;
+                // Never forward of the window: the air-pump delivery pipe drops to y1.01 at z9.8.
+                float rootZ = Math.Max(chest.Face.z - 1.6f * halfLength, Math.Min(Math.Min(chest.Face.z + halfLength, SaddleWindowFront), saddle.Z));
+                var root = new Vector3(side * (chest.InnerX - .035f), saddle.Y, rootZ);
+                var points = Math.Abs(rootZ - saddle.Z) > .05f
+                    ? new[] { root, new Vector3(side * armX, saddle.Y, saddle.Z), centre }
+                    : new[] { root, centre };
+                design.Runs.Add(new Run { Name = (side > 0 ? "right" : "left") + " front saddle arm", Owner = Owner.Front, Radius = rc * .92f, Points = points });
+            }
+            design.Castings.Add(new Casting { Name = "front saddle centre", Owner = Owner.Front, Centre = centre, Axis = Vector3.right, Stations = Boss(rc, .34f) });
+            // Riser to the saddle ball; on a compound it leans forward clear of
+            // the receiver neck that enters the same casting from behind.
+            float lean = input.Compound ? .10f : 0f;
+            float underside = SmokeboxSaddleUnderside;
+            var upper = new Vector3(0f, underside - .035f - 1.1f * ball, Math.Max(SmokeboxSaddleRearZ, saddle.Z + lean));
+            var lower = new Vector3(0f, saddle.Y + rc + .02f + HousingDepth * ball, saddle.Z + lean);
+            if (upper.y - lower.y < .20f) { design.Notes.Add("front exhaust omitted: no rise below the smokebox"); return; }
+            var riserAxis = Unit(lower - centre);
+            design.Runs.Add(new Run { Name = "front exhaust riser", Owner = Owner.Front, Radius = r, Points = new[] { centre, lower - riserAxis * (HousingDepth * ball) } });
+            design.Joints.Add(new Joint { Name = "front exhaust saddle ball", Owner = Owner.Front, Centre = lower, Axis = -riserAxis, PipeRadius = r });
+            design.Joints.Add(new Joint { Name = "smokebox exhaust ball", Owner = Owner.Body, Centre = upper, Axis = Vector3.up, PipeRadius = r });
+            // Continuous flange against the underside; the housing is buried above it.
+            design.Castings.Add(new Casting { Name = "smokebox exhaust boss", Owner = Owner.Body, Centre = new Vector3(0f, underside - .014f, upper.z), Axis = Vector3.up,
+                Stations = Flange(r) });
+            float span = (upper - lower).magnitude;
+            float sleeveLength = Math.Max(.12f, span * .45f);
+            design.Slips.Add(new Slip { Name = "front exhaust slip", A = Owner.Front, B = Owner.Body, RestA = lower, RestB = upper, Radius = r * .92f,
+                SleeveRadius = r * 1.12f, SleeveLength = sleeveLength, BarrelLength = span - sleeveLength * .25f, SleeveSwings = true });
+        }
+
+        // Socket housing with its retaining lip; z measured from the ball centre into the housing.
+        internal static Vector2[] Housing(float pipe)
+        {
+            float b = pipe * BallRatio, h = b * HousingRatio;
+            return new[] {
+                new Vector2(-.34f * b, b * .78f), new Vector2(-.30f * b, h * 1.02f), new Vector2(-.16f * b, h * 1.04f),
+                new Vector2(-.10f * b, h * .96f), new Vector2(.95f * b, h * .96f), new Vector2(1.05f * b, h * 1.03f),
+                new Vector2(1.16f * b, h * 1.03f), new Vector2(1.22f * b, h * .90f),
+                new Vector2(HousingDepth * b, pipe * 1.02f), new Vector2(HousingDepth * b + .01f, pipe * .98f) };
+        }
+        // Cup seat gripping the lower part of the ball: the rim stays below the
+        // ball's equator so a pipe leaving the ball square to the axis is clear.
+        internal static Vector2[] Cup(float pipe)
+        {
+            // Slim seat round the bottom of the ball, its flange low on the
+            // stem: the arm may tilt ~30 degrees under the link before the
+            // flange rises to the link's underside.
+            float b = pipe * BallRatio, h = b * HousingRatio;
+            return new[] {
+                new Vector2(.88f * b, b * .50f), new Vector2(.92f * b, b * .70f), new Vector2(1.00f * b, b * .80f),
+                new Vector2(1.22f * b, b * .80f), new Vector2(1.28f * b, h * .98f), new Vector2(1.44f * b, h * .98f),
+                new Vector2(1.50f * b, b * .86f), new Vector2(HousingDepth * b, pipe * 1.02f), new Vector2(HousingDepth * b + .01f, pipe * .98f) };
+        }
+        // Flat bolted flange, wider than its ball housing, square to a face.
+        internal static Vector2[] Flange(float pipe)
+        {
+            float outer = pipe * BallRatio * HousingRatio * 1.22f, inner = pipe * BallRatio * HousingRatio * .9f;
+            return new[] { new Vector2(-.014f, inner), new Vector2(-.012f, outer), new Vector2(.010f, outer), new Vector2(.014f, inner) };
+        }
+        internal static Vector2[] Boss(float pipe, float length)
+        {
+            float h = pipe * 1.28f, half = length * .5f;
+            return new[] { new Vector2(-half, pipe * .98f), new Vector2(-half + .012f, h), new Vector2(half - .012f, h), new Vector2(half, pipe * .98f) };
+        }
+        // Packed gland: follower flange, body, and bolted end; bore receives the barrel.
+        internal static Vector2[] Gland(float pipe, float length)
+        {
+            float body = pipe * 1.2f, flange = pipe * 1.42f;
+            return new[] {
+                new Vector2(0f, pipe * 1.04f), new Vector2(.004f, flange), new Vector2(.034f, flange), new Vector2(.04f, body * 1.02f),
+                new Vector2(.05f, body), new Vector2(length - .05f, body), new Vector2(length - .04f, flange), new Vector2(length - .004f, flange),
+                new Vector2(length, pipe * 1.02f) };
+        }
+
+        // Knuckle on the circle |K-S| = link, |K-C| = arm nearest the chest-carried
+        // rest knuckle. Margin is the remaining reach before the span straightens
+        // or folds solid; out of reach the span stays aimed and reports its gap.
+        internal static Vector3 Knuckle(Vector3 socket, Vector3 port, float link, float arm, Vector3 prefer, out float margin, out float gap)
+        {
+            var d = port - socket; float distance = d.magnitude;
+            if (distance < 1e-5f) { margin = -link; gap = Math.Abs(link - arm); return prefer; }
+            var u = d / distance;
+            float max = link + arm, min = Math.Abs(link - arm);
+            margin = Math.Min(max - distance, distance - min);
+            float used = Math.Max(min + 1e-5f, Math.Min(max - 1e-5f, distance));
+            gap = Math.Abs(distance - used);
+            float along = (used * used + link * link - arm * arm) / (2f * used);
+            float h = (float)Math.Sqrt(Math.Max(0f, link * link - along * along));
+            var w = prefer - socket; w -= u * Vector3.Dot(w, u);
+            if (w.magnitude < 1e-5f) w = Vector3.Cross(u, Math.Abs(u.y) < .9f ? Vector3.up : Vector3.right);
+            return socket + u * along + w.normalized * h;
+        }
+
+        private static Vector3 Unit(Vector3 v)
+        {
+            float m = v.magnitude;
+            if (m < 1e-6f || float.IsNaN(m) || float.IsInfinity(m)) throw new ArgumentException("Articulated steam direction is singular.");
+            return v / m;
+        }
+    }
+}
+#endif

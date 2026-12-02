@@ -37,6 +37,9 @@ internal static class ClearanceProgram
                 return new SteamPipePresentation.NativePipe{Source=mesh,Vertices=mesh.vertices,Lower=ring.Aggregate(Vector3.zero,(a,v)=>a+v)/ring.Length,Low=lo,High=hi,Owner=lod,Materials=new[]{new Material()}};
             }).ToArray();
             bool articulated=steam.GetProperty("manifoldHeader").GetBoolean();
+            // 3.2.0: articulated layouts need the real engine roots and pins;
+            // Validate.ArticulatedPipework.ps1 drives them from the same capture.
+            if(articulated)continue;
             float scale=steam.GetProperty("minimumShaftDiameterM").GetSingle()/.2032f;
             var nodes=points.Select(p=>{
                 var t=body.Add("cylinder");var position=V(p.GetProperty("cylinder"));
@@ -78,7 +81,7 @@ internal static class ClearanceProgram
             var go=body.Add("pipe presentation").gameObject;var actor=go.AddComponent<SteamPipePresentation>();
             try
             {
-                actor.Initialize(body,car,nodes,native,articulated);
+                actor.Initialize(body,car,nodes,native,null);
                 if(actor.Error!=null)throw new Exception(actor.Error);
             }
             catch(Exception error)

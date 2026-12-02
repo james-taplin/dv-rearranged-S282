@@ -10,7 +10,7 @@ $ErrorActionPreference='Stop'
 New-Item -ItemType Directory -Path $OutputDirectory -Force|Out-Null
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $fixture=Join-Path $PSScriptRoot 'evidence\steam-pipe-tests'
-$sources=@('SteamPipeShape.cs','SteamDuctMesh.cs','SteamPipeNativeFit.cs','SteamPipeLowerCollar.cs','SteamPipePresentation.cs','CylinderCasingShape.cs')
+$sources=@('SteamPipeShape.cs','SteamDuctMesh.cs','SteamPipeNativeFit.cs','SteamPipeLowerCollar.cs','SteamPipePresentation.cs','ArticulatedSteamRoute.cs','CylinderCasingShape.cs')
 $compile=($sources|ForEach-Object {'<Compile Include="'+(Join-Path $PSScriptRoot ('RearrangedS282\'+$_))+'"/>'}) -join ''
 $sourcePaths=@($sources|ForEach-Object {Join-Path $PSScriptRoot ('RearrangedS282\'+$_)})+@((Join-Path $fixture 'ActorStubs.cs'),(Join-Path $fixture 'ClearanceProgram.cs'))
 $sourceReceipt=@($sourcePaths|ForEach-Object { [ordered]@{path=$_;sha256=(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash} })

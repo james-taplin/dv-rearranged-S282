@@ -62,22 +62,44 @@ namespace RearrangedS282
             internal float Radius;
             internal string Style;
         }
-        private sealed class Header
+        // Incoming articulated layout: engine roots and pins discovered by the
+        // rearranger for this arrangement, never a previous arrangement's state.
+        internal sealed class Articulation
         {
-            internal NativePipe Native;
-            internal Vector3 Boiler, Direction;
-            internal float NativeRadius;
-            internal Duct Pipe;
-            internal Cylinder[] Cylinders;
+            internal int Id;
+            internal bool Compound;
+            internal Transform Front, Middle, Rear, FrontPin, MiddlePin;
+        }
+        private sealed class OwnerFrame
+        {
+            internal ArticulatedSteamRoute.Owner Owner;
+            internal Transform Root, Visual;
+            internal Matrix4x4 RestInverse = Matrix4x4.identity, Pose = Matrix4x4.identity, Last = Matrix4x4.identity;
+        }
+        private sealed class PosedRocker
+        {
+            internal ArticulatedSteamRoute.Rocker Spec;
+            internal Transform Link, Arm;
+            internal Vector3 Knuckle;
+        }
+        private sealed class PosedSlip
+        {
+            internal ArticulatedSteamRoute.Slip Spec;
+            internal Transform Barrel, Sleeve;
         }
         internal const float MinimumVisualScale = .8f;
-        private const float HeaderX = 1.30f, HeaderY = 2.05f;
         private static Mesh manifoldAsset, transferAsset;
         private static SteamDuctMesh.Template ductTemplate;
         private readonly List<Mesh> owned = new List<Mesh>();
         private readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
         private readonly List<Direct> direct = new List<Direct>();
-        private readonly List<Header> headers = new List<Header>();
+        private readonly Dictionary<ArticulatedSteamRoute.Owner, OwnerFrame> frames = new Dictionary<ArticulatedSteamRoute.Owner, OwnerFrame>();
+        private readonly List<PosedRocker> rockers = new List<PosedRocker>();
+        private readonly List<PosedSlip> slips = new List<PosedSlip>();
+        private readonly Dictionary<Cylinder, ArticulatedSteamRoute.Owner> chestOwners = new Dictionary<Cylinder, ArticulatedSteamRoute.Owner>();
+        private readonly Vector3[] neckStarts = new Vector3[2];
+        private ArticulatedSteamRoute.Design design;
+        private float seatGap;
         private sealed class MaterialBinding
         {
             internal MeshRenderer Renderer, Source;
@@ -99,15 +121,35 @@ namespace RearrangedS282
         internal int PieceCount => renderers.Count;
         internal float MaximumGapM { get; private set; }
         internal int ColliderCount => GetComponentsInChildren<Collider>(true).Length;
-        internal bool UsesHeader => headers.Count != 0;
+        internal bool UsesHeader => false;
+        internal bool UsesArticulatedRoute => design != null;
         internal bool UsesDirectRigid => direct.Count != 0;
         internal string DirectStyles => string.Join(", ", direct.Select(d => (d.Cylinder.Side > 0 ? "right " : "left ") + d.Style));
+        internal string ArticulatedFamily => design?.Family;
+        internal IEnumerable<string> RouteNotes => design?.Notes ?? Enumerable.Empty<string>();
+        internal float MinimumRockerMarginM { get; private set; } = float.PositiveInfinity;
+        internal float MaximumGlandTravelM { get; private set; }
+        internal float MinimumGlandEngagementM { get; private set; } = float.PositiveInfinity;
+        internal float MaximumEngineYawDeg { get; private set; }
+        internal float MaximumLinkAngleDeg { get; private set; }
+        internal float SpanLengthErrorM { get; private set; }
+        // Current pose only (the properties above accumulate since setup).
+        internal float PoseGapM { get; private set; }
+        internal float PoseRockerMarginM { get; private set; } = float.PositiveInfinity;
+        internal float PoseGlandEngagementM { get; private set; } = float.PositiveInfinity;
+        internal float PoseGlandTravelM { get; private set; }
+        internal float PoseLinkAngleDeg { get; private set; }
+        internal ArticulatedSteamRoute.Design Design => design;
         // The floor applies to added transfer sections. Retained native boiler
         // castings keep their authored varying profile rather than being inflated.
         internal float MinimumShaftDiameterM => .2032f * MinimumVisualScale;
         internal IEnumerable<(int Side, Vector3 Socket, Vector3 Boiler)> ConnectionPoints => (cylinders ?? Array.Empty<Cylinder>())
             .Select(c => (c.Side, c.Previous.MultiplyPoint3x4(c.Socket), direct.Count != 0
-                ? direct.Single(d => d.Cylinder == c).Start : headers.Single(h => h.Native.Side == c.Side).Boiler));
+                ? direct.Single(d => d.Cylinder == c).Start : neckStarts[c.Side > 0 ? 1 : 0]));
+        internal IEnumerable<(string Name, ArticulatedSteamRoute.Owner Owner, float LengthM)> Spans =>
+            rockers.SelectMany(r => new[] { (r.Spec.Name + " link", r.Spec.Fixed, r.Spec.Link), (r.Spec.Name + " rocker", r.Spec.Chest, r.Spec.Arm) })
+            .Concat(slips.Select(s => (s.Spec.Name, s.Spec.B, s.Spec.RestLength)));
+        internal IEnumerable<(Cylinder Cylinder, ArticulatedSteamRoute.Owner Owner)> ChestOwners => chestOwners.Select(p => (p.Key, p.Value));
         internal IEnumerable<Renderer> Renderers => renderers;
         internal static Mesh ManifoldAsset => manifoldAsset != null ? manifoldAsset : manifoldAsset = Load("steam_manifold.obj");
         internal static Mesh TransferAsset => transferAsset != null ? transferAsset : transferAsset = Load("steam_transfer.obj");
@@ -119,11 +161,12 @@ namespace RearrangedS282
             return mesh;
         }
 
-        internal void Initialize(Transform frame, TrainCar car, Cylinder[] targets, NativePipe[] native, bool articulated)
+        internal void Initialize(Transform frame, TrainCar car, Cylinder[] targets, NativePipe[] native, Articulation articulated)
         {
             body = frame; cylinders = targets; this.car = car;
             foreach (var c in cylinders) c.Previous = body.worldToLocalMatrix * c.Part.localToWorldMatrix;
-            if (!articulated)
+            if (articulated != null) InitializeArticulated(native, articulated);
+            else
             {
                 foreach (var c in cylinders)
                 {
@@ -151,26 +194,6 @@ namespace RearrangedS282
                     }
                     direct.Add(d);
                 }
-            }
-            else foreach (var source in native)
-            {
-                var side = cylinders.Where(c => c.Side == source.Side).ToArray();
-                // The broad original casting fits the rear engine. Its long base
-                // must not be copied onto the front pilot or through a reservoir.
-                var rear = side.OrderBy(c => c.Previous.MultiplyPoint3x4(c.Socket).z).First();
-                rear.Manifold = Visual("original rear intake manifold", ManifoldAsset, source);
-                foreach (var c in side.Where(c => c != rear))
-                {
-                    // Measure a port on the outboard face of the actual resized
-                    // chest. A tall top riser crosses compressor pipes and the
-                    // front steps, especially on the low Big Mallet cylinders.
-                    if (!OutboardPort(c, out var socket)) throw new InvalidOperationException("An articulated cylinder has no measured outboard steam port.");
-                    c.Socket = c.Previous.inverse.MultiplyPoint3x4(socket);
-                    c.Outward = c.Previous.inverse.MultiplyVector(Vector3.right * c.Side);
-                }
-                NativeNeck(source, 1.72f, false, out var attachment, out var direction, out float radius);
-                headers.Add(new Header { Native = source, Boiler = attachment, Direction = direction, NativeRadius = radius,
-                    Pipe = NewDuct("matched header and cylinder branches", source), Cylinders = side });
             }
             Tick(true);
             lod = native[0].Owner;
@@ -317,13 +340,13 @@ namespace RearrangedS282
                     .978f + .010f * (maxV - minV > 1e-8f ? (uv[i].y - minV) / (maxV - minV) : .5f));
         }
 
-        private Transform Visual(string name, Mesh mesh, NativePipe source)
+        private Transform Visual(string name, Mesh mesh, NativePipe source, Transform parent = null)
         {
             if (!owned.Contains(mesh)) { mesh = Object.Instantiate(mesh); owned.Add(mesh); }
             var uv = mesh.uv; MapFinishUV(uv); mesh.uv = uv;
             if (uv.Length != 0) mesh.RecalculateTangents();
             var part = new GameObject("[Rearranged steam] " + name).transform;
-            part.SetParent(transform, false); part.gameObject.layer = body.gameObject.layer;
+            part.SetParent(parent != null ? parent : transform, false); part.gameObject.layer = body.gameObject.layer;
             part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = part.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = source.MaterialSource != null ? source.MaterialSource.sharedMaterials : source.Materials;
@@ -331,10 +354,10 @@ namespace RearrangedS282
                 materialBindings.Add(new MaterialBinding { Renderer = renderer, Source = source.MaterialSource, Last = source.MaterialSource.sharedMaterial });
             renderers.Add(renderer); return part;
         }
-        private Duct NewDuct(string name, NativePipe source)
+        private Duct NewDuct(string name, NativePipe source, Transform parent = null)
         {
             var mesh = new Mesh { name = "[Rearranged steam] " + name }; mesh.MarkDynamic(); owned.Add(mesh);
-            Visual(name, mesh, source); return new Duct { Mesh = mesh, Builder = new SteamDuctMesh.Builder(Template) };
+            Visual(name, mesh, source, parent); return new Duct { Mesh = mesh, Builder = new SteamDuctMesh.Builder(Template) };
         }
         private void RefreshMaterials()
         {
@@ -365,12 +388,13 @@ namespace RearrangedS282
             return true;
         }
         private static Vector3 Unit(Vector3 v) => SteamPipeShape.Unit(v);
-        private static bool OutboardPort(Cylinder c, out Vector3 socket)
+        private static bool OutboardPort(Cylinder c, out Vector3 socket) => OutboardPort(c, c.Previous, out socket);
+        private static bool OutboardPort(Cylinder c, Matrix4x4 frame, out Vector3 socket)
         {
             socket = default;
             if (c.CasingVertices == null || c.CasingTriangles == null) return false;
-            var vertices = c.CasingVertices.Select(c.Previous.MultiplyPoint3x4).ToArray();
-            var top = c.Previous.MultiplyPoint3x4(c.Socket);
+            var vertices = c.CasingVertices.Select(frame.MultiplyPoint3x4).ToArray();
+            var top = frame.MultiplyPoint3x4(c.Socket);
             float y = top.y - .16f, z = top.z, outer = float.NegativeInfinity;
             for (int i = 0; i < c.CasingTriangles.Length; i += 3)
             {
@@ -461,66 +485,333 @@ namespace RearrangedS282
                 }
                 d.Pipe.Upload();
             }
-            foreach (var h in headers)
-            {
-                var b = h.Pipe.Builder; b.Clear();
-                float radius = .1016f * Math.Max(MinimumVisualScale, h.Cylinders.Max(c => c.Scale));
-                float x = h.Native.Side * HeaderX;
-                var start = FeedStart(b, h.Boiler, h.Direction, h.NativeRadius, radius);
-                var low = h.Boiler + h.Direction * .115f;
-                var boilerJoint = new Vector3(x, HeaderY, h.Boiler.z);
-                Rounded(b, new[] { start, low, new Vector3(x, low.y, h.Boiler.z), boilerJoint }, radius);
-                EndGap(b, start, boilerJoint);
-                var joints = new List<Vector3> { boilerJoint };
-                foreach (var c in h.Cylinders)
-                {
-                    var socket = c.Previous.MultiplyPoint3x4(c.Socket);
-                    var up = Unit(c.Previous.MultiplyVector(c.Up));
-                    float r = Radius(c);
-                    if (c.Manifold != null)
-                    {
-                        var forward = Unit(c.Previous.MultiplyVector(c.Forward));
-                        var rotation = Quaternion.LookRotation(forward, up);
-                        float s = Math.Max(MinimumVisualScale, c.Scale);
-                        var scale = new Vector3(c.Side * s, s, s);
-                        c.Manifold.localRotation = rotation; c.Manifold.localScale = scale;
-                        c.Manifold.localPosition = socket - rotation * Vector3.Scale(SteamPipeShape.NativeManifoldLower, scale);
-                        var seated = transform.InverseTransformPoint(c.Manifold.TransformPoint(SteamPipeShape.NativeManifoldLower));
-                        MaximumGapM = Math.Max(MaximumGapM, (seated - socket).magnitude);
-                        var inlet = transform.InverseTransformPoint(c.Manifold.TransformPoint(SteamPipeShape.NativeManifoldInlet));
-                        var lead = inlet + forward * .35f;
-                        var joint = new Vector3(x, HeaderY, lead.z);
-                        // One rounded turn into a short diagonal casting. A
-                        // second right angle would force the header outboard.
-                        Rounded(b, new[] { inlet, lead, joint }, r);
-                        EndGap(b, inlet, joint); b.Collar(inlet + forward * .022f, forward, r); joints.Add(joint);
-                    }
-                    else
-                    {
-                        var outward = Unit(c.Previous.MultiplyVector(c.Outward));
-                        float outerX = c.Side * Math.Max(HeaderX, Math.Abs(socket.x) + Math.Max(.10f, 1.6f * r));
-                        // Compact side entry, with a small buried overlap at
-                        // the casting. James accepts local fitting overlap;
-                        // a long exposed loop around the board looks worse.
-                        var entry = socket - outward * .035f;
-                        var lower = socket + outward * ((outerX - socket.x) / outward.x);
-                        var upper = new Vector3(lower.x, HeaderY, lower.z);
-                        var joint = new Vector3(x, HeaderY, lower.z - .30f);
-                        Rounded(b, new[] { entry, lower, upper, joint }, r);
-                        EndGap(b, entry, joint); b.Collar(socket + outward * .008f, outward, r); joints.Add(joint);
-                    }
-                }
-                // Keep a horizontal header above every branch. A rear cylinder
-                // must not pull the complete header down into the air reservoir.
-                var front = new Vector3(x, HeaderY, joints.Max(p => p.z) + .20f);
-                var rear = new Vector3(x, HeaderY, joints.Min(p => p.z) - .18f);
-                Rounded(b, new[] { front, rear }, radius, true, true);
-                EndGap(b, front, rear);
-                b.Collar(front - Vector3.forward * .04f, Vector3.forward, radius);
-                b.Collar(rear + Vector3.forward * .04f, -Vector3.forward, radius);
-                h.Pipe.Upload();
-            }
+            if (design != null) PoseArticulated();
             if (lod != null) RefreshBounds();
+        }
+
+        // ---------------------------------------------------------------
+        // Articulated route (3.2.0): rigid iron sections meshed once in their
+        // owner's rest frame; links, rockers and slip barrels are fixed-length
+        // meshes posed after native articulation resolves.
+        // ---------------------------------------------------------------
+        private static readonly float[] ArticulatedNeckCuts = { 1.72f, 1.80f, 1.88f, 1.96f };
+        private Matrix4x4 BodyFrom(Transform t) => body.worldToLocalMatrix * t.localToWorldMatrix;
+        private static Quaternion RotationOf(Matrix4x4 m)
+            => Quaternion.LookRotation(Unit(m.MultiplyVector(Vector3.forward)), Unit(m.MultiplyVector(Vector3.up)));
+        private static float TurnDegrees(Matrix4x4 m)
+        {
+            var f = Unit(m.MultiplyVector(Vector3.forward)); var u = Unit(m.MultiplyVector(Vector3.up));
+            return (float)(Math.Max(Math.Acos(Math.Max(-1f, Math.Min(1f, f.z))), Math.Acos(Math.Max(-1f, Math.Min(1f, u.y)))) * 180.0 / Math.PI);
+        }
+        private static Matrix4x4 Translate(Vector3 p) => Matrix4x4.TRS(p, Quaternion.identity, Vector3.one);
+        // Undo any articulation present when the layout was applied (e.g. on a
+        // curve): rotate the engine back about its own pin to straight track.
+        private Matrix4x4 RestOf(Matrix4x4 current, Vector3 pin)
+        {
+            if (TurnDegrees(current) < .01f) return current;
+            var undo = Translate(pin) * Matrix4x4.TRS(Vector3.zero, Quaternion.Inverse(RotationOf(current)), Vector3.one) * Translate(-pin);
+            return undo * current;
+        }
+
+        private void InitializeArticulated(NativePipe[] native, Articulation layout)
+        {
+            if (layout.Front == null || layout.Rear == null || layout.FrontPin == null)
+                throw new InvalidOperationException("Articulated steam route needs the incoming front/rear engine roots and pin.");
+            var undo = new Dictionary<ArticulatedSteamRoute.Owner, Matrix4x4>();
+            void Frame(ArticulatedSteamRoute.Owner owner, Transform root, Matrix4x4 rest, Matrix4x4 current)
+            {
+                frames[owner] = new OwnerFrame { Owner = owner, Root = root, RestInverse = rest.inverse, Last = current };
+                undo[owner] = rest * current.inverse;
+            }
+            Frame(ArticulatedSteamRoute.Owner.Body, null, Matrix4x4.identity, Matrix4x4.identity);
+            var rearCurrent = BodyFrom(layout.Rear);
+            Frame(ArticulatedSteamRoute.Owner.Rear, layout.Rear, rearCurrent, rearCurrent);
+            var parentUndo = Matrix4x4.identity;
+            if (layout.Middle != null && cylinders.Any(c => c.Part.IsChildOf(layout.Middle)))
+            {
+                if (layout.MiddlePin == null) throw new InvalidOperationException("Triplex middle pin is unavailable.");
+                var current = BodyFrom(layout.Middle);
+                Frame(ArticulatedSteamRoute.Owner.Middle, layout.Middle, RestOf(current, BodyFrom(layout.MiddlePin).MultiplyPoint3x4(Vector3.zero)), current);
+                parentUndo = undo[ArticulatedSteamRoute.Owner.Middle];
+            }
+            {
+                // The triplex front pin rides on the middle frame: straighten
+                // the middle first, then the front about its carried pin.
+                var current = BodyFrom(layout.Front);
+                var pin = parentUndo.MultiplyPoint3x4(BodyFrom(layout.FrontPin).MultiplyPoint3x4(Vector3.zero));
+                var straightened = parentUndo * current;
+                Frame(ArticulatedSteamRoute.Owner.Front, layout.Front, RestOf(straightened, pin), current);
+            }
+
+            float radius = .1016f * Math.Max(MinimumVisualScale, cylinders.Max(c => c.Scale));
+            var input = new ArticulatedSteamRoute.Input { Id = layout.Id, Compound = layout.Compound, Radius = radius,
+                FrontPin = undo[ArticulatedSteamRoute.Owner.Front].MultiplyPoint3x4(BodyFrom(layout.FrontPin).MultiplyPoint3x4(Vector3.zero)) };
+            if (frames.ContainsKey(ArticulatedSteamRoute.Owner.Middle))
+                input.MiddlePin = undo[ArticulatedSteamRoute.Owner.Middle].MultiplyPoint3x4(BodyFrom(layout.MiddlePin).MultiplyPoint3x4(Vector3.zero));
+            var pairs = new List<(Cylinder Cylinder, ArticulatedSteamRoute.Chest Chest)>();
+            foreach (var c in cylinders)
+            {
+                var owner = c.Part.IsChildOf(layout.Front) ? ArticulatedSteamRoute.Owner.Front
+                    : layout.Middle != null && c.Part.IsChildOf(layout.Middle) ? ArticulatedSteamRoute.Owner.Middle
+                    : c.Part.IsChildOf(layout.Rear) ? ArticulatedSteamRoute.Owner.Rear : ArticulatedSteamRoute.Owner.Body;
+                chestOwners[c] = owner;
+                var rest = undo[owner] * c.Previous;
+                var chest = new ArticulatedSteamRoute.Chest { Owner = owner, Side = c.Side, Top = rest.MultiplyPoint3x4(c.Socket), Scale = c.Scale,
+                    Outward = Vector3.right * c.Side, Up = Unit(rest.MultiplyVector(c.Up)), Forward = Unit(rest.MultiplyVector(c.Forward)) };
+                chest.InnerX = InnerFace(c, rest, chest.Top);
+                if (owner == ArticulatedSteamRoute.Owner.Front || owner == ArticulatedSteamRoute.Owner.Middle)
+                {
+                    // Measure a port on the outboard face of the actual resized
+                    // chest; its flange stays square to that face.
+                    if (!OutboardPort(c, rest, out var face)) throw new InvalidOperationException("An articulated cylinder has no measured outboard steam port.");
+                    chest.Face = face;
+                }
+                else chest.Face = chest.Top;
+                input.Chests.Add(chest); pairs.Add((c, chest));
+            }
+            if (input.Chests.Count(c => c.Owner == ArticulatedSteamRoute.Owner.Front) < 2)
+                throw new InvalidOperationException("Articulated steam route found no swinging front chests.");
+            var fixedChests = input.Chests.Where(c => c.Owner == ArticulatedSteamRoute.Owner.Body || c.Owner == ArticulatedSteamRoute.Owner.Rear).ToArray();
+            if (fixedChests.Length < 2) throw new InvalidOperationException("Articulated steam route found no fixed rear chests.");
+
+            // Owner visuals, posed each frame from the engine roots.
+            foreach (var frame in frames.Values)
+            {
+                frame.Visual = new GameObject("[Rearranged steam] " + frame.Owner.ToString().ToLowerInvariant() + " pipework").transform;
+                frame.Visual.SetParent(transform, false); frame.Visual.gameObject.layer = body.gameObject.layer;
+            }
+            // The broad original casting seats on each rear chest: reuse it as the
+            // HP/rear feed foot. Its inlet points forward into the low run.
+            var source = native.OrderBy(n => n.Side).First();
+            foreach (int side in new[] { -1, 1 })
+            {
+                var rear = fixedChests.Where(c => c.Side == side).OrderBy(c => c.Top.z).First();
+                var cylinder = pairs.First(p => p.Chest == rear).Cylinder;
+                var forward = rear.Forward; var up = rear.Up;
+                var rotation = Quaternion.LookRotation(forward, up);
+                float s = Math.Max(MinimumVisualScale, cylinder.Scale);
+                var scale = new Vector3(side * s, s, s);
+                var manifold = Visual("original rear intake manifold", ManifoldAsset, native.Single(n => n.Side == side), frames[rear.Owner].Visual);
+                manifold.localRotation = rotation; manifold.localScale = scale;
+                manifold.localPosition = rear.Top - rotation * Vector3.Scale(SteamPipeShape.NativeManifoldLower, scale);
+                var seat = manifold.localPosition + manifold.localRotation * Vector3.Scale(SteamPipeShape.NativeManifoldLower, scale);
+                seatGap = Math.Max(seatGap, (seat - rear.Top).magnitude);
+                rear.HasManifold = true; rear.ManifoldForward = forward;
+                rear.ManifoldInlet = manifold.localPosition + manifold.localRotation * Vector3.Scale(SteamPipeShape.NativeManifoldInlet, scale);
+                cylinder.Manifold = manifold;
+            }
+
+            // Retained neck: cut as low as the fixed run allows.
+            Exception last = null;
+            foreach (float cut in ArticulatedNeckCuts)
+            {
+                try
+                {
+                    var reducers = new (Vector3 Start, Vector3 Joint, Vector3 Direction, float Radius)[2];
+                    foreach (var pipe in native)
+                    {
+                        int index = pipe.Side > 0 ? 1 : 0;
+                        NeckSection(pipe, cut, out var joint, out var direction, out float neckRadius);
+                        input.NeckStart[index] = joint - direction * .015f;
+                        input.NeckDirection[index] = direction;
+                        reducers[index] = (input.NeckStart[index], joint, direction, neckRadius);
+                    }
+                    var candidate = ArticulatedSteamRoute.Build(input);
+                    var builders = BuildMeshes(candidate, radius, reducers, out var moving);
+                    foreach (var pipe in native) NativeNeck(pipe, cut, false, out _, out _, out _);
+                    design = candidate;
+                    for (int i = 0; i < 2; i++) neckStarts[i] = input.NeckStart[i];
+                    Commit(builders, moving, source);
+                    PoseArticulated();
+                    return;
+                }
+                catch (InvalidOperationException error) { last = error; }
+                catch (ArgumentException error) { last = error; }
+            }
+            throw new InvalidOperationException("Articulated steam route has no fit at any neck cut: " + last?.Message, last);
+        }
+
+        // Inner face of a chest at its steam level, for saddle castings.
+        private static float InnerFace(Cylinder c, Matrix4x4 rest, Vector3 top)
+        {
+            if (c.CasingVertices == null) return ArticulatedSteamRoute.DefaultChestInnerX;
+            float best = float.PositiveInfinity, level = top.y - .14f;
+            foreach (var v in c.CasingVertices)
+            {
+                var p = rest.MultiplyPoint3x4(v);
+                if (Math.Abs(p.y - level) < .09f && Math.Abs(p.z - top.z) < .30f && p.x * c.Side > .3f) best = Math.Min(best, p.x * c.Side);
+            }
+            return float.IsInfinity(best) ? ArticulatedSteamRoute.DefaultChestInnerX : Math.Max(.45f, Math.Min(1.0f, best));
+        }
+
+        private sealed class MovingMesh
+        {
+            internal string Name; internal SteamDuctMesh.Builder Builder; internal object Spec; internal bool Sleeve;
+        }
+        private Dictionary<ArticulatedSteamRoute.Owner, SteamDuctMesh.Builder> BuildMeshes(ArticulatedSteamRoute.Design candidate, float radius,
+            (Vector3 Start, Vector3 Joint, Vector3 Direction, float Radius)[] reducers, out List<MovingMesh> moving)
+        {
+            var builders = new Dictionary<ArticulatedSteamRoute.Owner, SteamDuctMesh.Builder>();
+            SteamDuctMesh.Builder For(ArticulatedSteamRoute.Owner owner)
+            {
+                if (!builders.TryGetValue(owner, out var b)) { b = new SteamDuctMesh.Builder(Template); b.Clear(); builders[owner] = b; }
+                return b;
+            }
+            var bodyBuilder = For(ArticulatedSteamRoute.Owner.Body);
+            foreach (var reducer in reducers)
+            {
+                float neckRadius = Math.Min(reducer.Radius, .0741f);
+                float length = Math.Max(.06f, 2.1f * Math.Abs(radius - neckRadius));
+                bodyBuilder.Reducer(reducer.Start - reducer.Direction * length, reducer.Start, neckRadius, radius);
+            }
+            foreach (var run in candidate.Runs)
+            {
+                var b = For(run.Owner);
+                try { Rounded(b, run.Points, run.Radius, run.CapStart, run.CapEnd); }
+                catch (InvalidOperationException error)
+                {
+                    throw new InvalidOperationException(run.Name + " [" + string.Join(" ", run.Points.Select(p => $"({p.x:0.000},{p.y:0.000},{p.z:0.000})")) + "]: " + error.Message, error);
+                }
+                EndGap(b, run.Points[0], run.Points[run.Points.Length - 1]);
+            }
+            foreach (var casting in candidate.Castings)
+            {
+                var b = For(casting.Owner);
+                if (casting.OriginalCollar) b.Collar(casting.Centre, casting.Axis, casting.CollarRadius);
+                else b.Revolve(casting.Centre, casting.Axis, casting.Stations);
+            }
+            foreach (var joint in candidate.Joints)
+            {
+                var b = For(joint.Owner);
+                b.Revolve(joint.Centre, joint.Axis, joint.Cup ? ArticulatedSteamRoute.Cup(joint.PipeRadius) : ArticulatedSteamRoute.Housing(joint.PipeRadius));
+                b.Sphere(joint.Centre, joint.BallRadius, joint.Axis);
+            }
+            // Rear feed collars where the low run meets each original manifold.
+            foreach (var run in candidate.Runs.Where(r => r.Name.EndsWith("fixed live-steam run", StringComparison.Ordinal)))
+            {
+                var end = run.Points[run.Points.Length - 1]; var before = run.Points[run.Points.Length - 2];
+                bodyBuilder.Collar(end + Unit(before - end) * .022f, Unit(before - end), run.Radius);
+            }
+            moving = new List<MovingMesh>();
+            foreach (var rocker in candidate.Rockers)
+            {
+                float ball = rocker.Radius * ArticulatedSteamRoute.BallRatio;
+                var link = new SteamDuctMesh.Builder(Template); link.Clear();
+                link.Tube(new[] { Vector3.zero, Vector3.forward * rocker.Link }, rocker.Radius, rocker.Radius * 2f);
+                link.Sphere(Vector3.forward * rocker.Link, ball, Vector3.forward);
+                link.Collar(Vector3.forward * (ball * 1.05f + .03f), Vector3.forward, rocker.Radius);
+                moving.Add(new MovingMesh { Name = rocker.Name + " long link", Builder = link, Spec = rocker });
+                var arm = new SteamDuctMesh.Builder(Template); arm.Clear();
+                float shaft = rocker.Arm - ArticulatedSteamRoute.HousingDepth * ball + .01f;
+                if (shaft < .04f) throw new InvalidOperationException("Rocker arm is too short for its knuckle housing.");
+                arm.Tube(new[] { Vector3.zero, Vector3.forward * shaft }, rocker.Radius, rocker.Radius * 2f);
+                arm.Revolve(Vector3.forward * rocker.Arm, -Vector3.forward, ArticulatedSteamRoute.Cup(rocker.Radius), Vector3.right);
+                moving.Add(new MovingMesh { Name = rocker.Name + " rocker", Builder = arm, Spec = rocker });
+            }
+            foreach (var slip in candidate.Slips)
+            {
+                var barrel = new SteamDuctMesh.Builder(Template); barrel.Clear();
+                barrel.Tube(new[] { Vector3.zero, Vector3.forward * slip.BarrelLength }, slip.Radius, slip.Radius * 2f);
+                moving.Add(new MovingMesh { Name = slip.Name + " barrel", Builder = barrel, Spec = slip });
+                if (slip.SleeveSwings)
+                {
+                    var sleeve = new SteamDuctMesh.Builder(Template); sleeve.Clear();
+                    sleeve.Revolve(Vector3.zero, Vector3.forward, ArticulatedSteamRoute.Gland(slip.Radius, slip.SleeveLength));
+                    moving.Add(new MovingMesh { Name = slip.Name + " packed sleeve", Builder = sleeve, Spec = slip, Sleeve = true });
+                }
+            }
+            return builders;
+        }
+
+        private void Commit(Dictionary<ArticulatedSteamRoute.Owner, SteamDuctMesh.Builder> builders, List<MovingMesh> moving, NativePipe source)
+        {
+            foreach (var pair in builders)
+            {
+                if (pair.Value.Vertices.Count == 0) continue;
+                var duct = NewDuct(pair.Key.ToString().ToLowerInvariant() + " steam castings and runs", source, frames[pair.Key].Visual);
+                duct.Builder = pair.Value; duct.Upload();
+            }
+            foreach (var item in moving)
+            {
+                var duct = NewDuct(item.Name, source);
+                duct.Builder = item.Builder; duct.Upload();
+                var t = renderers[renderers.Count - 1].transform;
+                if (item.Spec is ArticulatedSteamRoute.Rocker rocker)
+                {
+                    var posed = rockers.FirstOrDefault(p => p.Spec == rocker);
+                    if (posed == null) rockers.Add(posed = new PosedRocker { Spec = rocker, Knuckle = rocker.RestKnuckle });
+                    if (posed.Link == null) posed.Link = t; else posed.Arm = t;
+                }
+                else if (item.Spec is ArticulatedSteamRoute.Slip slip)
+                {
+                    var posed = slips.FirstOrDefault(p => p.Spec == slip);
+                    if (posed == null) slips.Add(posed = new PosedSlip { Spec = slip });
+                    if (item.Sleeve) posed.Sleeve = t; else posed.Barrel = t;
+                }
+            }
+            foreach (var slip in design.Slips.Where(s => slips.All(p => p.Spec != s))) slips.Add(new PosedSlip { Spec = slip });
+        }
+
+        private static void Place(Transform t, Vector3 position, Vector3 forward, Vector3 up)
+        {
+            forward = Unit(forward);
+            if (Math.Abs(Vector3.Dot(forward, Unit(up))) > .97f) up = Math.Abs(forward.y) < .9f ? Vector3.up : Vector3.forward;
+            t.localPosition = position; t.localRotation = Quaternion.LookRotation(forward, up); t.localScale = Vector3.one;
+        }
+
+        private void PoseArticulated()
+        {
+            foreach (var frame in frames.Values)
+            {
+                if (frame.Owner == ArticulatedSteamRoute.Owner.Body) { frame.Pose = Matrix4x4.identity; continue; }
+                if (frame.Root == null) throw new InvalidOperationException("An articulated engine root was unloaded.");
+                frame.Pose = BodyFrom(frame.Root) * frame.RestInverse;
+                frame.Visual.localPosition = frame.Pose.MultiplyPoint3x4(Vector3.zero);
+                frame.Visual.localRotation = RotationOf(frame.Pose);
+                if (frame.Owner == ArticulatedSteamRoute.Owner.Front || frame.Owner == ArticulatedSteamRoute.Owner.Middle)
+                {
+                    var f = frame.Pose.MultiplyVector(Vector3.forward);
+                    MaximumEngineYawDeg = Math.Max(MaximumEngineYawDeg, Math.Abs((float)(Math.Atan2(f.x, f.z) * 180.0 / Math.PI)));
+                }
+            }
+            Matrix4x4 PoseOf(ArticulatedSteamRoute.Owner owner) => frames[owner].Pose;
+            float gap = 0f, poseMargin = float.PositiveInfinity, poseEngagement = float.PositiveInfinity, poseTravel = 0f, poseAngle = 0f;
+            foreach (var r in rockers)
+            {
+                var spec = r.Spec;
+                var socket = PoseOf(spec.Fixed).MultiplyPoint3x4(spec.Socket);
+                var port = PoseOf(spec.Chest).MultiplyPoint3x4(spec.Port);
+                var prefer = PoseOf(spec.Chest).MultiplyPoint3x4(spec.RestKnuckle);
+                r.Knuckle = ArticulatedSteamRoute.Knuckle(socket, port, spec.Link, spec.Arm, prefer, out float margin, out float miss);
+                MinimumRockerMarginM = Math.Min(MinimumRockerMarginM, margin); poseMargin = Math.Min(poseMargin, margin);
+                gap = Math.Max(gap, miss);
+                Place(r.Link, socket, r.Knuckle - socket, Vector3.up);
+                Place(r.Arm, port, r.Knuckle - port, PoseOf(spec.Chest).MultiplyVector(spec.ChestOutward));
+                var restDirection = Unit(spec.RestKnuckle - spec.Socket); var direction = Unit(r.Knuckle - socket);
+                float angle = (float)(Math.Acos(Math.Max(-1f, Math.Min(1f, Vector3.Dot(restDirection, direction)))) * 180.0 / Math.PI);
+                MaximumLinkAngleDeg = Math.Max(MaximumLinkAngleDeg, angle); poseAngle = Math.Max(poseAngle, angle);
+                // Fixed lengths: the posed link end and arm end both meet the knuckle.
+                var linkEnd = r.Link.localPosition + r.Link.localRotation * (Vector3.forward * spec.Link);
+                var armEnd = r.Arm.localPosition + r.Arm.localRotation * (Vector3.forward * spec.Arm);
+                SpanLengthErrorM = Math.Max(SpanLengthErrorM, Math.Max((linkEnd - r.Knuckle).magnitude, Math.Max(0f, (armEnd - r.Knuckle).magnitude - miss)));
+                gap = Math.Max(gap, (armEnd - r.Knuckle).magnitude);
+            }
+            foreach (var s in slips)
+            {
+                var spec = s.Spec;
+                var a = PoseOf(spec.A).MultiplyPoint3x4(spec.RestA); var b = PoseOf(spec.B).MultiplyPoint3x4(spec.RestB);
+                float span = (b - a).magnitude;
+                MaximumGlandTravelM = Math.Max(MaximumGlandTravelM, Math.Abs(span - spec.RestLength)); poseTravel = Math.Max(poseTravel, Math.Abs(span - spec.RestLength));
+                float overlap = spec.SleeveSwings ? spec.BarrelLength + spec.SleeveLength - span : spec.BarrelLength - span;
+                float limit = spec.SleeveSwings ? Math.Min(spec.BarrelLength, spec.SleeveLength) : spec.SleeveLength;
+                MinimumGlandEngagementM = Math.Min(MinimumGlandEngagementM, Math.Min(overlap, limit - overlap));
+                poseEngagement = Math.Min(poseEngagement, Math.Min(overlap, limit - overlap));
+                if (s.Barrel != null) Place(s.Barrel, a, b - a, Vector3.up);
+                if (s.Sleeve != null) Place(s.Sleeve, b, a - b, Vector3.up);
+            }
+            MaximumGapM = Math.Max(MaximumGapM, Math.Max(gap, seatGap));
+            PoseGapM = Math.Max(gap, seatGap); PoseRockerMarginM = poseMargin; PoseGlandEngagementM = poseEngagement;
+            PoseGlandTravelM = poseTravel; PoseLinkAngleDeg = poseAngle;
         }
         private void RefreshBounds()
         {

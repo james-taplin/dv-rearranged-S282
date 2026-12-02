@@ -923,6 +923,15 @@ namespace RearrangedS282
                 (int)connections["colliders"] != 0 || float.IsNaN(gap) || float.IsInfinity(gap) || gap < 0f || gap > .003f ||
                 !string.IsNullOrEmpty((string)connections["error"]))
                 throw new InvalidOperationException("Steam-pipe sockets, endpoint gaps or collider-free presentation are inconsistent: " + connections);
+            // 3.2.0 articulated route: fixed span lengths and engaged glands.
+            if ((bool?)connections["articulatedRoute"] == true)
+            {
+                float span = (float)connections["spanLengthErrorM"];
+                var engagement = connections["minimumGlandEngagementM"];
+                if (float.IsNaN(span) || span > .003f || !(connections["spans"] is JArray spans) || spans.Count == 0 ||
+                    engagement != null && engagement.Type != JTokenType.Null && (float)engagement <= 0f)
+                    throw new InvalidOperationException("Articulated steam spans changed length or a gland disengaged: " + connections);
+            }
         }
 
         private static JObject CaptureFrontCouplingMounts(TrainCar car)

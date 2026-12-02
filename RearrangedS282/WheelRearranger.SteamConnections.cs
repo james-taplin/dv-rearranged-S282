@@ -138,12 +138,19 @@ namespace RearrangedS282
             {
                 steamPresentation.Failed = RestoreSteamSources;
                 if (explosionMaterials != null) steamPresentation.MaterialsChanged = explosionMaterials.UpdateRecoveryMaterials;
-                steamPresentation.Initialize(steamBody, loco, cylinders.ToArray(), steamNative.ToArray(), articulated);
+                // Requested layout only: ApplySteamConnections runs before currentWA
+                // and ConfigureCompound(id) are updated for this arrangement.
+                var articulation = articulated ? new SteamPipePresentation.Articulation { Id = id, Compound = CompoundSteamCircuit.Supports(id),
+                    Front = ArticulatedFrontRoot, Middle = ArticulatedMiddleRoot, Rear = ArticulatedRearRoot,
+                    FrontPin = articulatedPin, MiddlePin = ArticulatedMiddleRoot != null ? triplexMiddlePin : null } : null;
+                steamPresentation.Initialize(steamBody, loco, cylinders.ToArray(), steamNative.ToArray(), articulation);
                 foreach (var renderer in legacy) { steamHidden.Add((renderer, renderer.enabled)); renderer.enabled = false; }
                 steamSuspended = false;
                 explosionMaterials?.Refresh(steamPresentation.Renderers);
                 Main.Logger.Log("Steam connections: " + WheelArrangement.WheelArrangementNames[id] + "; " + steamExpected +
-                    " cylinder sockets; native boiler fittings, original Franklin manifolds and adaptive flanged runs.");
+                    " cylinder sockets; " + (articulated ? steamPresentation.ArticulatedFamily + " (rigid sections, ball joints, posed links)"
+                    + (steamPresentation.RouteNotes.Any() ? "; " + string.Join("; ", steamPresentation.RouteNotes) : "")
+                    : "native boiler fittings, original Franklin manifolds and adaptive flanged runs") + ".");
             }
             catch { SuspendSteamConnections(); throw; }
         }
@@ -177,17 +184,33 @@ namespace RearrangedS282
             ["maximumEndpointGapM"] = steamPresentation != null ? steamPresentation.MaximumGapM : 0f,
             ["colliders"] = steamPresentation != null ? steamPresentation.ColliderCount : 0,
             ["manifoldHeader"] = steamPresentation != null && steamPresentation.UsesHeader,
+            ["articulatedRoute"] = steamPresentation != null && steamPresentation.UsesArticulatedRoute,
+            ["routeFamily"] = steamPresentation?.ArticulatedFamily,
+            ["routeNotes"] = steamPresentation == null ? new JArray() : new JArray(steamPresentation.RouteNotes),
+            ["corridorM"] = steamPresentation?.Design == null ? null : new JObject { ["fixedX"] = steamPresentation.Design.FixedX,
+                ["fixedY"] = steamPresentation.Design.FixedY, ["linkY"] = steamPresentation.Design.LinkY, ["receiverY"] = steamPresentation.Design.ReceiverY },
+            ["chestOwners"] = steamPresentation == null ? new JArray() : new JArray(steamPresentation.ChestOwners.Select(p => {
+                var socket = p.Cylinder.Previous.MultiplyPoint3x4(p.Cylinder.Socket);
+                return new JObject { ["side"] = p.Cylinder.Side, ["owner"] = p.Owner.ToString(), ["socketBody"] = new JArray(socket.x, socket.y, socket.z) }; })),
+            ["spans"] = steamPresentation == null ? new JArray() : new JArray(steamPresentation.Spans.Select(p => new JObject {
+                ["name"] = p.Name, ["owner"] = p.Owner.ToString(), ["lengthM"] = p.LengthM })),
+            ["minimumRockerMarginM"] = steamPresentation == null || float.IsInfinity(steamPresentation.MinimumRockerMarginM) ? null : (JToken)steamPresentation.MinimumRockerMarginM,
+            ["maximumGlandTravelM"] = steamPresentation?.MaximumGlandTravelM ?? 0f,
+            ["minimumGlandEngagementM"] = steamPresentation == null || float.IsInfinity(steamPresentation.MinimumGlandEngagementM) ? null : (JToken)steamPresentation.MinimumGlandEngagementM,
+            ["maximumEngineYawDeg"] = steamPresentation?.MaximumEngineYawDeg ?? 0f,
+            ["maximumLinkAngleDeg"] = steamPresentation?.MaximumLinkAngleDeg ?? 0f,
+            ["spanLengthErrorM"] = steamPresentation?.SpanLengthErrorM ?? 0f,
             ["error"] = steamPresentation?.Error == null ? JValue.CreateNull() : new JValue(steamPresentation.Error),
             ["internallyFedTenderCylinders"] = poweredTenderSelected && tenderEngineRoot != null && (tenderPolish == null || !tenderPolish.Ready) ? 2 : 0,
             ["externallyFedTenderCylinders"] = tenderPolish != null && tenderPolish.Ready ? 2 : 0,
             ["minimumVisualPipeScale"] = SteamPipePresentation.MinimumVisualScale,
             ["minimumShaftDiameterM"] = steamPresentation != null ? steamPresentation.MinimumShaftDiameterM : 0f,
-            ["route"] = steamPresentation == null ? "native" : steamPresentation.UsesDirectRigid ? "compact rigid" : "locomotive manifold header",
+            ["route"] = steamPresentation == null ? "native" : steamPresentation.UsesDirectRigid ? "compact rigid" : steamPresentation.UsesArticulatedRoute ? "articulated rigid sections" : "locomotive manifold header",
             ["rigidConnectionStyle"] = steamPresentation != null ? steamPresentation.DirectStyles : "native",
             ["connectionPointsBodyM"] = steamPresentation == null ? new JArray() : new JArray(steamPresentation.ConnectionPoints.Select(p => new JObject {
                 ["side"] = p.Side, ["cylinder"] = new JArray(p.Socket.x, p.Socket.y, p.Socket.z),
                 ["boiler"] = new JArray(p.Boiler.x, p.Boiler.y, p.Boiler.z) })),
-            ["limitation"] = "Endpoint/socket checks only; full body/gear clearance and appearance require in-game inspection. Intake supply presentation, not compound steam routing or a physics change."
+            ["limitation"] = "Endpoint/socket, span, rocker reach and gland checks only; observed yaw is what this car has seen since the layout was applied. Full body/gear clearance and appearance require in-game inspection. Visual presentation of the steam circuit, not a physics change."
         };
     }
 }
