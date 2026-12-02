@@ -123,20 +123,30 @@ internal static class ValveGearChecks
         {
             float s = m.Scale;
             float valveY = V.NativeValveY * s;
+            // James, 2 Dec 2026: the gear moves forward (GearAdvance) so the inside spindle has the stock
+            // length, and the knuckle drops its joint onto the cylinder's axis line (SpindleDrop).
+            var axisFront = L.AxisPoint(L.CylinderFrontS - L.CoverThickness);
+            float coverY = axisFront.Y * s + L.Axis.Y * P.DomeFront, coverZ = m.Offset + axisFront.Z * s + L.Axis.Z * P.DomeFront;
+            float r = V.SpindleRadius * s, hingeBack = P.UJointHingeBack(r);
+            float advance = V.GearAdvance(coverZ, L.Axis.Z, m.CasingFrontZ, hingeBack), gearZ = m.CasingFrontZ + advance;
+            float drop = V.SpindleDrop(valveY, gearZ + V.EqualLeverAhead - hingeBack, coverY, coverZ, L.Axis.Y, L.Axis.Z);
             // Swept envelope of every lever point over a revolution of each native cutoff curve (scaled).
             float leverFront = float.MinValue, leverBack = float.MaxValue, insideMin = float.MaxValue, insideMax = float.MinValue;
             foreach (var c in curves)
                 for (int k = 0; k < 720; k++)
                 {
                     float p = k / 720f;
-                    var g = V.Solve((c.At(p + 2f / 3f) - c.Mid) * s, (c.At(p) - c.Mid) * s, x, m.CasingFrontZ);
+                    var g = V.Solve((c.At(p + 2f / 3f) - c.Mid) * s, (c.At(p) - c.Mid) * s, x, gearZ);
                     foreach (var q in new[] { g.LeftSpindle, g.RightSpindle, g.LeftTip, g.Fulcrum, g.ShortEnd, g.EqualCentre, g.RightTip, g.InsideTip })
                     { leverFront = Math.Max(leverFront, q.Z); leverBack = Math.Min(leverBack, q.Z); }
                     insideMin = Math.Min(insideMin, g.InsideTip.Z); insideMax = Math.Max(insideMax, g.InsideTip.Z);
                 }
             leverFront += V.LeverHalfWidth; leverBack -= V.LeverHalfWidth;
             C(leverBack >= m.CasingFrontZ + .03f, $"{m.Name}: levers stay ahead of the outside casings ({(leverBack - m.CasingFrontZ) * 1000:F0} mm)");
-            C(leverFront <= 11.23f - .1f, $"{m.Name}: levers stay behind the pilot cross-member (front z{leverFront:F3})");
+            // Ahead at the lever height only the buffer beam (s282a_pilot_frame, rear face z11.354 at y1.15)
+            // remains on a three-cylinder conversion (steps, rails and gear chest moved or hidden).
+            C(leverFront + V.FulcrumBossRadius <= 11.354f - .01f, $"{m.Name}: levers stay behind the buffer beam (front z{leverFront:F3})");
+            C(advance < .002f || m.Name.StartsWith("high-speed"), $"{m.Name}: gear moves forward only where the inside spindle would be short ({advance * 1000:F0} mm)");
             C(valveY + V.LeverHalfDepth <= 2.6096185f - .65f - .1f, $"{m.Name}: levers stay below the boiler");
             // The fulcrum stretcher (ThreeCylinderParts) stands on the pilot plate; any lead wheel under the levers must pass beneath it.
             float stretcherBottom = ThreeCylinderValveGear.PilotDeckTop;
@@ -159,12 +169,15 @@ internal static class ValveGearChecks
                     C(stretcherBottom > 2f * leadR + .1f, $"{m.Name}: fulcrum stretcher clears the lead wheel at z{leadZ:F2} ({(stretcherBottom - 2f * leadR) * 1000:F0} mm)");
             // Inside spindle (James, 2 Dec 2026): from a universal joint behind the equal lever's inside
             // end, angled to the centre of the inside cylinder's front cover, on every layout.
-            var axisFront = L.AxisPoint(L.CylinderFrontS - L.CoverThickness);
-            float coverY = axisFront.Y * s + L.Axis.Y * P.DomeFront, coverZ = m.Offset + axisFront.Z * s + L.Axis.Z * P.DomeFront;
-            float r = V.SpindleRadius * s, hingeBack = P.UJointHingeBack(r);
-            (float dy, float dz, float len) Rod(float tipZ) { float dy = valveY - coverY, dz = tipZ - hingeBack - coverZ; return (dy, dz, (float)Math.Sqrt(dy * dy + dz * dz)); }
+            (float dy, float dz, float len) Rod(float tipZ) { float dy = valveY - drop - coverY, dz = tipZ - hingeBack - coverZ; return (dy, dz, (float)Math.Sqrt(dy * dy + dz * dz)); }
             float Pitch((float dy, float dz, float len) v) => (float)(Math.Atan2(v.dy, v.dz) * 180.0 / Math.PI);
-            var near = Rod(insideMin); var far = Rod(insideMax); var mid = Rod(m.CasingFrontZ + V.EqualLeverAhead);
+            var near = Rod(insideMin); var far = Rod(insideMax); var mid = Rod(gearZ + V.EqualLeverAhead);
+            float axisPitch = (float)(Math.Atan2(L.Axis.Y, L.Axis.Z) * 180.0 / Math.PI);
+            C(Math.Abs(Pitch(mid) - axisPitch) < .05f, $"{m.Name}: inside spindle on the cylinder's axis at mid travel ({Pitch(mid):F2} vs {axisPitch:F2} deg)");
+            C(Math.Abs(Pitch(near) - axisPitch) <= 3f && Math.Abs(Pitch(far) - axisPitch) <= 3f,
+                $"{m.Name}: inside spindle within 3 degrees of the cylinder's angle over the stroke ({Pitch(near) - axisPitch:F1}..{Pitch(far) - axisPitch:F1})");
+            C(Math.Abs(mid.len - V.InsideSpindleReach) < .005f || advance < .002f, $"{m.Name}: inside spindle at the stock length ({mid.len:F3} m)");
+            C(drop >= 0f && drop <= .15f * s, $"{m.Name}: knuckle drop {drop * 1000:F0} mm");
             float glandPitch = Pitch(mid), swing = Math.Max(Math.Abs(Pitch(near) - glandPitch), Math.Abs(Pitch(far) - glandPitch));
             C(near.dz > 0f, $"{m.Name}: universal joint stays ahead of the inside cylinder's front cover");
             // The cover gland swivels with the spindle; the joint's shapes clear at any pitch (ThreeCylinderParts).
@@ -184,7 +197,7 @@ internal static class ValveGearChecks
                 C(along <= depth - .05f, $"{m.Name}: inside spindle end stays inside the cylinder ({(depth - along) * 1000:F0} mm short of the rear cover)");
                 C(off <= L.CylinderRadius * s - r - .02f, $"{m.Name}: inside spindle stays within the bore ({off * 1000:F0} mm off the axis)");
             }
-            report.Add($"{m.Name}: inside spindle pitch {glandPitch:F1} deg at mid travel (swing {swing:F1}), joint-to-cover {near.len:F3}..{far.len:F3} m");
+            report.Add($"{m.Name}: gear forward {advance * 1000:F0} mm, knuckle drop {drop * 1000:F0} mm; inside spindle pitch {glandPitch:F1} deg at mid travel (cylinder {axisPitch:F1}, swing {swing:F1}), joint-to-cover {near.len:F3}..{far.len:F3} m");
             report.Add($"{m.Name}: lever plane y{valveY:F3}, levers z{leverBack:F3}..{leverFront:F3}, inside cover z{coverZ:F3}");
         }
     }

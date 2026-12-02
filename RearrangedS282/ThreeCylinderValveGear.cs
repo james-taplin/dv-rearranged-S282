@@ -39,6 +39,18 @@ namespace RearrangedS282
         // to the centre of the inside cylinder's front cover, angled, on any layout. Its length is the
         // joint-to-cover distance at mid travel plus InsideSpindleTail (scaled) inside the cylinder.
         internal const float InsideSpindleTail = .25f;
+        // James, 2 Dec 2026: the inside spindle must lie at the inside cylinder's own angle, at the
+        // same length on every conversion. The whole gear moves forward (GearAdvance; the outside
+        // spindle extensions lengthen back to their glands) until the universal joint's cross pin is
+        // InsideSpindleReach from the cover centre, as on the stock drive (zero advance there). Then the
+        // cross pin drops on the knuckle (SpindleDrop) onto the cylinder's axis line.
+        internal const float InsideSpindleReach = .477f;
+        // All in one frame (car or drive parent): coverZ the front cover centre, axisZ the axis's
+        // forward component, hingeBack the lever pin to cross pin distance.
+        internal static float GearAdvance(float coverZ, float axisZ, float casingFrontZ, float hingeBack) =>
+            Math.Max(0f, coverZ + axisZ * InsideSpindleReach - (casingFrontZ + EqualLeverAhead - hingeBack));
+        internal static float SpindleDrop(float leverY, float hingeZ, float coverY, float coverZ, float axisY, float axisZ) =>
+            Math.Max(0f, leverY - (coverY + (hingeZ - coverZ) * axisY / axisZ));
         internal static float InsideSpindleLength(float midJointToCover, float scale) => midJointToCover + InsideSpindleTail * scale;
         internal const float FrameHalfSpan = .60f, FulcrumRise = .25f, StretcherHalfThickness = .025f;
         // James, 2 Dec 2026: the stretcher stands on the pilot plate, not hanging off the lever.

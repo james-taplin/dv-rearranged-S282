@@ -121,7 +121,9 @@ namespace RearrangedS282
             // threeCylinderCasingFrontZ is in MovingParts_LOD0's frame (ApplyCylinderCasings).
             var moving = transform.Find("LocoS282A_Body/MovingParts_LOD0") ?? driveR.parent;
             float casingFront = loco.transform.InverseTransformPoint(moving.TransformPoint(new Vector3(0f, 0f, threeCylinderCasingFrontZ))).z;
-            float leverZ = casingFront + ThreeCylinderValveGear.EqualLeverAhead - ThreeCylinderValveGear.LeverHalfDepth - ThreeCylinderValveGear.LeverEndRadius - .02f;
+            // The conjugated gear stands this far further forward (ThreeCylinderInsideMotion.GearAdvance).
+            float gearFront = casingFront + ThreeCylinderInsideMotion.GearAdvance(driveR, loco.transform, casingFront);
+            float leverZ = gearFront + ThreeCylinderValveGear.EqualLeverAhead - ThreeCylinderValveGear.LeverHalfDepth - ThreeCylinderValveGear.LeverEndRadius - .02f;
             float plateFront = Mathf.Min(leverZ, ThreeCylinderBodyCut.AirPumpRearZ - .03f);
             threeCylinderBodyCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plateFront);
             if (threeCylinderBodyCut.Cut == 0) Main.Logger.Warning("Three-cylinder test: the native frame box was not found to open.");
@@ -131,7 +133,7 @@ namespace RearrangedS282
             // front grab rails removed (ThreeCylinderFrontSteps); on the high-speed Mikado the running
             // boards, steps and front grab rails are hidden instead. Contacts follow in both cases.
             bool hide = IsHighSpeed(id);
-            float twoToOneFront = casingFront + ThreeCylinderValveGear.TwoToOneLeverAhead + ThreeCylinderValveGear.LeverHalfDepth + ThreeCylinderValveGear.LeverEndRadius;
+            float twoToOneFront = gearFront + ThreeCylinderValveGear.TwoToOneLeverAhead + ThreeCylinderValveGear.LeverHalfDepth + ThreeCylinderValveGear.LeverEndRadius;
             float leverY = loco.transform.InverseTransformPoint(driveR.TransformPoint(new Vector3(0f, ThreeCylinderValveGear.NativeValveY, 0f))).y;
             float shift = ThreeCylinderFrontSteps.Shift(twoToOneFront, leverY);
             threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, shift, hide);

@@ -400,18 +400,19 @@ namespace RearrangedS282
         internal const float UJointHingeRadii = 13f / 3f, UJointYokeBaseRadii = 8f / 3f;
         internal static float UJointHingeBack(float r) => UJointHingeRadii * r;
 
-        internal static Part UJointKnuckle(float r)
+        // drop: the cross pin hangs that far below the lever (a drop arm), onto the cylinder's axis line.
+        internal static Part UJointKnuckle(float r, float drop = 0f)
         {
             float hinge = UJointHingeBack(r);
             var part = Box(Finish.Rod, new Vector3(3.2f * r, 3.6f * r, 2.33f * r), new Vector3(0f, 0f, -1.667f * r));
             foreach (float s in new[] { -1f, 1f })
                 part.Append(Box(Finish.Rod, new Vector3(3.2f * r, .4f * r, 2.33f * r), new Vector3(0f, s * 2.4f * r, .667f * r)));
             float tongueFront = -2.833f * r, tongueBack = -hinge - .833f * r;
-            part.Append(Box(Finish.Rod, new Vector3(1.6f * r, 2.4f * r, tongueFront - tongueBack), new Vector3(0f, 0f, (tongueFront + tongueBack) * .5f)));
+            part.Append(Box(Finish.Rod, new Vector3(1.6f * r, 2.4f * r + drop, tongueFront - tongueBack), new Vector3(0f, -drop * .5f, (tongueFront + tongueBack) * .5f)));
             // Cross pin through tongue and yoke cheeks, with heads outside the cheeks.
             var pin = Lathe(Finish.Rod, new[] { new Vector2(-1.67f * r, .75f * r), new Vector2(-1.47f * r, .75f * r), new Vector2(-1.47f * r, .4f * r),
                 new Vector2(1.47f * r, .4f * r), new Vector2(1.47f * r, .75f * r), new Vector2(1.67f * r, .75f * r) }, 12);
-            part.Append(pin, p => p + new Vector3(0f, 0f, -hinge));
+            part.Append(pin, p => p + new Vector3(0f, -drop, -hinge));
             return part;
         }
 

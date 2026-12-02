@@ -1,3 +1,19 @@
+## 2 December 2026: inside spindle on the cylinder's axis; high-speed gear moved forward (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+James: on the three high-speed conversions the inside spindle was too steep (33 deg against the cylinder's 8.1) and too short. Move the conjugated gear forward and lengthen the rods back to the cylinders. The inside spindle must always lie at the cylinder's angle, with its length normalised across conversions.
+
+- `ThreeCylinderValveGear.GearAdvance` moves the whole gear (both lever planes, fulcrum bracket, link, pins, knuckle) forward of the outside casings. It stops where the universal joint's cross pin is `InsideSpindleReach` (.477 m) from the inside cover centre along the axis, which is the stock drive's existing length, so the advance is zero there. The result is 202 mm on the high-speed 2-8-x and 0 elsewhere; the 2-12-x is clamped at 0 (.517 m).
+- The outside spindle extensions lengthen by the advance; their glands stay on the casings.
+- `SpindleDrop` hangs the cross pin below the lever on a drop arm in the knuckle (`UJointKnuckle(r, drop)`), onto the cylinder's axis line: 65 mm on the native drive, 106 mm on the high-speed 2-8-x, 36 mm on the 2-12-x. The spindle is on the axis at mid travel and within 1.8 deg of it over the stroke; the swivel gland follows that.
+- `WheelRearranger` uses the same advance for the front-step clearance and the plate stop.
+- ValveGearChecks, every layout:
+  - spindle on the axis at mid travel, within 3 deg over the stroke;
+  - stock length wherever the gear moves;
+  - advance only on the high-speed layouts;
+  - knuckle drop within limits;
+  - levers clear of the buffer beam's rear face (z11.354): the high-speed bosses reach z11.33, 57 cm above the beam's top. Only the beam is ahead at that height on a three-cylinder conversion (steps, rails and gear chest moved or hidden); the old 11.13 pilot cross-member limit was conservative.
+- Validate.ThreeCylinder: 128,032 checks; builds with 0 warnings. Not checked in game.
+
 ## 2 December 2026: inside cylinder bay detail (3.1.0 source; committed; built, packaged and installed as 3.1.0 - see below; not pushed or published)
 
 James: fill the open bay around the inside cylinder. `ThreeCylinderParts.Bay` is pure and works in the car frame from each layout's cylinder placement. `ThreeCylinderInsideMotion.BuildBay` shows its two meshes.

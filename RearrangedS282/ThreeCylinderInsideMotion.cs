@@ -44,6 +44,9 @@ namespace RearrangedS282
         // valve spindles and the outside casings' front face are supplied.
         private Transform rightValve, leftValve, carFrame;
         private float casingFrontZ = float.NaN;
+        // Gear moved forward of the casings, and the knuckle's drop (ThreeCylinderValveGear.GearAdvance).
+        private float gearAdvance, spindleDrop;
+        internal float GearAdvanceM => gearAdvance;
         private readonly ThreeCylinderValveGear.MidTracker rightMid = new ThreeCylinderValveGear.MidTracker(),
             leftMid = new ThreeCylinderValveGear.MidTracker();
         private Transform leftExtension, rightExtension, twoToOne, equalLever, link, fulcrumBracket, insideSpindle, insideKnuckle, leftGland, rightGland, insideGland;
@@ -146,14 +149,24 @@ namespace RearrangedS282
         {
             const float D = ThreeCylinderValveGear.LeverHalfDepth;
             float x = ValveX, r = S(SpindleRadius);
-            leftExtension = Show("Conjugated gear left spindle extension", P.SpindleExtension(ThreeCylinderValveGear.TwoToOneLeverAhead + ExtensionTail, r));
-            rightExtension = Show("Conjugated gear right spindle extension", P.SpindleExtension(ThreeCylinderValveGear.EqualLeverAhead + ExtensionTail, r));
+            // James, 2 Dec 2026: the gear moves forward until the inside spindle has the stock length;
+            // the outside extensions lengthen back to their glands; the knuckle drops the spindle's
+            // joint onto the inside cylinder's axis line, so the spindle lies at the cylinder's angle.
+            gearAdvance = GearAdvance(drive, transform, casingFrontZ);
+            {
+                var mm = DriveToRoot(); var coverC = InsideCoverCentre(mm);
+                var axisV = mm.MultiplyVector(new Vector3(0f, L.Axis.Y, L.Axis.Z)).normalized;
+                float hingeZ = casingFrontZ + gearAdvance + ThreeCylinderValveGear.EqualLeverAhead - P.UJointHingeBack(r);
+                spindleDrop = ThreeCylinderValveGear.SpindleDrop(ValveY, hingeZ, coverC.y, coverC.z, axisV.y, axisV.z);
+            }
+            leftExtension = Show("Conjugated gear left spindle extension", P.SpindleExtension(ThreeCylinderValveGear.TwoToOneLeverAhead + ExtensionTail + gearAdvance, r));
+            rightExtension = Show("Conjugated gear right spindle extension", P.SpindleExtension(ThreeCylinderValveGear.EqualLeverAhead + ExtensionTail + gearAdvance, r));
             // The inside spindle hangs from a universal joint on the equal lever and runs down to the
             // centre of the inside cylinder's front cover.
             var cover = InsideCoverCentre(DriveToRoot());
-            var hingeMid = new Vector3(0f, ValveY, casingFrontZ + ThreeCylinderValveGear.EqualLeverAhead - P.UJointHingeBack(r));
+            var hingeMid = new Vector3(0f, ValveY - spindleDrop, casingFrontZ + gearAdvance + ThreeCylinderValveGear.EqualLeverAhead - P.UJointHingeBack(r));
             insideSpindle = Show("Conjugated gear inside valve spindle", P.UJointSpindle(ThreeCylinderValveGear.InsideSpindleLength((hingeMid - cover).magnitude, scale), r));
-            insideKnuckle = Show("Conjugated gear inside spindle universal joint", P.UJointKnuckle(r));
+            insideKnuckle = Show("Conjugated gear inside spindle universal joint", P.UJointKnuckle(r, spindleDrop));
             // Levers in their own frames: the 2:1 lever about its fulcrum (long arm to -x),
             // the equal lever about its centre (right end +x, inside end -x).
             twoToOne = Show("Conjugated gear 2:1 lever", P.Lever(new Vector2(-x, 0f), new Vector2(x * .5f, 0f), Vector2.zero, D, LeverEndRadius, FulcrumBossRadius));
@@ -190,7 +203,7 @@ namespace RearrangedS282
             leftMid.Add(NativeTurns(leftWheel), leftValve.localPosition.z);
             float Displacement(Transform valve, ThreeCylinderValveGear.MidTracker mid) =>
                 m.MultiplyVector(new Vector3(0f, 0f, valve.localPosition.z - mid.Mid(ThreeCylinderValveGear.DefaultMidZ))).z;
-            var levers = ThreeCylinderValveGear.Solve(Displacement(leftValve, leftMid), Displacement(rightValve, rightMid), ValveX, casingFrontZ);
+            var levers = ThreeCylinderValveGear.Solve(Displacement(leftValve, leftMid), Displacement(rightValve, rightMid), ValveX, casingFrontZ + gearAdvance);
             LastLevers = levers;
             float y = ValveY;
             Vector3 Pt(ThreeCylinderValveGear.XZ p) => new Vector3(p.X, y, p.Z);
@@ -201,7 +214,7 @@ namespace RearrangedS282
             // travels fore-aft, so the spindle's angle changes: up to about 10 degrees on the high-speed Mikado).
             var tip = Pt(new ThreeCylinderValveGear.XZ(0f, levers.InsideTip.Z));
             float hingeBack = P.UJointHingeBack(S(SpindleRadius));
-            var hinge = tip - Vector3.forward * hingeBack;
+            var hinge = tip - Vector3.forward * hingeBack - Vector3.up * spindleDrop;
             var cover = InsideCoverCentre(m);
             Place(insideKnuckle, tip, Quaternion.identity);
             Place(insideSpindle, hinge, Quaternion.LookRotation(hinge - cover, Vector3.up));
@@ -240,6 +253,18 @@ namespace RearrangedS282
             var at = carFrame != null ? transform.InverseTransformPoint(carFrame.position) : Vector3.zero;
             var turn = carFrame != null ? Quaternion.Inverse(transform.rotation) * carFrame.rotation : Quaternion.identity;
             Place(frame, at, turn); Place(plumbing, at, turn);
+        }
+
+        // How far the conjugated gear moves forward of the outside casings (casingFrontZ, in frame's
+        // coordinates) for the inside spindle's stock length; shared with the front steps and plates.
+        internal static float GearAdvance(Transform drive, Transform frame, float casingFrontZ)
+        {
+            var m = frame.worldToLocalMatrix * drive.localToWorldMatrix;
+            var axis = m.MultiplyVector(new Vector3(0f, L.Axis.Y, L.Axis.Z)).normalized;
+            var joint = L.AxisPoint(L.CylinderFrontS - L.CoverThickness);
+            var cover = m.MultiplyPoint3x4(new Vector3(0f, joint.Y, joint.Z)) + axis * P.DomeFront;
+            float scale = m.MultiplyVector(Vector3.up).magnitude;
+            return ThreeCylinderValveGear.GearAdvance(cover.z, axis.z, casingFrontZ, P.UJointHingeBack(ThreeCylinderValveGear.SpindleRadius * scale));
         }
 
         private Vector3 Point(Matrix4x4 m, L.YZ p, float x = 0f) => m.MultiplyPoint3x4(new Vector3(x, p.Y, p.Z));
