@@ -1,3 +1,15 @@
+## 2 December 2026: three-cylinder option on the 2-10-x and 2-12-x; settings label no longer says test (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+James: expand coverage to the arrangements discussed (2-6-x, 2-8-x, 2-10-x, 2-12-x) and exclude the incompatible ones, and drop "(test)" from the UMM text. `ThreeCylinderPolicy` now also offers the 2-10-0/2-10-2/2-10-4 and 2-12-0/2-12-2; the 0-8-x and 4-8-x stay (James, earlier the same day). Both new families were already in the fixture's layouts:
+- 2-10-x: native drive and cylinders.
+- 2-12-x: drive .84 at z+1.1, cylinders +.10, casing front derived; no fulcrum pedestal; gear not moved; spindle drop 36 mm.
+
+Their casing remodel (full-casing path for the 12-coupled), 120-degree phasing (per drive Animator), frame cut, steps and bay are generic. The UMM foldout reads "Three cylinders — arrangement options"; log lines still say "Three-cylinder test".
+
+Excluded as incompatible: the 2-6-0 and 2-6-2. They keep only axles 2..4 of the native drive, scaled 1.11 about .7 m forward; the outside cylinders stay at stock and are not remodelled (ApplyCylinderCasings returns early). An inside cylinder following the drive would stand ahead of the buffer beam. One at the stock position driving the leading coupled axle (car z about 7.7) would need about a .48 m rod. Driving the middle axle (as a Gresley K3) needs about a 2.4 m rod and per-layout inside geometry, which is not built.
+
+Validate.ThreeCylinder: 128,032 checks; builds with 0 warnings. Not checked in game on the new layouts.
+
 ## 2 December 2026: inside cylinder lighting follows the car's reflection probe (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 James (video): the inside cylinder and bay responded to time-of-day changes seconds late, staying dark into midday and slowly fading back at night. Every car renderer gets a `probeAnchor` from the game's `NonAABBReflectionProbeSampler` (DV.ReflectionProbes: an "anchor override" that follows the car's current reflection-probe area, set once at Awake). `ThreeCylinderInsideMotion` makes its parts later and copied only the probe usage, so they sampled the reflection probes at their own bounds. `ShowMesh` now shares the native source renderer's anchor (rod or casing). StirlingMotion, DriveRetarget proxies, WheelRearranger.DriverLayouts and ReverserLink copy the usage without the anchor in the same way; they are not changed here. Builds with 0 warnings. Not checked in game.

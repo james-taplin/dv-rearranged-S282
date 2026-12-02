@@ -13,10 +13,17 @@ namespace RearrangedS282
     // behind the outside pair: the 6-8-6 Easy Rider (2.36 m; casings not remodelled) and
     // the 4-8-2 Express (1.11 scale, set back; the inside valve spindle cannot reach its
     // cylinder, ValveGearChecks).
+    // James, 2 Dec 2026: full coverage is to be 2-6-x, 2-8-x, 2-10-x and 2-12-x (the 0-8-x and
+    // 4-8-x stay for now). Added: the 2-10-x (native drive and cylinders, as the 2-8-x) and the
+    // 2-12-x (drive .84 at z+1.1, cylinders a further .10 forward; the fulcrum bracket has no
+    // pedestal there). Both are in the three-cylinder fixture's layouts. The 2-6-x waits for its
+    // own inside placement: its drive is 1.11 about .7 m forward with stock cylinders.
     internal static class ThreeCylinderPolicy
     {
         internal static bool Supports(int id) =>
-            id >= (int)WheelArrangementType.s080 && id <= (int)WheelArrangementType.s484;
+            id >= (int)WheelArrangementType.s080 && id <= (int)WheelArrangementType.s484 ||
+            id == (int)WheelArrangementType.s2100 || id == (int)WheelArrangementType.s2102 || id == (int)WheelArrangementType.s2104 ||
+            id == (int)WheelArrangementType.s2120 || id == (int)WheelArrangementType.s2122;
     }
 }
 #endif

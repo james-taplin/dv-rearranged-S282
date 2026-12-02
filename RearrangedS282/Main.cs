@@ -240,7 +240,7 @@ namespace RearrangedS282
         private static bool showThreeCylinderSettings;
         private static void DrawThreeCylinderSettings()
         {
-            showThreeCylinderSettings=GUILayout.Toggle(showThreeCylinderSettings,"Three cylinders — arrangement options (test)");
+            showThreeCylinderSettings=GUILayout.Toggle(showThreeCylinderSettings,"Three cylinders — arrangement options");
             if(!showThreeCylinderSettings)return;
             GUILayout.Label("Checked layouts get a third, inside cylinder: 120-degree cranks, six beats, Gresley conjugated valve gear and smaller outside cylinders of the same total area. Reapply while stopped; unchecked restores two cylinders.");
             settings.threeCylinderArrangements??=Array.Empty<int>();

@@ -29,8 +29,8 @@ internal static class InsideLayoutChecks
         ("0-8-0 / 0-8-2 / 0-8-4", 1f, .32f, 10.54f, new (float, float)[0]),
         ("4-8-0 / 4-8-2", 1f, 0f, 10.22f, new[] { (8.30f, .345f), (10.60f, .345f) }),
         ("4-8-4 Northern", 1f, 0f, 10.22f, new[] { (8.30f, .31f), (10.60f, .31f) }),
-        // James, 2 Dec 2026: full coverage will be 2-6-x, 2-8-x, 2-10-x and 2-12-x; these two are not offered yet
-        // (ThreeCylinderPolicy). Drive frames from the 3.1.0 structural report (linkageFrames): 2-10-x the native
+        // James, 2 Dec 2026: full coverage will be 2-6-x, 2-8-x, 2-10-x and 2-12-x; these two are offered
+        // since the same day (ThreeCylinderPolicy). Drive frames from the 3.1.0 structural report (linkageFrames): 2-10-x the native
         // drive with the native cylinders (steam connections z9.497, as the 2-8-x); 2-12-x the drive at z+1.1,
         // scale .84 (y and z), cylinder side a further TwelveSmallCylinderAdvanceM (.10) forward, so its casing
         // front is 1.1 + .84 x 10.22 + .10 (derived, not measured). Lead pony assumed at the stock place.
