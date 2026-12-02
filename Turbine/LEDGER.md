@@ -12,7 +12,7 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 | 4 | Steam feeds and exhaust | Smokebox valve header, four forward feeds, one reverse feed, asymmetric exhaust ducts, collector, supports and a four-nozzle insert beneath the S282 stack. | First fit model authored |
 | 5 | Front frame and saddle | Open replacement rails in the cylinder bay, smokebox saddle, crossmembers, leading-truck bearing and pilot tie plates. | First fit model authored |
 | 6 | Long body sections | Use the native body stretch for the boiler and boards. Fit open mid and rear frame rails, rear truck and drawgear crossmembers, cab-floor transitions, board openings and ashpan relief. | First fit model authored |
-| 7 | Auxiliary fittings | Gearbox oil service points and external lines, plus any relocated compressor, reservoir and lubricator brackets, pipes and associated control fittings. | Planned |
+| 7 | Auxiliary fittings | Gearbox oil service pot, mount, unions, drain and feed/return lines. Retain the native air equipment and lubricator, with local frame relief to suit. | First fit model authored |
 
 ## Adapt
 
@@ -85,6 +85,15 @@ Rebuild the original pieces with `blender --background --factory-startup --pytho
 - This is an offline assembly fit. Its donor shell edits are in the authoring source and the local assembly, with only the original kit and locating datums in the committed Blend. Production still needs the arrangement-specific physical recipe, stock part retirement and restoration, contacts, cab and coupler integration, rods and clearance on the full track envelope. The local shell preview shows the expected body shape and trial locations.
 
 Rebuild the original kit with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_long_body.py`. Add `-- --fit PATH_TO_LMS_EXPORTS` for the local assembly, supplying the existing `lms-lod0.json` and `lms-lod1.json` from the native body-contact fixture, the saved local truck fits, and local AssetStudio exports of `s282_locomotive_smokebox_door.obj` (path ID 3478) and `s282_wheels_driving_1.obj` through `_4.obj` in `build/turbine-long-body/native`.
+
+## Item 7 checkpoint · 2 December 2026
+
+[Editable auxiliary fittings](models/s282_turbine_auxiliaries.blend) · [Authoring and local fit source](build_auxiliaries.py)
+
+- The item 5 right-hand front rail and pilot tie initially intersected the original compressor and the low air outlet. The revised turbine saddle tapers its crossmember on the right and jogs the forward rail inboard to meet the pilot extension. This retains the original pump, air pipes, reservoirs and lubricator positions, including their native control datums. The dynamo follows the existing cab shift. The frame update is in the item 5 Blender model and source.
+- The new **14-piece** oil kit adds a right-side service pot and fill cap, hanger and bands, three oil lines, case unions and a sump drain. It replaces the original cylinder-delivery visual runs with a lubricator-to-pot run and separate gearbox pressure and return runs. The eight markers record the proposed service and routing datums.
+- Both native auxiliary LODs cleared the revised saddle, new long frame and steam meshes. The new oil hardware cleared those same assemblies and the retained air equipment. Its three lines cleared the cut deck and trial native driver surfaces at the preview pose. The revised saddle also passed the existing **65 leading-truck poses** and exact steam-mesh overlap check. Oil simulation, operational controls, crank and truck sweeps against the complete finished locomotive, and actual service access remain for integration.
+- Rebuild the original kit with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_auxiliaries.py`. Add `-- --fit PATH_TO_LMS_EXPORTS` to fit the local item 6 assembly with the updated saddle and both native auxiliary LODs. The preview and local assembly are under `build/turbine-auxiliaries`.
 
 ## References
 

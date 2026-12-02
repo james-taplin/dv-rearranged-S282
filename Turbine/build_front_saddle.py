@@ -11,7 +11,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from build_drive import block, blender_point, collection, extrusion, material, point_at, revolved
+from build_drive import block, blender_point, collection, extrusion, material, mesh, point_at, revolved
 from build_leading_truck import marker
 
 BUILD = ROOT.parent / 'build' / 'turbine-front-saddle'
@@ -32,10 +32,23 @@ def make(group, guides, cast, joint):
     for sign, label in ((-1, 'Left'), (1, 'Right')):
         rail = [(1.005, 7.88), (1.005, 10.43), (1.055, 10.54), (1.245, 10.40),
                 (1.33, 9.89), (1.33, 8.03), (1.28, 7.88)]
-        extrusion(f'{label} frame rail', rail, *across(sign, 0.492, 0.570), cast, group, 0.012)
+        if sign < 0:
+            extrusion(f'{label} frame rail', rail, *across(sign, 0.492, 0.570), cast, group, 0.012)
+        else:
+            # Native compressor and outlet keep their mounts. The bespoke rail
+            # jogs inward ahead of the saddle, leaving their existing corridor.
+            profile = [(1.005, 7.88), (1.005, 9.73), (1.33, 9.73), (1.33, 8.03), (1.28, 7.88)]
+            extrusion('Right frame rail', profile, 0.475, 0.531, cast, group, 0.010)
+            outline = [(0.475, 9.71), (0.531, 9.71), (0.203, 9.93), (0.147, 9.93)]
+            mesh('Right compressor clearance jog', [(x, y, z) for y in (1.008, 1.278) for x, z in outline],
+                 [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5),
+                  (2, 3, 7, 6), (3, 0, 4, 7)], cast, group)
+            extrusion('Right inboard forward rail', [(1.008, 9.91), (1.008, 10.43), (1.055, 10.54),
+                      (1.225, 10.40), (1.278, 9.91)], 0.147, 0.203, cast, group, 0.010)
         block(f'{label} rear fishplate', across(sign, 0.560, 0.603), (1.065, 1.245),
               (7.93, 8.36), joint, group, 0.008)
-        block(f'{label} forward pilot tie plate', across(sign, 0.181, 0.568), (1.035, 1.148),
+        tie_edge = 0.568 if sign < 0 else 0.250
+        block(f'{label} forward pilot tie plate', across(sign, 0.181, tie_edge), (1.035, 1.148),
               (10.31, 10.60), cast, group, 0.015)
         # Transfer saddle loads into the centre crossmember while following
         # the lower native shoulders around |X| .219–.397 and Y 1.466–1.562.
@@ -51,7 +64,7 @@ def make(group, guides, cast, joint):
                      [(0, 0.021), (0.020, 0.021), (0.025, 0.017)], joint, group, sides=6)
     block('Rear transverse brace below the ducts', (-0.560, 0.560), (1.085, 1.255),
           (8.11, 8.25), cast, group, 0.018)
-    block('Main saddle and truck pivot crossmember', (-0.549, 0.549), (1.025, 1.205),
+    block('Main saddle and truck pivot crossmember', (-0.549, 0.526), (1.025, 1.205),
           (9.31, 9.72), cast, group, 0.024)
     revolved('Truck pivot bearing receiver', (0, 0, PIVOT), 1,
              [(0.989, 0.205), (1.003, 0.235), (1.063, 0.235), (1.078, 0.198),
