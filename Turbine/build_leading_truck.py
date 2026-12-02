@@ -16,7 +16,6 @@ from build_drive import (blender_point, block, collection, extrusion, material,
 
 
 RADIUS = 0.375
-WHEEL_SCALE = RADIUS / 0.355
 PITCH = 1.11
 PIVOT_Z = 9.51
 AXLES = (PITCH, 0.0, -PITCH)
@@ -26,13 +25,13 @@ DONOR_TENDER_AXLE_Y = 0.456
 BUILD = ROOT.parent / 'build' / 'turbine-leading-truck'
 
 
-def marker(group, name, point):
+def marker(group, name, point, pivot_z=PIVOT_Z):
     obj = bpy.data.objects.new(name, None)
     group.objects.link(obj)
     obj.empty_display_type = 'PLAIN_AXES'
     obj.empty_display_size = 0.12
     obj.location = blender_point(point)
-    obj['S282 car coordinates'] = (*point[:2], point[2] + PIVOT_Z)
+    obj['S282 car coordinates'] = (*point[:2], point[2] + pivot_z)
     return obj
 
 
@@ -122,11 +121,13 @@ def native_part(group, name, donor, transform, finish):
     return mesh(name, [transform(*p) for p in points], faces, finish, group)
 
 
-def fit_native(group, guides, native, lod, cast, wheels, steel):
+def fit_native(group, guides, native, lod, cast, wheels, steel, *, axles=AXLES, radius=RADIUS,
+               wheel_name='s282_wheels_front', native_radius=0.355, seat_shift=0.221, spring_shift=0.205):
     suffix = '_LOD1' if lod == 1 else ''
-    wheel = read_obj(native / f's282_wheels_front{suffix}.obj')
-    flange = max(math.hypot(y, z) for _, y, z in wheel[0]) * WHEEL_SCALE
-    assert 0.40 < flange < 0.42
+    wheel = read_obj(native / f'{wheel_name}{suffix}.obj')
+    wheel_scale = radius / native_radius
+    flange = max(math.hypot(y, z) for _, y, z in wheel[0]) * wheel_scale
+    assert radius < flange < radius + 0.05
     donor_frame = list(islands(*read_obj(native / f'bogie2_LOD{lod}.obj')))
     journals = [p for p in donor_frame if p[3][2] < -0.81 and min(abs(p[2][0]), abs(p[3][0])) > 0.90]
     springs = [p for p in donor_frame if abs(p[3][2] - p[2][2] - 0.16) < 0.02
@@ -136,29 +137,29 @@ def fit_native(group, guides, native, lod, cast, wheels, steel):
     if (len(journals), len(springs), len(seats), len(shoes)) != (2, 4, 1, 2):
         raise ValueError(f'LOD{lod}: native axlebox, spring, pivot or brake inventory differs')
 
-    native_part(group, 'Native tender pivot ring', seats[0], lambda x, y, z: (x, y + 0.221, z), steel)
-    for index, z in enumerate(AXLES, 1):
+    native_part(group, 'Native tender pivot ring', seats[0], lambda x, y, z: (x, y + seat_shift, z), steel)
+    for index, z in enumerate(axles, 1):
         axle = guides.objects[f'Native wheelset {index} datum']
         wheelset = native_part(group, f'Native S282 wheelset {index}', wheel,
-                               lambda x, y, local_z: (x, y * WHEEL_SCALE, local_z * WHEEL_SCALE), wheels)
+                               lambda x, y, local_z: (x, y * wheel_scale, local_z * wheel_scale), wheels)
         wheelset.parent = axle
         for j, donor in enumerate(journals, 1):
             native_part(group, f'Native axlebox {index}.{j}', donor,
-                        lambda x, y, local_z: (x, y + RADIUS - DONOR_TENDER_AXLE_Y,
+                        lambda x, y, local_z: (x, y + radius - DONOR_TENDER_AXLE_Y,
                                                z + local_z - DONOR_REAR_JOURNAL_Z), cast)
         for j, donor in enumerate(springs, 1):
             native_part(group, f'Native spring {index}.{j}', donor,
-                        lambda x, y, local_z: (x, y + 0.205, z + local_z), steel)
+                        lambda x, y, local_z: (x, y + spring_shift, z + local_z), steel)
         for j, donor in enumerate(shoes, 1):
             # The donor is the original driver-3 shoe. Its driver axis is at
             # z = 4.7495 - 4.88 in the body mesh, and y = 0.7121.
             native_part(group, f'Native brake shoe {index}.{j}', donor,
-                        lambda x, y, local_z: (x, RADIUS + (y - 0.7121) * RADIUS / 0.7121,
-                                               z + (local_z + 0.1305) * RADIUS / 0.7121), cast)
+                        lambda x, y, local_z: (x, radius + (y - 0.7121) * radius / 0.7121,
+                                               z + (local_z + 0.1305) * radius / 0.7121), cast)
     return flange
 
 
-def measure(group, native_group, flange):
+def checked_mesh_points(group, native_group):
     graph = bpy.context.evaluated_depsgraph_get()
     points = []
     triangles = 0
@@ -178,6 +179,11 @@ def measure(group, native_group, flange):
             points.append((-point.y, point.z, point.x))
         evaluated.to_mesh_clear()
     assert len([part for part in native_group.objects if part.name.startswith('Native S282 wheelset')]) == 3
+    return points, triangles
+
+
+def measure(group, native_group, flange):
+    points, triangles = checked_mesh_points(group, native_group)
     assert PITCH - 2 * flange > 0.25
     assert min(0.80 - (RADIUS + flange), 0.897 - 0.807) > 0.01
     yaw = math.radians(6)
@@ -192,7 +198,7 @@ def measure(group, native_group, flange):
     print(f'Conservative ±6° pilot margin {clear:.3f} m. Rear envelope car z ≥ {PIVOT_Z + rear:.3f} m.')
 
 
-def preview(output):
+def preview(output, *, scale=4.15):
     scene = bpy.context.scene
     setup = collection('Preview lighting and camera')
     scene.world = bpy.data.worlds.new('Studio world')
@@ -206,7 +212,7 @@ def preview(output):
         obj.location = location
         point_at(obj, (0, 0, 0.42))
     lens = bpy.data.cameras.new('Truck fit')
-    lens.type, lens.ortho_scale = 'ORTHO', 4.15
+    lens.type, lens.ortho_scale = 'ORTHO', scale
     camera = bpy.data.objects.new('Truck fit', lens)
     setup.objects.link(camera)
     camera.location = (3.1, -5.3, 2.6)

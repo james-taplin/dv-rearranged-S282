@@ -8,7 +8,7 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 | --- | --- | --- | --- |
 | 1 | Turbine drive | Central reduction gearbox, middle-axle drive housings, larger right-hand forward turbine, smaller left-hand reverse turbine, mounting cradle, crossmembers, feet, covers and connection flanges. Establish the axle centres and steam port faces. | First fit model authored |
 | 2 | Leading truck | Reuse the S282 small wheelsets and brake shoes, and the S282B axleboxes, springs and pivot ring. Make the side frames, bolster, shafts and brackets for the three-axle layout. | First fit model authored |
-| 3 | Trailing truck | Reuse native DV and S282 parts wherever they fit. Fit a deeper three-axle frame around the chosen donor wheels and fittings, starting near 880 mm tread diameter. Check firebox and cab clearance through swing and travel. | Planned |
+| 3 | Trailing truck | Reuse the native S282 spoked trailing wheels and brake shoes, plus the S282B axleboxes, springs and pivot ring. Fit a deeper three-axle frame and establish the swept envelope for the firebox and cab. | First fit model authored |
 | 4 | Steam feeds and exhaust | Smokebox valve header, four forward feeds, one reverse feed, the larger exhaust ducting, collector, elbows, flanges and supports. Assess the four-outlet stack insert against the S282 smokebox. | Planned |
 | 5 | Front frame and saddle | Rebuilt cylinder bay with a smokebox saddle and crossmember, and defined support above the leading truck. | Planned |
 | 6 | Long body sections | Frame and boiler barrel inserts, seams, boards and brackets, rear frame and cab-floor transition. Shape the lower firebox and ashpan to the trailing truck envelope. | Planned |
@@ -47,6 +47,15 @@ Rebuild in Blender 5.3 with `blender --background --factory-startup --python-exi
 - The committed Blend contains the original pieces and native locating datums. The full local assembly and render live under `build/turbine-leading-truck`, with donor exports kept in the ignored build area. Runtime integration can use the native materials and LOD owners when it binds the reused meshes.
 
 Rebuild the original pieces with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_leading_truck.py`. To assemble both native LOD fits and render the detailed one, add `-- --fit build/turbine-leading-truck/native`. That folder takes local AssetStudio OBJ exports `s282_wheels_front.obj` (path ID 3276), `s282_wheels_front_LOD1.obj` (3089), `s282_brake_shoes.obj` (3173), `bogie2_LOD0.obj` and `bogie2_LOD1.obj`. The checked resource file SHA-256 is `3e1ef2e596a76c7ab9f7d1b9ee3aafa52bc1565d506095e99ac910da3a35b5cf`.
+
+## Item 3 checkpoint · 2 December 2026
+
+[Editable trailing-truck structure](models/s282_turbine_trailing_truck.blend) · [Authoring and local fit source](build_trailing_truck.py)
+
+- Three unpowered native S282 spoked wheelsets use **880 mm tread diameter** with their native lateral dimensions. Provisional axle centres are car Z **0.62, −0.68 and −1.98 m** at **1.30 m pitch**. The rail follower is centred on the middle axle. The visible bearing face is at Y **1.075 m**. Reuse the same brake shoes, tender journals, springs and pivot ring as the leading truck. The original meshes are the deeper side frames, raised bolster, ties, shafts and brake hangers and pins.
+- Blender checked **22 closed original parts** and **28 reused meshes** in each LOD. The conservative swept envelope through ±6° of yaw is car Z **−2.523 to +1.179 m**. With a trial 1.00 m driver setback and +2.40 m rearward body extension, that gives **259 mm** to the last driver’s flange envelope and **1.212 m** to the rear coupling plane. These are planning dimensions for the chassis layout.
+- Allowing **50 mm** of upward travel makes the upper swept limit **Y 1.125 m**. Against the native LMS cab lower bound of Y 1.252 m, the trial leaves **127 mm**. Shape the ashpan to a provisional underside of **Y 1.150 m** in the swept area, giving **25 mm** to that target. Existing S282 measurements show a much lower inboard ashpan section. Its final shape, local firebox contacts, body-to-truck mount and game tracking need the integrated fit in item 6.
+- The committed Blend contains the original structure and five locating datums. The full fit and render under `build/turbine-trailing-truck` use local donor exports. Rebuild with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_trailing_truck.py`. Add `-- --fit build/turbine-trailing-truck/native` to use the same three brake and tender files as item 2 with `s282_wheels_rear.obj` and `s282_wheels_rear_LOD1.obj` (path IDs 5080 and 3415). The checked resource SHA-256 is the same as item 2.
 
 ## References
 
