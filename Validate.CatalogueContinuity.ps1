@@ -39,7 +39,8 @@ static class Program
             Check(PriorS282.WheelArrangement.NumOfNondrivenWheels[id] == RearrangedS282.WheelArrangement.NumOfNondrivenWheels[id], "Carrying wheel count changed for ID " + id);
             Check(PriorS282.WheelArrangement.IsConventionalId(id) == RearrangedS282.WheelArrangement.IsConventionalId(id), "Conventional classification changed for ID " + id);
             Check(PriorS282.WheelArrangement.IsArticulatedId(id) == RearrangedS282.WheelArrangement.IsArticulatedId(id), "Articulated classification changed for ID " + id);
-            Check(PriorS282.PoweredTenderPolicy.Supports(id) == RearrangedS282.PoweredTenderPolicy.Supports(id), "Powered-tender eligibility changed for ID " + id);
+            // 3.1.1: the 4-0-4 (ID 33) deliberately gains the powered tender; every other ID keeps its eligibility.
+            Check(id == 33 ? !PriorS282.PoweredTenderPolicy.Supports(id) && RearrangedS282.PoweredTenderPolicy.Supports(id) : PriorS282.PoweredTenderPolicy.Supports(id) == RearrangedS282.PoweredTenderPolicy.Supports(id), "Powered-tender eligibility changed for ID " + id);
         }
         const int added = 55;
         Check(((RearrangedS282.WheelArrangementType)added).ToString() == "s2882Simple", "ID 55 is not the 2-8-8-2 Simple Simon");
