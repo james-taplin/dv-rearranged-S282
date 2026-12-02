@@ -24,6 +24,38 @@ namespace RearrangedS282
             finally{rest.Return();}
         }
 
+        // James, 2 Dec 2026: the air compressor valve (external C_BrakeCompressor) seemed to flicker
+        // in the structural run. Like the dynamo, it is a native rotary on the external
+        // interactables, but WheelRearranger moved it with its air pump by writing its transform
+        // alone: a joint to a body outside it kept its old connected anchor and pulled it back.
+        // Move a control root as BodyLengthCab moves the dynamo: joints to outside bodies (or to
+        // the world) take the displacement in their connected anchor, each written at rest
+        // (TurnToRest), then the root and its rigidbodies move together. Returns the joints moved.
+        internal static int MoveJointed(Transform part,Vector3 displacement)
+        {
+            if(part==null||displacement.sqrMagnitude<1e-12f)return 0;
+            int moved=0;
+            foreach(var joint in part.GetComponentsInChildren<Joint>(true))
+            {
+                var connected=joint.connectedBody;
+                if(connected!=null&&(connected.transform==part||connected.transform.IsChildOf(part)))continue;
+                var rest=TurnToRest(joint);
+                try
+                {
+                    if(joint.autoConfigureConnectedAnchor)joint.autoConfigureConnectedAnchor=false;
+                    joint.connectedAnchor+=connected!=null?connected.transform.InverseTransformVector(displacement):displacement;
+                    moved++;
+                }
+                finally{rest.Return();}
+            }
+            var bodies=part.GetComponentsInChildren<Rigidbody>(true);
+            var positions=new Vector3[bodies.Length];
+            for(int i=0;i<bodies.Length;i++)positions[i]=bodies[i].position;
+            part.position+=displacement;
+            for(int i=0;i<bodies.Length;i++)if(bodies[i]!=null)bodies[i].position=positions[i]+displacement;
+            return moved;
+        }
+
         // Ghost dynamo (James's 3.1.0 structural run, 1 Dec 2026, dynamoOnSuite): with the
         // external C_Dynamo generator switch ON (hinge 90.6 deg, spring target 90), the first
         // body conversion's hinge write (BodyLengthCab: auto-configure off, connected anchor

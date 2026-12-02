@@ -1,3 +1,15 @@
+## 2 December 2026: air compressor valve moved with its joint, as the dynamo (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+James: apply the dynamo fix to the other body-mounted control, the air compressor wheel, which he may have seen flicker a few times in the last structural run. `WheelRearranger.UpdateExternalControlPositions` moved the external `Interactables/C_BrakeCompressor` (and the lubricator pivot) with the air pump/lubricator by writing their transforms alone, on every arrangement change. A joint to a body outside the control keeps its old connected anchor and pulls it back. `BodyLengthCab` already moves the C_Dynamo correctly.
+
+`JointAnchorRestoration.MoveJointed` now does the same for these controls. The connected anchors of joints to outside bodies (or the world) take the displacement, each written at rest (TurnToRest). The root and its rigidbodies then move together. Labels and gauges still move by transform. When joints were moved, a log line reports the count.
+
+Validate.DynamoJoint (native PhysX) passes; GameSequenceProbe adds `controlMoves`, three moves on the jointed rotary, off and on:
+- old transform-only move: the joint pulled it back to its start, 20 mm off target;
+- MoveJointed: 0.0003 mm off, 0.00 deg drift.
+
+The original dynamo variants are unchanged: production 0.00 deg, unwrapped 90 deg on. Not observed in game whether C_BrakeCompressor actually carries a joint: the "External controls: ... joint anchor(s)" log line will say. Builds with 0 warnings.
+
 ## 2 December 2026: three-cylinder option on the 2-10-x and 2-12-x; settings label no longer says test (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 James: expand coverage to the arrangements discussed (2-6-x, 2-8-x, 2-10-x, 2-12-x) and exclude the incompatible ones, and drop "(test)" from the UMM text. `ThreeCylinderPolicy` now also offers the 2-10-0/2-10-2/2-10-4 and 2-12-0/2-12-2; the 0-8-x and 4-8-x stay (James, earlier the same day). Both new families were already in the fixture's layouts:

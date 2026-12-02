@@ -438,10 +438,25 @@ namespace RearrangedS282
 			var airOffset = currentWA == WheelArrangementType.s282 ? Vector3.zero : airPumpInputPipe.localPosition;
 			lubricatorLabel.localPosition = originalLubricatorLabelPosition + oilOffset;
 			lubricatorOilLevel.localPosition = originalOilGaugePosition + oilOffset;
-			lubricatorControlPivot.localPosition = originalLubricatorPivotPosition + oilOffset;
 			airValveLabel.localPosition = originalAirLabelPosition + airOffset;
+#if B99_ALL_STANDARD
+			// James, 2 Dec 2026: the air compressor valve flickered; move the jointed controls
+			// with their joints and rigidbodies, at rest, as the dynamo (JointAnchorRestoration.MoveJointed).
+			int joints = MoveControl(lubricatorControlPivot, originalLubricatorPivotPosition + oilOffset)
+				+ MoveControl(airValveControl, originalAirControlPosition + airOffset);
+			if (joints > 0) Main.Logger.Log($"External controls: lubricator and air compressor valve moved with {joints} joint anchor(s) at rest.");
+#else
+			lubricatorControlPivot.localPosition = originalLubricatorPivotPosition + oilOffset;
 			airValveControl.localPosition = originalAirControlPosition + airOffset;
+#endif
 		}
+
+#if B99_ALL_STANDARD
+		private static int MoveControl(Transform control, Vector3 localTarget) =>
+			JointAnchorRestoration.MoveJointed(control, control.parent != null
+				? control.parent.TransformVector(localTarget - control.localPosition)
+				: localTarget - control.localPosition);
+#endif
 
 		private void UnloadExternalInteractables(GameObject externalInteractables)
 		{

@@ -101,16 +101,43 @@ public static class DynamoGameSequenceProbe
                     ["driftDeg"] = Mathf.Abs(Mathf.DeltaAngle(before, FixAngle(r))) });
                 UnityEngine.Object.DestroyImmediate(r.Interior); UnityEngine.Object.DestroyImmediate(r.External);
             }
+            // James, 2 Dec 2026: the air compressor valve (C_BrakeCompressor) seemed to flicker. It
+            // moved with its air pump by a transform write alone (WheelRearranger before this date);
+            // production now uses JointAnchorRestoration.MoveJointed. The same jointed rotary is
+            // moved both ways, three times as the suite's arrangement changes do, off and on.
+            var moveJointed = type.GetMethod("MoveJointed", BindingFlags.Static | BindingFlags.NonPublic);
+            var moves = new JArray();
+            foreach (string name in new[] { "transform-only move (old)", "production MoveJointed" })
+            foreach (bool on in new[] { false, true })
+            {
+                var r = Build();
+                if (on) TurnOn(r);
+                float before = FixAngle(r);
+                var start = r.Control.position; var displacement = Vector3.zero;
+                foreach (float z in new[] { .07f, -.12f, .07f })
+                {
+                    var d = r.External.transform.TransformVector(new Vector3(0f, 0f, z)); displacement += d;
+                    if (name.StartsWith("production")) { if (moveJointed != null) moveJointed.Invoke(null, new object[] { r.Control, d }); }
+                    else r.Control.localPosition += r.Control.parent.InverseTransformVector(d);
+                    Settle(150);
+                }
+                float error = (r.Control.position - (start + displacement)).magnitude;
+                moves.Add(new JObject { ["variant"] = name, ["switchOn"] = on, ["positionErrorM"] = error,
+                    ["driftDeg"] = Mathf.Abs(Mathf.DeltaAngle(before, FixAngle(r))) });
+                UnityEngine.Object.DestroyImmediate(r.Interior); UnityEngine.Object.DestroyImmediate(r.External);
+            }
             // The fixture: the production at-rest turn must hold the switch in both states, and
             // the unwrapped control must still show the fault (so the probe keeps reproducing it).
-            bool passed = turnToRest != null;
+            bool passed = turnToRest != null && moveJointed != null;
             foreach (JObject row in rows)
             {
                 float drift = (float)row["driftDeg"];
                 if ((string)row["variant"] == "production TurnToRest" && drift > .5f) passed = false;
                 if ((string)row["variant"] == "no wrapper" && (bool)row["switchOn"] && drift < 45f) passed = false;
             }
-            File.WriteAllText(output, new JObject { ["passed"] = passed, ["productionHasTurnToRest"] = turnToRest != null, ["results"] = rows,
+            foreach (JObject row in moves)
+                if ((string)row["variant"] == "production MoveJointed" && ((float)row["positionErrorM"] > .002f || (float)row["driftDeg"] > .5f)) passed = false;
+            File.WriteAllText(output, new JObject { ["passed"] = passed, ["productionHasTurnToRest"] = turnToRest != null, ["results"] = rows, ["controlMoves"] = moves,
                 ["scope"] = "Native Unity PhysX, game-ordered C_Dynamo setup (separate interior/external roots, AcceptSetValue transform turn, RememberJoint then ShiftRoot). The production at-rest turn must keep the switch within 0.5 deg; the unwrapped control must still reproduce the fault." }.ToString());
         }
         catch (Exception ex) { File.WriteAllText(output, new JObject { ["passed"] = false, ["error"] = ex.ToString(), ["results"] = rows }.ToString()); }
