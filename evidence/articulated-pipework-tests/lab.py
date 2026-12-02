@@ -98,7 +98,10 @@ def case_fixed(case):
     o = case.get('frameOpening') or {}
     if not o.get('open'): return fixed + [('native frame box', box_tri)]
     kept = box_tri[box_tri[:, :, 2].max(1) <= o['cutZ'] + .005]
-    extra = [('native frame box (cut)', kept)]
+    # The runtime cut collapses the box onto cutZ: its front faces close the section there.
+    z = o['cutZ']; q = [(-.517, .852, z), (.517, .852, z), (.517, 1.946, z), (-.517, 1.946, z)]
+    face = np.asarray([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], float)
+    extra = [('native frame box (cut)', kept), ('frame box end face', face)]
     spans = [plate_tris(a, b) for a, b in o.get('plates', []) if b > a + .1]
     if spans: extra.append(('boiler support plates', np.concatenate(spans)))
     return fixed + extra

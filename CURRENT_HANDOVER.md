@@ -1,3 +1,18 @@
+## 2 December 2026: frame-box opening re-check (fix committed; 3.2.0 built and staged, not installed)
+
+The re-check found a real gap in 3eed920a. The cut leaves an end face across the box at the cut line. On the compounds and Mallets, static body and rear pipes inside the box (rear saddle and receiver feed) ran back through that face. The fit lab had not modelled the face.
+
+Fix:
+- Any pipe inside the box now sets the cut, not only front-engine pipes.
+- Only front-engine pipes get the plates' swing allowance.
+- The lab models the end face.
+
+Openings now:
+- 2-6-6-2 z4.11; 0-8-8-0 z3.23; 2-6-8-0 z4.16; Erie z3.98; 2-6-6-0 z3.85; 2-10-10-2 z2.99; 0-6-6-0 z4.10.
+- Simple layouts and triplexes unchanged at about z9.2-9.4. Little Boy z8.16.
+
+No layout has box, plate or end-face contact at 0 or +/-3 deg. The main-frame contacts listed below are unchanged.
+
 ## 2 December 2026: articulated frame-box opening (3.2.0 source; committed only; not built for install, installed, pushed or published)
 
 James's in-game look showed steam pipes passing through the long native frame box under the boiler. James chose option 1: open the box.

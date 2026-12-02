@@ -109,10 +109,9 @@ namespace RearrangedS282
         // receiver barrels) pass through the native frame box between the frames (s282a_body,
         // x +/-.517, y .852..1.946, z1.82..10.505; its inner walls stand at |x| .219). As on the
         // three-cylinder conversions (ThreeCylinderBodyCut), the box is opened from just behind
-        // the first front-engine or moving pipe inside it, and the boiler is carried on thin
-        // outer plates (x .492..517) everywhere from the cut to short of the air pump except
-        // where a pipe crosses them. Static body/rear pipework that already sits inside the
-        // box does not open it. Values in the route's (car) frame; Open is false when nothing
+        // the first pipe inside it, and the boiler is carried on thin outer plates
+        // (x .492..517) everywhere from the cut to short of the air pump except where a pipe
+        // crosses them (front-engine pipes with their swing). Values in the route's (car) frame; Open is false when nothing
         // enters the box.
         internal const float FrameBoxHalfWidth = .517f, FrameBoxBottom = .852f, FrameBoxTop = 1.946f, FrameBoxRear = 1.82f, FrameBoxFront = 10.505f;
         internal const float FramePlateInnerX = FrameBoxHalfWidth - .025f, FramePlateFrontLimit = 9.88f; // short of the air pump (ThreeCylinderBodyCut.AirPumpRearZ - .03)
@@ -122,6 +121,11 @@ namespace RearrangedS282
         {
             float cut = float.PositiveInfinity;
             var blocked = new List<(float, float)>();
+            // Any pipe inside the box sets the cut (the cut leaves an end face that a static
+            // pipe running back through it would cross); only front-engine pipes, which
+            // swing, need the plates' sideways allowance, and every pipe crossing the plate
+            // band blocks the plates there.
+            bool front = false;
             void Point(Vector3 p, float r)
             {
                 if (p.y + r < FrameBoxBottom || p.y - r > FrameBoxTop || p.z + r < FrameBoxRear + .6f || p.z - r > FrameBoxFront) return;
@@ -130,7 +134,7 @@ namespace RearrangedS282
                 cut = Math.Min(cut, p.z - r - FrameOpeningMargin);
                 // Front-engine pipes swing about the front pin: keep the plates clear of them
                 // sideways by their sweep at the design curve yaw too.
-                float swing = FramePlateSwing + Math.Abs(p.z - design.FrontPinZ) * FramePlateSwingSine;
+                float swing = front ? FramePlateSwing + Math.Abs(p.z - design.FrontPinZ) * FramePlateSwingSine : FramePlateSwing;
                 if (x + r + swing > FramePlateInnerX) blocked.Add((p.z - r - FramePlateMargin, p.z + r + FramePlateMargin));
             }
             void Segment(Vector3 a, Vector3 b, float r)
@@ -139,18 +143,22 @@ namespace RearrangedS282
                 for (int i = 0; i <= steps; i++) Point(a + (b - a) * (i / (float)steps), r);
             }
             bool Moves(Owner o) => o == Owner.Front;
-            foreach (var run in design.Runs) if (Moves(run.Owner)) for (int i = 0; i + 1 < run.Points.Length; i++) Segment(run.Points[i], run.Points[i + 1], run.Radius);
-            foreach (var slip in design.Slips) if (Moves(slip.A) || Moves(slip.B)) Segment(slip.RestA, slip.RestB, Math.Max(slip.Radius, slip.SleeveRadius) * 1.15f);
-            foreach (var joint in design.Joints) if (Moves(joint.Owner)) Point(joint.Centre, joint.BallRadius * HousingRatio);
+            foreach (var run in design.Runs) { front = Moves(run.Owner); for (int i = 0; i + 1 < run.Points.Length; i++) Segment(run.Points[i], run.Points[i + 1], run.Radius); }
+            foreach (var slip in design.Slips) { front = Moves(slip.A) || Moves(slip.B); Segment(slip.RestA, slip.RestB, Math.Max(slip.Radius, slip.SleeveRadius) * 1.15f); }
+            foreach (var joint in design.Joints) { front = Moves(joint.Owner); Point(joint.Centre, joint.BallRadius * HousingRatio); }
             foreach (var casting in design.Castings)
             {
-                if (!Moves(casting.Owner) || casting.Stations == null) continue;
+                if (casting.Stations == null) continue;
+                front = Moves(casting.Owner);
                 float r = 0f, half = 0f;
                 foreach (var s in casting.Stations) { r = Math.Max(r, s.y); half = Math.Max(half, Math.Abs(s.x)); }
                 Segment(casting.Centre - casting.Axis * half, casting.Centre + casting.Axis * half, r);
             }
             foreach (var rocker in design.Rockers)
-                if (Moves(rocker.Fixed) || Moves(rocker.Chest)) { Segment(rocker.Socket, rocker.RestKnuckle, rocker.Radius); Segment(rocker.RestKnuckle, rocker.Port, rocker.Radius); }
+            {
+                front = Moves(rocker.Fixed) || Moves(rocker.Chest);
+                Segment(rocker.Socket, rocker.RestKnuckle, rocker.Radius); Segment(rocker.RestKnuckle, rocker.Port, rocker.Radius);
+            }
             if (float.IsInfinity(cut)) return new FrameOpening { Plates = new List<(float, float)>() };
             // Plates: [cut, front limit] less the blocked spans.
             var plates = new List<(float Rear, float Front)>();
