@@ -37,7 +37,7 @@ namespace RearrangedS282
 
         internal sealed class Result
         {
-            internal int Steps, Boards, Rails, Toolboxes, Contacts, LegacyStairs;
+            internal int Steps, Boards, Rails, Toolboxes, Contacts, LegacyStairs, Lids, LidColliders;
             internal ContactEdit Edit;
             private readonly List<Action> undo = new List<Action>();
             internal void Add(Action action) => undo.Add(action);
@@ -123,7 +123,50 @@ namespace RearrangedS282
                 }
                 result.LegacyStairs++;
             }
+            // James, 2 Dec 2026: the gear chest's lid (native mesh s282_toolbox_lid, pivoted at its
+            // hinge) is a separate part from s282a_toolbox. Hide it wherever it lives, with the small
+            // colliders around it, and again whenever DV reloads the external interactables.
+            foreach (var root in new[] { car.transform, car.interior, car.loadedExternalInteractables != null ? car.loadedExternalInteractables.transform : null,
+                car.loadedDummyExternalInteractables != null ? car.loadedDummyExternalInteractables.transform : null })
+                HideLids(car, root, result);
+            Action<GameObject> reloaded = loaded => { if (loaded != null) HideLids(car, loaded.transform, result); };
+            car.ExternalInteractableLoaded += reloaded;
+            result.Add(() => { if (car != null) car.ExternalInteractableLoaded -= reloaded; });
             return result;
+        }
+
+        private const string LidMesh = "s282_toolbox_lid";
+
+        private static void HideLids(TrainCar car, Transform root, Result result)
+        {
+            if (root == null) return;
+            var lids = root.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith(LidMesh, StringComparison.Ordinal)).ToArray();
+            if (lids.Length == 0) return;
+            var bounds = new List<Bounds>();
+            foreach (var filter in lids)
+                foreach (var renderer in filter.GetComponents<Renderer>())
+                {
+                    bounds.Add(renderer.bounds);
+                    if (!renderer.enabled) continue;
+                    result.Add(() => { if (renderer != null) renderer.enabled = true; });
+                    renderer.enabled = false;
+                    result.Lids++;
+                }
+            // Grab and contact colliders of the lid itself: small, and overlapping it. Under the car
+            // body only the lid's own parent is searched (the body contacts are handled by island).
+            var search = root == car.transform ? lids.Select(f => f.transform.parent ?? f.transform).Distinct() : new[] { root };
+            foreach (var holder in search)
+                foreach (var collider in holder.GetComponentsInChildren<Collider>(true))
+                {
+                    if (!collider.enabled || collider is MeshCollider mesh && mesh.sharedMesh != null && mesh.sharedMesh.name.EndsWith("_collider", StringComparison.Ordinal)) continue;
+                    var b = collider.bounds;
+                    if (b.size.x > 1f || b.size.y > 1f || b.size.z > 1f) continue;
+                    if (!bounds.Any(l => { var grown = l; grown.Expand(.05f); return grown.Intersects(b); })) continue;
+                    result.Add(() => { if (collider != null) collider.enabled = true; });
+                    collider.enabled = false;
+                    result.LidColliders++;
+                }
         }
 
         // BodyLengthPhysical.NativeBodyFrame: the contact groups live under the separate interior.

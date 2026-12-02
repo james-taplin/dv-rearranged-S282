@@ -136,7 +136,7 @@ namespace RearrangedS282
             float shift = ThreeCylinderFrontSteps.Shift(twoToOneFront, leverY);
             threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, shift, hide);
             var steps = threeCylinderFrontSteps; var contacts = steps.Edit;
-            string colliders = $"{steps.Contacts} contact mesh(es): {contacts.Steps} step, {contacts.Rails} grab rail, {contacts.Toolboxes} gear chest, {contacts.Boards} board and {contacts.Brackets} bracket island(s); {steps.LegacyStairs} legacy front stair box(es)";
+            string colliders = $"{steps.Contacts} contact mesh(es): {contacts.Steps} step, {contacts.Rails} grab rail, {contacts.Toolboxes} gear chest, {contacts.Boards} board and {contacts.Brackets} bracket island(s); {steps.LegacyStairs} legacy front stair box(es); gear chest lid: {steps.Lids} renderer(s), {steps.LidColliders} collider(s) (and on each interactables reload)";
             if (hide)
                 Main.Logger.Log($"Three-cylinder test (high-speed): running boards ({steps.Boards}), front steps ({steps.Steps}), front grab rails ({steps.Rails}) and gear chest ({steps.Toolboxes}) hidden; {colliders} removed or disabled.");
             else
