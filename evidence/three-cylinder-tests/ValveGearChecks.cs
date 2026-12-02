@@ -137,8 +137,8 @@ internal static class ValveGearChecks
             C(leverBack >= m.CasingFrontZ + .03f, $"{m.Name}: levers stay ahead of the outside casings ({(leverBack - m.CasingFrontZ) * 1000:F0} mm)");
             C(leverFront <= 11.23f - .1f, $"{m.Name}: levers stay behind the pilot cross-member (front z{leverFront:F3})");
             C(valveY + V.LeverHalfDepth <= 2.6096185f - .65f - .1f, $"{m.Name}: levers stay below the boiler");
-            // The fulcrum stretcher (ThreeCylinderParts) sits FulcrumRise below the lever plane; any lead wheel under the levers must pass beneath it.
-            float stretcherBottom = valveY - ThreeCylinderValveGear.FulcrumRise - .025f;
+            // The fulcrum stretcher (ThreeCylinderParts) stands on the pilot plate; any lead wheel under the levers must pass beneath it.
+            float stretcherBottom = ThreeCylinderValveGear.PilotDeckTop;
             foreach (var (leadZ, leadR) in m.Lead)
                 if (leadZ + leadR > leverBack && leadZ - leadR < leverFront)
                     C(stretcherBottom > 2f * leadR + .1f, $"{m.Name}: fulcrum stretcher clears the lead wheel at z{leadZ:F2} ({(stretcherBottom - 2f * leadR) * 1000:F0} mm)");

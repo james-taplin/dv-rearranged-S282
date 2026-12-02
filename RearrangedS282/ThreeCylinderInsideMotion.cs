@@ -42,7 +42,7 @@ namespace RearrangedS282
 
         // Gresley conjugated gear (ThreeCylinderValveGear), present when the native
         // valve spindles and the outside casings' front face are supplied.
-        private Transform rightValve, leftValve;
+        private Transform rightValve, leftValve, carFrame;
         private float casingFrontZ = float.NaN;
         private readonly ThreeCylinderValveGear.MidTracker rightMid = new ThreeCylinderValveGear.MidTracker(),
             leftMid = new ThreeCylinderValveGear.MidTracker();
@@ -75,6 +75,8 @@ namespace RearrangedS282
             owner.enabled = false;
             owner.drive = rightDrive; owner.rightWheel = rightCrankWheel; owner.leftWheel = leftCrankWheel; owner.retire = retirement;
             owner.rodSource = rodMaterial;
+            var car = rightDrive.GetComponentInParent<TrainCar>();
+            owner.carFrame = car != null ? car.transform : null;
             owner.casingSource = casingMaterial != null && casingMaterial.sharedMaterial != null ? casingMaterial : null;
             if (rightValveRod != null && leftValveRod != null && !float.IsNaN(casingFrontZ) && !float.IsInfinity(casingFrontZ))
             { owner.rightValve = rightValveRod; owner.leftValve = leftValveRod; owner.casingFrontZ = casingFrontZ; }
@@ -186,7 +188,12 @@ namespace RearrangedS282
             Place(twoToOne, Pt(levers.Fulcrum), Yaw(levers.ShortEnd - levers.LeftTip));
             Place(equalLever, Pt(levers.EqualCentre), Yaw(levers.RightTip - levers.EqualCentre));
             Place(link, Pt(levers.EqualCentre), Quaternion.identity);
-            Place(fulcrumBracket, Pt(levers.Fulcrum), Quaternion.identity);
+            // The stretcher's underside rests on the pilot plate (car frame), wherever the lever is.
+            var bracketAt = Pt(levers.Fulcrum);
+            if (carFrame != null)
+                bracketAt.y = transform.InverseTransformPoint(carFrame.TransformPoint(new Vector3(0f, ThreeCylinderValveGear.PilotDeckTop, 0f))).y
+                    + FulcrumRise + ThreeCylinderValveGear.StretcherHalfThickness;
+            Place(fulcrumBracket, bracketAt, Quaternion.identity);
             Place(leftGland, new Vector3(-ValveX, y, casingFrontZ), Quaternion.identity);
             Place(rightGland, new Vector3(ValveX, y, casingFrontZ), Quaternion.identity);
             Place(insideGland, new Vector3(0f, y, InsideCoverFrontZ(m)), Quaternion.identity);

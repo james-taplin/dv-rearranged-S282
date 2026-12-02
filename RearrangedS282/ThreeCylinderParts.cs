@@ -352,7 +352,7 @@ namespace RearrangedS282
         // up to the lever, and fork cheeks either side of it.
         internal static Part FulcrumBracket(float frameHalfSpan, float rise, float leverHalfDepth, float bossRadius)
         {
-            var part = Box(Finish.Rod, new Vector3(2f * frameHalfSpan, .05f, .12f), new Vector3(0f, -rise, 0f));
+            var part = Box(Finish.Rod, new Vector3(2f * frameHalfSpan, 2f * ThreeCylinderValveGear.StretcherHalfThickness, .12f), new Vector3(0f, -rise, 0f));
             part.Append(Box(Finish.Rod, new Vector3(.16f, rise - leverHalfDepth - .02f, .09f), new Vector3(0f, -(rise + leverHalfDepth + .02f) * .5f, 0f)));
             foreach (float s in new[] { -1f, 1f })
                 part.Append(Box(Finish.Rod, new Vector3(bossRadius * 2.6f, .022f, bossRadius * 2.6f), new Vector3(0f, s * (leverHalfDepth + .013f), 0f)));

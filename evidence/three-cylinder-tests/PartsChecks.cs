@@ -171,8 +171,7 @@ internal static class PartsChecks
                 }
             C(minPair >= .005f, $"{n}: 2:1 and equal lever bosses never touch ({minPair * 1000:F0} mm)");
             C(minGland >= .003f, $"{n}: equal lever right end clears the outside gland ({minGland * 1000:F0} mm)");
-            float stretcherY = valveY - M.FulcrumRise;
-            C(stretcherY - .025f > mk.Lead.Max(l => l.R) * 2f + .1f, $"{n}: fulcrum stretcher above the pony truck");
+            C(V.PilotDeckTop > mk.Lead.Max(l => l.R) * 2f + .1f, $"{n}: fulcrum stretcher (on the pilot plate) above the pony truck");
             C(M.FrameHalfSpan < L.WheelInnerFaceX, $"{n}: fulcrum stretcher between the frames");
             report.Add($"  {n}: crosshead-to-gland {(glandRear - crossFront) * 1000:F0} mm, flange-to-boiler {(boiler - flangeTop) * 1000:F0} mm, " +
                 $"lever bosses {minPair * 1000:F0} mm, lever-to-gland {minGland * 1000:F0} mm, inside cover-to-lever {(z1 - M.LeverEndRadius - domeFront - P.GlandLength) * 1000:F0} mm");

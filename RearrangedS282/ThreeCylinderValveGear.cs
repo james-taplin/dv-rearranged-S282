@@ -35,7 +35,12 @@ namespace RearrangedS282
         // planes; the fulcrum bracket stands on a frame stretcher FulcrumRise below them.
         internal const float LeverEndRadius = .045f, FulcrumBossRadius = .065f, EqualBossRadius = .055f;
         internal const float ExtensionTail = .25f, InsideSpindleTail = 1f, SpindleRadius = .03f;
-        internal const float FrameHalfSpan = .60f, FulcrumRise = .25f;
+        internal const float FrameHalfSpan = .60f, FulcrumRise = .25f, StretcherHalfThickness = .025f;
+        // James, 2 Dec 2026: the stretcher stands on the pilot plate, not hanging off the lever.
+        // Top of the native pilot plate (s282a_pilot_frame, car y1.039 over z10.70..11.35,
+        // build/body-contact-3.0.5 LOD0). The bracket keeps its own height for now, so its
+        // fork no longer reaches the 2:1 lever.
+        internal const float PilotDeckTop = 1.039f;
 
         internal struct XZ
         {
