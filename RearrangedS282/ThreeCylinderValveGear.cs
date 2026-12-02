@@ -34,7 +34,12 @@ namespace RearrangedS282
         // Detailed parts (ThreeCylinderParts): boss radii fit the .12 m between the lever
         // planes; the fulcrum bracket stands on a frame stretcher FulcrumRise below them.
         internal const float LeverEndRadius = .045f, FulcrumBossRadius = .065f, EqualBossRadius = .055f;
-        internal const float ExtensionTail = .25f, InsideSpindleTail = 1f, SpindleRadius = .03f;
+        internal const float ExtensionTail = .25f, SpindleRadius = .03f;
+        // Inside spindle (James, 2 Dec 2026): from the universal joint at the equal lever's inside end
+        // to the centre of the inside cylinder's front cover, angled, on any layout. Its length is the
+        // joint-to-cover distance at mid travel plus InsideSpindleTail (scaled) inside the cylinder.
+        internal const float InsideSpindleTail = .25f;
+        internal static float InsideSpindleLength(float midJointToCover, float scale) => midJointToCover + InsideSpindleTail * scale;
         internal const float FrameHalfSpan = .60f, FulcrumRise = .25f, StretcherHalfThickness = .025f;
         // James, 2 Dec 2026: the stretcher stands on the pilot plate, not hanging off the lever.
         // Top of the native pilot plate (s282a_pilot_frame, car y1.039 over z10.70..11.35,

@@ -29,6 +29,15 @@ internal static class InsideLayoutChecks
         ("0-8-0 / 0-8-2 / 0-8-4", 1f, .32f, 10.54f, new (float, float)[0]),
         ("4-8-0 / 4-8-2", 1f, 0f, 10.22f, new[] { (8.30f, .345f), (10.60f, .345f) }),
         ("4-8-4 Northern", 1f, 0f, 10.22f, new[] { (8.30f, .31f), (10.60f, .31f) }),
+        // James, 2 Dec 2026: full coverage will be 2-6-x, 2-8-x, 2-10-x and 2-12-x; these two are not offered yet
+        // (ThreeCylinderPolicy). Drive frames from the 3.1.0 structural report (linkageFrames): 2-10-x the native
+        // drive with the native cylinders (steam connections z9.497, as the 2-8-x); 2-12-x the drive at z+1.1,
+        // scale .84 (y and z), cylinder side a further TwelveSmallCylinderAdvanceM (.10) forward, so its casing
+        // front is 1.1 + .84 x 10.22 + .10 (derived, not measured). Lead pony assumed at the stock place.
+        // The 2-6-x (drive 1.11 about .7 m forward, cylinders at stock) cannot follow its drive: the inside
+        // front cover would stand near z11.64, ahead of the buffer beam (z11.354); it waits for its own placement.
+        ("2-10-0 / 2-10-2 / 2-10-4", 1f, 0f, 10.22f, new[] { (10.55f, .355f) }),
+        ("2-12-0 / 2-12-2", .84f, 1.1f, 1.1f + .84f * 10.22f + .10f, new[] { (10.55f, .355f) }),
     };
     // The two layouts the detailed-part solids were logged on (PartsChecks).
     internal static (string Name, float Scale, float Offset, float CasingFrontZ, (float Z, float R)[] Lead)[] Mikados => new[] { Layouts[0], Layouts[1] };

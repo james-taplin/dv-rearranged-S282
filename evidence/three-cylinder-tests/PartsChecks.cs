@@ -136,6 +136,7 @@ internal static class PartsChecks
                 ("lever link", P.LeverLink(V.TwoToOneLeverAhead - V.EqualLeverAhead, V.LeverHalfDepth, .04f)),
                 ("fulcrum bracket", P.FulcrumBracket(M.FrameHalfSpan, M.FulcrumRise, V.LeverHalfDepth, M.FulcrumBossRadius)),
                 ("spindle extension", P.SpindleExtension(V.TwoToOneLeverAhead + M.ExtensionTail, S(M.SpindleRadius))),
+                ("universal joint knuckle", P.UJointKnuckle(S(M.SpindleRadius))), ("universal joint spindle", P.UJointSpindle(M.InsideSpindleLength(.5f, 1f), S(M.SpindleRadius))),
                 ("joint pin", P.JointPin(V.PinRadius, V.LeverHalfDepth + .02f)) };
             foreach (var (name, part) in parts) Valid(part, $"{n} {name}");
 

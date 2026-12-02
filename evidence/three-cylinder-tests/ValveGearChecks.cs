@@ -12,6 +12,7 @@ using Newtonsoft.Json.Linq;
 using RearrangedS282;
 using L = RearrangedS282.ThreeCylinderInsideLayout;
 using V = RearrangedS282.ThreeCylinderValveGear;
+using P = RearrangedS282.ThreeCylinderParts;
 
 internal static class ValveGearChecks
 {
@@ -123,7 +124,7 @@ internal static class ValveGearChecks
             float s = m.Scale;
             float valveY = V.NativeValveY * s;
             // Swept envelope of every lever point over a revolution of each native cutoff curve (scaled).
-            float leverFront = float.MinValue, leverBack = float.MaxValue, insideMin = float.MaxValue;
+            float leverFront = float.MinValue, leverBack = float.MaxValue, insideMin = float.MaxValue, insideMax = float.MinValue;
             foreach (var c in curves)
                 for (int k = 0; k < 720; k++)
                 {
@@ -131,7 +132,7 @@ internal static class ValveGearChecks
                     var g = V.Solve((c.At(p + 2f / 3f) - c.Mid) * s, (c.At(p) - c.Mid) * s, x, m.CasingFrontZ);
                     foreach (var q in new[] { g.LeftSpindle, g.RightSpindle, g.LeftTip, g.Fulcrum, g.ShortEnd, g.EqualCentre, g.RightTip, g.InsideTip })
                     { leverFront = Math.Max(leverFront, q.Z); leverBack = Math.Min(leverBack, q.Z); }
-                    insideMin = Math.Min(insideMin, g.InsideTip.Z);
+                    insideMin = Math.Min(insideMin, g.InsideTip.Z); insideMax = Math.Max(insideMax, g.InsideTip.Z);
                 }
             leverFront += V.LeverHalfWidth; leverBack -= V.LeverHalfWidth;
             C(leverBack >= m.CasingFrontZ + .03f, $"{m.Name}: levers stay ahead of the outside casings ({(leverBack - m.CasingFrontZ) * 1000:F0} mm)");
@@ -142,14 +143,34 @@ internal static class ValveGearChecks
             foreach (var (leadZ, leadR) in m.Lead)
                 if (leadZ + leadR > leverBack && leadZ - leadR < leverFront)
                     C(stretcherBottom > 2f * leadR + .1f, $"{m.Name}: fulcrum stretcher clears the lead wheel at z{leadZ:F2} ({(stretcherBottom - 2f * leadR) * 1000:F0} mm)");
-            // Inside cylinder front cover at the lever height: the spindle's gland.
-            var axisFront = L.AxisPoint(L.CylinderFrontS);
-            float coverZ = m.Offset + axisFront.Z * s, coverY = axisFront.Y * s, coverR = (L.CylinderRadius + .012f) * s;
-            C(Math.Abs(valveY - coverY) <= coverR - .06f, $"{m.Name}: inside valve spindle enters the inside cylinder's front cover ({(coverR - Math.Abs(valveY - coverY)) * 1000:F0} mm inside its edge)");
-            float spindleReach = V.EqualLeverAhead + 1f;
-            float tipMin = insideMin;
-            C(tipMin - spindleReach < coverZ - .05f, $"{m.Name}: inside spindle stays engaged in the cover gland");
-            C(tipMin > coverZ + .05f, $"{m.Name}: inside spindle tip stays ahead of the cover ({(tipMin - coverZ) * 1000:F0} mm)");
+            // Inside spindle (James, 2 Dec 2026): from a universal joint behind the equal lever's inside
+            // end, angled to the centre of the inside cylinder's front cover, on every layout.
+            var axisFront = L.AxisPoint(L.CylinderFrontS - L.CoverThickness);
+            float coverY = axisFront.Y * s + L.Axis.Y * P.DomeFront, coverZ = m.Offset + axisFront.Z * s + L.Axis.Z * P.DomeFront;
+            float r = V.SpindleRadius * s, hingeBack = P.UJointHingeBack(r);
+            (float dy, float dz, float len) Rod(float tipZ) { float dy = valveY - coverY, dz = tipZ - hingeBack - coverZ; return (dy, dz, (float)Math.Sqrt(dy * dy + dz * dz)); }
+            float Pitch((float dy, float dz, float len) v) => (float)(Math.Atan2(v.dy, v.dz) * 180.0 / Math.PI);
+            var near = Rod(insideMin); var far = Rod(insideMax); var mid = Rod(m.CasingFrontZ + V.EqualLeverAhead);
+            float glandPitch = Pitch(mid), swing = Math.Max(Math.Abs(Pitch(near) - glandPitch), Math.Abs(Pitch(far) - glandPitch));
+            C(near.dz > 0f, $"{m.Name}: universal joint stays ahead of the inside cylinder's front cover");
+            // The cover gland swivels with the spindle; the joint's shapes clear at any pitch (ThreeCylinderParts).
+            float pitchMax = Math.Max(Math.Abs(Pitch(near)), Math.Abs(Pitch(far)));
+            C(pitchMax <= 60f, $"{m.Name}: inside spindle pitch stays within 60 degrees ({pitchMax:F1})");
+            float yokeToGland = near.len - P.UJointYokeBaseRadii * r - P.GlandLength;
+            C(yokeToGland >= .03f, $"{m.Name}: spindle yoke clears the cover gland ({yokeToGland * 1000:F0} mm)");
+            float spindle = V.InsideSpindleLength(mid.len, s), tailFar = spindle - far.len;
+            C(tailFar >= .1f, $"{m.Name}: inside spindle stays engaged in the cover gland ({tailFar * 1000:F0} mm in)");
+            // Spindle end inside the cylinder at closest approach: behind the cover centre along the axis and off it.
+            {
+                float ux = near.dz / near.len, uy = near.dy / near.len, tail = spindle - near.len;
+                float endY = coverY - uy * tail, endZ = coverZ - ux * tail;
+                float relY = endY - coverY, relZ = endZ - coverZ;
+                float along = -(relY * L.Axis.Y + relZ * L.Axis.Z), off = Math.Abs(relY * L.Axis.Z - relZ * L.Axis.Y);
+                float depth = P.DomeFront + (L.CylinderFrontS - L.CylinderRearS - 2f * L.CoverThickness) * s;
+                C(along <= depth - .05f, $"{m.Name}: inside spindle end stays inside the cylinder ({(depth - along) * 1000:F0} mm short of the rear cover)");
+                C(off <= L.CylinderRadius * s - r - .02f, $"{m.Name}: inside spindle stays within the bore ({off * 1000:F0} mm off the axis)");
+            }
+            report.Add($"{m.Name}: inside spindle pitch {glandPitch:F1} deg at mid travel (swing {swing:F1}), joint-to-cover {near.len:F3}..{far.len:F3} m");
             report.Add($"{m.Name}: lever plane y{valveY:F3}, levers z{leverBack:F3}..{leverFront:F3}, inside cover z{coverZ:F3}");
         }
     }

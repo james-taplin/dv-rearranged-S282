@@ -381,6 +381,41 @@ namespace RearrangedS282
             return turned;
         }
 
+        // Universal joint at the equal lever's inside end (James, 2 Dec 2026: the inside spindle is
+        // angled down to the centre of the inside cylinder's front cover). All sizes in spindle radii r.
+        // Knuckle, along local z: fork cheeks over and under the lever end on its vertical pin (z = 0),
+        // a block, and a tongue carrying the horizontal cross pin at z = -UJointHingeBack(r).
+        // Yoke, about that cross pin (local z = 0, the spindle running back along -z): cheeks either
+        // side of the tongue, a base and the spindle. Shapes stay clear of each other at any pitch.
+        internal const float UJointHingeRadii = 13f / 3f, UJointYokeBaseRadii = 8f / 3f;
+        internal static float UJointHingeBack(float r) => UJointHingeRadii * r;
+
+        internal static Part UJointKnuckle(float r)
+        {
+            float hinge = UJointHingeBack(r);
+            var part = Box(Finish.Rod, new Vector3(3.2f * r, 3.6f * r, 2.33f * r), new Vector3(0f, 0f, -1.667f * r));
+            foreach (float s in new[] { -1f, 1f })
+                part.Append(Box(Finish.Rod, new Vector3(3.2f * r, .4f * r, 2.33f * r), new Vector3(0f, s * 2.4f * r, .667f * r)));
+            float tongueFront = -2.833f * r, tongueBack = -hinge - .833f * r;
+            part.Append(Box(Finish.Rod, new Vector3(1.6f * r, 2.4f * r, tongueFront - tongueBack), new Vector3(0f, 0f, (tongueFront + tongueBack) * .5f)));
+            // Cross pin through tongue and yoke cheeks, with heads outside the cheeks.
+            var pin = Lathe(Finish.Rod, new[] { new Vector2(-1.67f * r, .75f * r), new Vector2(-1.47f * r, .75f * r), new Vector2(-1.47f * r, .4f * r),
+                new Vector2(1.47f * r, .4f * r), new Vector2(1.47f * r, .75f * r), new Vector2(1.67f * r, .75f * r) }, 12);
+            part.Append(pin, p => p + new Vector3(0f, 0f, -hinge));
+            return part;
+        }
+
+        // Spindle from the joint's cross pin (local z = 0) back to z = -length.
+        internal static Part UJointSpindle(float length, float r)
+        {
+            float baseFront = -1.667f * r, baseBack = -UJointYokeBaseRadii * r;
+            var part = Box(Finish.Rod, new Vector3(2.67f * r, 2.2f * r, baseFront - baseBack), new Vector3(0f, 0f, (baseFront + baseBack) * .5f));
+            foreach (float s in new[] { -1f, 1f })
+                part.Append(Box(Finish.Rod, new Vector3(.4f * r, 2.2f * r, 2.5f * r), new Vector3(s * 1.13f * r, 0f, -.417f * r)));
+            part.Append(Rod(Finish.Rod, r, 0f, length + baseBack, 12), XToZ(new Vector3(0f, 0f, -length)));
+            return part;
+        }
+
         // Stuffing-box gland on a chest or cover face, along local z from 0 forward.
         internal static Part Gland(float spindleRadius)
         {

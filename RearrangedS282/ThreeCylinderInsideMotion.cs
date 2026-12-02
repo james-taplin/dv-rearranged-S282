@@ -46,10 +46,10 @@ namespace RearrangedS282
         private float casingFrontZ = float.NaN;
         private readonly ThreeCylinderValveGear.MidTracker rightMid = new ThreeCylinderValveGear.MidTracker(),
             leftMid = new ThreeCylinderValveGear.MidTracker();
-        private Transform leftExtension, rightExtension, twoToOne, equalLever, link, fulcrumBracket, insideSpindle, leftGland, rightGland, insideGland;
+        private Transform leftExtension, rightExtension, twoToOne, equalLever, link, fulcrumBracket, insideSpindle, insideKnuckle, leftGland, rightGland, insideGland;
         private readonly Transform[] leverPins = new Transform[6];
         internal ThreeCylinderValveGear.Levers LastLevers { get; private set; }
-        private const float ExtensionTail = ThreeCylinderValveGear.ExtensionTail, InsideSpindleTail = ThreeCylinderValveGear.InsideSpindleTail,
+        private const float ExtensionTail = ThreeCylinderValveGear.ExtensionTail,
             SpindleRadius = ThreeCylinderValveGear.SpindleRadius, FrameHalfSpan = ThreeCylinderValveGear.FrameHalfSpan, FulcrumRise = ThreeCylinderValveGear.FulcrumRise,
             LeverEndRadius = ThreeCylinderValveGear.LeverEndRadius, FulcrumBossRadius = ThreeCylinderValveGear.FulcrumBossRadius, EqualBossRadius = ThreeCylinderValveGear.EqualBossRadius;
         private static readonly Quaternion RodAxis = Quaternion.Euler(15f, 0f, 0f);
@@ -147,7 +147,12 @@ namespace RearrangedS282
             float x = ValveX, r = S(SpindleRadius);
             leftExtension = Show("Conjugated gear left spindle extension", P.SpindleExtension(ThreeCylinderValveGear.TwoToOneLeverAhead + ExtensionTail, r));
             rightExtension = Show("Conjugated gear right spindle extension", P.SpindleExtension(ThreeCylinderValveGear.EqualLeverAhead + ExtensionTail, r));
-            insideSpindle = Show("Conjugated gear inside valve spindle", P.SpindleExtension(ThreeCylinderValveGear.EqualLeverAhead + InsideSpindleTail, r));
+            // The inside spindle hangs from a universal joint on the equal lever and runs down to the
+            // centre of the inside cylinder's front cover.
+            var cover = InsideCoverCentre(DriveToRoot());
+            var hingeMid = new Vector3(0f, ValveY, casingFrontZ + ThreeCylinderValveGear.EqualLeverAhead - P.UJointHingeBack(r));
+            insideSpindle = Show("Conjugated gear inside valve spindle", P.UJointSpindle(ThreeCylinderValveGear.InsideSpindleLength((hingeMid - cover).magnitude, scale), r));
+            insideKnuckle = Show("Conjugated gear inside spindle universal joint", P.UJointKnuckle(r));
             // Levers in their own frames: the 2:1 lever about its fulcrum (long arm to -x),
             // the equal lever about its centre (right end +x, inside end -x).
             twoToOne = Show("Conjugated gear 2:1 lever", P.Lever(new Vector2(-x, 0f), new Vector2(x * .5f, 0f), Vector2.zero, D, LeverEndRadius, FulcrumBossRadius));
@@ -184,7 +189,16 @@ namespace RearrangedS282
             Vector3 Pt(ThreeCylinderValveGear.XZ p) => new Vector3(p.X, y, p.Z);
             Place(leftExtension, Pt(levers.LeftSpindle), Quaternion.identity);
             Place(rightExtension, Pt(levers.RightSpindle), Quaternion.identity);
-            Place(insideSpindle, Pt(new ThreeCylinderValveGear.XZ(0f, levers.InsideTip.Z)), Quaternion.identity);
+            // Universal joint: the knuckle follows the lever end; the spindle swings about its cross
+            // pin to the front cover's centre, through a swivel gland that follows it (the lever end
+            // travels fore-aft, so the spindle's angle changes: up to about 10 degrees on the high-speed Mikado).
+            var tip = Pt(new ThreeCylinderValveGear.XZ(0f, levers.InsideTip.Z));
+            float hingeBack = P.UJointHingeBack(S(SpindleRadius));
+            var hinge = tip - Vector3.forward * hingeBack;
+            var cover = InsideCoverCentre(m);
+            Place(insideKnuckle, tip, Quaternion.identity);
+            Place(insideSpindle, hinge, Quaternion.LookRotation(hinge - cover, Vector3.up));
+            Place(insideGland, cover, Quaternion.LookRotation(hinge - cover, Vector3.up));
             Place(twoToOne, Pt(levers.Fulcrum), Yaw(levers.ShortEnd - levers.LeftTip));
             Place(equalLever, Pt(levers.EqualCentre), Yaw(levers.RightTip - levers.EqualCentre));
             Place(link, Pt(levers.EqualCentre), Quaternion.identity);
@@ -196,19 +210,17 @@ namespace RearrangedS282
             Place(fulcrumBracket, bracketAt, Quaternion.identity);
             Place(leftGland, new Vector3(-ValveX, y, casingFrontZ), Quaternion.identity);
             Place(rightGland, new Vector3(ValveX, y, casingFrontZ), Quaternion.identity);
-            Place(insideGland, new Vector3(0f, y, InsideCoverFrontZ(m)), Quaternion.identity);
             var points = new[] { levers.LeftTip, levers.Fulcrum, levers.ShortEnd, levers.EqualCentre, levers.RightTip, levers.InsideTip };
             for (int i = 0; i < points.Length; i++) Place(leverPins[i], Pt(points[i]), Quaternion.identity);
         }
 
-        // Inside cylinder's front cover surface at the lever-plane height, in the root
-        // frame: where the inside spindle's gland seats.
-        private float InsideCoverFrontZ(Matrix4x4 m)
+        // Centre of the inside cylinder's front cover face (its boss), in the root frame:
+        // where the angled inside spindle's gland seats.
+        private Vector3 InsideCoverCentre(Matrix4x4 m)
         {
             var joint = Point(m, L.AxisPoint(L.CylinderFrontS - L.CoverThickness));
             var axis = m.MultiplyVector(new Vector3(0f, L.Axis.Y, L.Axis.Z)).normalized;
-            float rho = Mathf.Abs(ValveY - joint.y);
-            return joint.z + P.CoverSurface(S(L.CylinderRadius), rho, true) * axis.z;
+            return joint + axis * P.DomeFront;
         }
 
         private Vector3 Point(Matrix4x4 m, L.YZ p, float x = 0f) => m.MultiplyPoint3x4(new Vector3(x, p.Y, p.Z));
