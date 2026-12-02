@@ -16,6 +16,9 @@ namespace RearrangedS282
         private readonly List<(MeshRenderer renderer, bool enabled)> steamHidden = new List<(MeshRenderer, bool)>();
         private Transform steamBody;
         private SteamPipePresentation steamPresentation;
+        // James, 2 Dec 2026: the articulated route's opening in the native frame box
+        // (ArticulatedSteamRoute.FrameBoxOpening, cut by ThreeCylinderBodyCut).
+        private ThreeCylinderBodyCut.Result steamFrameCut;
         private bool steamSuspended = true;
         private int steamExpected;
 
@@ -146,6 +149,7 @@ namespace RearrangedS282
                 steamPresentation.Initialize(steamBody, loco, cylinders.ToArray(), steamNative.ToArray(), articulation);
                 foreach (var renderer in legacy) { steamHidden.Add((renderer, renderer.enabled)); renderer.enabled = false; }
                 steamSuspended = false;
+                if (articulated) OpenFrameBoxForSteam();
                 explosionMaterials?.Refresh(steamPresentation.Renderers);
                 Main.Logger.Log("Steam connections: " + WheelArrangement.WheelArrangementNames[id] + "; " + steamExpected +
                     " cylinder sockets; " + (articulated ? steamPresentation.ArticulatedFamily + " (rigid sections, ball joints, posed links)"
@@ -153,6 +157,21 @@ namespace RearrangedS282
                     : "native boiler fittings, original Franklin manifolds and adaptive flanged runs") + ".");
             }
             catch { SuspendSteamConnections(); throw; }
+        }
+
+        private void OpenFrameBoxForSteam()
+        {
+            var design = steamPresentation.Design;
+            if (design == null) return;
+            var opening = ArticulatedSteamRoute.FrameBoxOpening(design);
+            if (!opening.Open) return;
+            float CarZ(float z) => loco.transform.InverseTransformPoint(steamBody.TransformPoint(new Vector3(0f, 1f, z))).z;
+            float cutZ = CarZ(opening.CutZ);
+            var plates = opening.Plates.Select(p => (CarZ(p.Rear), CarZ(p.Front))).ToList();
+            steamFrameCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plates);
+            if (steamFrameCut.Cut == 0) Main.Logger.Warning("Steam connections: the native frame box was not found to open for the articulated pipework (already opened or reshaped).");
+            else Main.Logger.Log($"Steam connections: frame box opened ahead of z{cutZ:F3} on {steamFrameCut.Cut} body LOD(s); {steamFrameCut.Plates} boiler support plate(s)" +
+                (plates.Count > 0 ? " over " + string.Join(", ", plates.Select(p => $"z{p.Item1:F2}..{p.Item2:F2}")) + "." : "."));
         }
 
         private void RefreshSteamConnectionsForTender()
@@ -169,6 +188,7 @@ namespace RearrangedS282
         private void SuspendSteamConnections()
         {
             steamSuspended = true;
+            steamFrameCut?.Restore(); steamFrameCut = null;
             RestoreSteamSources();
             if (steamPresentation != null)
             {

@@ -1,3 +1,35 @@
+## 2 December 2026: articulated frame-box opening (3.2.0 source; committed only; not built for install, installed, pushed or published)
+
+James's in-game look showed steam pipes passing through the long native frame box under the boiler. James chose option 1: open the box.
+
+The front saddle arms ran through the box's walls (s282a_body island, x +/-.517 with inner walls at |x| .219). On curves the exhaust slip and receiver barrels did too. The fit lab had treated these walls as an "intended straddle", which was wrong.
+
+`ArticulatedSteamRoute.FrameBoxOpening(design)` reuses the three-cylinder cut (`ThreeCylinderBodyCut`, which now accepts several plate spans):
+- The box opens from 0.10 m behind the first front-engine or moving pipe inside it.
+- Thin outer boiler support plates (x .492..517) are kept from the cut to z9.88. They stop wherever a front pipe could cross them, allowing for its sweep at 3 deg about the front pin.
+- `WheelRearranger.OpenFrameBoxForSteam` applies the cut after the articulated pipework and restores it in `SuspendSteamConnections`.
+- Opening per layout:
+  - Simple layouts open from about z9.2-9.4 and the triplexes from z9.4. Most have no plate ahead of the saddle; the 2-4-4-2 and Little Boy keep one.
+  - Compounds open from z3.5-5.0, because of the receiver barrel at the centreline. Their plates run to z~9.45.
+
+The fit lab now models the cut box and plates per case. Contacts with the remaining native frames are no longer exempt.
+
+Results:
+- No layout has box or plate contact at 0 or +/-3 deg.
+- At +/-6 deg the saddle and receiver sleeves touch the plates. The air-pump pipe touch is unchanged.
+- Still present and not addressed:
+  - Rear static pipes cross the native main frames (x .35) on 37, 41, 42, 43, 46 and 52.
+  - The compound receiver barrel crosses them at +/-3 deg on 41 and 46.
+  - Little Boy's front castings cross them at z8.4.
+
+Validators: ThreeCylinder, SteamPipes, SteamDuctMeshes, StructuralMatrix, StructuralReadiness, PipeClearance and DuctPresentation pass. BodyTransitionChecks still fails to compile its harness (missing CaptureDynamo/MultiplayerSync stubs), as it did before this change. Core build: 0 warnings, 0 errors.
+
+Not checked in game:
+- how the opened frames look;
+- whether a later body-length presentation replaces the cut mesh (the cut then stays off until the pipework is reapplied).
+
+Note: the 3.1.0 release session installed a 3.1.1 test build over the 3.2.0 install. Reinstall 3.2.0 before testing this branch.
+
 ## 2 December 2026: 3.1.1 air-pump fix carried into 3.2.x-indev (version stays 3.2.0)
 
 James asked for af88ce7c (the 3.1.1 2-12-x air-pump move) on this branch, followed by a new build and install. The code, fixture and handover note were cherry-picked. The 3.1.1 version identity was dropped: Info.json and both projects remain at 3.2.0. The original 3.1.1 entry follows below.

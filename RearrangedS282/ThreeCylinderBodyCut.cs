@@ -45,7 +45,11 @@ namespace RearrangedS282
         }
 
         // cutZ and plateFrontZ in car metres (z forward).
-        internal static Result Apply(TrainCar car, float cutZ, float plateFrontZ)
+        internal static Result Apply(TrainCar car, float cutZ, float plateFrontZ) => Apply(car, cutZ, new[] { (cutZ, plateFrontZ) });
+
+        // Several plate spans (rear, front) in car metres: the articulated pipework keeps the
+        // plates either side of the pipes that cross them (ArticulatedSteamRoute.FrameBoxOpening).
+        internal static Result Apply(TrainCar car, float cutZ, IList<(float Rear, float Front)> plateSpans)
         {
             var result = new Result();
             var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
@@ -57,10 +61,10 @@ namespace RearrangedS282
                 var filter = root != null ? root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_body") : null;
                 var original = filter != null ? filter.sharedMesh : null;
                 if (original == null) continue;
-                var copy = Cut(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, cutZ, plateFrontZ, out bool plates);
+                var copy = Cut(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, cutZ, plateSpans, out int plates);
                 if (copy == null) continue;
                 filter.sharedMesh = copy;
-                result.Cut++; if (plates) result.Plates += 2;
+                result.Cut++; result.Plates += plates;
                 // Only put the original back while this copy is still shown; a later body
                 // presentation that replaced it owns that mesh.
                 result.Add(() => { if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original; Object.Destroy(copy); });
@@ -68,9 +72,9 @@ namespace RearrangedS282
             return result;
         }
 
-        private static Mesh Cut(Mesh source, Matrix4x4 toCar, float cutZ, float plateFrontZ, out bool plates)
+        private static Mesh Cut(Mesh source, Matrix4x4 toCar, float cutZ, IList<(float Rear, float Front)> plateSpans, out int plates)
         {
-            plates = false;
+            plates = 0;
             if (!source.isReadable) return null;
             var vertices = source.vertices;
             int n = vertices.Length;
@@ -132,13 +136,14 @@ namespace RearrangedS282
             for (int i = 0; i < n && sample < 0; i++)
                 if (Find(i) == box && car[i].z < cutZ - .1f && Mathf.Abs(car[i].x) > BoxHalfWidth - .01f && car[i].y < 1.6f) sample = i;
             if (sample < 0) for (int i = 0; i < n && sample < 0; i++) if (Find(i) == box) sample = i;
-            float front = Mathf.Min(plateFrontZ, max[box].z);
-            if (front > cutZ + .1f)
+            foreach (var span in plateSpans)
             {
-                plates = true;
+                float rear = Mathf.Max(cutZ, span.Rear), front = Mathf.Min(span.Front, max[box].z);
+                if (!(front > rear + .1f)) continue;
+                plates += 2;
                 // Normals take the inverse transpose of the mesh-to-car matrix: toCar transposed.
                 var normalToMesh = toCar.transpose;
-                foreach (var quad in PlateQuads(cutZ, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized))
+                foreach (var quad in PlateQuads(rear, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized))
                 {
                     var tangentDirection = toMesh.MultiplyVector(Mathf.Abs(quad.CarNormal.x) > .5f ? Vector3.forward : Vector3.right).normalized;
                     int start = list.Count;

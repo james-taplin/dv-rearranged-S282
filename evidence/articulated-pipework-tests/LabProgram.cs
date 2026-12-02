@@ -166,11 +166,14 @@ internal static class LabProgram
             }
             if (middleFrame != null) middleFrame.localRotation = Quaternion.identity;
             frontFrame.localRotation = Quaternion.identity; late.Invoke(actor, null);
+            var opening = ArticulatedSteamRoute.FrameBoxOpening(actor.Design);
             cases.Add(new { id, name, compound, franklin, triplex, scale = s, pinZ = pin.z, middlePinZ = triplex ? (float?)middlePinZ : null,
                 family = actor.ArticulatedFamily, notes = actor.RouteNotes.ToArray(),
                 corridor = new { actor.Design.FixedX, actor.Design.FixedY, actor.Design.LinkY, actor.Design.ReceiverY },
                 spans = actor.Spans.Select(p => new { p.Name, owner = p.Owner.ToString(), p.LengthM }).ToArray(),
-                renderers = actor.PieceCount, placed, poses });
+                renderers = actor.PieceCount, placed, poses,
+                frameOpening = new { open = opening.Open, cutZ = opening.CutZ, plates = opening.Plates.Select(p => new[] { p.Rear, p.Front }).ToArray() } });
+            Console.WriteLine(opening.Open ? $"{id} frame box opened from z{opening.CutZ:0.000}; plates " + string.Join(", ", opening.Plates.Select(p => $"z{p.Rear:0.00}..{p.Front:0.00}")) : $"{id} frame box left closed");
             Console.WriteLine($"{id} {name}: {actor.ArticulatedFamily}; {actor.PieceCount} renderers; corridor X{actor.Design.FixedX:0.000} Y{actor.Design.FixedY:0.000} link {actor.Design.LinkY:0.000}" +
                 (actor.Design.ReceiverY > 0 ? $" receiver {actor.Design.ReceiverY:0.000}" : "") + (actor.RouteNotes.Any() ? "; " + string.Join("; ", actor.RouteNotes) : ""));
             actor.Release();

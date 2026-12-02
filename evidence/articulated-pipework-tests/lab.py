@@ -47,16 +47,62 @@ for name, sel in parts.items():
     if any(k in name for k in ['AirTank', 'AirPump', 'Lubricator', 'RunningBoards', 'BellAirLine']) and 'Support' not in name:
         named_fixed[name.replace('get', '').replace('Mesh', '')] = tri[sel]
         excluded |= sel
-# Native frame plates that stay on the boiler (vertical, |x| .2..0.53, below
-# the running gear's top): the front saddle and HP fork straddle them as real
-# saddles straddle frames, so they are reported apart from the boiler.
+# The native frame box between the frames (s282a_body island, x +/-.517, y .852..1.946,
+# inner walls at |x| .219). The articulated pipework opens it per case as the runtime
+# does (ArticulatedSteamRoute.FrameBoxOpening + ThreeCylinderBodyCut): box kept behind
+# the cut, thin outer plates (x .492..517, y .86..1.91) from the cut to plateFrontZ.
 nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nrm /= np.linalg.norm(nrm, axis=1)[:, None] + 1e-12
 cen = tri.mean(1)
-plate = (~excluded) & (np.abs(nrm[:, 0]) > .95) & (np.abs(cen[:, 0]) > .2) & (np.abs(cen[:, 0]) < .53) & (cen[:, 1] < 1.7)
-plate |= (~excluded) & (np.abs(nrm[:, 1]) > .95) & (np.abs(cen[:, 1] - .852) < .01)
-# ...and the plates' narrow end caps (vertical, facing along the frames).
-plate |= (~excluded) & (np.abs(nrm[:, 2]) > .95) & (np.ptp(tri[:, :, 0], axis=1) < .06) & (np.abs(cen[:, 0]) > .2) & (np.abs(cen[:, 0]) < .53) & (cen[:, 1] < 1.7)
-fixed = [('boiler/body', tri[~excluded & ~plate]), ('native frame plates', tri[plate])] + list(named_fixed.items())
+parent = np.arange(len(v))
+def find(a):
+    while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
+    return a
+for t in f:
+    for b in t[1:]:
+        ra, rb = find(t[0]), find(b)
+        if ra != rb: parent[ra] = rb
+seen = {}
+for i, k in enumerate(map(tuple, np.round(v * 1e4).astype(int))):
+    if k in seen:
+        ra, rb = find(i), find(seen[k])
+        if ra != rb: parent[ra] = rb
+    else: seen[k] = i
+island = np.array([find(i) for i in range(len(v))])[f[:, 0]]
+box = np.zeros(len(f), bool)
+for r in np.unique(island):
+    m = island == r; t = tri[m].reshape(-1, 3); lo, hi = t.min(0), t.max(0)
+    if abs(lo[0] + .517) < .03 and abs(hi[0] - .517) < .03 and abs(lo[1] - .852) < .03 and abs(hi[1] - 1.946) < .03: box |= m
+box &= ~excluded
+# Other vertical native ironwork between |x| .2 and .53 below the running gear: the main frames.
+frames = (~excluded) & (~box) & (((np.abs(nrm[:, 0]) > .95) | (np.abs(nrm[:, 2]) > .95)) & (np.abs(cen[:, 0]) > .2) & (np.abs(cen[:, 0]) < .53) & (cen[:, 1] < 1.7))
+fixed = [('boiler/body', tri[~excluded & ~box & ~frames]), ('native main frames', tri[frames])] + list(named_fixed.items())
+box_tri = tri[box]
+
+def plate_tris(z0, z1):
+    out = []
+    for side in (-1, 1):
+        a, b = side * .492, side * .517
+        corners = lambda x0, x1: None
+        for (x0, x1) in [(a, a), (b, b)]:
+            q = [(x0, .86, z0), (x0, 1.91, z0), (x1, 1.91, z1), (x1, .86, z1)]
+            out += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+        for y in (.86, 1.91):
+            q = [(a, y, z0), (b, y, z0), (b, y, z1), (a, y, z1)]
+            out += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+        for z in (z0, z1):
+            q = [(a, .86, z), (b, .86, z), (b, 1.91, z), (a, 1.91, z)]
+            out += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+    return np.asarray(out, float).reshape(-1, 3, 3)
+
+def case_fixed(case):
+    o = case.get('frameOpening') or {}
+    if not o.get('open'): return fixed + [('native frame box', box_tri)]
+    kept = box_tri[box_tri[:, :, 2].max(1) <= o['cutZ'] + .005]
+    extra = [('native frame box (cut)', kept)]
+    spans = [plate_tris(a, b) for a, b in o.get('plates', []) if b > a + .1]
+    if spans: extra.append(('boiler support plates', np.concatenate(spans)))
+    return fixed + extra
+
 clearance = json.loads((root / 'evidence/wheel-clearance-tests/native-clearance.json').read_text())
 tv = np.asarray(clearance['tanks'][0]['vertices']); tf = np.asarray(clearance['tanks'][0]['triangles'])
 tanks = tv[tf]
@@ -142,7 +188,7 @@ for case in data['cases']:
         found = []
         for name, owner, p in pipes:
             if owner == 'neck': continue
-            for label, obstacle in fixed:
+            for label, obstacle in case_fixed(case):
                 hit = crossings(p, obstacle)
                 # The retained native neck seats into the smokebox by design.
                 if label == 'boiler/body' and len(hit) and owner == 'body':
@@ -233,7 +279,7 @@ def draw_scene(draw, groups, camera, up, box, origin, size, perspective=None):
 perspective_scale = 1.0
 if render:
     pick = [55, 42, 38, 46, 50, 31, 43, 52]
-    body_ctx = tri[~excluded]
+    body_ctx = tri[~excluded & ~box]
     body_ctx = body_ctx[(body_ctx[:, :, 1].min(1) < 2.6) & (body_ctx[:, :, 2].max(1) > -0.5)]
     for case in data['cases']:
         if case['id'] not in pick: continue
@@ -246,7 +292,7 @@ if render:
             groups = []
             right_side = lambda t: t[(t[:, :, 0].mean(1) > -0.2)]
             groups.append((right_side(body_ctx), (205, 207, 210)))
-            for label, t in fixed[1:]: groups.append((right_side(t), (190, 192, 196)))
+            for label, t in case_fixed(case)[1:]: groups.append((right_side(t), (190, 192, 196)))
             for c in pose['casings']:
                 groups.append((np.asarray(c['vertices'])[np.asarray(c['triangles']).reshape(-1, 3)], (150, 154, 160)))
             for m in pose['meshes']:
