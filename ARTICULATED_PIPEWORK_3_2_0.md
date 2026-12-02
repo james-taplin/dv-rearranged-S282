@@ -72,6 +72,61 @@ lifting-arm bracket reach Y ≈ 1.70 s.
    ironwork; endpoint ≤ 3 mm, fixed lengths, gland engagement, zero colliders;
    broadside and front-quarter renders.
 
+## As built (checkpoint, 2 December 2026)
+
+Changes from the plan after the fit lab measured the native ironwork:
+
+- **Between the front cylinders the boiler keeps native frame faces.** The
+  inward-facing plates at |x| .219 run from z1.8 to z10.5, with a floor at
+  y.852. A taller panel under the smokebox has its lower edge falling from
+  (z9.31, y1.466) to (z10.505, y.852). The air-pump delivery pipe runs aft at
+  x.57 y1.155–1.197 for z9.05–9.95. Frame stays and the right bracket end at
+  z8.85. So there is no single Y casting at the chest level.
+- **Front saddle casting.** One front-owned cross casting runs between the
+  front chests: low (y ≈ frame top + .02 + its radius, under the air-pump
+  pipe), with z clamped to 8.95–9.70. It carries the exhaust on every layout
+  and the LP steam on compounds. It straddles the native frame plates, as a
+  real saddle straddles frames. The lab reports those crossings separately as
+  "native frame plates".
+- **Compound receiver.** The ball sits on the pin axis as planned. The packed
+  sleeve ends .32 m behind the saddle, and a short neck drops forward into the
+  casting.
+- **Front exhaust.** A riser from the casting (leaning .10 m forward on
+  compounds, clear of the receiver neck) goes to a ball, then a slip, then a
+  ball under a flange on the smokebox saddle underside (y1.818). The exhaust
+  is live-pipe size (1.0×): at 1.3× it had no rise.
+- **Rocker.** The chest ball and the knuckle sit in slim cups whose rims stay
+  below the ball's equator. The rocker stands .06 m outboard and trails aft
+  (.25 × rise), so link and rocker meet at an open angle and the tubes do not
+  overlap outside the ball. Its reach is 6.7–7.5° of the 8° design yaw.
+
+Fit lab (Validate.ArticulatedPipework.ps1), all 14 layouts:
+
+- **Checks.** 350 pass: endpoints within 3 mm through ±6° synthetic yaw,
+  fixed span lengths, and no colliders.
+- **Neutral pose.** Every layout is clear apart from the saddle straddling the
+  frame plates, except the 2-10-10-2 (46):
+  - **2-10-10-2 (46):** its rear chests sit under the firebox (z1.69). The HP
+    fork now stays below the firebox-side brackets (y < 1.27) and outboard of
+    the ash pan, rises once clear of it and turns in before the front engine's
+    springs (from z3.70). Its receiver ball is 1.15 m ahead of the pin.
+    Remaining: the original 3.1.0 rear intake manifolds touch the native
+    injector pipes beside the firebox (unchanged from 3.1.0), and the fork
+    meets a frame-plate ledge at |x| .35 as it turns in.
+  - **Little Boy (50):** fixed. Its chests sit behind the window, so the
+    saddle arms leave the chest above the right-hand bracket (y1.145) and drop
+    into the saddle at z8.95.
+- **±3° synthetic yaw.** The front exhaust slip and the saddle cross the
+  native panel edges and frame faces, which stay on the boiler while the front
+  engine swings, as the native front-engine parts already do. At ±6° the
+  air-pump pipe is also touched.
+- Yaw angles are synthetic; the real in-game yaw is not measured offline.
+
+Other validators: SteamDuctMeshes, SteamPipes, DuctPresentation and
+PipeClearance pass. The old multi-engine synthetic header cases in
+ActorProgram/ClearanceProgram are retired, since articulated presentation
+needs the real roots and pins. Stage 3 builds with 0 warnings.
+
 ## Still needs James in game
 
 Broadside and low front-quarter views on straight track and left/right bends,

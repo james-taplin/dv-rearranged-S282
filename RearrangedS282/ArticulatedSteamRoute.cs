@@ -20,7 +20,8 @@ namespace RearrangedS282
         internal const float ReservoirOuterX = 1.02f, ReservoirBottom = 1.61f;
         internal const float LubricatorBottom = 1.80f;
         internal const float FrameCrossTop = 1.20f;        // body cross member, centreline z 6.5..7.6
-        internal const float AshPanFront = 2.95f;          // firebox/ash pan fills the centre behind this
+        internal const float AshPanFront = 2.95f;
+        internal const float FireboxBracketBottom = 1.27f; // brackets either side of the firebox, z~1-2.5          // firebox/ash pan fills the centre behind this
         internal const float SmokeboxFrontUnderside = 1.754f, SmokeboxRearUnderside = 1.80f, SmokeboxStep = 9.6f;
         internal const float SmokeboxFrontLimit = 10.05f;  // compressor z10.155, front boiler support z10.48
         internal const float NativeChestZ = 9.49695f, NativeGuideYokeFront = 8.92f;
@@ -281,7 +282,9 @@ namespace RearrangedS282
             bool ashPan = rearZ < AshPanFront;
             float armX = ashPan ? .64f : .30f;
             float turnZ = ashPan ? AshPanFront + .05f : rearZ + .18f;
-            float mergeZ = turnZ + armX + .05f;
+            // Under the firebox the fork turns in straight after the ash pan,
+            // behind the next engine's spring gear.
+            float mergeZ = ashPan ? turnZ + .45f : turnZ + armX + .05f;
             var pin = input.FrontPin;
             float ballZ = Math.Max(pin.z, mergeZ + .10f + HousingDepth * ball);
             var pinBall = new Vector3(0f, y, ballZ);
@@ -293,9 +296,16 @@ namespace RearrangedS282
             {
                 var chest = rear.First(c => c.Side == side);
                 float chestY = chest.Top.y - .12f * chest.Scale / .843f;
+                // Under the firebox the arm stays below the firebox-side
+                // brackets (|x| .55-.80, y1.27-1.47) and outboard of the ash
+                // pan (|x| <= .44) until it is clear forward of the ash pan.
+                float armY = ashPan ? Math.Min(y, FireboxBracketBottom - .86f * r - .02f) : y;
+                if (ashPan) chestY = Math.Min(chestY, armY);
                 var root = new Vector3(side * (chest.InnerX - .035f), chestY, chest.Top.z);
-                var points = new List<Vector3> { root, new Vector3(side * armX, y, chest.Top.z + .12f) };
-                if (turnZ > chest.Top.z + .20f) points.Add(new Vector3(side * armX, y, turnZ));
+                var points = new List<Vector3> { root, new Vector3(side * armX, armY, chest.Top.z + .12f) };
+                if (turnZ > chest.Top.z + .20f) points.Add(new Vector3(side * armX, armY, turnZ));
+                // Back up to receiver height before turning in over the frame ledges.
+                if (armY < y - .01f) points.Add(new Vector3(side * armX, y, turnZ + .16f));
                 points.Add(merge + Vector3.forward * .14f);
                 design.Runs.Add(new Run { Name = (side > 0 ? "right" : "left") + " HP exhaust to receiver", Owner = chest.Owner, Points = points.ToArray(), Radius = r * .86f });
             }
@@ -324,6 +334,7 @@ namespace RearrangedS282
         internal const float SaddlePanelX = .219f, SaddlePanelRearZ = 9.31f, SaddlePanelTopY = 1.466f, SaddlePanelFall = .514f;
         internal const float AirPumpRunBottom = 1.155f, FrontFrameTop = .915f, SmokeboxSaddleUnderside = 1.818f, SmokeboxSaddleRearZ = 9.10f;
         internal const float SaddleWindowRear = 8.95f, SaddleWindowFront = 9.70f;
+        internal const float FrontBracketFront = 8.85f, FrontBracketTop = 1.145f;
         internal static float SaddlePanelBottom(float z) => SaddlePanelTopY - SaddlePanelFall * (z - SaddlePanelRearZ);
 
         internal struct Saddle { internal float Z, Y, Radius; }
@@ -356,10 +367,23 @@ namespace RearrangedS282
                 float halfLength = .25f * chest.Scale;
                 // Never forward of the window: the air-pump delivery pipe drops to y1.01 at z9.8.
                 float rootZ = Math.Max(chest.Face.z - 1.6f * halfLength, Math.Min(Math.Min(chest.Face.z + halfLength, SaddleWindowFront), saddle.Z));
-                var root = new Vector3(side * (chest.InnerX - .035f), saddle.Y, rootZ);
-                var points = Math.Abs(rootZ - saddle.Z) > .05f
-                    ? new[] { root, new Vector3(side * armX, saddle.Y, saddle.Z), centre }
-                    : new[] { root, centre };
+                Vector3[] points;
+                if (rootZ < FrontBracketFront + .03f)
+                {
+                    // Chest behind the window: leave the chest high, clear over
+                    // the right-hand bracket (x.21-.71, y.92-1.145, z8.69-8.85)
+                    // and drop into the saddle just inboard of the air-pump pipe.
+                    float high = FrontBracketTop + rc * .92f + .02f;
+                    var root = new Vector3(side * (chest.InnerX - .035f), high, rootZ);
+                    points = new[] { root, new Vector3(side * (armX - .05f), high, saddle.Z), centre };
+                }
+                else
+                {
+                    var root = new Vector3(side * (chest.InnerX - .035f), saddle.Y, rootZ);
+                    points = Math.Abs(rootZ - saddle.Z) > .05f
+                        ? new[] { root, new Vector3(side * armX, saddle.Y, saddle.Z), centre }
+                        : new[] { root, centre };
+                }
                 design.Runs.Add(new Run { Name = (side > 0 ? "right" : "left") + " front saddle arm", Owner = Owner.Front, Radius = rc * .92f, Points = points });
             }
             design.Castings.Add(new Casting { Name = "front saddle centre", Owner = Owner.Front, Centre = centre, Axis = Vector3.right, Stations = Boss(rc, .34f) });

@@ -1,3 +1,14 @@
+## 2 December 2026: articulated steam pipework rework (3.2.0 source; committed; built and installed for James's test; not pushed or published)
+
+James: implement the articulated steam pipework design doc (low feeds, link and rocker crossings, centreline receiver, exhaust slip) so it looks good, articulates and doesn't clip.
+
+See ARTICULATED_PIPEWORK_3_2_0.md, "As built":
+- Geometry: `ArticulatedSteamRoute.cs`.
+- Posing: `SteamPipePresentation` articulated branch.
+- Lab: Validate.ArticulatedPipework.ps1.
+
+All 14 articulated layouts pass the fit lab (350 checks). Little Boy bracket fixed. On the 2-10-10-2 the HP fork is rerouted clear of the firebox brackets and front springs; its original 3.1.0 rear manifolds still touch the injector pipes. On curves the swinging engines still cross native frame faces. Installed as a 3.2.0 test build over 3.1.0, with the game closed. Only RearrangedS282.dll (SHA256 940DA8B0…AA25A), RearrangedS282.Multiplayer.dll (3EC8F163…48198) and Info.json (3.2.0) were replaced. The previous three files are backed up in build/install-backup-3.1.0 (local, not committed). In game, check 55 and 42 first: straight track and both bends, broadside and low front-quarter views.
+
 ## 2 December 2026: 3.1.0 release documents (committed; release package built locally; not uploaded, pushed or published)
 
 James: after a good run and a passing structural test on the installed compressor-joint build (core 10998658, from 4511ed69), make a clean 3.1.0 Nexus UMM release with updated documents and the Info.json HomePage that DVModManager uses.

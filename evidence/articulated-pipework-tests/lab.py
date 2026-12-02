@@ -126,6 +126,7 @@ for case in data['cases']:
         items = []
         for name, t in engine_parts.items():
             if case['franklin'] and 'LiftingArm' in name: continue
+            if 'Trailing' in name: continue  # trailing truck belongs to the boiler end, not an engine
             m = t.copy(); m[:, :, 1] *= s; m[:, :, 2] = m[:, :, 2] * s + off
             if m[:, :, 2].max() < lo + .1 or m[:, :, 2].min() > hi - .1: continue
             items.append((name.replace('get', '').replace('Mesh', ''), m))
