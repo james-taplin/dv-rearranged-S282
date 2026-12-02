@@ -588,6 +588,15 @@ namespace RearrangedS282
                 var rear = fixedChests.Where(c => c.Side == side).OrderBy(c => c.Top.z).First();
                 var cylinder = pairs.First(p => p.Chest == rear).Cylinder;
                 var forward = rear.Forward; var up = rear.Up;
+                if (rear.Top.z < ArticulatedSteamRoute.AshPanFront)
+                {
+                    // Under the firebox the broad original casting reaches back
+                    // into the native injector pipes (z1.25-1.38): the feed drops
+                    // straight onto a boss on the chest top instead.
+                    rear.HasManifold = true; rear.ManifoldForward = up;
+                    rear.ManifoldInlet = rear.Top + up * .075f;
+                    continue;
+                }
                 var rotation = Quaternion.LookRotation(forward, up);
                 float s = Math.Max(MinimumVisualScale, cylinder.Scale);
                 var scale = new Vector3(side * s, s, s);

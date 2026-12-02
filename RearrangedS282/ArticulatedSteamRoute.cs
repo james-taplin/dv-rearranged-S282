@@ -180,11 +180,25 @@ namespace RearrangedS282
             var turn = new Vector3(x, y, low.z - .42f);
             if (!rear.HasManifold) throw new ArgumentException("Rear chest manifold inlet is unavailable.");
             var inlet = rear.ManifoldInlet; var forward = Unit(rear.ManifoldForward);
-            var lead = inlet + forward * .35f;
-            var descend = new Vector3(x, y, lead.z + .55f);
             var points = new List<Vector3> { start, low, turn };
-            if (descend.z < turn.z - .05f) points.Add(descend);
-            points.Add(lead); points.Add(inlet);
+            if (forward.y > .9f)
+            {
+                // Chest-top seat (no original manifold): the run comes aft just
+                // high enough to turn straight down onto a boss on the chest,
+                // whose casing top stands ~.05 m above the recorded socket.
+                float high = Math.Max(y, inlet.y + 1.6f * design.Radius);
+                var descendTop = new Vector3(x, high, inlet.z + .45f);
+                if (descendTop.z < turn.z - .05f) points.Add(descendTop);
+                points.Add(new Vector3(inlet.x, high, inlet.z)); points.Add(inlet);
+                design.Castings.Add(new Casting { Name = (side > 0 ? "right" : "left") + " rear chest feed boss", Owner = rear.Owner, Centre = inlet - Vector3.up * .04f, Axis = Vector3.up, Stations = Boss(design.Radius, .10f) });
+            }
+            else
+            {
+                var lead = inlet + forward * .35f;
+                var descend = new Vector3(x, y, lead.z + .55f);
+                if (descend.z < turn.z - .05f) points.Add(descend);
+                points.Add(lead); points.Add(inlet);
+            }
             return new Run { Name = (side > 0 ? "right" : "left") + " fixed live-steam run", Owner = Owner.Body, Points = points.ToArray(), Radius = design.Radius };
         }
 
@@ -316,7 +330,8 @@ namespace RearrangedS282
             // LP steam to both chests; see FrontSaddle).
             var saddle = FrontSaddle(input, design);
             float sleeve = .20f;
-            float sleeveFront = saddle.Z - .32f;
+            // Gland flange stays behind the boiler saddle shoulders (z9.31) as it swings.
+            float sleeveFront = Math.Min(saddle.Z - .32f, SaddlePanelRearZ - .17f);
             var mouth = new Vector3(0f, y, sleeveFront - sleeve);
             design.Runs.Add(new Run { Name = "receiver inlet neck", Owner = Owner.Front, Radius = r,
                 Points = new[] { new Vector3(0f, y, sleeveFront - .02f), new Vector3(0f, y, sleeveFront + .10f), new Vector3(0f, saddle.Y, saddle.Z) } });
@@ -333,7 +348,7 @@ namespace RearrangedS282
         // the pump itself from z9.906; frame stays and brackets ending z8.85.
         internal const float SaddlePanelX = .219f, SaddlePanelRearZ = 9.31f, SaddlePanelTopY = 1.466f, SaddlePanelFall = .514f;
         internal const float AirPumpRunBottom = 1.155f, FrontFrameTop = .915f, SmokeboxSaddleUnderside = 1.818f, SmokeboxSaddleRearZ = 9.10f;
-        internal const float SaddleWindowRear = 8.95f, SaddleWindowFront = 9.70f;
+        internal const float SaddleWindowRear = 8.95f, SaddleWindowFront = 9.66f;
         internal const float FrontBracketFront = 8.85f, FrontBracketTop = 1.145f;
         internal static float SaddlePanelBottom(float z) => SaddlePanelTopY - SaddlePanelFall * (z - SaddlePanelRearZ);
 
@@ -347,7 +362,9 @@ namespace RearrangedS282
             var front = input.Chests.Where(c => c.Owner == Owner.Front).ToArray();
             float rc = Math.Min(design.Radius * ExhaustRatio * 1.1f, (AirPumpRunBottom - .012f - FrontFrameTop - .02f) * .5f);
             float frontZ = front.Average(c => c.Face.z);
-            float z = Math.Max(SaddleWindowRear, Math.Min(SaddleWindowFront, frontZ));
+            // Chests well behind the window (Little Boy) keep the saddle at the chests,
+            // behind the bracket and air-pump pipe, straddling the frame plates.
+            float z = frontZ < SaddleWindowRear - .35f ? frontZ : Math.Max(SaddleWindowRear, Math.Min(SaddleWindowFront, frontZ));
             float y = FrontFrameTop + .02f + rc;
             return new Saddle { Z = z, Y = y, Radius = rc };
         }
@@ -389,14 +406,19 @@ namespace RearrangedS282
             design.Castings.Add(new Casting { Name = "front saddle centre", Owner = Owner.Front, Centre = centre, Axis = Vector3.right, Stations = Boss(rc, .34f) });
             // Riser to the saddle ball; on a compound it leans forward clear of
             // the receiver neck that enters the same casting from behind.
-            float lean = input.Compound ? .10f : 0f;
+            // The saddle ball sits low, its housing sunk into the casting, so
+            // the whole swinging lower end stays under the boiler saddle's
+            // shoulders (|x| .22-.32 from y1.47) as the front engine swings.
+            // On a compound it moves forward on a short nozzle, clear of the
+            // receiver neck entering the same casting from behind.
+            float lean = input.Compound ? .20f : 0f;
             float underside = SmokeboxSaddleUnderside;
             var upper = new Vector3(0f, underside - .035f - 1.1f * ball, Math.Max(SmokeboxSaddleRearZ, saddle.Z + lean));
-            var lower = new Vector3(0f, saddle.Y + rc + .02f + HousingDepth * ball, saddle.Z + lean);
+            var lower = new Vector3(0f, saddle.Y + rc + .3f * ball, saddle.Z + lean);
             if (upper.y - lower.y < .20f) { design.Notes.Add("front exhaust omitted: no rise below the smokebox"); return; }
-            var riserAxis = Unit(lower - centre);
-            design.Runs.Add(new Run { Name = "front exhaust riser", Owner = Owner.Front, Radius = r, Points = new[] { centre, lower - riserAxis * (HousingDepth * ball) } });
-            design.Joints.Add(new Joint { Name = "front exhaust saddle ball", Owner = Owner.Front, Centre = lower, Axis = -riserAxis, PipeRadius = r });
+            if (lean > 0f)
+                design.Runs.Add(new Run { Name = "front exhaust nozzle", Owner = Owner.Front, Radius = r, Points = new[] { centre, new Vector3(0f, saddle.Y, lower.z) } });
+            design.Joints.Add(new Joint { Name = "front exhaust saddle ball", Owner = Owner.Front, Centre = lower, Axis = -Vector3.up, PipeRadius = r });
             design.Joints.Add(new Joint { Name = "smokebox exhaust ball", Owner = Owner.Body, Centre = upper, Axis = Vector3.up, PipeRadius = r });
             // Continuous flange against the underside; the housing is buried above it.
             design.Castings.Add(new Casting { Name = "smokebox exhaust boss", Owner = Owner.Body, Centre = new Vector3(0f, underside - .014f, upper.z), Axis = Vector3.up,
@@ -441,14 +463,15 @@ namespace RearrangedS282
             float h = pipe * 1.28f, half = length * .5f;
             return new[] { new Vector2(-half, pipe * .98f), new Vector2(-half + .012f, h), new Vector2(half - .012f, h), new Vector2(half, pipe * .98f) };
         }
-        // Packed gland: follower flange, body, and bolted end; bore receives the barrel.
+        // Packed gland: follower flange, body, and bolted end; bore receives the
+        // barrel with 10% clearance so the two faceted surfaces never cut.
         internal static Vector2[] Gland(float pipe, float length)
         {
             float body = pipe * 1.2f, flange = pipe * 1.42f;
             return new[] {
-                new Vector2(0f, pipe * 1.04f), new Vector2(.004f, flange), new Vector2(.034f, flange), new Vector2(.04f, body * 1.02f),
+                new Vector2(0f, pipe * 1.10f), new Vector2(.004f, flange), new Vector2(.034f, flange), new Vector2(.04f, body * 1.02f),
                 new Vector2(.05f, body), new Vector2(length - .05f, body), new Vector2(length - .04f, flange), new Vector2(length - .004f, flange),
-                new Vector2(length, pipe * 1.02f) };
+                new Vector2(length, pipe * 1.10f) };
         }
 
         // Knuckle on the circle |K-S| = link, |K-C| = arm nearest the chest-carried

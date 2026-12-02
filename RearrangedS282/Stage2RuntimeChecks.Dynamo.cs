@@ -143,9 +143,10 @@ namespace RearrangedS282
             for(int i=0;i<30;i++)yield return new WaitForFixedUpdate();
             var baseline=CaptureDynamo(subject);suite["onBaseline"]=baseline;
             var start=new JObject();yield return SampleDynamoSeconds(subject,start);suite["onBeforeConversions"]=start;
-            foreach(int id in DynamoOnCases.Concat(new[]{original}))
+            var dynamoCases=ArticulatedOnly?DynamoOnCases.Where(id=>id==10||WheelArrangement.IsArticulatedId(id)).ToArray():DynamoOnCases;
+            foreach(int id in dynamoCases.Concat(new[]{original}))
             {
-                Status="Generator-on body conversion "+(rows.Count+1)+"/"+(DynamoOnCases.Length+1)+": "+WheelArrangement.WheelArrangementNames[id];
+                Status="Generator-on body conversion "+(rows.Count+1)+"/"+(dynamoCases.Length+1)+": "+WheelArrangement.WheelArrangementNames[id];
                 var row=new JObject{["from"]=(int)runner.currentWA,["id"]=id};rows.Add(row);
                 var ready=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
                 while(ready.MoveNext())yield return ready.Current;

@@ -54,6 +54,8 @@ nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nrm /= np.linalg.n
 cen = tri.mean(1)
 plate = (~excluded) & (np.abs(nrm[:, 0]) > .95) & (np.abs(cen[:, 0]) > .2) & (np.abs(cen[:, 0]) < .53) & (cen[:, 1] < 1.7)
 plate |= (~excluded) & (np.abs(nrm[:, 1]) > .95) & (np.abs(cen[:, 1] - .852) < .01)
+# ...and the plates' narrow end caps (vertical, facing along the frames).
+plate |= (~excluded) & (np.abs(nrm[:, 2]) > .95) & (np.ptp(tri[:, :, 0], axis=1) < .06) & (np.abs(cen[:, 0]) > .2) & (np.abs(cen[:, 0]) < .53) & (cen[:, 1] < 1.7)
 fixed = [('boiler/body', tri[~excluded & ~plate]), ('native frame plates', tri[plate])] + list(named_fixed.items())
 clearance = json.loads((root / 'evidence/wheel-clearance-tests/native-clearance.json').read_text())
 tv = np.asarray(clearance['tanks'][0]['vertices']); tf = np.asarray(clearance['tanks'][0]['triangles'])

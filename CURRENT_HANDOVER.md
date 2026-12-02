@@ -1,3 +1,24 @@
+## 2 December 2026: articulated pipework clipping pass and articulated-only structural test (3.2.0 source; committed; rebuilt and reinstalled for James's full test; not pushed or published)
+
+James: fix all clipping if possible; add a structural test that runs as normal but only for the articulated layouts; rebuild and reinstall 3.2.0 (he will run the full test).
+
+Fit lab: every articulated layout is clear at rest and through ±3° of synthetic yaw, apart from the intended frame-plate straddles. Details are in ARTICULATED_PIPEWORK_3_2_0.md, "As built":
+- exhaust ball sunk into the saddle;
+- receiver gland behind the saddle shoulders;
+- Little Boy saddle at its chests;
+- 2-10-10-2 HP fork rerouted and chest-top drop feeds replacing its original rear casting.
+
+At ±6° the swinging front end still reaches the air-pump pipe, as the native front cylinders would.
+
+New button: articulated-only structural test (`Stage2RuntimeChecks.BeginArticulatedOnly`; the full button calls `BeginFull`, and `Begin()` itself is unchanged). The report goes to `stage2-runtime-checks-articulated.json`. The full test button and its report are unchanged.
+
+Validation:
+- Passing: Validate.ArticulatedPipework (14 layouts, 350 checks), StructuralMatrix, StructuralReadiness (its stub header gains the two new members), SteamDuctMeshes, SteamPipes, DuctPresentation and PipeClearance. Stage 3 core and the multiplayer bridge build with 0 warnings.
+- Not passing: BodyTransitionChecks. It was already failing before this work: its fixture lacks CaptureDynamo/CompareDynamo and several MultiplayerSync/S282Target members. I only added stubs for the new members.
+- Validate.DynamoJoint needs a -ProductionCore argument and was not run.
+
+Reinstalled with the game closed: RearrangedS282.dll FBB2A774…9BBB, RearrangedS282.Multiplayer.dll D67009E8…0332, Info.json 3.2.0. The 3.1.0 originals are still in build/install-backup-3.1.0.
+
 ## 2 December 2026: articulated steam pipework rework (3.2.0 source; committed; built and installed for James's test; not pushed or published)
 
 James: implement the articulated steam pipework design doc (low feeds, link and rocker crossings, centreline receiver, exhaust slip) so it looks good, articulates and doesn't clip.

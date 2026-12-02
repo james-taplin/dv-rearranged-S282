@@ -104,28 +104,51 @@ Fit lab (Validate.ArticulatedPipework.ps1), all 14 layouts:
 
 - **Checks.** 350 pass: endpoints within 3 mm through ±6° synthetic yaw,
   fixed span lengths, and no colliders.
-- **Neutral pose.** Every layout is clear apart from the saddle straddling the
-  frame plates, except the 2-10-10-2 (46):
-  - **2-10-10-2 (46):** its rear chests sit under the firebox (z1.69). The HP
-    fork now stays below the firebox-side brackets (y < 1.27) and outboard of
-    the ash pan, rises once clear of it and turns in before the front engine's
-    springs (from z3.70). Its receiver ball is 1.15 m ahead of the pin.
-    Remaining: the original 3.1.0 rear intake manifolds touch the native
-    injector pipes beside the firebox (unchanged from 3.1.0), and the fork
-    meets a frame-plate ledge at |x| .35 as it turns in.
-  - **Little Boy (50):** fixed. Its chests sit behind the window, so the
-    saddle arms leave the chest above the right-hand bracket (y1.145) and drop
-    into the saddle at z8.95.
-- **±3° synthetic yaw.** The front exhaust slip and the saddle cross the
-  native panel edges and frame faces, which stay on the boiler while the front
-  engine swings, as the native front-engine parts already do. At ±6° the
-  air-pump pipe is also touched.
+- **Neutral pose.** Every layout is clear apart from the intended saddle and
+  HP-fork straddles of the native frame plates. The lab reports those as
+  "native frame plates", including the plates' narrow end caps.
+- **±3° synthetic yaw.** Every layout is clear (apart from those straddles).
+  At ±6° the swinging front end reaches the air-pump delivery pipe (x.55),
+  and on some layouts the fixed feed reaches the front crosshead supports.
+  The front cylinders themselves would meet the same pipe at that angle.
+- Clipping fixes in this pass:
+  - **Exhaust ball sunk into the saddle.** The front exhaust's lower ball
+    housing now sits in the saddle casting, so the swinging lower end stays
+    under the boiler saddle shoulders (|x| .22–.32 from y1.47). On compounds
+    the ball sits .20 m forward on a nozzle, clear of the receiver neck.
+  - **Receiver gland aft of the shoulders.** The gland's front stays at or
+    behind z9.14, and the saddle window ends at z9.66, clear of the air-pump
+    drop at z9.8.
+  - **Little Boy (50).** Its chests are more than .35 m behind the window, so
+    the saddle stays at the chests, behind the right-hand bracket and the
+    air-pump pipe, straddling the frame plates.
+  - **2-10-10-2 (46).** Under the firebox the HP fork stays below the
+    firebox-side brackets and outboard of the ash pan, rises once clear and
+    turns in before the front engine's springs (from z3.70). The original
+    rear intake casting reached the native injector pipes, so the feed now
+    drops straight onto a boss on each chest top instead.
+  - **Gland bore.** It has 10% clearance, so the faceted barrel never cuts
+    the sleeve.
 - Yaw angles are synthetic; the real in-game yaw is not measured offline.
 
 Other validators: SteamDuctMeshes, SteamPipes, DuctPresentation and
 PipeClearance pass. The old multi-engine synthetic header cases in
 ActorProgram/ClearanceProgram are retired, since articulated presentation
 needs the real roots and pins. Stage 3 builds with 0 warnings.
+
+## Articulated-only structural test
+
+The mod settings show a second button: **RUN STRUCTURAL TEST — articulated
+layouts only**. It runs the same suites with the same checks:
+- running gear and powered tenders;
+- manual body conversions (stock returns kept);
+- generator-on conversions;
+- the Erie/2-10-10-2 tender sequence.
+
+It restricts every catalogue list to the 14 articulated layouts. The report
+goes to `stage2-runtime-checks-articulated.json` and carries
+`articulatedOnly: true`, so the full report and the 3.1.0 capture are
+not overwritten.
 
 ## Still needs James in game
 

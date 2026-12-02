@@ -14,7 +14,7 @@ if(-not $cases){throw 'Missing body transition cases'}
 $methods=@($cases,(Extract 'private static IEnumerator RunBodyChanges('),(Extract 'private static IEnumerator WaitForConversionReady('),(Extract 'internal static bool InspectRotation('),(Extract 'internal static bool StopForRotation('),(Extract 'internal static bool CanRunBodySuite(')) -join "`n"
 $source=Get-Content (Join-Path $PSScriptRoot 'RearrangedS282/Stage2RuntimeChecks.Rotation.cs') -Raw
 $methods+='internal const double RotationRollLimitDegrees=1.0;'+(Extract 'internal static double RelativeRoll(')+(Extract 'internal static void ValidateRotation(')
-$actual='using System;using System.Collections;using System.Collections.Generic;using System.Linq;using UnityEngine;using Newtonsoft.Json.Linq;namespace RearrangedS282 {internal static partial class Stage2RuntimeChecks {'+$methods+'}}'
+$actual='using System;using System.Collections;using System.Collections.Generic;using System.Linq;using UnityEngine;using Newtonsoft.Json.Linq;namespace RearrangedS282 {internal static partial class Stage2RuntimeChecks {internal static bool ArticulatedOnly;internal static bool InRun(int id)=>true;'+$methods+'}}'
 $switch=Get-Content (Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.Conventional.cs') -Raw
 $message=[regex]::Match($switch,'internal static string ConversionErrorMessage\(Exception ex\)\s*=>[^\r\n]+').Value
 $source=Get-Content (Join-Path $PSScriptRoot 'RearrangedS282/WheelRearranger.BodyLength.cs') -Raw

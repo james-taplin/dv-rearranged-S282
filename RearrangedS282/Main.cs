@@ -144,7 +144,15 @@ namespace RearrangedS282
 						&& !PowerDiagnostics.Recording
 #endif
 						&& GUILayout.Button("RUN STRUCTURAL TEST — two stationary S282s"))
-						Stage2RuntimeChecks.Begin();
+						Stage2RuntimeChecks.BeginFull();
+#if B99_ALL_STANDARD
+					if (!Stage2RuntimeChecks.Running && !MultiplayerSync.InSession
+#if B99_DIAGNOSTICS
+						&& !PowerDiagnostics.Recording
+#endif
+						&& GUILayout.Button("RUN STRUCTURAL TEST — articulated layouts only (writes stage2-runtime-checks-articulated.json)"))
+						Stage2RuntimeChecks.BeginArticulatedOnly();
+#endif
 #endif
 #if B99_ALL_STANDARD
 					GUILayout.Space(8);

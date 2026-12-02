@@ -27,7 +27,7 @@ namespace RearrangedS282
             LastReport=report;
             try
             {
-                System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,"stage2-runtime-checks.json"),report.ToString());
+                System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,ReportFileName),report.ToString());
                 reportWriteError=null;
             }
             catch(Exception ex) when(ex is System.IO.IOException||ex is UnauthorizedAccessException)
@@ -96,6 +96,9 @@ namespace RearrangedS282
             }
         }
 
+        // The settings buttons choose the scope; Begin itself is unchanged.
+        internal static void BeginFull() { if (Running) return; ArticulatedOnly = false; Begin(); }
+        internal static void BeginArticulatedOnly() { if (Running) return; ArticulatedOnly = true; Begin(); }
         internal static void Begin()
         {
             if (Running) return;
@@ -190,6 +193,13 @@ namespace RearrangedS282
             return true;
         }
 
+        // Articulated-only run: the same suites and checks, restricted to the
+        // articulated layouts (plus the stock returns) to shorten a test pass.
+        internal static bool ArticulatedOnly;
+        // Offline validators extract StructuralCases/BodyTransitionCases as
+        // written, so the restriction is applied where the runs consume them.
+        internal static bool InRun(int id) => !ArticulatedOnly || id == 10 || WheelArrangement.IsArticulatedId(id);
+        internal static string ReportFileName => ArticulatedOnly ? "stage2-runtime-checks-articulated.json" : "stage2-runtime-checks.json";
         internal static (int Id, bool Tender)[] StructuralCases() => Enumerable.Range(0, WheelArrangement.SupportedCount)
             .SelectMany(id => PoweredTenderPolicy.Supports(id) ? new[] { (id, false), (id, true) } : new[] { (id, false) }).ToArray();
 
@@ -357,7 +367,7 @@ namespace RearrangedS282
 
         private static IEnumerator RunBodySuite(WheelRearranger runner,TrainCar subject,TrainCar control)
         {
-            var report=new JObject{["version"]=Main.RunningVersion,["mode"]="repeated manual body conversions",["suiteSelectionReason"]="Subject already has body/mass selection enabled",
+            var report=new JObject{["version"]=Main.RunningVersion,["mode"]="repeated manual body conversions",["articulatedOnly"]=ArticulatedOnly,["suiteSelectionReason"]="Subject already has body/mass selection enabled",
                 ["subject"]=subject.ID,["control"]=control.ID,["passed"]=false};
             yield return RunBodyChanges(runner,subject,control,report);
             if((bool?)report["manualBodyConversionVerified"]==true)yield return RunDynamoOn(runner,subject,control,report);
@@ -372,7 +382,7 @@ namespace RearrangedS282
         {
             report["bodySuite"]=new JObject{["ran"]=true,["skipReason"]=null};
             report["bodySequence"]="Existing special cases, full ascending catalogue, return to stock, full descending catalogue, return to stock; manual body mode enabled.";
-            var cases=BodyTransitionCases();var rows=new JArray();report["bodyChanges"]=rows;
+            var cases=BodyTransitionCases().Where(InRun).ToArray();var rows=new JArray();report["bodyChanges"]=rows;
             report["manualBodyConversionVerified"]=false;
             int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;
             JObject controlBefore=null,rotationBaseline=null;bool prepared=false,restored=false;
@@ -542,12 +552,13 @@ namespace RearrangedS282
         private static IEnumerator RunAll(WheelRearranger runner, TrainCar subject, TrainCar control)
         {
             var results = new JArray();
-            var cases = StructuralCases();
+            var cases = StructuralCases().Where(c => InRun(c.Id) && (!ArticulatedOnly || c.Id != 10)).ToArray();
             var tenderPreferences = Main.settings?.poweredTenderArrangements?.ToArray() ?? Array.Empty<int>();
             var report = new JObject { ["build"] = "articulated-trial", ["version"] = Main.RunningVersion, ["subject"] = subject.ID,
                 ["control"] = control.ID, ["passed"] = false, ["started"] = true, ["expectedCases"] = cases.Length,
                 ["supportedArrangements"] = WheelArrangement.SupportedCount, ["arrangements"] = results };
             report["mode"]="running gear then manual body conversions";
+            report["articulatedOnly"]=ArticulatedOnly;
             report["suiteSelectionReason"]="Stock subject without body/mass selection enabled";
             report["bodySuite"]=new JObject{["ran"]=false,["skipReason"]="Running-gear preparation/restoration has not completed"};
             report["localSettings"] = Main.settings != null ? JObject.FromObject(Main.settings) : null;
