@@ -1,0 +1,66 @@
+Rearranged S282 settings
+
+Open Ctrl+F10, then REARRANGED S282 B99 FORK 3.1.1. Highlight a
+locomotive with the Wheel Rearranger radio. After changing its appearance,
+tender or trailing-truck preference, use REAPPLY CURRENT ARRANGEMENT
+with the locomotive stopped and the regulator closed.
+
+Tenders and trailing trucks
+
+Enable the powered tender for the layouts where you want it. The Erie uses
+it by default. Couple a regular S282 tender and reapply the layout. The
+tender draws steam from the locomotive boiler. Eligible layouts are marked
+in ARRANGEMENTS.txt. Tender wheelslip is simplified.
+On the 4-0-4 Drivers not found the powered tender is the only drive:
+the locomotive itself has no driving wheels.
+
+The locomotive trailing-truck option removes the truck on selected layouts
+and changes the driven share of the locomotive's weight. Tender trucks
+retain their own settings.
+
+Cylinders, running gear and oiling
+
+Working cylinder capacity follows the fitted casing automatically. Compound
+layouts use the rear high-pressure engine to feed the front low-pressure
+engine through a receiver. On a powered Erie the receiver also supplies
+the tender engine.
+
+Choose valve-gear appearance and truck styles in the mod settings. Curve
+drag and flange squeal are optional. Big-end oil cups are enabled by
+default. Enable automatic oiling if you want the cups filled and closed
+automatically.
+
+Saves and random spawns
+
+Random spawning uses the arrangements enabled in your pool. A manual radio
+selection is saved with the locomotive. Keep the mod enabled when saving a
+world whose converted locomotives you want to retain.
+
+Multiplayer
+
+For online play, install the same complete 3.1.1 package on every peer
+alongside DV Multiplayer 0.1.16.0-beta. Multiplayer is optional for solo
+play. Each player uses their own radio. The host controls guest permissions
+and the settings applied to shared locomotives.
+
+Three cylinders
+
+Open "Three cylinders - arrangement options" and tick each layout you
+want converted. The 17 layouts are marked 3 in ARRANGEMENTS.txt. Reapply
+the current arrangement while stopped with the regulator closed. Untick
+and reapply to go back to two cylinders. The third cylinder sits between
+the frames with its own inside motion and Gresley conjugated valve gear.
+Outside cranks are spaced at 120 degrees and the exhaust has six beats.
+The three cylinders keep the original total piston area, but each takes
+its own steam beat, so the locomotive pulls harder at speed and at short
+cutoff. All layouts are off by default, and updating keeps your existing
+choices. The structural test passed with every layout ticked; multiplayer
+has not been tested with this option yet.
+
+Trailing bogie frame
+
+Open "Four-wheel trailing trucks - bogie frame options" and tick the x-x-4
+layouts that should use the two-axle bogie frame of the 4-6-6-4 Little Boy.
+This changes the frame's look only; axles, wheels and physics are the same.
+It is ignored while that layout's trailing truck is removed. Reapply while
+stopped. All layouts are off by default.
