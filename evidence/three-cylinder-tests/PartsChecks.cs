@@ -135,6 +135,7 @@ internal static class PartsChecks
                 ("equal lever", P.Lever(new Vector2(V.NativeValveX * .5f, 0), new Vector2(-V.NativeValveX * .5f, 0), Vector2.zero, V.LeverHalfDepth, M.LeverEndRadius, M.EqualBossRadius)),
                 ("lever link", P.LeverLink(V.TwoToOneLeverAhead - V.EqualLeverAhead, V.LeverHalfDepth, .04f)),
                 ("fulcrum bracket", P.FulcrumBracket(M.FrameHalfSpan, M.FulcrumRise, V.LeverHalfDepth, M.FulcrumBossRadius)),
+                ("fulcrum bracket without pedestal", P.FulcrumBracket(M.FrameHalfSpan, V.LeverHalfDepth + .034f, V.LeverHalfDepth, M.FulcrumBossRadius, .0095f, false)),
                 ("spindle extension", P.SpindleExtension(V.TwoToOneLeverAhead + M.ExtensionTail, S(M.SpindleRadius))),
                 ("universal joint knuckle", P.UJointKnuckle(S(M.SpindleRadius))), ("universal joint spindle", P.UJointSpindle(M.InsideSpindleLength(.5f, 1f), S(M.SpindleRadius))),
                 ("joint pin", P.JointPin(V.PinRadius, V.LeverHalfDepth + .02f)) };

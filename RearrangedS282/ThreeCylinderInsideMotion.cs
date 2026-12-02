@@ -162,7 +162,9 @@ namespace RearrangedS282
             float deckY = carFrame != null
                 ? transform.InverseTransformPoint(carFrame.TransformPoint(new Vector3(0f, ThreeCylinderValveGear.PilotDeckTop, 0f))).y
                 : ValveY - ThreeCylinderValveGear.FulcrumRise - ThreeCylinderValveGear.StretcherHalfThickness;
-            fulcrumBracket = Show("Conjugated gear fulcrum bracket", P.FulcrumBracket(SX(FrameHalfSpan), ThreeCylinderValveGear.FulcrumRiseTo(ValveY, deckY), D, FulcrumBossRadius));
+            var bracket = ThreeCylinderValveGear.FulcrumBracketTo(ValveY, deckY);
+            fulcrumBracket = Show("Conjugated gear fulcrum bracket", P.FulcrumBracket(SX(FrameHalfSpan), bracket.Rise, D, FulcrumBossRadius,
+                bracket.StretcherHalfThickness, bracket.Pedestal > 0f));
             leftGland = Show("Conjugated gear spindle gland", P.Gland(r));
             rightGland = Show("Conjugated gear spindle gland", P.Gland(r));
             insideGland = Show("Conjugated gear inside spindle gland", P.Gland(r));

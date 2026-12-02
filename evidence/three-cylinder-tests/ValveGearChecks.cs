@@ -141,14 +141,18 @@ internal static class ValveGearChecks
             // The fulcrum stretcher (ThreeCylinderParts) stands on the pilot plate; any lead wheel under the levers must pass beneath it.
             float stretcherBottom = ThreeCylinderValveGear.PilotDeckTop;
             // Pedestal from the seated stretcher up to the 2:1 lever's lower fork cheek.
-            float rise = V.FulcrumRiseTo(valveY, V.PilotDeckTop), pedestal = rise - V.LeverHalfDepth - .02f;
-            bool seated = Math.Abs(valveY - rise - V.StretcherHalfThickness - V.PilotDeckTop) < 1e-4f;
-            if (m.Name.StartsWith("2-12")) report.Add($"{m.Name}: fulcrum pedestal {pedestal * 1000:F0} mm, stretcher {(seated ? "on" : "NOT on")} the pilot plate (lever too low; awaits the normalised gear placement)");
+            var bracket = V.FulcrumBracketTo(valveY, V.PilotDeckTop);
+            float stretcherTop = valveY - bracket.Rise + bracket.StretcherHalfThickness;
+            C(Math.Abs(valveY - bracket.Rise - bracket.StretcherHalfThickness - V.PilotDeckTop) < 1e-4f, $"{m.Name}: fulcrum stretcher rests on the pilot plate");
+            if (bracket.Pedestal > 0f)
+            {
+                C(bracket.Pedestal >= V.MinPedestal, $"{m.Name}: fulcrum pedestal reaches the lever's fork ({bracket.Pedestal * 1000:F0} mm)");
+                report.Add($"{m.Name}: fulcrum pedestal {bracket.Pedestal * 1000:F0} mm from the plate to the lever fork");
+            }
             else
             {
-                C(seated, $"{m.Name}: fulcrum stretcher rests on the pilot plate");
-                C(pedestal >= .03f, $"{m.Name}: fulcrum pedestal reaches the lever's fork ({pedestal * 1000:F0} mm)");
-                report.Add($"{m.Name}: fulcrum pedestal {pedestal * 1000:F0} mm from the plate to the lever fork");
+                C(Math.Abs(stretcherTop - (valveY - V.ForkCheekBelow)) < 1e-4f, $"{m.Name}: no pedestal; the fork's lower cheek rests on the stretcher");
+                report.Add($"{m.Name}: no fulcrum pedestal; stretcher {bracket.StretcherHalfThickness * 2000:F0} mm thick, plate to fork cheek");
             }
             foreach (var (leadZ, leadR) in m.Lead)
                 if (leadZ + leadR > leverBack && leadZ - leadR < leverFront)

@@ -46,11 +46,21 @@ namespace RearrangedS282
         // build/body-contact-3.0.5 LOD0). James, later: bring the pedestal back up from the
         // seated stretcher to the lever's lower fork cheek, the stretcher staying put. So the
         // rise (lever plane to stretcher centre) follows each layout's lever height above the plate.
-        // MinFulcrumRise keeps a pedestal when a lever sits too low for one (the plate would
-        // then be crossed; the fixture reports it).
+        // James: where a lever sits too low for a pedestal (the 2-12-x, 1.9 cm between the plate
+        // and the lower fork cheek), there is none: a thinner stretcher fills the plate to the cheek.
         internal const float PilotDeckTop = 1.039f;
-        internal const float MinFulcrumRise = LeverHalfDepth + .02f + .03f;
-        internal static float FulcrumRiseTo(float leverY, float deckY) => Math.Max(leverY - deckY - StretcherHalfThickness, MinFulcrumRise);
+        internal const float MinPedestal = .03f, ForkCheekBelow = LeverHalfDepth + .024f, MinStretcherHalfThickness = .005f;
+
+        internal struct Bracket { internal float Rise, StretcherHalfThickness, Pedestal; }   // Pedestal 0: none
+
+        // Rise: lever plane to the stretcher's centre; the stretcher's underside is on deckY.
+        internal static Bracket FulcrumBracketTo(float leverY, float deckY)
+        {
+            float rise = leverY - deckY - StretcherHalfThickness, pedestal = rise - LeverHalfDepth - .02f;
+            if (pedestal >= MinPedestal) return new Bracket { Rise = rise, StretcherHalfThickness = StretcherHalfThickness, Pedestal = pedestal };
+            float half = Math.Max((leverY - ForkCheekBelow - deckY) * .5f, MinStretcherHalfThickness);
+            return new Bracket { Rise = leverY - deckY - half, StretcherHalfThickness = half, Pedestal = 0f };
+        }
 
         internal struct XZ
         {

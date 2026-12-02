@@ -350,14 +350,17 @@ namespace RearrangedS282
 
         // Fulcrum bracket on a frame stretcher: stretcher across the frames, a pedestal
         // up to the lever, and fork cheeks either side of it.
-        internal static Part FulcrumBracket(float frameHalfSpan, float rise, float leverHalfDepth, float bossRadius)
+        // No pedestal (pedestal false) where the lever sits too low: the fork's lower cheek rests on the stretcher.
+        internal static Part FulcrumBracket(float frameHalfSpan, float rise, float leverHalfDepth, float bossRadius,
+            float stretcherHalfThickness = ThreeCylinderValveGear.StretcherHalfThickness, bool pedestal = true)
         {
-            var part = Box(Finish.Rod, new Vector3(2f * frameHalfSpan, 2f * ThreeCylinderValveGear.StretcherHalfThickness, .12f), new Vector3(0f, -rise, 0f));
-            part.Append(Box(Finish.Rod, new Vector3(.16f, rise - leverHalfDepth - .02f, .09f), new Vector3(0f, -(rise + leverHalfDepth + .02f) * .5f, 0f)));
+            var part = Box(Finish.Rod, new Vector3(2f * frameHalfSpan, 2f * stretcherHalfThickness, .12f), new Vector3(0f, -rise, 0f));
+            if (pedestal)
+                part.Append(Box(Finish.Rod, new Vector3(.16f, rise - leverHalfDepth - .02f, .09f), new Vector3(0f, -(rise + leverHalfDepth + .02f) * .5f, 0f)));
             foreach (float s in new[] { -1f, 1f })
                 part.Append(Box(Finish.Rod, new Vector3(bossRadius * 2.6f, .022f, bossRadius * 2.6f), new Vector3(0f, s * (leverHalfDepth + .013f), 0f)));
             foreach (float s in new[] { -1f, 1f })
-                part.Append(Box(Finish.Rod, new Vector3(.03f, .06f, .12f), new Vector3(s * (frameHalfSpan - .015f), -rise, 0f)));
+                part.Append(Box(Finish.Rod, new Vector3(.03f, Math.Max(.06f, 2f * stretcherHalfThickness + .01f), .12f), new Vector3(s * (frameHalfSpan - .015f), -rise, 0f)));
             return part;
         }
 
