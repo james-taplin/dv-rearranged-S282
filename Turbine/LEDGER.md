@@ -11,7 +11,7 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 | 3 | Trailing truck | Reuse the native S282 spoked trailing wheels and brake shoes, plus the S282B axleboxes, springs and pivot ring. Fit a deeper three-axle frame and establish the swept envelope for the firebox and cab. | First fit model authored |
 | 4 | Steam feeds and exhaust | Smokebox valve header, four forward feeds, one reverse feed, asymmetric exhaust ducts, collector, supports and a four-nozzle insert beneath the S282 stack. | First fit model authored |
 | 5 | Front frame and saddle | Open replacement rails in the cylinder bay, smokebox saddle, crossmembers, leading-truck bearing and pilot tie plates. | First fit model authored |
-| 6 | Long body sections | Frame and boiler barrel inserts, seams, boards and brackets, rear frame and cab-floor transition. Shape the lower firebox and ashpan to the trailing truck envelope. | Planned |
+| 6 | Long body sections | Use the native body stretch for the boiler and boards. Fit open mid and rear frame rails, rear truck and drawgear crossmembers, cab-floor transitions, board openings and ashpan relief. | First fit model authored |
 | 7 | Auxiliary fittings | Gearbox oil service points and external lines, plus any relocated compressor, reservoir and lubricator brackets, pipes and associated control fittings. | Planned |
 
 ## Adapt
@@ -74,6 +74,17 @@ Rebuild the original pieces with `blender --background --factory-startup --pytho
 - Blender checked **20 closed original meshes**. Exact surface intersections against the saved steam route and the fitted leading-truck LOD0 mesh passed at **65 poses**, covering ±6° yaw in 1° steps and ±50 mm vertical travel at five heights. The frame has a **26 mm** vertical margin above that swept truck top outside the central spigot, which was checked against the detailed truck surfaces. The model checks surfaces and placement on this trial, with physical pivot loads, stock mesh retirement, LODs and gameplay pending.
 - Item 6 still needs the longitudinal exhaust opening behind the replacement rail boundary at Z **7.88 m** and the board cutouts near the turbine. The local frame swap must remove the conflicting boxed stock geometry and obsolete cylinder mounts for this arrangement and preserve the working pilot and appliances.
 - Rebuild with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_front_saddle.py`. Add `-- --fit` to load the saved item 2 local native-fit file and item 4 steam model, verify their fit, and render to `build/turbine-front-saddle`. The committed Blend contains the original meshes and five locating datums.
+
+## Item 6 checkpoint · 2 December 2026
+
+[Editable long-frame and body transition kit](models/s282_turbine_long_body.blend) · [Authoring and local fit source](build_long_body.py)
+
+- The trial adds **2.40 m rearward** with the front coupling fixed, giving a **15.960 m inter-coupler distance**. The fit reads the nine existing S282 boiler stretch slices and applies their piecewise map to the native shell and boards, preserving the boiler courses and avoiding a separate barrel model. The native cab moves back 2.40 m, with the smokebox door and pilot at their stock datums. The integrated preview uses the four native driver pairs at the trial 1.00 m setback.
+- The kit has **32 closed original meshes** for the open frame rails, their join to the item 5 saddle, rear pivot and drawgear crossmembers, cab-floor transitions and five board coamings. The trial retires one identified native frame-box island per LMS LOD. The open frame clears the saved turbines and steam geometry. The five board cuts are derived from the actual feed meshes across the measured deck height, and neither cut LMS board LOD intersected the saved steam routes.
+- Both native LOD exports identify the same low ashpan island. The trial raises its lower face from about **Y 0.152 m** to **Y 1.150 m** while retaining the upper edge. That gives **25 mm** over the fitted rear truck with 50 mm of upward travel. The new aft frame parts clear all **65 sampled LOD0 truck poses** across ±6° yaw and ±50 mm vertical travel.
+- This is an offline assembly fit. Its donor shell edits are in the authoring source and the local assembly, with only the original kit and locating datums in the committed Blend. Production still needs the arrangement-specific physical recipe, stock part retirement and restoration, contacts, cab and coupler integration, rods and clearance on the full track envelope. The local shell preview shows the expected body shape and trial locations.
+
+Rebuild the original kit with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_long_body.py`. Add `-- --fit PATH_TO_LMS_EXPORTS` for the local assembly, supplying the existing `lms-lod0.json` and `lms-lod1.json` from the native body-contact fixture, the saved local truck fits, and local AssetStudio exports of `s282_locomotive_smokebox_door.obj` (path ID 3478) and `s282_wheels_driving_1.obj` through `_4.obj` in `build/turbine-long-body/native`.
 
 ## References
 

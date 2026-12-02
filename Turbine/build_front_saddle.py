@@ -101,7 +101,7 @@ def verify_meshes(group):
         assert bm.calc_volume(signed=True) > 0, obj.name
         bm.free()
         fitted.to_mesh_clear()
-    print(f'{len(group.objects)} closed original front frame and saddle meshes.')
+    print(f'{group.name}: {len(group.objects)} closed original meshes.')
 
 
 def validate(group, pipes, truck):
