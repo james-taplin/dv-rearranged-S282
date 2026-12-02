@@ -1,0 +1,205 @@
+"""Author the cylinder-bay frame and saddle around the measured S282 datums."""
+
+import math
+import sys
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+from build_drive import block, blender_point, collection, extrusion, material, point_at, revolved
+from build_leading_truck import marker
+
+BUILD = ROOT.parent / 'build' / 'turbine-front-saddle'
+TRUCK = ROOT.parent / 'build/turbine-leading-truck/leading-truck-native-fit.blend'
+STEAM = ROOT / 'models/s282_turbine_steam_route.blend'
+PIVOT = 9.51
+SADDLE_REAR = 9.33
+SADDLE_FRONT = 9.66
+
+
+def across(sign, low, high):
+    return sorted((sign * low, sign * high))
+
+
+def make(group, guides, cast, joint):
+    # The native box is replaced locally by twin open rails. Keep the low
+    # exhaust corridor between them and return to the retained pilot extension.
+    for sign, label in ((-1, 'Left'), (1, 'Right')):
+        rail = [(1.005, 7.88), (1.005, 10.43), (1.055, 10.54), (1.245, 10.40),
+                (1.33, 9.89), (1.33, 8.03), (1.28, 7.88)]
+        extrusion(f'{label} frame rail', rail, *across(sign, 0.492, 0.570), cast, group, 0.012)
+        block(f'{label} rear fishplate', across(sign, 0.560, 0.603), (1.065, 1.245),
+              (7.93, 8.36), joint, group, 0.008)
+        block(f'{label} forward pilot tie plate', across(sign, 0.181, 0.568), (1.035, 1.148),
+              (10.31, 10.60), cast, group, 0.015)
+        # Transfer saddle loads into the centre crossmember while following
+        # the lower native shoulders around |X| .219–.397 and Y 1.466–1.562.
+        web = [(1.12, 9.25), (1.12, 9.78), (1.36, 9.70), (1.55, 9.63),
+               (1.55, 9.36), (1.37, 9.31)]
+        extrusion(f'{label} saddle web', web, *across(sign, 0.248, 0.354), cast, group, 0.018)
+        block(f'{label} saddle foot', across(sign, 0.21, 0.45), (1.427, 1.485),
+              (SADDLE_REAR, SADDLE_FRONT), joint, group, 0.011)
+        block(f'{label} outer saddle seat', across(sign, 0.350, 0.443), (1.458, 1.565),
+              (9.37, 9.63), cast, group, 0.008)
+        for z in (9.37, 9.62):
+            revolved(f'{label} saddle foot bolt {z:.2f}', (sign*0.398, 1.485, z), 1,
+                     [(0, 0.021), (0.020, 0.021), (0.025, 0.017)], joint, group, sides=6)
+    block('Rear transverse brace below the ducts', (-0.560, 0.560), (1.085, 1.255),
+          (8.11, 8.25), cast, group, 0.018)
+    block('Main saddle and truck pivot crossmember', (-0.549, 0.549), (1.025, 1.205),
+          (9.31, 9.72), cast, group, 0.024)
+    revolved('Truck pivot bearing receiver', (0, 0, PIVOT), 1,
+             [(0.989, 0.205), (1.003, 0.235), (1.063, 0.235), (1.078, 0.198),
+              (1.078, 0.126), (0.989, 0.126)], joint, group, bore=True)
+    revolved('Truck pivot centring spigot', (0, 0, PIVOT), 1,
+             [(0.938, 0.095), (0.956, 0.116), (1.058, 0.116), (1.073, 0.128)], joint, group)
+    marker(guides, 'Leading-truck pivot', (0, 0, PIVOT), 0)
+    marker(guides, 'Front box replacement rear boundary', (0, 1.005, 7.88), 0)
+    marker(guides, 'Native pilot extension join', (0, 1.104, 10.505), 0)
+    for x, label in ((0.33, 'Right'), (-0.33, 'Left')):
+        marker(guides, label + ' exhaust rise through open bay', (x, 1.72, 8.69), 0)
+
+
+def load_collections(path, names, context):
+    with bpy.data.libraries.load(str(path)) as (available, imported):
+        assert all(name in available.collections for name in names), (path, names)
+        imported.collections = names
+    for group in imported.collections:
+        context.children.link(group)
+    return imported.collections
+
+
+def surface(groups):
+    points, polygons = [], []
+    graph = bpy.context.evaluated_depsgraph_get()
+    for group in groups:
+        for obj in group.objects:
+            if obj.type != 'MESH':
+                continue
+            fitted = obj.evaluated_get(graph)
+            data = fitted.to_mesh()
+            offset = len(points)
+            points.extend(fitted.matrix_world @ vertex.co for vertex in data.vertices)
+            polygons.extend([index+offset for index in face.vertices] for face in data.polygons)
+            fitted.to_mesh_clear()
+    return points, polygons
+
+
+def verify_meshes(group):
+    graph = bpy.context.evaluated_depsgraph_get()
+    for obj in group.objects:
+        fitted = obj.evaluated_get(graph)
+        data = fitted.to_mesh()
+        bm = bmesh.new()
+        bm.from_mesh(data)
+        assert all(edge.is_manifold for edge in bm.edges), obj.name
+        assert bm.calc_volume(signed=True) > 0, obj.name
+        bm.free()
+        fitted.to_mesh_clear()
+    print(f'{len(group.objects)} closed original front frame and saddle meshes.')
+
+
+def validate(group, pipes, truck):
+    fixed_points, fixed_faces = surface([group])
+    fixed = BVHTree.FromPolygons(fixed_points, fixed_faces)
+    pipe_points, pipe_faces = surface(pipes)
+    assert not fixed.overlap(BVHTree.FromPolygons(pipe_points, pipe_faces)), 'Saddle intersects the steam route'
+    truck_points, truck_faces = surface(truck)
+    assert max(v.z for v in truck_points) > 0.9
+    # Everything except the central spigot stays over the full 50 mm travel
+    # envelope. The exact native ring and bolster are also checked below.
+    truck_top = max(v.z for v in truck_points) + 0.05
+    lowest_fixed = min(vertex.co.z for obj in group.objects if not obj.name.endswith('spigot')
+                       for vertex in obj.data.vertices)
+    assert lowest_fixed > truck_top
+    for degrees in range(-6, 7):
+        a = math.radians(degrees)
+        ca, sa = math.cos(a), math.sin(a)
+        for height in (-0.05, -0.025, 0, 0.025, 0.05):
+            moved = [(PIVOT + p.x*ca - p.y*sa, p.x*sa+p.y*ca, p.z+height) for p in truck_points]
+            assert not fixed.overlap(BVHTree.FromPolygons(moved, truck_faces)), (degrees, height)
+    print(f'65 detailed leading-truck poses pass, plus the saved steam route. '
+          f'Frame-to-swept-top margin except centring spigot: {lowest_fixed-truck_top:.3f} m.')
+
+
+def preview():
+    scene = bpy.context.scene
+    group = collection('Preview lighting and camera')
+    scene.world = bpy.data.worlds.new('Studio world')
+    scene.world.color = (0.28, 0.28, 0.28)
+    for name, xyz, watts in (('Key', (11, -3.5, 5.2), 900), ('Fill', (8, 4, 4.7), 770),
+                             ('Rim', (7, -1, 3.9), 420)):
+        data = bpy.data.lights.new(name, 'AREA')
+        data.energy, data.size = watts, 3.7
+        light = bpy.data.objects.new(name, data)
+        group.objects.link(light)
+        light.location = xyz
+        point_at(light, (9.45, 0, 1.10))
+    lens = bpy.data.cameras.new('Front frame and leading truck')
+    lens.type, lens.ortho_scale = 'ORTHO', 5.1
+    camera = bpy.data.objects.new('Front frame and leading truck', lens)
+    group.objects.link(camera)
+    camera.location = (12.8, -6.4, 3.1)
+    point_at(camera, (9.25, 0, 1.12))
+    scene.camera = camera
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x, scene.render.resolution_y = 1160, 700
+    scene.render.resolution_percentage = 100
+    BUILD.mkdir(parents=True, exist_ok=True)
+    scene.render.filepath = str(BUILD / 'front-saddle.png')
+    bpy.ops.render.render(write_still=True)
+
+
+def main():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.unit_settings.system = 'METRIC'
+    scene['Coordinates'] = 'S282 car origin, Blender uses forward, left, up'
+    group = collection('Original front frame and smokebox saddle')
+    guides = collection('S282 frame fit datums')
+    cast = material('S282 frame preview steel', (0.08, 0.093, 0.103), 0.57, 0.39)
+    joint = material('Machined bearing and plates', (0.151, 0.17, 0.175), 0.64, 0.36)
+    make(group, guides, cast, joint)
+    verify_meshes(group)
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == 'VIEW_3D':
+                space = area.spaces.active
+                space.region_3d.view_location = blender_point((0, 1.15, 9.37))
+                space.region_3d.view_rotation = Vector((-3.5, 6.4, -2.0)).to_track_quat('-Z', 'Y')
+                space.region_3d.view_distance = 5.5
+                space.overlay.show_floor = False
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'models' / 's282_turbine_front_saddle.blend'), compress=True)
+    if '--fit' not in sys.argv:
+        return
+    context = collection('Local S282 fitting context')
+    pipes = load_collections(STEAM, ['01 Live feeds and exhaust runs', '02 Smokebox headers and four-nozzle insert',
+                                    '03 Flanges and clamps'], context)
+    truck = load_collections(TRUCK, ['Authored three-axle structure', 'Native mounting and axle datums',
+                                    'Local native S282 fit LOD0'], context)
+    validate(group, pipes, truck)
+    shift = bpy.data.objects.new('Native truck car-space placement', None)
+    context.objects.link(shift)
+    for part in [obj for coll in truck for obj in coll.objects if obj.parent is None]:
+        part.parent = shift
+    shift.location.x = PIVOT
+    # Keep the inboard exhaust and collector in this framing view.
+    for part in (*pipes[0].objects, *pipes[2].objects):
+        if part.name.endswith('feed') or 'inlet' in part.name:
+            part.hide_render = True
+    for part in pipes[1].objects:
+        part.hide_render = part.name != 'Smokebox exhaust collector'
+    preview()
+    bpy.ops.wm.save_as_mainfile(filepath=str(BUILD / 'front-saddle-fit.blend'), compress=True)
+
+
+if __name__ == '__main__':
+    main()

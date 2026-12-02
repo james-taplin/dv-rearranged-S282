@@ -10,7 +10,7 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 | 2 | Leading truck | Reuse the S282 small wheelsets and brake shoes, and the S282B axleboxes, springs and pivot ring. Make the side frames, bolster, shafts and brackets for the three-axle layout. | First fit model authored |
 | 3 | Trailing truck | Reuse the native S282 spoked trailing wheels and brake shoes, plus the S282B axleboxes, springs and pivot ring. Fit a deeper three-axle frame and establish the swept envelope for the firebox and cab. | First fit model authored |
 | 4 | Steam feeds and exhaust | Smokebox valve header, four forward feeds, one reverse feed, asymmetric exhaust ducts, collector, supports and a four-nozzle insert beneath the S282 stack. | First fit model authored |
-| 5 | Front frame and saddle | Rebuilt cylinder bay with a smokebox saddle and crossmember, and defined support above the leading truck. | Planned |
+| 5 | Front frame and saddle | Open replacement rails in the cylinder bay, smokebox saddle, crossmembers, leading-truck bearing and pilot tie plates. | First fit model authored |
 | 6 | Long body sections | Frame and boiler barrel inserts, seams, boards and brackets, rear frame and cab-floor transition. Shape the lower firebox and ashpan to the trailing truck envelope. | Planned |
 | 7 | Auxiliary fittings | Gearbox oil service points and external lines, plus any relocated compressor, reservoir and lubricator brackets, pipes and associated control fittings. | Planned |
 
@@ -65,6 +65,15 @@ Rebuild the original pieces with `blender --background --factory-startup --pytho
 - Blender checked **46 closed original meshes** and seven aligned socket faces. The sampled route had **25 mm** remaining to the closest measured appliance bounds after a 10 mm sampling allowance, **13 mm** between the closest live-feed tubes, and **29 mm** from the checked exhaust meshes to the trial driver envelopes. The driver check uses the fitted stock radii from meshes `s282_wheels_driving_1` through `_3`, with the larger flange radius reserved for the two outer drivers. Appliance screening uses the LMS LOD0 car-space bounds in source.
 - The fit assumes local openings for the live-feed risers through the boards and an inboard exhaust corridor through the native frame box. Include those in the S2 saddle and frame fit. The exact native saddle and stack bore, the clamp mounting faces, and the full rod and truck sweeps need the combined chassis. The stack insert is an authored fit choice within the stock exterior footprint.
 - Rebuild with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_steam_route.py`. Add `-- --preview` for a local render with the turbine drive in `build/turbine-steam-route`.
+
+## Item 5 checkpoint · 2 December 2026
+
+[Editable frame and saddle](models/s282_turbine_front_saddle.blend) · [Authoring and fit source](build_front_saddle.py)
+
+- The original mesh kit replaces the front of the boxed cylinder bay with two open rails, fishplates, a rear transverse brace, a smokebox saddle and pilot tie plates. The saddle feet sit at the measured native shoulder stations, and the crossmember carries a bearing receiver and centring spigot on the leading-truck axis at car Z **9.51 m**. The native pilot and its forward frame extension remain the donor join at Z **10.505 m**. The inboard ducts and both exhaust risers have a clear open route through the new parts.
+- Blender checked **20 closed original meshes**. Exact surface intersections against the saved steam route and the fitted leading-truck LOD0 mesh passed at **65 poses**, covering ±6° yaw in 1° steps and ±50 mm vertical travel at five heights. The frame has a **26 mm** vertical margin above that swept truck top outside the central spigot, which was checked against the detailed truck surfaces. The model checks surfaces and placement on this trial, with physical pivot loads, stock mesh retirement, LODs and gameplay pending.
+- Item 6 still needs the longitudinal exhaust opening behind the replacement rail boundary at Z **7.88 m** and the board cutouts near the turbine. The local frame swap must remove the conflicting boxed stock geometry and obsolete cylinder mounts for this arrangement and preserve the working pilot and appliances.
+- Rebuild with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_front_saddle.py`. Add `-- --fit` to load the saved item 2 local native-fit file and item 4 steam model, verify their fit, and render to `build/turbine-front-saddle`. The committed Blend contains the original meshes and five locating datums.
 
 ## References
 
