@@ -354,6 +354,11 @@ namespace RearrangedS282
             renderer.sharedMaterial = source.sharedMaterial;
             renderer.shadowCastingMode = source.shadowCastingMode; renderer.receiveShadows = source.receiveShadows;
             renderer.lightProbeUsage = source.lightProbeUsage; renderer.reflectionProbeUsage = source.reflectionProbeUsage;
+            // James, 2 Dec 2026: the inside bay lagged time-of-day lighting by seconds. The car's native
+            // NonAABBReflectionProbeSampler (DV.ReflectionProbes) sets every car renderer's probeAnchor
+            // to an override that follows the car's current reflection-probe area, once, at Awake; parts
+            // made later sampled the probes at their own bounds instead. Share the native part's anchor.
+            renderer.probeAnchor = source.probeAnchor;
             return part;
         }
 
