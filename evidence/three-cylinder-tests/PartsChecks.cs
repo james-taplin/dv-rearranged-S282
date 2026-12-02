@@ -35,6 +35,65 @@ internal static class PartsChecks
         for (int i = 0; i < part.Triangles.Count; i += 3)
             volume += Vector3.Dot(part.Vertices[part.Triangles[i]], Vector3.Cross(part.Vertices[part.Triangles[i + 1]], part.Vertices[part.Triangles[i + 2]]));
         C(volume > 0, $"{name}: solid faces outward");
+        // James, 2 Dec 2026: lever pins and nuts were invisible from some angles. A net positive
+        // volume let inward lathe sides pass behind outward caps. Every edge of a consistently
+        // wound closed solid is used once in each direction (positions welded at 0.1 mm).
+        var directed = new Dictionary<(Vector3Int, Vector3Int), int>();
+        Vector3Int Key(int i) => Vector3Int.RoundToInt(part.Vertices[i] * 10000f);
+        for (int i = 0; i < part.Triangles.Count; i += 3)
+            for (int k = 0; k < 3; k++)
+            {
+                var e = (Key(part.Triangles[i + k]), Key(part.Triangles[i + (k + 1) % 3]));
+                if (e.Item1 == e.Item2) continue;
+                directed[e] = directed.TryGetValue(e, out int n) ? n + 1 : 1;
+            }
+        int unpaired = directed.Count(e => !directed.TryGetValue((e.Key.Item2, e.Key.Item1), out int back) || back != e.Value);
+        C(unpaired == 0, $"{name}: every edge wound consistently ({unpaired} unpaired)");
+    }
+
+    // Every triangle of a quad set faces its stated outward normal (ThreeCylinderBodyCut plates).
+    internal static void Faces(IList<Vector3> vertices, IList<int> triangles, IList<Vector3> normals, string name)
+    {
+        int wrong = 0;
+        for (int i = 0; i < triangles.Count; i += 3)
+        {
+            Vector3 a = vertices[triangles[i]], b = vertices[triangles[i + 1]], c = vertices[triangles[i + 2]];
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), normals[triangles[i]]) <= 0f) wrong++;
+        }
+        ThreeCylinderChecks.Check(wrong == 0, $"{name}: every face wound towards its normal ({wrong} reversed)");
+    }
+
+    // ThreeCylinderBodyCut's boiler support plates under the car frames a split body part can
+    // have: identity, mirrored in x (as the LMS split parts measure), and rotated plus mirrored.
+    static void BoilerPlates()
+    {
+        var C = (Action<bool, string>)ThreeCylinderChecks.Check;
+        Vector3 Mirror(Vector3 p) => new Vector3(-p.x, p.y, p.z);
+        Vector3 Turn(Vector3 p) => new Vector3(p.z, p.y, -p.x);       // 90 degrees about y
+        Vector3 Unturn(Vector3 p) => new Vector3(-p.z, p.y, p.x);
+        var offset = new Vector3(.3f, -1.2f, 4.88f);
+        var frames = new (string Name, Func<Vector3, Vector3> ToMesh, Func<Vector3, Vector3> ToCar, Func<Vector3, Vector3> Normal)[] {
+            ("identity", p => p, p => p, n => n),
+            ("mirrored", p => Mirror(p - offset), q => Mirror(q) + offset, Mirror),
+            ("rotated and mirrored", p => Mirror(Unturn(p - offset)), q => Turn(Mirror(q)) + offset, n => Mirror(Unturn(n))) };
+        foreach (var f in frames)
+        {
+            var quads = ThreeCylinderBodyCut.PlateQuads(8.68f, 9.88f, f.ToMesh, f.Normal);
+            C(quads.Count == 10, $"Boiler support plates ({f.Name}): ten faces");
+            var vertices = new List<Vector3>(); var normals = new List<Vector3>(); var triangles = new List<int>();
+            foreach (var q in quads)
+            {
+                int start = vertices.Count;
+                foreach (var p in q.Points) { vertices.Add(p); normals.Add(q.Normal); }
+                foreach (int k in q.Order) triangles.Add(start + k);
+                // The stated normal points out of its own plate (car frame).
+                var centre = f.ToCar((q.Points[0] + q.Points[2]) * .5f);
+                float plateX = Math.Sign(centre.x) * (ThreeCylinderBodyCut.PlateQuadHalfWidth);
+                var plateCentre = new Vector3(plateX, (ThreeCylinderBodyCut.PlateBottom + ThreeCylinderBodyCut.PlateTop) * .5f, (8.68f + 9.88f) * .5f);
+                C(Vector3.Dot(centre - plateCentre, q.CarNormal) > 0f, $"Boiler support plates ({f.Name}): face normal points out of its plate");
+            }
+            Faces(vertices, triangles, normals, $"Boiler support plates ({f.Name})");
+        }
     }
 
     static float Sep(V.XZ a, V.XZ b) => (a - b).Length;
@@ -52,6 +111,9 @@ internal static class PartsChecks
         // 2. Primitive orientation: reversed profiles and outlines still face outward.
         Valid(P.Lathe(P.Finish.Rod, new[] { new Vector2(1f, .2f), new Vector2(0f, .2f) }), "Reversed lathe");
         Valid(P.Plate(P.Finish.Rod, P.Stadium(new Vector2(0, 0), new Vector2(1, 0), .1f, .1f).AsEnumerable().Reverse().ToList(), .02f), "Reversed plate");
+        Valid(P.Lathe(P.Finish.Rod, new[] { new Vector2(0f, .03f), new Vector2(.004f, .03f) }, 12), "Thin washer (caps outweigh sides)");
+        Valid(P.Lathe(P.Finish.Rod, new[] { new Vector2(0f, .005f), new Vector2(1f, .005f) }, 12), "Long rod (sides outweigh caps)");
+        BoilerPlates();
 
         var curves = ValveGearChecks.Load(animationPath);
         report.Add("");

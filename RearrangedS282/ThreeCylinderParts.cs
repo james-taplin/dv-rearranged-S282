@@ -1,6 +1,7 @@
 #if B99_ALL_STANDARD
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace RearrangedS282
@@ -85,6 +86,12 @@ namespace RearrangedS282
         internal static Part Lathe(Finish finish, IList<Vector2> profile, int segments = Segments)
         {
             if (profile == null || profile.Count < 2) throw new ArgumentException("Lathe needs a profile.");
+            // James, 2 Dec 2026: lever pins, nuts and bosses were invisible from some angles. The
+            // sides were wound inward and the caps outward, so Outward() flipped whichever lost on
+            // area (flat washers and nuts lost their sides, long rods their end caps). Trace the
+            // profile towards +x so the start cap faces -x and the end cap +x, and wind the sides
+            // outward to match.
+            if (profile[profile.Count - 1].x < profile[0].x) profile = profile.Reverse().ToList();
             var part = new Part(finish);
             int rows = profile.Count;
             for (int j = 0; j < rows; j++)
@@ -100,9 +107,9 @@ namespace RearrangedS282
                     int a = j * (segments + 1) + i, b = a + 1, c = a + segments + 1, d = c + 1;
                     // A row on the axis (radius 0) collapses its quads to one real triangle.
                     bool here = profile[j].y > 0f, next = profile[j + 1].y > 0f;
-                    if (here && next) part.Quad(a, c, d, b);
-                    else if (next) part.Tri(a, c, d);
-                    else if (here) part.Tri(a, d, b);
+                    if (here && next) part.Quad(a, b, d, c);
+                    else if (next) part.Tri(a, d, c);
+                    else if (here) part.Tri(a, b, d);
                 }
             Cap(part, profile[0].x, profile[0].y, segments, false);
             Cap(part, profile[rows - 1].x, profile[rows - 1].y, segments, true);

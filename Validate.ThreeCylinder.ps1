@@ -10,7 +10,7 @@ $out=[IO.Path]::GetFullPath($OutputDirectory)
 $managed='B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/Managed'
 $publicized=Get-ChildItem "$root/RearrangedS282/obj/Release/net48/PublicizedAssemblies" -Recurse -Filter DV.Simulation.dll|Select-Object -First 1 -ExpandProperty FullName
 if(-not $publicized){throw 'Build Stage 3 first: the publicized DV.Simulation.dll is missing.'}
-$compile=@('ThreeCylinderEngine.cs','ThreeCylinderAudio.cs','ThreeCylinderInsideLayout.cs','ThreeCylinderValveGear.cs','ThreeCylinderCasingShape.cs','ThreeCylinderParts.cs','CylinderCasingShape.cs','TractiveEffortModel.cs')|ForEach-Object {'<Compile Include="'+$root+'/RearrangedS282/'+$_+'"/>'}
+$compile=@('ThreeCylinderEngine.cs','ThreeCylinderAudio.cs','ThreeCylinderInsideLayout.cs','ThreeCylinderValveGear.cs','ThreeCylinderCasingShape.cs','ThreeCylinderParts.cs','ThreeCylinderBodyCut.cs','CylinderCasingShape.cs','TractiveEffortModel.cs')|ForEach-Object {'<Compile Include="'+$root+'/RearrangedS282/'+$_+'"/>'}
 @"
 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DefineConstants>B99_ALL_STANDARD</DefineConstants><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources><NoWarn>SYSLIB0050</NoWarn></PropertyGroup><ItemGroup>
 $($compile -join "`n")

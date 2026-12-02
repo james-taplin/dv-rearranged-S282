@@ -1,3 +1,9 @@
+## 2 December 2026: three-cylinder part winding fixed (3.1.0 source; committed; not built for release, installed, pushed or published)
+
+James: pins and bolts on the conjugated gear were invisible from some angles. `ThreeCylinderParts.Lathe` wound its sides inward and its caps outward; `Outward()` then flipped whichever lost on area by signed volume, so flat washers, nuts and bosses showed their caps but not their sides, and long rods lost their end caps. Lathe now traces the profile towards +x (reversing a backward profile, as the rear-cover bolts pass) and winds the sides outward to match the caps. `PartsChecks.Valid` adds a per-edge check (every welded edge used once in each direction), which failed before the fix ("Reversed lathe: 64 unpaired") and now passes for every built part at both Mikado scales, plus a thin washer and a long rod.
+
+Side plates: `ThreeCylinderBodyCut.PlateQuads` (pure) now builds the plate faces; normals use the inverse transpose (toCar transposed) for mesh space. The fixture checks every face is wound towards its normal and each normal points out of its plate under identity, mirrored (as the LMS split parts measure) and rotated-plus-mirrored frames; all pass. Validate.ThreeCylinder: 103,263 checks. Not checked in game.
+
 ## 1 December 2026 (night): three-cylinder gear chest hidden (3.1.0 source; committed; not built for release, installed, pushed or published)
 
 James: hide the gear chest on the pilot deck on three-cylinder conversions. `ThreeCylinderFrontSteps` now disables the `s282a_toolbox` renderers (LOD0/1 split) and removes its contact island from the walkable and item colliders (one 38-triangle island in each, |x| <= .361, y 1.005..1.301, z 10.708..11.056 car; the only island inside those bounds). Restored with the rest of the front. Legacy ZCouplers `[old]` boxes for it are unidentified and left. Builds with 0 warnings; not checked in game.

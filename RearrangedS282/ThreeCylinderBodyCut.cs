@@ -20,6 +20,7 @@ namespace RearrangedS282
         // Plates: on the frames (top y.91) up to the front running board (y1.908); they stop
         // short of the native air pump, which reaches in to x.40 from z9.91.
         internal const float PlateThickness = .025f, PlateBottom = .86f, PlateTop = 1.91f, AirPumpRearZ = 9.91f;
+        internal const float PlateQuadHalfWidth = BoxHalfWidth - PlateThickness * .5f;   // plate centre line, for the fixture
 
         internal sealed class Result
         {
@@ -121,36 +122,22 @@ namespace RearrangedS282
             if (front > cutZ + .1f)
             {
                 plates = true;
-                foreach (float side in new[] { -1f, 1f })
+                // Normals take the inverse transpose of the mesh-to-car matrix: toCar transposed.
+                var normalToMesh = toCar.transpose;
+                foreach (var quad in PlateQuads(cutZ, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized))
                 {
-                    float outer = side * BoxHalfWidth, inner = side * (BoxHalfWidth - PlateThickness);
-                    Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
-                    // outer, inner, top, front and rear faces (the bottom stands on the frame)
-                    Quad(P(outer, PlateBottom, cutZ), P(outer, PlateTop, cutZ), P(outer, PlateTop, front), P(outer, PlateBottom, front), Vector3.right * side);
-                    Quad(P(inner, PlateBottom, cutZ), P(inner, PlateTop, cutZ), P(inner, PlateTop, front), P(inner, PlateBottom, front), Vector3.left * side);
-                    Quad(P(inner, PlateTop, cutZ), P(outer, PlateTop, cutZ), P(outer, PlateTop, front), P(inner, PlateTop, front), Vector3.up);
-                    Quad(P(inner, PlateBottom, front), P(outer, PlateBottom, front), P(outer, PlateTop, front), P(inner, PlateTop, front), Vector3.forward);
-                    Quad(P(inner, PlateBottom, cutZ), P(outer, PlateBottom, cutZ), P(outer, PlateTop, cutZ), P(inner, PlateTop, cutZ), Vector3.back);
+                    var tangentDirection = toMesh.MultiplyVector(Mathf.Abs(quad.CarNormal.x) > .5f ? Vector3.forward : Vector3.right).normalized;
+                    int start = list.Count;
+                    foreach (var p in quad.Points)
+                    {
+                        list.Add(p);
+                        if (normals.Count > 0) normals.Add(quad.Normal);
+                        if (tangents.Count > 0) tangents.Add(new Vector4(tangentDirection.x, tangentDirection.y, tangentDirection.z, 1f));
+                        if (colors.Count > 0) colors.Add(colors[sample]);
+                        for (int ch = 0; ch < 4; ch++) if (uvs[ch].Count > 0) uvs[ch].Add(uvs[ch][sample]);
+                    }
+                    foreach (int k in quad.Order) faces.Add(start + k);
                 }
-            }
-
-            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 carNormal)
-            {
-                var normal = toMesh.MultiplyVector(carNormal).normalized;
-                var tangentDirection = toMesh.MultiplyVector(Mathf.Abs(carNormal.x) > .5f ? Vector3.forward : Vector3.right).normalized;
-                int start = list.Count;
-                foreach (var p in new[] { a, b, c, d })
-                {
-                    list.Add(toMesh.MultiplyPoint3x4(p));
-                    if (normals.Count > 0) normals.Add(normal);
-                    if (tangents.Count > 0) tangents.Add(new Vector4(tangentDirection.x, tangentDirection.y, tangentDirection.z, 1f));
-                    if (colors.Count > 0) colors.Add(colors[sample]);
-                    for (int ch = 0; ch < 4; ch++) if (uvs[ch].Count > 0) uvs[ch].Add(uvs[ch][sample]);
-                }
-                // Unity draws the side where Cross(b - a, c - a) faces the viewer.
-                bool flip = Vector3.Dot(Vector3.Cross(list[start + 1] - list[start], list[start + 2] - list[start]), normal) < 0f;
-                if (flip) faces.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
-                else faces.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
             }
 
             if (list.Count > 65535) copy.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -162,6 +149,35 @@ namespace RearrangedS282
             copy.SetTriangles(faces, sub);
             copy.RecalculateBounds();
             return copy;
+        }
+        internal struct PlateQuad { internal Vector3[] Points; internal Vector3 Normal, CarNormal; internal int[] Order; }
+
+        // The two boiler support plates as quads in mesh space, each wound so Unity draws the side
+        // its outward normal faces: Cross(b - a, c - a) along the mesh-space normal (Unity keeps that
+        // rule under a mirrored transform). Pure, for the three-cylinder fixture.
+        internal static List<PlateQuad> PlateQuads(float cutZ, float front, Func<Vector3, Vector3> toMesh, Func<Vector3, Vector3> normalToMesh)
+        {
+            var quads = new List<PlateQuad>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 carNormal)
+            {
+                var points = new[] { toMesh(a), toMesh(b), toMesh(c), toMesh(d) };
+                var normal = normalToMesh(carNormal);
+                bool flip = Vector3.Dot(Vector3.Cross(points[1] - points[0], points[2] - points[0]), normal) < 0f;
+                quads.Add(new PlateQuad { Points = points, Normal = normal, CarNormal = carNormal,
+                    Order = flip ? new[] { 0, 2, 1, 0, 3, 2 } : new[] { 0, 1, 2, 0, 2, 3 } });
+            }
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float outer = side * BoxHalfWidth, inner = side * (BoxHalfWidth - PlateThickness);
+                Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
+                // outer, inner, top, front and rear faces (the bottom stands on the frame)
+                Quad(P(outer, PlateBottom, cutZ), P(outer, PlateTop, cutZ), P(outer, PlateTop, front), P(outer, PlateBottom, front), Vector3.right * side);
+                Quad(P(inner, PlateBottom, cutZ), P(inner, PlateTop, cutZ), P(inner, PlateTop, front), P(inner, PlateBottom, front), Vector3.left * side);
+                Quad(P(inner, PlateTop, cutZ), P(outer, PlateTop, cutZ), P(outer, PlateTop, front), P(inner, PlateTop, front), Vector3.up);
+                Quad(P(inner, PlateBottom, front), P(outer, PlateBottom, front), P(outer, PlateTop, front), P(inner, PlateTop, front), Vector3.forward);
+                Quad(P(inner, PlateBottom, cutZ), P(outer, PlateBottom, cutZ), P(outer, PlateTop, cutZ), P(inner, PlateTop, cutZ), Vector3.back);
+            }
+            return quads;
         }
     }
 }
