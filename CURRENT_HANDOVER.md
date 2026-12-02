@@ -1,3 +1,18 @@
+## 2 December 2026: 3.1.1 — powered tender on the 4-0-4 (committed on 3.X.X-dev in the rearranged-s282-3.1.x worktree; not built, installed, pushed or published)
+
+James asked for a read-only feasibility report, then to do it on 3.1.x.
+
+- PoweredTenderPolicy: ID 33 (4-0-4 "Drivers not found") is no longer excluded. The exclusion was a scope choice from 1.23.0, not a technical limit. The tender engine is the articulated middle engine in TenderMode on the locomotive's own boiler and controls. Its pull goes straight to the tender bogies (ApplyTenderForce), bypassing the 4-0-4's disabled DrivingForce. Its crank speed comes from TractionPortsFeeder (speedMsToWheelRpmConst, from car speed), which keeps running without powered axles.
+- B99PhysicsState: while the locomotive has no powered axles, the native main engine's crankRpm reference is leased to a port held at zero (the same pattern as IndependentDrive) and restored with traction. Before this, the driverless 4-0-4's main engine took steam and chuffed for nothing. It applies to the 4-0-4 with or without the tender, and the middle/tender engine keeps its own reference.
+- Fixtures updated for the intended change: quartering (one pair on the 4-0-4 with a tender), structural matrix (106 cases, 50 powered), catalogue continuity (ID 33 alone gains eligibility) and random lifecycle. These pass: RadioSettings 610, Multiplayer 225, Quartering 2084, StructuralMatrix 5991, CatalogueContinuity 449, RandomLifecycle 1566 and ThreeCylinder.
+- Pre-existing failures unrelated to this change:
+  - Stage2: old-compiler `nameof` error.
+  - Preliminary physics (both scripts): retired.
+  - ArticulatedIntegration and TriplexTenderIntegration: their old runtime-trial build folders are missing.
+  - RestoredFeatures: tool-version message.
+
+Unverified until the game: that a zero crank speed really stops the native main engine taking steam and chuffing; the tender's pull, slip and endurance as the only drive; and the cylinder calibration baseline on a zero-driver host. ARRANGEMENTS/CHANGELOG are not yet updated for 3.1.1.
+
 ## 2 December 2026: 3.1.1 — air pump clear of the 2-12-x three-cylinder gear (committed on 3.X.X-dev in the rearranged-s282-3.1.x worktree; built and installed for James to test; not pushed or published)
 
 James reported a bug in the 3.1.0 release: on the 2-12-x three-cylinder conversions the air compressor clips. Everything else looked good. He asked for the repair as 3.1.1.
