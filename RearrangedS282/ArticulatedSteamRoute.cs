@@ -374,7 +374,7 @@ namespace RearrangedS282
             var front = input.Chests.Where(c => c.Owner == Owner.Front).ToArray();
             var saddle = FrontSaddle(input, design);
             float r = design.Radius * ExhaustRatio, ball = r * BallRatio, rc = saddle.Radius;
-            if (saddle.Y + rc > Math.Min(AirPumpRunBottom - .012f, SaddlePanelBottom(Math.Max(SaddlePanelRearZ, saddle.Z)) - .02f))
+            if (saddle.Y + rc > Math.Min(AirPumpRunBottom - .012f, SaddlePanelBottom(Math.Max(SaddlePanelRearZ, saddle.Z)) - .02f) + .001f)
                 design.Notes.Add("front saddle casting is tight under the boiler saddle/air-pump pipe");
             var centre = new Vector3(0f, saddle.Y, saddle.Z);
             const float armX = .45f;

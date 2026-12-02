@@ -381,7 +381,7 @@ namespace RearrangedS282
         private static IEnumerator RunBodyChanges(WheelRearranger runner,TrainCar subject,TrainCar control,JObject report)
         {
             report["bodySuite"]=new JObject{["ran"]=true,["skipReason"]=null};
-            report["bodySequence"]="Existing special cases, full ascending catalogue, return to stock, full descending catalogue, return to stock; manual body mode enabled.";
+            report["bodySequence"]=ArticulatedOnly?"Articulated special cases, articulated layouts ascending, return to stock, articulated layouts descending, return to stock; manual body mode enabled.":"Existing special cases, full ascending catalogue, return to stock, full descending catalogue, return to stock; manual body mode enabled.";
             var cases=BodyTransitionCases().Where(InRun).ToArray();var rows=new JArray();report["bodyChanges"]=rows;
             report["manualBodyConversionVerified"]=false;
             int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;

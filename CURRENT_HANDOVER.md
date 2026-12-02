@@ -1,3 +1,34 @@
+## 2 December 2026: James's 3.2.0 structural runs reviewed (source fixes committed; installed build unchanged; not pushed or published)
+
+James ran the full test and then the articulated-only test on the installed 3.2.0 build (core FBB2A774…). The reports and Player.log are copied to build/release-3.2.0-indev/runs.
+
+Full test, 20:28, subject L-021 with control L-070: passed.
+- 105/105 running-gear cases.
+- 152 body changes, plus the Erie return sequence.
+- Generator-on conversions stable.
+- Final stock, attitude and mechanical state restored.
+
+All 14 articulated layouts reported the new route:
+- span-length error ≈ 1e-6 m;
+- every gland engaged by 49–95 mm;
+- rocker margin ≈ 0.20 m;
+- no colliders.
+
+Yaw stays at ~0°, as expected for a stationary test.
+
+Articulated-only test, 20:31: passed, 38 body changes. The subject already had body/mass mode on after the full run, so Begin chose its existing body-only suite. To run the articulated running-gear matrix, start this button from a stock subject (body mode off).
+
+Player.log has no RearrangedS282 exceptions, and all articulated layouts logged their routes. The exceptions present come from other mods or game shutdown (DoubleTrack OnSaveGUI, GlobalShopController.OnDestroy, AITraffic despawn).
+
+Fixes from the review:
+- **"Tight" note.** The note on 31/32 was a float-equality false alarm (1 mm tolerance added).
+- **Report wording.** The articulated-only report's bodySequence text now describes the articulated sequence.
+- **Lab input pinned.** Validate.ArticulatedPipework now defaults to the 3.1.0 capture at build/release-3.1.0/runs/stage2-runtime-checks-20261201-1526.json. A 3.2.0 run records the new route's sockets, which made the lab seat casings wrongly (it showed false detachments and casings on the centreline).
+
+On the pinned capture: 14 layouts, 350 checks, 0 findings within ±3°.
+
+A parallel 3.1.0 release session reported that it briefly edited ThreeCylinderBodyCut.cs, WheelRearranger.ThreeCylinder.cs and WheelRearranger.cs in this checkout (21:12–21:14) and restored them; all three match HEAD. It also ran Validate.ThreeCylinder here between 20:50 and 21:10. The installed build predates that window.
+
 ## 2 December 2026: articulated pipework clipping pass and articulated-only structural test (3.2.0 source; committed; rebuilt and reinstalled for James's full test; not pushed or published)
 
 James: fix all clipping if possible; add a structural test that runs as normal but only for the articulated layouts; rebuild and reinstall 3.2.0 (he will run the full test).

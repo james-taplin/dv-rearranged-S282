@@ -1,5 +1,7 @@
 param([string]$OutputDirectory=(Join-Path $PSScriptRoot 'build\articulated-pipework-3.2.0'),
-    [string]$DiagnosticsPath='B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282\stage2-runtime-checks.json',
+    # Pinned 3.1.0 structural capture: the lab seats casings from the 3.1.0
+    # socket meaning; a 3.2.0 run records the new route's sockets instead.
+    [string]$DiagnosticsPath=(Join-Path $PSScriptRoot 'build\release-3.1.0\runs\stage2-runtime-checks-20261201-1526.json'),
     [string]$Cases='',[switch]$NoRender)
 # 3.2.0 articulated steam pipework fit lab: production presentation driven by
 # the 3.1.0 structural capture, synthetic yaw sweep, native-ironwork clearance
