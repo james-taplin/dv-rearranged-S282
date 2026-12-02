@@ -199,6 +199,22 @@ internal static class ValveGearChecks
             }
             report.Add($"{m.Name}: gear forward {advance * 1000:F0} mm, knuckle drop {drop * 1000:F0} mm; inside spindle pitch {glandPitch:F1} deg at mid travel (cylinder {axisPitch:F1}, swing {swing:F1}), joint-to-cover {near.len:F3}..{far.len:F3} m");
             report.Add($"{m.Name}: lever plane y{valveY:F3}, levers z{leverBack:F3}..{leverFront:F3}, inside cover z{coverZ:F3}");
+            // James, 2 Dec 2026 (3.1.1): the native air pump (car x-.85..-.30, y1.02..1.96, z9.89..10.46)
+            // clipped the 2-12-x's low gear. Production moves it there (UsesTwelveSmallCylinderAdvance) by
+            // ThreeCylinderBodyCut.AirPumpClearOfLevers, from the 2:1 lever's front (CutFrameBox's twoToOneFront).
+            if (m.Name.StartsWith("2-12"))
+            {
+                const float pumpTop = 1.955f, beamRear = 11.354f;
+                float twoToOneFront = gearZ + V.TwoToOneLeverAhead + V.LeverHalfDepth + V.LeverEndRadius;
+                var (shift, lift) = ThreeCylinderBodyCut.AirPumpClearOfLevers(ThreeCylinderBodyCut.AirPumpNativeRearZ, ThreeCylinderBodyCut.AirPumpNativeFrontZ, ThreeCylinderBodyCut.AirPumpNativeBottomY, twoToOneFront);
+                float rear = ThreeCylinderBodyCut.AirPumpNativeRearZ + shift, front = ThreeCylinderBodyCut.AirPumpNativeFrontZ + shift, bottom = ThreeCylinderBodyCut.AirPumpNativeBottomY + lift;
+                C(rear >= leverFront + .02f && rear >= gearZ + V.TwoToOneLeverAhead + V.FulcrumBossRadius + .02f, $"{m.Name}: air pump stands clear ahead of the swept levers and fulcrum boss ({(rear - leverFront) * 1000:F0} mm)");
+                C(front <= beamRear - .3f, $"{m.Name}: air pump stays well behind the buffer beam (front z{front:F3})");
+                C(front <= ThreeCylinderBodyCut.PilotDeckRearZ || bottom >= V.PilotDeckTop + .005f, $"{m.Name}: air pump stands on, not in, the pilot plate (bottom y{bottom:F3})");
+                C(lift <= .05f && pumpTop + lift <= 2.10f, $"{m.Name}: air pump stays under the front running board (top y{pumpTop + lift:F3})");
+                report.Add($"{m.Name}: air pump {shift * 1000:F0} mm forward, {lift * 1000:F0} mm up: z{rear:F3}..{front:F3}, y{bottom:F3}..{pumpTop + lift:F3}; levers to z{leverFront:F3}");
+            }
+            else report.Add($"{m.Name}: air pump native (z..10.460); levers z{leverBack:F3}..{leverFront:F3} at y{valveY:F3}");
         }
     }
 

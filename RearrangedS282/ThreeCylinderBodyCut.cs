@@ -22,6 +22,20 @@ namespace RearrangedS282
         internal const float PlateThickness = .025f, PlateBottom = .86f, PlateTop = 1.91f, AirPumpRearZ = 9.91f;
         internal const float PlateQuadHalfWidth = BoxHalfWidth - PlateThickness * .5f;   // plate centre line, for the fixture
 
+        // James, 2 Dec 2026 (3.1.1): on the 2-12-x the whole front end is scaled down (.84), so
+        // the conjugated gear runs at y1.13 and its levers (z9.90..10.29) pass straight through
+        // the native air pump (s282a_air_pump, car x-.85..-.30, y1.02..1.96, z9.89..10.46).
+        // The pump goes forward until its rear clears the levers, and up off the pilot plate
+        // (top y1.039 from z10.70) where it then stands over it.
+        internal const float AirPumpNativeRearZ = 9.888f, AirPumpNativeFrontZ = 10.460f, AirPumpNativeBottomY = 1.019f;
+        internal const float AirPumpLeverClearance = .04f, PilotDeckRearZ = 10.70f, PilotDeckClearance = .01f;
+        internal static (float Shift, float Lift) AirPumpClearOfLevers(float pumpRearZ, float pumpFrontZ, float pumpBottomY, float leverFrontZ)
+        {
+            float shift = Math.Max(0f, leverFrontZ + AirPumpLeverClearance - pumpRearZ);
+            float lift = shift > 0f && pumpFrontZ + shift > PilotDeckRearZ ? Math.Max(0f, ThreeCylinderValveGear.PilotDeckTop + PilotDeckClearance - pumpBottomY) : 0f;
+            return (shift, lift);
+        }
+
         internal sealed class Result
         {
             internal int Cut, Plates;
