@@ -146,7 +146,8 @@ namespace RearrangedS282
                 // and ConfigureCompound(id) are updated for this arrangement.
                 var articulation = articulated ? new SteamPipePresentation.Articulation { Id = id, Compound = CompoundSteamCircuit.Supports(id),
                     Front = ArticulatedFrontRoot, Middle = ArticulatedMiddleRoot, Rear = ArticulatedRearRoot,
-                    FrontPin = articulatedPin, MiddlePin = ArticulatedMiddleRoot != null ? triplexMiddlePin : null } : null;
+                    FrontPin = articulatedPin, MiddlePin = ArticulatedMiddleRoot != null ? triplexMiddlePin : null,
+                    MapZ = BodyLayout != null ? (Func<float, float>)BodyLayout.MapZ : null } : null;
                 steamPresentation.Initialize(steamBody, loco, cylinders.ToArray(), steamNative.ToArray(), articulation);
                 foreach (var renderer in legacy) { steamHidden.Add((renderer, renderer.enabled)); renderer.enabled = false; }
                 steamSuspended = false;

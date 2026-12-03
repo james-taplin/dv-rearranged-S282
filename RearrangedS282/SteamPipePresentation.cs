@@ -69,6 +69,7 @@ namespace RearrangedS282
             internal int Id;
             internal bool Compound;
             internal Transform Front, Middle, Rear, FrontPin, MiddlePin;
+            internal Func<float, float> MapZ; // body-length layout (native -> presented car z); null on the stock body
         }
         private sealed class OwnerFrame
         {
@@ -544,7 +545,7 @@ namespace RearrangedS282
             }
 
             float radius = .1016f * Math.Max(MinimumVisualScale, cylinders.Max(c => c.Scale));
-            var input = new ArticulatedSteamRoute.Input { Id = layout.Id, Compound = layout.Compound, Radius = radius,
+            var input = new ArticulatedSteamRoute.Input { Id = layout.Id, Compound = layout.Compound, Radius = radius, MapZ = layout.MapZ,
                 FrontPin = undo[ArticulatedSteamRoute.Owner.Front].MultiplyPoint3x4(BodyFrom(layout.FrontPin).MultiplyPoint3x4(Vector3.zero)) };
             if (frames.ContainsKey(ArticulatedSteamRoute.Owner.Middle))
                 input.MiddlePin = undo[ArticulatedSteamRoute.Owner.Middle].MultiplyPoint3x4(BodyFrom(layout.MiddlePin).MultiplyPoint3x4(Vector3.zero));

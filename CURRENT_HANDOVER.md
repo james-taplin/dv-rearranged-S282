@@ -1,3 +1,28 @@
+## 3 December 2026: compound HP exhaust arms clear of the native pedestal frame (3.2.0 source; committed; built and installed as 3.2.0.1 trial; not pushed or published)
+
+James asked to fix the rear pipes clipping the main frames.
+
+What the pipes hit: the stock axle-pedestal structure between the bar frames, at |x| .168..45 and z2.48..8.72. It is part of s282a_body, so it stays on the boiler in every articulated layout; this was confirmed in the runtime LOD0 dump in build/body-contact-3.0.5. Body-length layouts stretch it. It is not the LMS frame_left/right that the articulated code splits at the pin.
+
+Below its top rail (y1.53) it is open between the stock pedestal pairs:
+- openings z3.65-4.30, 5.20-5.85 and 6.75-7.55;
+- axle slots 3.090-3.307, 4.645-4.863, 6.191-6.408 and 7.898-8.115.
+
+On the six compounds (37, 41, 42, 43, 46, 52) the HP exhaust arms ran diagonally through the solid legs.
+
+Fix in `ArticulatedSteamRoute.AddReceiver` and `PedestalCrossing`:
+- The arms turn in square through the nearest opening into a cross "rear saddle" boss on the centreline. The receiver root runs forward from there.
+- Openings are mapped through the body layout's MapZ, passed via `Articulation.MapZ` and `Input.MapZ`; identity on the stock body.
+- The crossing stays behind the front engine's gear (pin + 0.75 m). The 2-10-10-2 therefore uses the axle slot at z3.21, about 1 cm clear each side, and its receiver ball is now 0.91 m ahead of the pin instead of 1.15 m.
+
+Fit lab: no rear-pipe contact with the main frames at any pose. No new contact of any kind. Also gone: the 2-10-10-2's body pipes against the front Suspension4 at +/-6 deg, and its receiver against CrossheadSupportR at -6.
+
+Still open:
+- the compound receiver barrel against the pedestal frame at +/-3 deg near z8.1-8.4 on 41 and 46;
+- Little Boy's front castings at z8.4.
+
+Validators pass: SteamPipes, SteamDuctMeshes, StructuralMatrix, StructuralReadiness, PipeClearance, DuctPresentation, ThreeCylinder.
+
 ## 3 December 2026: James's 3.2.0.1 Turbine Trial runs reviewed (reports committed; installed build unchanged; not pushed or published)
 
 Installed at 3 Dec ~00:15 from James's Desktop ZIP RearrangedS282-3.2.0.1-TurbineTrial.zip (SHA256 DA2ED250…):

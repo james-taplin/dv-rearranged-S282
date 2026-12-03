@@ -50,6 +50,8 @@ namespace RearrangedS282
             internal Vector3 FrontPin;
             internal Vector3? MiddlePin;
             internal Vector3[] NeckStart = new Vector3[2], NeckDirection = new Vector3[2]; // index 0 left (-X), 1 right
+            // Native body z -> presented body z (BodyLengthLayout.MapZ); identity on the stock body.
+            internal Func<float, float> MapZ;
         }
 
         internal sealed class Run
@@ -350,6 +352,38 @@ namespace RearrangedS282
             }
         }
 
+        // Native pedestal frame inside the bar frames (s282a_body island, |x| .168..45, z2.48..8.72;
+        // body-length layouts stretch it with the boiler): solid from the frame bottom to its top
+        // rail (y1.55..1.63) at the stock axle pedestals, open below the rail between them. The
+        // axle slots inside each pedestal pair carry the native spring hangers, so only the
+        // openings between pairs are used. Native (stock body) car z.
+        internal static readonly (float Rear, float Front)[] PedestalWindows = { (3.65f, 4.30f), (5.20f, 5.85f), (6.75f, 7.55f) };
+        // Axle slots inside each pedestal pair (leg faces measured on the runtime LOD0 body). The
+        // native spring hangers in them belong to the relocated suspension parts, so they are
+        // open in articulated layouts; narrow, used only when no opening above fits.
+        internal static readonly (float Rear, float Front)[] PedestalSlots = { (3.090f, 3.307f), (4.645f, 4.863f), (6.191f, 6.408f), (7.898f, 8.115f) };
+        internal const float PedestalRailBottom = 1.55f, PedestalOuterX = .45f, FrontGearClearAhead = .75f;
+        // Nearest z to wanted (not before earliest) where a pipe of this half-width crosses the
+        // pedestal frame through an opening.
+        internal static bool PedestalCrossing(Input input, float wanted, float half, float slotHalf, float earliest, float latest, out float z, out bool slot)
+        {
+            var map = input.MapZ ?? (v => v);
+            z = wanted; slot = false;
+            foreach (var (openings, h) in new[] { (PedestalWindows, half), (PedestalSlots, slotHalf) })
+            {
+                float best = float.PositiveInfinity;
+                foreach (var (rear, front) in openings)
+                {
+                    float lo = Math.Max(map(rear) + h, earliest), hi = Math.Min(map(front) - h, latest);
+                    if (lo > hi) continue;
+                    float c = Math.Max(lo, Math.Min(hi, wanted));
+                    if (Math.Abs(c - wanted) < best) { best = Math.Abs(c - wanted); z = c; }
+                }
+                if (!float.IsInfinity(best)) { slot = openings == PedestalSlots; return true; }
+            }
+            return false;
+        }
+
         // HP exhaust: fork through the rear saddle to one receiver ball on the
         // pin's vertical axis; barrel forward between the frames into a packed
         // sleeve bolted to the front saddle Y, which divides into the LP chests.
@@ -368,12 +402,24 @@ namespace RearrangedS282
             // behind the next engine's spring gear.
             float mergeZ = ashPan ? turnZ + .45f : turnZ + armX + .05f;
             var pin = input.FrontPin;
-            float ballZ = Math.Max(pin.z, mergeZ + .10f + HousingDepth * ball);
+            // James, 3 Dec 2026: the arms cross the native pedestal frame between the bar
+            // frames (PedestalWindows); they turn in square through an opening between the
+            // stock axle pedestals, below its top rail, into a cross saddle on the centreline.
+            float armR = r * .86f, outerX = PedestalOuterX + .12f;
+            float half = Math.Max(armR, r * 1.28f) + .03f;
+            float wanted = ashPan ? mergeZ : rearZ + .12f, earliest = ashPan ? turnZ + .12f : float.NegativeInfinity;
+            // The fixed arms stay behind the front engine's own spring gear, which begins
+            // about a metre ahead of its pin (2-10-10-2: pin z2.65, gear from z3.70).
+            float latest = pin.z + FrontGearClearAhead;
+            bool through = PedestalCrossing(input, wanted, half, armR + .006f, earliest, latest, out float crossZ, out bool slot);
+            if (!through) { crossZ = wanted; design.Notes.Add("HP exhaust crosses the native pedestal frame: no opening fits"); }
+            else if (slot) design.Notes.Add($"HP exhaust arms cross the pedestal frame through the axle slot at z{crossZ:0.00}");
+            float ballZ = Math.Max(pin.z, crossZ + .10f + HousingDepth * ball);
             var pinBall = new Vector3(0f, y, ballZ);
             if (Math.Abs(ballZ - pin.z) > .01f) design.Notes.Add($"receiver ball {ballZ - pin.z:0.00} m ahead of the pin axis (ash pan/fork room)");
-            var merge = new Vector3(0f, y, mergeZ);
+            var merge = new Vector3(0f, y, crossZ);
             design.Runs.Add(new Run { Name = "HP exhaust receiver root", Owner = Owner.Body, Points = new[] { merge, pinBall - Vector3.forward * (HousingDepth * ball) }, Radius = r });
-            design.Castings.Add(new Casting { Name = "rear saddle Y", Owner = Owner.Body, Centre = merge + Vector3.forward * .05f, Axis = Vector3.forward, Stations = Boss(r, .30f) });
+            design.Castings.Add(new Casting { Name = "rear saddle", Owner = Owner.Body, Centre = merge, Axis = Vector3.right, Stations = Boss(r, .30f) });
             foreach (int side in new[] { -1, 1 })
             {
                 var chest = rear.First(c => c.Side == side);
@@ -384,12 +430,19 @@ namespace RearrangedS282
                 float armY = ashPan ? Math.Min(y, FireboxBracketBottom - .86f * r - .02f) : y;
                 if (ashPan) chestY = Math.Min(chestY, armY);
                 var root = new Vector3(side * (chest.InnerX - .035f), chestY, chest.Top.z);
-                var points = new List<Vector3> { root, new Vector3(side * armX, armY, chest.Top.z + .12f) };
-                if (turnZ > chest.Top.z + .20f) points.Add(new Vector3(side * armX, armY, turnZ));
-                // Back up to receiver height before turning in over the frame ledges.
-                if (armY < y - .01f) points.Add(new Vector3(side * armX, y, turnZ + .16f));
-                points.Add(merge + Vector3.forward * .14f);
-                design.Runs.Add(new Run { Name = (side > 0 ? "right" : "left") + " HP exhaust to receiver", Owner = chest.Owner, Points = points.ToArray(), Radius = r * .86f });
+                var points = new List<Vector3> { root };
+                if (ashPan)
+                {
+                    points.Add(new Vector3(side * armX, armY, chest.Top.z + .12f));
+                    if (turnZ > chest.Top.z + .20f) points.Add(new Vector3(side * armX, armY, turnZ));
+                    // Back up to receiver height before turning in square through the frame.
+                    float riseZ = crossZ - (turnZ + .16f) < .10f ? crossZ : turnZ + .16f;
+                    if (armY < y - .01f) points.Add(new Vector3(side * armX, y, riseZ));
+                    if (crossZ > riseZ + .05f) points.Add(new Vector3(side * armX, y, crossZ));
+                }
+                else points.Add(new Vector3(side * Math.Min(outerX, Math.Abs(root.x) - .05f), y, crossZ));
+                points.Add(new Vector3(side * .10f, y, crossZ));
+                design.Runs.Add(new Run { Name = (side > 0 ? "right" : "left") + " HP exhaust to receiver", Owner = chest.Owner, Points = points.ToArray(), Radius = armR });
             }
             design.Joints.Add(new Joint { Name = "receiver pin-axis ball", Owner = Owner.Body, Centre = pinBall, Axis = -Vector3.forward, PipeRadius = r });
 
