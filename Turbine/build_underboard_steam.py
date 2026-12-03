@@ -13,9 +13,9 @@ from build_front_saddle import verify_meshes
 from build_steam_route import flange, rounded, sockets, tube
 
 RIGHT_RUN = (
-    (.930, 1.992, 4.97), (1.025, 2.015, 5.19),
-    (1.025, 2.015, 8.08), (1.025, 1.98, 8.32), (.990, 1.88, 8.48),
+    (.930, 1.992, 4.97), (1.025, 1.990, 5.19), (1.025, 1.990, 8.48),
 )
+RIGHT_RADIUS = .100
 LEFT_RUN = (
     (-.990, 2.005, 4.82),
     (-1.095, 2.005, 5.16), (-1.095, 2.005, 7.96),
@@ -45,10 +45,13 @@ def make_live_routes(group, steel, joint):
     left = [start, (start.x, 1.976, start.z), *LEFT_RUN]
     tube('Reverse turbine feed below deck', rounded(left, .12), .046, .008, group, steel)
     flange('Reverse inlet union', start, 1, .053, .018, .021, group, joint)
-    tube('Lagged forward feed below deck', rounded(RIGHT_RUN, .13), .078, .010, group, steel, sides=32)
-    for side, x, y, radius in (('Forward', 1.025, 2.015, .078), ('Reverse', -1.095, 2.005, .046)):
+    tube('Lagged forward feed below deck', rounded(RIGHT_RUN, .13), RIGHT_RADIUS, .010, group, steel, sides=32)
+    for side, x, y, radius in (('Forward', 1.025, 1.990, RIGHT_RADIUS), ('Reverse', -1.095, 2.005, .046)):
         for z in (5.43, 6.55, 7.61):
             flange(f'{side} lagging band at {z:.2f}', (x, y, z), 2, radius+.005, .012, .029, group, joint)
+    # Cover the butt joint at the front takeoff with a lagging collar.
+    flange('Forward lagging collar at the front takeoff', (1.025, 1.990, 8.448), 2,
+           RIGHT_RADIUS+.008, .014, .059, group, joint)
     assert max(v.co.z for obj in group.objects for v in obj.data.vertices) < 2.12
 
 

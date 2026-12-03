@@ -43,6 +43,10 @@ namespace RearrangedS282
                         var tankFilter = root.Find(reservoir)?.GetComponent<MeshFilter>();
                         if (tankFilter == null) throw new InvalidOperationException("Missing turbine right air reservoir.");
                         owner.Shape(car, tankFilter, layout, reservoir);
+                        const string stack = "s282a_stack";
+                        var stackFilter = root.Find(stack)?.GetComponent<MeshFilter>();
+                        if (stackFilter == null) throw new InvalidOperationException("Missing turbine stack fitting.");
+                        owner.Shape(car, stackFilter, layout, stack);
                     }
 #endif
                 }
@@ -87,6 +91,13 @@ namespace RearrangedS282
                 foreach(string name in new[]{"s282a_cab","s282a_dynamo","s282a_dynamo_bracket","s282a_mud_ring","s282a_blowdown"})
                     Move(car,root.Find(name),layout.RearShift);
                 Move(car,root.Find("s282a_whistle"),layout.WhistleSectionShift);
+#if B99_TURBINE_TRIAL
+                if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
+                {
+                    Move(car, root.Find("s282a_lubricator"), TurbineBodyFit.LubricatorShift);
+                    Move(car, root.Find("s282a_lubricator_support"), TurbineBodyFit.LubricatorShift);
+                }
+#endif
                 Move(car,container.Find(lod==0?"s282_glass":"s282_glass_LOD1"),layout.RearShift);
                 // The visible gear-light bulb is a separate renderer from its [cab lights] spotlight
                 // (which BodyLengthCab already carries with the cab). Its housing is a small island in
@@ -101,14 +112,25 @@ namespace RearrangedS282
             Move(car,car.transform.Find("LocoS282A_Particles/SteamSafetyRelease"),layout.WhistleSectionShift);
 #if B99_TURBINE_TRIAL
             if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
+            {
+                Move(car, car.transform.Find("LocoS282A_Body/Static_LOD0/s282_gauge_lubricator_glass"),
+                    TurbineBodyFit.LubricatorShift);
+                var smoke = car.transform.Find("LocoS282A_Particles/SteamSmoke");
+                if (smoke != null)
+                {
+                    var outlet = smoke.TransformPoint(PacificHudsonAffine.EmitterCentreLocal(smoke));
+                    float y = car.transform.InverseTransformPoint(outlet).y;
+                    Move(car, smoke, Vector3.up * (TurbineBodyFit.StackPlumeY - y));
+                }
                 foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
                 {
                     var plate = car.transform.Find(name);
                     if (plate == null) continue;
                     var native = car.transform.InverseTransformPoint(plate.position);
                     if (native.x > 0f)
-                        Move(car, plate, TurbineBodyFit.RightReservoirFit.MultiplyPoint3x4(native) - native);
+                        Move(car, plate, TurbineBodyFit.RightReservoirPlatePosition(native) - native);
                 }
+            }
 #endif
             BodyLengthCab.Refresh(car);
             foreach(var lod in car.GetComponentsInChildren<LODGroup>(true))lod.RecalculateBounds();

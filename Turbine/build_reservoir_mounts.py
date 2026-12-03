@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from build_drive import block, collection, material, mesh, revolved
 from build_front_saddle import verify_meshes
+from build_leading_truck import islands
 from build_long_body import extension_spans, map_z, transform_faces
 
 TANK_SCALE = .70
@@ -22,7 +23,10 @@ SEAT_Z = (7.30, 8.30)
 
 
 def fit_tank(x, y, z):
-    return (BARREL_X + (x - .795) * TANK_SCALE, 2.260 + (y - 1.612) * TANK_SCALE, z)
+    fitted_x = BARREL_X + (x - .795) * TANK_SCALE
+    fitted_y = 2.260 + (y - 1.612) * TANK_SCALE
+    # A quarter turn about the fixed barrel axis points the native brackets inward.
+    return (BARREL_X - (fitted_y - BARREL_Y), BARREL_Y + (fitted_x - BARREL_X), z)
 
 
 def mount(group, finish, straps):
@@ -71,7 +75,16 @@ def verify_fit(exports, group):
         assert max(fitted[i][0] for face in faces for i in face) < 1.173
         tank = BVHTree.FromPolygons(fitted, faces)
         shell, deck, rail = [stretched(name) for name in ('s282a_body', 's282a_running_boards', 's282a_handrail_r')]
-        assert not any(tank.overlap(tree) for tree in (shell, deck, rail)), f'Tank interference at LOD{lod}'
+        brackets = 0
+        for points, polys, lo, hi in islands(verts, faces):
+            part = BVHTree.FromPolygons([fit_tank(*p) for p in points], polys)
+            if lo[1] >= 1.998 and hi[1] > 2.18:
+                assert part.overlap(shell), f'Inward bracket misses the boiler at LOD{lod}'
+                brackets += 1
+            else:
+                assert not part.overlap(shell), f'Barrel touches boiler at LOD{lod}'
+        assert brackets == 2
+        assert not any(tank.overlap(tree) for tree in (deck, rail)), f'Tank interference at LOD{lod}'
         for part in group.objects:
             evaluated = part.evaluated_get(bpy.context.evaluated_depsgraph_get())
             points = [evaluated.matrix_world @ v.co for v in evaluated.data.vertices]
@@ -80,7 +93,7 @@ def verify_fit(exports, group):
             assert not (hardware.overlap(shell) or hardware.overlap(rail)), (lod, part.name)
             if 'foot' in part.name:
                 assert hardware.overlap(deck), (lod, part.name, 'foot not seated')
-        print(f'LOD{lod} reservoir clears boiler, deck and handrail. All four feet seat on deck.')
+        print(f'LOD{lod} stand-offs seat into the boiler. Barrel clears boiler, deck and handrail. All four feet seat on deck.')
 
 
 def main():

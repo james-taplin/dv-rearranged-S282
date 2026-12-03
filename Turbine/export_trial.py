@@ -20,11 +20,12 @@ SOURCES = (
     ('s282_turbine_front_services', ('Front live-steam branches', 'Raised reservoir air fittings'), 0, 0),
     ('s282_turbine_reservoir_mounts', ('Above-board reservoir mounts',), 0, 0),
     ('s282_turbine_front_exterior', ('Original turbine front exterior',), 0, 0),
+    ('s282_turbine_exterior_finish', ('Ashpan access and seams', 'Low four-outlet hood'), 0, 0),
     ('s282_turbine_front_saddle', ('Original front frame and smokebox saddle',), 0, 0),
     ('s282_turbine_long_body', ('Original long frame and body transitions',), 0, 0),
     ('s282_turbine_auxiliaries', ('Original turbine service fittings',), 0, 0),
 )
-ORIGINAL_MESH_COUNT = 344
+ORIGINAL_MESH_COUNT = 387
 PAINTED = {
     'Charcoal cast iron', 'S282 frame preview', 'S282 frame preview steel',
     'Painted cast steel', 'Dark pipe steel', 'Oil service painted casting',

@@ -7,7 +7,7 @@ Keep the 6-8-6 as an S282 conversion. Use the 1944 Baldwin photograph for the pi
 | 1 | Move the visible native air reservoir above the running board. Make its seats, straps and new air pipe ends. Route the long steam conduits below the deck on both sides and reconcile the old board openings. | Integrated in arrangement 56 source. Offline fit checked. Awaiting a build and James’s in-game check. |
 | 2 | Fit the grille-faced front housing, sloping steps, grab irons, compact sheet-steel pilot and plate on the donor smokebox door. Retain the working lamp, buffers, chain and hoses. Leave off the smoke deflectors. | Integrated in arrangement 56 source. Offline fit checked and rendered. Awaiting a build and James’s in-game check. |
 | 3 | Add formed truck bearing surrounds, equalizer and brake detail. Give the native coupling rods a more pronounced waist and bearing bosses while keeping their motion and centres. | Integrated in arrangement 56 source. Offline fit checked and rendered. Awaiting a build and James’s in-game check. |
-| 4 | Finish the ashpan service cover, step and visible seams. Compare the tall donor stack with a low cover for the four-nozzle insert. Retain the S282 cab and tender. | Planned |
+| 4 | Finish the ashpan service cover, step and visible seams. Compare the tall donor stack with a low cover for the four-nozzle insert. Retain the S282 cab and tender. | Integrated in arrangement 56 source. Offline fit checked and rendered. Awaiting a build and James’s in-game check. |
 
 ## Item 1 reservoir checkpoint
 
@@ -60,3 +60,21 @@ Both trucks gain open bearing surrounds, pedestal ears, equalizers and visible b
 The rod web is 61% of its native height at its shoulders. Both original LODs retain their four bearing bosses, pin seats, thickness and animator bindings. The trial owns the two modified mesh copies and restores the original filters when changing arrangement. The production profile changed 48 web vertices in each local native LOD export, with no triangle winding reversals.
 
 Blender checked 100 closed new meshes and 344 total original meshes in the trial selection. The new truck details cleared the full lateral wheel profiles, reference shoe surfaces and fixed authored chassis in 65 sampled poses per truck across ±6° of yaw and ±50 mm of vertical travel. After a build, check rod motion and finish across LOD transitions, both trucks on a tight curve, and stock rod restoration on switching back.
+
+## Item 4 ashpan and stack checkpoint
+
+The raised ashpan now has bolted side covers, pull handles, folded seams and service footholds. The covers and steps sit ahead of the original cab-side fittings. The steps are visual, with the native cab ladder and its contacts retained.
+
+Arrangement 56 uses the low hood shown in the matched renders. Four open throats align with the existing nozzle grid. The hood seats on the locally shortened native collar and tops out about 460 mm below the donor stack. The existing smoke holder follows the hood height and retains its particle bindings. The cab and tender keep their existing configuration.
+
+[Editable ashpan and hood kit](models/s282_turbine_exterior_finish.blend) · [Authoring source](build_exterior_finish.py)
+
+Blender checked 39 closed new meshes and 383 original meshes in the full exporter selection. The ashpan fittings cleared the measured cab, decks and 65 trailing-truck poses. The upper seams meet the donor shell. The hood seats on both split LODs and the fused LOD2 collar, and the detailed and distant exports both retain four clear openings. The ledger is complete at source level. After a trial build, check smoke starts at the hood, inspect the ashpan on tight curves and confirm the tall stack and original smoke height return on switching back.
+
+## Exterior refit after render review
+
+The hood now has a circular skirt around the four open outlets. The raised right reservoir turns a quarter rotation around its existing longitudinal axis so the two native stand-offs seat into the boiler. The right information board keeps its original orientation and longitudinal position and sits at the outboard centreline height of the reservoir. The cradle feet and air-line opening retain their fit.
+
+The native lubricator, support and gauge move 825 mm rearward and 255 mm down. The existing external control placement follows that shift. An added bracket connects the moved support to the frame. The right live-steam run grows from 156 mm to 200 mm outside diameter, stays straight below the board to the front takeoff, then rises to a tapered connection at the original header. The oil carrier and its pressure line sit below the larger conduit.
+
+Both split LODs passed the barrel and bracket fit and the revised steam and air clearance checks. The hood keeps four clear bores in both detail exports. The next exterior checkpoint is the integrated trial build and James’s in-game check of the info board, lubricator controls, steam and smoke presentation, and stock restoration.
