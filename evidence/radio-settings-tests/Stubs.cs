@@ -173,6 +173,7 @@ namespace RearrangedS282
         internal bool TrySwitchStage2(int id){Calls.Add(id);if(AllowApply)currentWA=(WheelArrangementType)id;return AllowApply;}
         internal sealed class CurveSquealPatch{ }
     }
+    internal static class LongRigidDerail{ internal static class FixedUpdatePatch{ } }
     internal static class ConventionalSpawn
     {
         internal static readonly List<(TrainCar car,int id)> Records=new();
