@@ -1,0 +1,12 @@
+Commits on 3.X.X-dev since the 3.1.1 release documents (a614ba46):
+
+03539a4c Weight long-rigid lateral stress at the native derail gate (A/B targets)
+84e55679 Offer the two-axle trailing bogie frame on the 4-4-4-4 (3.1.2-dev)
+80b3f5f3 Checkpoint: give the 4-6-0 its native cylinders and native steps back (3.1.2-dev, unaccepted)
+bd546d96 Checkpoint: refit the singles' valve gear and put the 4-2-2 front axle under its box (3.1.2-dev, unaccepted)
+e635d1cc Checkpoint: set the singles' valve gear back clear of the cylinders (3.1.2-dev, unaccepted)
+90a61ed0 Checkpoint: centre the 4-2-2 bogie springs and axle boxes over their axles (3.1.2-dev, unaccepted)
+8035a396 Checkpoint: roll the raised air tanks so their stand-offs go into the boiler (3.1.2-dev, unaccepted)
+f450788b Checkpoint: 4-6-0 front steps and rear lead axle forward (3.1.2-dev, unaccepted)
+8c02416a Checkpoint: keep the brake cylinder release handle beside the moved guides (3.1.2-dev, unaccepted)
+f73f5ddb Checkpoint: move the 0-x-x and 0-x-x-x fronts forward (3.1.2-dev, unaccepted)
