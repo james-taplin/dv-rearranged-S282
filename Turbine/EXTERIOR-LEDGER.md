@@ -70,3 +70,11 @@ Arrangement 56 uses the low hood shown in the matched renders. Four open throats
 [Editable ashpan and hood kit](models/s282_turbine_exterior_finish.blend) · [Authoring source](build_exterior_finish.py)
 
 Blender checked 39 closed new meshes and 383 original meshes in the full exporter selection. The ashpan fittings cleared the measured cab, decks and 65 trailing-truck poses. The upper seams meet the donor shell. The hood seats on both split LODs and the fused LOD2 collar, and the detailed and distant exports both retain four clear openings. The ledger is complete at source level. After a trial build, check smoke starts at the hood, inspect the ashpan on tight curves and confirm the tall stack and original smoke height return on switching back.
+
+## Exterior refit after render review
+
+The hood now has a circular skirt around the four open outlets. The raised right reservoir turns a quarter rotation around its existing longitudinal axis so the two native stand-offs seat into the boiler. The right information board keeps its original orientation and longitudinal position and sits at the outboard centreline height of the reservoir. The cradle feet and air-line opening retain their fit.
+
+The native lubricator, support and gauge move 825 mm rearward and 255 mm down. The existing external control placement follows that shift. An added bracket connects the moved support to the frame. The right live-steam run grows from 156 mm to 200 mm outside diameter, stays straight below the board to the front takeoff, then rises to a tapered connection at the original header. The oil carrier and its pressure line sit below the larger conduit.
+
+Both split LODs passed the barrel and bracket fit and the revised steam and air clearance checks. The hood keeps four clear bores in both detail exports. The next exterior checkpoint is the integrated trial build and James’s in-game check of the info board, lubricator controls, steam and smoke presentation, and stock restoration.

@@ -53,11 +53,10 @@ def ashpan(group, paint, dark, steel):
 
 
 def hood(group, paint, steel):
-    deck = block('Four-port hood deck', (-.303, .303), (3.510, 3.568),
-                 (9.484, 10.096), paint, group, .026)
+    deck = revolved('Circular four-port hood deck', (0, 0, 9.75), 1,
+                    [(3.510, .288), (3.522, .302), (3.556, .299), (3.568, .283)],
+                    paint, group, sides=80)
     bpy.context.view_layer.objects.active = deck
-    for modifier in list(deck.modifiers):
-        bpy.ops.object.modifier_apply(modifier=modifier.name)
     for x, z in OUTLETS:
         label = f'{x:+.3f} {z:.3f}'
         cutter = revolved('Temporary outlet bore', (x, 0, z), 1,
@@ -70,6 +69,10 @@ def hood(group, paint, steel):
         revolved('Outlet rim ' + label, (x, 0, z), 1,
                  [(3.558, .079), (3.632, .076), (3.650, .084), (3.658, .079),
                   (3.658, .060), (3.625, .059), (3.558, .0615)], steel, group, sides=32, bore=True)
+    revolved('Circular shield around the four outlets', (0, 0, 9.75), 1,
+             [(3.550, .284), (3.60, .274), (3.649, .253), (3.656, .245),
+              (3.653, .238), (3.641, .238), (3.564, .260), (3.550, .260)],
+             paint, group, sides=80, bore=True)
 
 
 def main():

@@ -11,10 +11,17 @@ namespace RearrangedS282
         internal const float StackPlumeY = 3.668f;
 
         internal const float ReservoirCrossSection = .70f;
+        private static readonly Vector3 ReservoirAxis = new Vector3(1f, 2.4155f, 0f);
+        internal static readonly Vector3 LubricatorShift = new Vector3(0f, -.255f, -.825f);
         internal static readonly Matrix4x4 RightReservoirFit =
+            Matrix4x4.Translate(ReservoirAxis) * Matrix4x4.Rotate(Quaternion.AngleAxis(90f, Vector3.forward)) *
+            Matrix4x4.Translate(-ReservoirAxis) *
             Matrix4x4.Translate(new Vector3(1f - .795f * ReservoirCrossSection,
                 2.260f - 1.612f * ReservoirCrossSection, 0f)) *
             Matrix4x4.Scale(new Vector3(ReservoirCrossSection, ReservoirCrossSection, 1f));
+
+        internal static Vector3 RightReservoirPlatePosition(Vector3 native) =>
+            new Vector3(1.149f, ReservoirAxis.y, native.z);
 
         // Measured air-line opening from build_front_services, rounded outward.
         internal static readonly Bounds[] BoardOpenings =

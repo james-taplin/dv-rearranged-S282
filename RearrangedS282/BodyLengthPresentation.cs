@@ -91,6 +91,13 @@ namespace RearrangedS282
                 foreach(string name in new[]{"s282a_cab","s282a_dynamo","s282a_dynamo_bracket","s282a_mud_ring","s282a_blowdown"})
                     Move(car,root.Find(name),layout.RearShift);
                 Move(car,root.Find("s282a_whistle"),layout.WhistleSectionShift);
+#if B99_TURBINE_TRIAL
+                if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
+                {
+                    Move(car, root.Find("s282a_lubricator"), TurbineBodyFit.LubricatorShift);
+                    Move(car, root.Find("s282a_lubricator_support"), TurbineBodyFit.LubricatorShift);
+                }
+#endif
                 Move(car,container.Find(lod==0?"s282_glass":"s282_glass_LOD1"),layout.RearShift);
                 // The visible gear-light bulb is a separate renderer from its [cab lights] spotlight
                 // (which BodyLengthCab already carries with the cab). Its housing is a small island in
@@ -106,6 +113,8 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
             if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
             {
+                Move(car, car.transform.Find("LocoS282A_Body/Static_LOD0/s282_gauge_lubricator_glass"),
+                    TurbineBodyFit.LubricatorShift);
                 var smoke = car.transform.Find("LocoS282A_Particles/SteamSmoke");
                 if (smoke != null)
                 {
@@ -119,7 +128,7 @@ namespace RearrangedS282
                     if (plate == null) continue;
                     var native = car.transform.InverseTransformPoint(plate.position);
                     if (native.x > 0f)
-                        Move(car, plate, TurbineBodyFit.RightReservoirFit.MultiplyPoint3x4(native) - native);
+                        Move(car, plate, TurbineBodyFit.RightReservoirPlatePosition(native) - native);
                 }
             }
 #endif

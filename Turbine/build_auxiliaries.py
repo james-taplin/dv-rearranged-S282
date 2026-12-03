@@ -19,6 +19,7 @@ BUILD = ROOT.parent / 'build/turbine-auxiliaries'
 MODELS = ROOT / 'models'
 ASSET = MODELS / 's282_turbine_auxiliaries.blend'
 FILTER_X, FILTER_Z = 1.088, 5.59
+LUBRICATOR_DROP, LUBRICATOR_SETBACK = .255, .825
 AIR_PARTS = ('s282a_air_pump', 's282a_air_pump_input_pipe', 's282a_air_pump_output_pipe',
              's282a_air_pump_to_air_tank_l_pipe', 's282a_air_tank_l', 's282a_air_tank_r',
              's282a_lubricator', 's282a_lubricator_support')
@@ -37,9 +38,9 @@ def make(group, datums, cast, steel, line_finish):
               (1.775, 0.071), (1.801, 0.062), (1.817, 0.047)], cast, group)
     revolved('Square-grip oil fill cap', (FILTER_X, 0, FILTER_Z), 1,
              [(1.812, 0.034), (1.824, 0.042), (1.842, 0.042), (1.849, 0.034)], steel, group, sides=8)
-    block('Oil pot carrier at board', (1.015, 1.141), (1.885, 1.917), (5.497, 5.678), cast, group, 0.007)
+    block('Oil pot carrier below live-steam run', (1.015, 1.141), (1.863, 1.881), (5.497, 5.678), cast, group, 0.007)
     for label, z in (('front', 5.662), ('rear', 5.516)):
-        block(f'Oil pot {label} hanger', (1.031, 1.139), (1.645, 1.895), (z-0.017, z+0.017), cast, group, 0.006)
+        block(f'Oil pot {label} hanger', (1.031, 1.139), (1.645, 1.872), (z-0.017, z+0.017), cast, group, 0.006)
     for y in (1.594, 1.735):
         revolved(f'Oil pot band {y:.3f}', (FILTER_X, 0, FILTER_Z), 1,
                  [(y, 0.073), (y+0.026, 0.073), (y+0.026, 0.066), (y, 0.066)],
@@ -47,11 +48,12 @@ def make(group, datums, cast, steel, line_finish):
 
     supply = (0.373, 1.175, 5.306)
     return_port = (0.373, 1.058, 5.353)
+    oil_y, oil_z = 1.805-LUBRICATOR_DROP, 8.732-LUBRICATOR_SETBACK
     line_specs = (
-        ('Lubricator delivery line', [(1.114, 1.805, 8.732), (1.119, 1.792, 8.570), (1.119, 1.792, 7.52),
-          (1.119, 1.792, 6.21), (1.119, 1.752, 5.82), (1.119, 1.735, 5.646)], 0.012),
-        ('Gearbox pressure line', [(1.084, 1.777, 5.627), (1.084, 1.835, 5.783), (1.084, 1.886, 6.14),
-          (0.465, 1.886, 6.14), (0.465, 1.886, 5.58), (0.465, 1.175, 5.306), supply], 0.011),
+        ('Lubricator delivery line', [(1.114, oil_y, oil_z), (1.119, oil_y, oil_z-.17), (1.119, 1.66, 7.40),
+          (1.119, 1.69, 6.21), (1.119, 1.71, 5.82), (1.119, 1.735, 5.646)], 0.012),
+        ('Gearbox pressure line', [(1.084, 1.777, 5.627), (1.084, 1.835, 5.783), (1.084, 1.840, 6.14),
+          (0.465, 1.840, 6.14), (0.465, 1.840, 5.58), (0.465, 1.175, 5.306), supply], 0.011),
         ('Gearbox return line', [(1.104, 1.618, 5.628), (1.130, 1.845, 5.84), (1.130, 1.852, 6.29),
           (0.430, 1.852, 6.29), (0.430, 1.852, 5.72), (0.430, 1.058, 5.353), return_port], 0.010),
     )
@@ -61,7 +63,12 @@ def make(group, datums, cast, steel, line_finish):
             marker(datums, f'{name} {label.lower()}', point, 0)
     for label, p in (('pressure', supply), ('return', return_port)):
         fitting(f'Gearcase {label} union', *p, 0, 0.024, group, steel)
-    fitting('Native lubricator delivery union', 1.100, 1.805, 8.732, 0, 0.022, group, steel)
+    fitting('Native lubricator delivery union', 1.100, oil_y, oil_z, 0, 0.022, group, steel)
+    # Tie the relocated donor bracket to the outer face of the new frame rail.
+    block('Lower lubricator frame attachment', (.509, .596), (1.241, 1.407),
+          (8.02, 8.15), cast, group, .012)
+    block('Lower lubricator bracket crosspiece', (.553, 1.095), (1.343, 1.398),
+          (8.027, 8.135), cast, group, .009)
     revolved('Gearbox sump drain plug', (0.102, 0, 4.248), 1,
              [(0.608, 0.026), (0.623, 0.034), (0.651, 0.034), (0.677, 0.023)],
              steel, group, sides=6)
@@ -133,7 +140,7 @@ def preview():
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = 'METRIC'
-    bpy.context.scene['Native auxiliary placement'] = 'Stock compressor, valves, air pipes, reservoirs and lubricator; cab-shifted dynamo'
+    bpy.context.scene['Native auxiliary placement'] = 'Rearward, lowered lubricator; stock compressor and valves; cab-shifted dynamo'
     group = collection('Original turbine service fittings')
     datums = collection('Oil service and native compressor datums')
     cast = material('Oil service painted casting', (0.082, 0.099, 0.101), 0.45, 0.39)
