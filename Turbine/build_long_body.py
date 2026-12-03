@@ -26,6 +26,7 @@ CAB_BOTTOM = 1.252
 ASH_PAN_LID = 2.0849
 REAR_COUPLER = -1.335 - BODY_DELTA
 BOARDS = 's282a_running_boards'
+PILOT_RIB_REAR = 11.00  # car Z, matched by BodyLengthMesh
 
 
 def extension_spans():
@@ -100,6 +101,21 @@ def make_polygons(name, polygons, finish, group):
     return mesh(name, points, faces, finish, group)
 
 
+def fit_pilot(vertices, faces):
+    """Shorten only the inner ribs while retaining their native beam seats."""
+    relieved = 0
+    for points, group, low, high in islands(vertices, faces):
+        inner, outer = sorted((abs(low[0]), abs(high[0])))
+        if (low[0] * high[0] > 0 and .59 < inner < .61 and 1.00 < outer < 1.02 and
+                low[1] < .10 and 1.02 < high[1] < 1.05 and 9.80 < low[2] < 9.82 and
+                11.35 < high[2] < 11.38):
+            scale = (high[2] - PILOT_RIB_REAR) / (high[2] - low[2])
+            points = [(x, y, high[2] + (z - high[2]) * scale) for x, y, z in points]
+            relieved += 1
+        yield from ([points[index] for index in face] for face in group)
+    assert relieved == 2, relieved
+
+
 def pipe_openings(pipes):
     """Bound the actual riser mesh across the height of the native deck."""
     result = {}
@@ -141,7 +157,9 @@ def make_structure(group, guides, openings, cast, trim):
               (1.232, 0.125), (1.147, 0.125)], trim, group, bore=True)
     revolved('Rear truck centring spigot', (0, 0, PIVOT_Z), 1,
              [(1.107, 0.092), (1.119, 0.111), (1.207, 0.111), (1.225, 0.120)], trim, group)
-    block('Aft draft crossmember', (-0.573, 0.573), (1.13, 1.31), (-3.58, -3.39), cast, group, 0.021)
+    # The native cab sill passes over the draft crossmember. Keep its top
+    # below the sill and in the existing height of the two rear drawgear ties.
+    block('Aft draft crossmember', (-0.573, 0.573), (1.13, 1.24), (-3.58, -3.39), cast, group, 0.021)
     marker(guides, 'Long body rear coupling datum', (0, 1.05, REAR_COUPLER), 0)
     marker(guides, 'Rear rail follower datum', (0, 0, PIVOT_Z), 0)
     marker(guides, 'Raised ashpan underside', (0, ASH_PAN_TARGET, 0), 0)
@@ -201,6 +219,9 @@ def native_fit(path, group, spans, openings, body_finish, trim):
     for name in ('s282a_cab', 's282a_pilot_frame', 's282a_pilot', 's282a_stack', 's282a_steps_l',
                  's282a_steps_r', 's282a_sand_dome', 's282a_handrail_l', 's282a_handrail_r'):
         if name in source:
+            if name in ('s282a_pilot_frame', 's282a_pilot'):
+                make_polygons('Native ' + name, fit_pilot(*data(name)), body_finish, group)
+                continue
             if name == 's282a_sand_dome':
                 shift = map_z(7.1785125, spans) - 7.1785125
             else:

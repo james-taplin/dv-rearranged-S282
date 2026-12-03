@@ -32,6 +32,15 @@ namespace RearrangedS282
                         if(filter==null){if(lod==1&&name.Contains("frame"))continue;throw new InvalidOperationException("Missing body span: "+name);}
                         owner.Shape(car,filter,layout,name);
                     }
+#if B99_TURBINE_TRIAL
+                    if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
+                    {
+                        string name = lod == 0 ? "s282a_pilot_frame" : "s282a_pilot";
+                        var filter = root.Find(name)?.GetComponent<MeshFilter>();
+                        if (filter == null) throw new InvalidOperationException("Missing turbine pilot fitting: " + name);
+                        owner.Shape(car, filter, layout, name);
+                    }
+#endif
                 }
                 foreach(int lod in new[]{2,3})
                 {

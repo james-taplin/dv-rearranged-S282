@@ -9,6 +9,20 @@ namespace RearrangedS282
 {
     internal static class BodyLengthMesh
     {
+#if B99_TURBINE_TRIAL
+        private const float TurbinePilotRibRearZ = 11.00f;
+
+        private static bool IsTurbinePilotRib(Bounds b)
+        {
+            float inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            return b.min.x * b.max.x > 0f && inner > .59f && inner < .61f &&
+                outer > 1.00f && outer < 1.02f && b.min.y < .10f &&
+                b.max.y > 1.02f && b.max.y < 1.05f && b.min.z > 9.80f &&
+                b.min.z < 9.82f && b.max.z > 11.35f && b.max.z < 11.38f;
+        }
+#endif
+
         internal static Mesh Resize(Mesh source,Matrix4x4 toCar,BodyLengthLayout layout,string part)
         {
             if(layout.Delta==0)return source;
@@ -19,6 +33,12 @@ namespace RearrangedS282
                 Transform(input,toCar);
                 var pieces=new List<Mesh>();
                 bool islands=part=="s282a_body"||part.Contains("body_LOD")||part.Contains("collider");
+#if B99_TURBINE_TRIAL
+                bool turbineBody = layout.Arrangement == (int)WheelArrangementType.s686Turbine;
+                bool turbinePilot = turbineBody && (part == "s282a_pilot_frame" || part == "s282a_pilot");
+                int relievedRibs = 0;
+                islands |= turbinePilot;
+#endif
                 if(islands)
                 {
                     // Read the composite mesh once; every island is cut from these arrays.
@@ -27,7 +47,6 @@ namespace RearrangedS282
                     {
                         var bounds=group.Item2;float? shift=null;
 #if B99_TURBINE_TRIAL
-                        bool turbineBody = layout.Arrangement == (int)WheelArrangementType.s686Turbine;
                         if (turbineBody && (part == "s282a_body" || part.Contains("body_LOD")) &&
                             bounds.min.x < -.51f && bounds.min.x > -.525f && bounds.max.x > .51f && bounds.max.x < .525f &&
                             bounds.min.y > .84f && bounds.min.y < .86f && bounds.min.z > 1.80f && bounds.min.z < 1.84f && bounds.max.z > 10.49f)
@@ -41,6 +60,20 @@ namespace RearrangedS282
                         else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
 #if B99_TURBINE_TRIAL
+                        if (turbinePilot)
+                        {
+                            // Keep the front ends of the native pilot ribs at their
+                            // beam seats. Draw their rear ends clear of the truck.
+                            if (IsTurbinePilotRib(bounds))
+                            {
+                                float scale = (bounds.max.z - TurbinePilotRibRearZ) / bounds.size.z;
+                                Transform(section, Matrix4x4.Translate(Vector3.forward * (bounds.max.z * (1f - scale))) *
+                                    Matrix4x4.Scale(new Vector3(1f, 1f, scale)));
+                                relievedRibs++;
+                            }
+                            pieces.Add(section);
+                            continue;
+                        }
                         if (turbineBody && bounds.min.x < -.52f && bounds.min.x > -.55f && bounds.max.x > .52f && bounds.max.x < .55f &&
                             bounds.min.y > .14f && bounds.min.y < .17f && bounds.min.z > .20f && bounds.min.z < .27f &&
                             bounds.max.z > 2.7f && bounds.max.z < 2.85f)
@@ -77,6 +110,10 @@ namespace RearrangedS282
                         }
                         else Add(section,shift);
                     }
+#if B99_TURBINE_TRIAL
+                    if (turbinePilot && relievedRibs != 2)
+                        throw new InvalidOperationException("Expected two measured native ribs behind the turbine pilot.");
+#endif
                 }
                 else
                 {

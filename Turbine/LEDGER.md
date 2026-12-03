@@ -19,7 +19,7 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 | Item | Donor assembly | Changes and fit checks | Status |
 | --- | --- | --- | --- |
 | 8 | Drivers and rods | Keep the native driver bank and animated coupling rods at stock pitch. Shorten the third-driver crankpin and retire the reciprocating motion and its oil cups. | Source ready. Full rod sweep under load pending |
-| 9 | Cab, smokebox front and pilot | The trial moves the cab and rear coupling through the native stretch. Finish the joins, steps, lights and service fittings, and check the coupler and hose geometry. | In trial |
+| 9 | Cab, smokebox front and pilot | Fit the pilot ribs around the leading truck and the aft crossmember under the cab. Retain the native steps, lamps, door, and coupling mounts. | Source ready. Coupled curve and light checks pending |
 | 10 | Contacts and LODs | Finish the board openings and player and item contacts. Make matching far meshes and verify paint, reflections and explosion recovery. | Open |
 
 ## Fit order
@@ -111,6 +111,13 @@ Export the original model meshes with `blender --background --factory-startup --
 - The third driver's close mesh carried a long main-rod pin. Its local X tip was **1.19170 m**. The turbine shortens the extension beyond the **0.921 m** shoulder to end at **1.01269 m**, matching the three native short pins. The wheel, counterweight, shoulder and Y/Z crank path use the donor geometry. The coarse donor ends at **0.90138 m** and needs no pin edit.
 - The offline comparison used the existing local B99 wheel exports and native rod fixture. On the third driver, **71 of 1,614** vertices moved axially. All **80** affected triangles retained their orientation and area above zero, and the Y/Z path matched at **360** sampled phases. The native rod fixture's recorded maximum wheel-to-bearing mismatch is **1.07 mm**. These checks cover the pin edit and retained donor geometry. Clearance to the fitted machinery through a full revolution under load still needs James's drive test.
 - Hide the remaining piston linkage and cylinder particle renderers and retire the old motion oil cups for this arrangement. Keep the native lubricator ratchet and oil-circuit bindings. The existing conversion snapshots restore the wear surfaces and renderer state on exit, and the oil-cup bindings refresh on a rollback to stock. The installed trial ZIP predates this source checkpoint. Build and game validation are pending.
+
+## Item 9 source checkpoint · 3 December 2026
+
+- The forward wheelset and bolster clipped the two inner pilot ribs. The source shortens their rear ends to car **Z 11.00 m** while keeping their front seats on the beam. It reshapes the native split pilot at LOD0 and LOD1 within the existing body presentation transaction. The pilot face, steps, handrails and smokebox door retain their native positions. The stack and nozzle insert cleared in the checked assembly.
+- With the exact native exports and saved leading-truck fit, pilot intersections fell from **43 to 0** sampled poses at LOD0 and **37 to 0** at LOD1. Each check covered **65 poses** across ±6° yaw and ±50 mm vertical travel. The relief added no intersections against the retained steps, front handrails, compressor or low air outlet.
+- The aft draft crossmember now tops out at **Y 1.240 m**, 12 mm below the lowest measured LOD0 cab surface. The edited Blender source clears both shifted cab meshes and meets the two rear drawgear ties. The cab shell, glazed windows, cab lights and dynamo follow the established rearward body move.
+- The native front coupling anchor stays at **Z 12.225 m**. The rear anchor and its chain and hose mounts use the native length transaction's **2.40 m** rearward shift, giving **15.960 m** between the anchors. In James's earlier structural run the static front chain and hose mounts matched restored stock on both conversions to the turbine. Coupled hose travel on curves, lighting and in-game clearances still need checking after a future build. The fused far LODs and player/item contacts belong to item 10.
 
 ## References
 
