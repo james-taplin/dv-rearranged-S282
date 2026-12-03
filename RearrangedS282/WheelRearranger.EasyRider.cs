@@ -193,6 +193,9 @@ namespace RearrangedS282
         private void LateUpdate()
         {
             if (loco == null || loco.derailed) return;
+#if B99_TURBINE_TRIAL
+            if (turbineFront != null) { SpinTurbineTrucks(); return; }
+#endif
             if (inspectionLeadPin != null)
             {
                 SteerInspectionSingle(inspectionLeadPin, loco.FrontBogie, InspectionLeadLinkM);

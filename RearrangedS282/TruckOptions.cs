@@ -6,7 +6,7 @@ namespace RearrangedS282
     {
         internal static bool Supports(int id)
         {
-            if(!WheelArrangement.IsSupportedId(id))return false;
+            if(!WheelArrangement.IsSupportedId(id)||id==(int)WheelArrangementType.s686Turbine)return false;
             var wheels=WheelArrangement.LocomotiveWheels(id);
             return wheels[wheels.Length-1]>0;
         }

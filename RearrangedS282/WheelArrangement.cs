@@ -65,6 +65,7 @@ namespace RearrangedS282
 		s686 = 53,
 		s422 = 54,
 		s2882Simple = 55,
+		s686Turbine = 56,
 		/*s2680,
 		s4664*/
 	}
@@ -78,7 +79,11 @@ namespace RearrangedS282
 		public static bool IsConventionalId(int id) => IsStandardId(id) ||
 			(id >= (int)WheelArrangementType.s260 && id <= (int)WheelArrangementType.s222) || id == (int)WheelArrangementType.s4144 ||
 			id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s482Big || IsScotchGliderVariant(id) || id == (int)WheelArrangementType.s686 ||
-			id == (int)WheelArrangementType.s422;
+			id == (int)WheelArrangementType.s422
+#if B99_TURBINE_TRIAL
+			|| id == (int)WheelArrangementType.s686Turbine
+#endif
+			;
 		// The 2-2-2 Super Single and its 4-2-2 bogie variant (James, 26 Nov 2026) share the single
 		// giant driver, Stirling bodywork, motion and reverser; only the leading carrying wheels differ.
 		internal static bool IsSingleDriver(int id) => id == (int)WheelArrangementType.s222 || id == (int)WheelArrangementType.s422;
@@ -94,7 +99,11 @@ namespace RearrangedS282
 			id == (int)WheelArrangementType.s4664LittleBoy || id == (int)WheelArrangementType.s0660 ||
 			id == (int)WheelArrangementType.s2882Simple;
 		public static bool IsSupportedId(int id) => IsConventionalId(id) || IsArticulatedId(id) || id == (int)WheelArrangementType.s404;
+#if B99_TURBINE_TRIAL
+		public const int SupportedCount = 57;
+#else
 		public const int SupportedCount = 56;
+#endif
 
 		// Wheels physically on the locomotive car. The 2-8-8-8-2's third engine
 		// and trailing truck ride under the tender, a separate car.
@@ -192,6 +201,9 @@ namespace RearrangedS282
 			"6-8-6 Easy Rider",
 			"4-2-2 Stirling Single",
 			"2-8-8-2 Simple Simon",
+#if B99_TURBINE_TRIAL
+			"6-8-6 Turbine (experimental)",
+#endif
 			/*"2-6-8-0",
 			"4-6-6-4 Challenger"*/
 		};
@@ -254,6 +266,9 @@ namespace RearrangedS282
 			12,//"6-8-6 Easy Rider",
 			6,//"4-2-2 Stirling Single",
 			4,//"2-8-8-2 Simple Simon",
+#if B99_TURBINE_TRIAL
+			12,//"6-8-6 Turbine (experimental)",
+#endif
 		};
 	}
 }

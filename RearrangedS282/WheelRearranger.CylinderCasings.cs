@@ -169,7 +169,8 @@ namespace RearrangedS282
             threeCylinderCasingFrontZ = float.NaN;
             bool three = threeCylinderCasings;
             if ((id == (int)WheelArrangementType.s282 && !three) || id == (int)WheelArrangementType.s262 ||
-                id == (int)WheelArrangementType.s260 || id == (int)WheelArrangementType.s686) return;
+                id == (int)WheelArrangementType.s260 || id == (int)WheelArrangementType.s686 ||
+                id == (int)WheelArrangementType.s686Turbine) return;
             if (WheelArrangement.IsArticulatedId(id)) CacheFranklinCasings();
             bool fullArrangement = UsesFullCylinderCasings(id);
             var body = transform.Find("LocoS282A_Body/MovingParts_LOD0");

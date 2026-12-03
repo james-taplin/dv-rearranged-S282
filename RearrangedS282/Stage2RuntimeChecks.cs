@@ -552,7 +552,11 @@ namespace RearrangedS282
         private static IEnumerator RunAll(WheelRearranger runner, TrainCar subject, TrainCar control)
         {
             var results = new JArray();
-            var cases = StructuralCases().Where(c => InRun(c.Id) && (!ArticulatedOnly || c.Id != 10)).ToArray();
+            var cases = StructuralCases().Where(c => InRun(c.Id) && (!ArticulatedOnly || c.Id != 10)
+#if B99_TURBINE_TRIAL
+                && c.Id != (int)WheelArrangementType.s686Turbine // The body suite covers the physical-only conversion.
+#endif
+                ).ToArray();
             var tenderPreferences = Main.settings?.poweredTenderArrangements?.ToArray() ?? Array.Empty<int>();
             var report = new JObject { ["build"] = "articulated-trial", ["version"] = Main.RunningVersion, ["subject"] = subject.ID,
                 ["control"] = control.ID, ["passed"] = false, ["started"] = true, ["expectedCases"] = cases.Length,

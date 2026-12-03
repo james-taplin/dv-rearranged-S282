@@ -26,6 +26,13 @@ namespace RearrangedS282
                     foreach(var group in Islands(input))
                     {
                         var bounds=group.Item2;float? shift=null;
+#if B99_TURBINE_TRIAL
+                        bool turbineBody = layout.Arrangement == (int)WheelArrangementType.s686Turbine;
+                        if (turbineBody && (part == "s282a_body" || part.Contains("body_LOD")) &&
+                            bounds.min.x < -.51f && bounds.min.x > -.525f && bounds.max.x > .51f && bounds.max.x < .525f &&
+                            bounds.min.y > .84f && bounds.min.y < .86f && bounds.min.z > 1.80f && bounds.min.z < 1.84f && bounds.max.z > 10.49f)
+                            continue;
+#endif
                         if(FixedChassis(bounds))shift=0f;
                         else if(bounds.min.z>6.3f&&bounds.max.z<8.1f&&bounds.min.y>3f)shift=layout.SandShift;
                         else if(bounds.min.z>5.2f&&bounds.max.z<5.56f&&bounds.min.y>3.4f)shift=layout.BellShift;
@@ -33,6 +40,17 @@ namespace RearrangedS282
                         else if(bounds.min.z>6.9f&&bounds.max.z<9f&&bounds.min.y>1.6f&&bounds.max.y<2.21f)shift=0f;
                         else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
+#if B99_TURBINE_TRIAL
+                        if (turbineBody && bounds.min.x < -.52f && bounds.min.x > -.55f && bounds.max.x > .52f && bounds.max.x < .55f &&
+                            bounds.min.y > .14f && bounds.min.y < .17f && bounds.min.z > .20f && bounds.min.z < .27f &&
+                            bounds.max.z > 2.7f && bounds.max.z < 2.85f)
+                        {
+                            float scale = (bounds.max.y - 1.15f) / bounds.size.y;
+                            Transform(section, Matrix4x4.Translate(Vector3.up * (1.15f - bounds.min.y * scale)) *
+                                Matrix4x4.Scale(new Vector3(1, scale, 1)));
+                            shift = null;
+                        }
+#endif
                         // Two narrow native rear frame bars extend to z-2.264,
                         // almost a metre behind the rear coupling. Short bodies
                         // need those bars to end at the coupling, with their

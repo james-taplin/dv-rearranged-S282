@@ -18,9 +18,9 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 
 | Item | Donor assembly | Changes and fit checks | Status |
 | --- | --- | --- | --- |
-| 8 | Drivers and rods | Start with four S282 driver pairs. Match coupling rods and crankpin hardware to final centres. Retire the piston rods, crossheads and valve motion on this arrangement. | Planned |
-| 9 | Cab, smokebox front and pilot | Retain the S282 identity. Fit the body joins, steps, lights and service fittings to the extended shell and verify the coupling and hose geometry. | Planned |
-| 10 | Contacts and LODs | Make simplified player and item contacts for changed boards, steps and cab access. Match near and far meshes and verify paint, reflections and explosion recovery. | Planned |
+| 8 | Drivers and rods | The trial keeps the four native driving axles and animated coupling rods at stock pitch and hides the piston motion. Verify the complete crankpin and rod sweep under load and finish any visible hardware. | In trial |
+| 9 | Cab, smokebox front and pilot | The trial moves the cab and rear coupling through the native stretch. Finish the joins, steps, lights and service fittings, and check the coupler and hose geometry. | In trial |
+| 10 | Contacts and LODs | Finish the board openings and player and item contacts. Make matching far meshes and verify paint, reflections and explosion recovery. | Open |
 
 ## Fit order
 
@@ -94,6 +94,16 @@ Rebuild the original kit with `blender --background --factory-startup --python-e
 - The new **14-piece** oil kit adds a right-side service pot and fill cap, hanger and bands, three oil lines, case unions and a sump drain. It replaces the original cylinder-delivery visual runs with a lubricator-to-pot run and separate gearbox pressure and return runs. The eight markers record the proposed service and routing datums.
 - Both native auxiliary LODs cleared the revised saddle, new long frame and steam meshes. The new oil hardware cleared those same assemblies and the retained air equipment. Its three lines cleared the cut deck and trial native driver surfaces at the preview pose. The revised saddle also passed the existing **65 leading-truck poses** and exact steam-mesh overlap check. Oil simulation, operational controls, crank and truck sweeps against the complete finished locomotive, and actual service access remain for integration.
 - Rebuild the original kit with `blender --background --factory-startup --python-exit-code 1 --python Turbine/build_auxiliaries.py`. Add `-- --fit PATH_TO_LMS_EXPORTS` to fit the local item 6 assembly with the updated saddle and both native auxiliary LODs. The preview and local assembly are under `build/turbine-auxiliaries`.
+
+## Experimental drive checkpoint · 3 December 2026
+
+[Installation and first-run checks](TURBINE-TRIAL.txt)
+
+The opt-in Stage 3 build adds ID 56 and loads the original meshes from items 1–7. It moves the two native bogie pivots and uses six small carrying wheels on each truck. The coupled driver bank moves back 1.00 m and the body extends 2.40 m rearward through the existing physical-body recipe. The running-board cuts from the Blender fit still need runtime integration.
+
+The first calibration limits native demanded force to 180 kN and 2.4 MW forward, and 125 kN and 650 kW in reverse. Reverse force tapers from 36 to 43.2 km/h when already moving backwards. The game still calculates adhesion, wheel slip, braking and steam demand. These are trial settings for a first drive. Ride quality, clearances on track, low-speed control, sound, steam demand calibration, and save/reload remain gameplay checks.
+
+Export the original model meshes with `blender --background --factory-startup --python-exit-code 1 --python Turbine/export_trial.py`. Build both DLLs with `Stage=3`, `EnableTurbineTrial=true`, `Version=3.2.0.1`, and `InformationalVersion=3.2.0.1`. The staged ZIP uses the 3.1.0 asset package as its base and replaces the manifest and DLLs, then adds `assets/Turbine/trial.mesh`. Only the experimental build exposes this arrangement. James owns the in-game tests.
 
 ## References
 

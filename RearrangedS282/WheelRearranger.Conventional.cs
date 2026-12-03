@@ -90,6 +90,14 @@ namespace RearrangedS282
             if (!remote&&independentDrive!=null&&!independentDrive.Settled)
             {LastConventionalError="Independent engine force/slip state is still settling.";return false;}
             loco = GetComponent<TrainCar>();
+#if B99_TURBINE_TRIAL
+            if (id == (int)WheelArrangementType.s686Turbine &&
+                (MultiplayerSync.InSession || (!requestBodyLength && BodyLayout?.Arrangement != id)))
+            {
+                LastConventionalError = "The 6-8-6 turbine trial requires a single-player physical body conversion.";
+                return false;
+            }
+#endif
             var sim = loco?.SimController;
             if (!ConventionalRunningGearReady(remote))
             {
@@ -108,7 +116,7 @@ namespace RearrangedS282
                 {LastConventionalError="Attach the locomotive and tender, with the tender's rear end free and clear, before changing body length.";return false;}
             }
             Action moveInspectionPivots;
-            try { moveInspectionPivots = EasyRiderBogiePlacement.Prepare(loco, EasyRiderBogiePlacement.IsSelected(id)); }
+            try { moveInspectionPivots = EasyRiderBogiePlacement.PrepareForArrangement(loco, id); }
             catch (InvalidOperationException ex) { LastConventionalError = ConversionErrorMessage(ex); return false; }
             if(!BodyLengthRestoration.BeforeArrangement(loco,id,out var bodyReason))
             {conventionalFault=true;LastConventionalError=bodyReason;return false;}
@@ -191,6 +199,9 @@ namespace RearrangedS282
                     SuspendHiddenNativeLinkages(); SuspendReverserLinks();
                     SuspendSteamConnections();
                     SuspendEasyRiderGeometry();
+#if B99_TURBINE_TRIAL
+                    SuspendTurbineTrial();
+#endif
                     SuspendConnectingRodSpacing();
                     RestoreCylinderCasings();
                     ArticulatedEffects.Deinit(loco);
@@ -230,6 +241,9 @@ namespace RearrangedS282
                         else
                         {
                             ApplyLegacyGeometry(id);
+#if B99_TURBINE_TRIAL
+                            if (id == (int)WheelArrangementType.s686Turbine) ApplyTurbineTrial();
+#endif
                             if (EasyRiderBogiePlacement.IsSelected(id)) ApplyEasyRiderGeometry();
 #if B99_STIRLING_SINGLE
                             ApplyStirlingCarryingGeometry(id);
@@ -409,6 +423,9 @@ namespace RearrangedS282
 #endif
             EasyRiderBogiePlacement.Prepare(loco, false)?.Invoke();
             SuspendEasyRiderGeometry();
+#if B99_TURBINE_TRIAL
+            SuspendTurbineTrial();
+#endif
             loco.GetComponent<BodyMassPhysics>()?.RestoreStock();
             BodyLengthPresentation.Suspend(loco);
             float cycle = quarteringCycle ?? CaptureQuarteringCycle();
@@ -479,6 +496,9 @@ namespace RearrangedS282
             SuspendHiddenNativeLinkages(); SuspendReverserLinks();
             SuspendSteamConnections();
             SuspendEasyRiderGeometry();
+#if B99_TURBINE_TRIAL
+            SuspendTurbineTrial();
+#endif
             DisposeConnectingRodSpacing();
             DisposeDriverLayouts();
             DisposeCylinderCasings();

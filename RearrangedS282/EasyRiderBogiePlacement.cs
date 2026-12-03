@@ -17,16 +17,34 @@ namespace RearrangedS282
             car.GetComponent<EasyRiderBogiePlacement>() != null && joint.GetComponent<Bogie>() != null;
 
         internal static Action Prepare(TrainCar car, bool inspection, bool useSavedSpans = false, bool pooling = false)
+            => PrepareAt(car, inspection ? (float?)FrontPivotZ : null, RearPivotZ, useSavedSpans, pooling);
+
+        internal static Action PrepareForArrangement(TrainCar car, int id, bool useSavedSpans = false)
+        {
+#if B99_TURBINE_TRIAL
+            if (id == (int)WheelArrangementType.s686Turbine)
+                return PrepareAt(car, 9.51f, -.68f, useSavedSpans, false);
+#endif
+            return Prepare(car, IsSelected(id), useSavedSpans);
+        }
+
+        internal static bool UsesMovedPivots(int id) => IsSelected(id)
+#if B99_TURBINE_TRIAL
+            || id == (int)WheelArrangementType.s686Turbine
+#endif
+            ;
+
+        private static Action PrepareAt(TrainCar car, float? frontTarget, float rearTarget, bool useSavedSpans, bool pooling)
         {
             var owner = car.GetComponent<EasyRiderBogiePlacement>();
-            if (!inspection && owner == null) return null;
+            if (!frontTarget.HasValue && owner == null) return null;
             if (car.Bogies?.Length != 2 || car.FrontBogie == null || car.RearBogie == null || car.FrontBogie == car.RearBogie)
                 throw new InvalidOperationException("Easy Rider requires the two native S282 rail supports.");
             var front = car.FrontBogie;
             var rear = car.RearBogie;
             float stockFront = owner != null ? owner.stockFrontZ : front.startingLocalPosition.z;
             float stockRear = owner != null ? owner.stockRearZ : rear.startingLocalPosition.z;
-            float frontZ = inspection ? FrontPivotZ : stockFront, rearZ = inspection ? RearPivotZ : stockRear;
+            float frontZ = frontTarget ?? stockFront, rearZ = frontTarget.HasValue ? rearTarget : stockRear;
             if (Mathf.Abs(front.startingLocalPosition.z - frontZ) < .001f &&
                 Mathf.Abs(rear.startingLocalPosition.z - rearZ) < .001f) return null;
 
