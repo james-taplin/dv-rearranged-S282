@@ -142,11 +142,13 @@ internal static class FleetRules
             var explicitSecond = Regex.Matches(b, @"secondFrontAxle\.localPosition = new Vector3\(secondFrontAxle\.localPosition\.x, secondFrontAxle\.localPosition\.y, (?<z>-?[0-9.]+)f\)");
             if (a2 == null && explicitSecond.Count > 0) second = F(explicitSecond[explicitSecond.Count - 1].Groups["z"].Value);
             // ApplyScaledLeadBogie pulls the rear bogie axle forward afterwards.
-            var scaled = Regex.Match(src, @"case WheelArrangementType\." + n + @": return (?<v>-?[0-9.]+)f;[^\n]*\n(?=[\s\S]*?default: return float\.NaN)");
-            if (scaled.Success && src.IndexOf("ScaledLeadBogieRearAxleZ", StringComparison.Ordinal) >= 0 &&
-                scaled.Index > src.IndexOf("float ScaledLeadBogieRearAxleZ(int id)", StringComparison.Ordinal) &&
-                scaled.Index < src.IndexOf("private void ApplyScaledLeadBogie", StringComparison.Ordinal))
-                second = F(scaled.Groups["v"].Value);
+            // 3 Dec 2026: search only ScaledLeadBogieRearAxleZ itself. The first "case ...: return" in the combined
+            // source used to be another file's switch, so these layouts silently kept their .30 default.
+            int rearStart = src.IndexOf("float ScaledLeadBogieRearAxleZ(int id)", StringComparison.Ordinal);
+            int rearEnd = rearStart < 0 ? -1 : src.IndexOf("private void ApplyScaledLeadBogie", rearStart, StringComparison.Ordinal);
+            var scaled = rearEnd < 0 ? Match.Empty : Regex.Match(src.Substring(rearStart, rearEnd - rearStart),
+                @"case WheelArrangementType\." + n + @": return (?<v>-?[0-9.]+)f;");
+            if (scaled.Success) second = F(scaled.Groups["v"].Value);
             // ApplyScaledLeadBogie also moves the front axle where a target is set (Hudson).
             float firstZ = a1.z;
             // The clause of the ternary chain that names this arrangement: "id == T.a || id == T.b ? v".
@@ -798,7 +800,9 @@ internal static class FleetRules
                     row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (L.CylFront ?? cr + CylLength));
                     if (L.Id == 3 || L.Id == 4 || L.Id == 5 || L.Id == (int)WheelArrangementType.s462Alternate)
                     {
-                        if (Math.Abs(cr - rearAxle - (frontAxle - L.CylFront.Value)) > .005f)
+                        // James, 3 Dec 2026 (3.1.2): the 4-6-0's rear lead axle goes forward to the casing rear face; it no
+                        // longer mirrors the front axle (its wheel edge still clears the casing, checked above).
+                        if (L.Id != 3 && Math.Abs(cr - rearAxle - (frontAxle - L.CylFront.Value)) > .005f)
                             faults.Add("the lead axles have unequal clearances to the native casing");
                         // Installed pilot/tyre mesh sweep at the corrected axle datum.
                         if (frontAxle > 10.725f || L.Lead.Max(w => w.R) > .352f)

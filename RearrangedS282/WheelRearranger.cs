@@ -2064,7 +2064,9 @@ namespace RearrangedS282
 			switch ((WheelArrangementType)id)
 			{
 				// Rear axle at z8.30 to keep the wheel behind the native casing.
-				case WheelArrangementType.s460: return .30f;
+				// James, 3 Dec 2026 (3.1.2): the Ten-Wheeler's rear lead axle forward to z8.455, its wheel's front
+				// edge (radius .345) at the native casing rear face z8.803; the front axle and everything else stay.
+				case WheelArrangementType.s460: return .455f;
 				case WheelArrangementType.s462: return .30f;
 				case WheelArrangementType.s464: return .30f;
 				case WheelArrangementType.s482Big: return 1.65f; // 4-8-2 Express: bogie .2 m forward (see ExpressSetbackM)
