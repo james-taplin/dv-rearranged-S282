@@ -5,7 +5,7 @@ Keep the 6-8-6 as an S282 conversion. Use the 1944 Baldwin photograph for the pi
 | Item | Work | Status |
 | --- | --- | --- |
 | 1 | Move the visible native air reservoir above the running board. Make its seats, straps and new air pipe ends. Route the long steam conduits below the deck on both sides and reconcile the old board openings. | Integrated in arrangement 56 source. Offline fit checked. Awaiting a build and James’s in-game check. |
-| 2 | Build the grille-faced front housing, sloping steps and grab irons. Try a compact sheet-steel pilot and a donor smokebox numberplate, with the working lamp, buffers, chain and hoses retained. Review the front without the tall deflectors against the 1944 photo. | Planned |
+| 2 | Fit the grille-faced front housing, sloping steps, grab irons, compact sheet-steel pilot and plate on the donor smokebox door. Retain the working lamp, buffers, chain and hoses. Leave off the smoke deflectors. | Integrated in arrangement 56 source. Offline fit checked and rendered. Awaiting a build and James’s in-game check. |
 | 3 | Add formed truck bearing surrounds, equalizer and brake detail. Give the native coupling rods a more pronounced waist and bearing bosses while keeping their motion and centres. | Planned |
 | 4 | Finish the ashpan service cover, step and visible seams. Compare the tall donor stack with a low cover for the four-nozzle insert. Retain the S282 cab and tender. | Planned |
 
@@ -42,3 +42,11 @@ Arrangement 56 now selects the new steam runs, front fittings and reservoir moun
 Blender checked 202 original meshes in 20 in-memory batches across two detail levels. The 37 new meshes cleared 65 sampled poses per truck across ±6° yaw and ±50 mm vertical travel. The lowest new mesh is above the full native driver rotation envelope and the conservative coupling-rod envelope. Both detailed decks cleared the air line after the local cut.
 
 Once a trial is built, check the raised tank, plate and pipe joints from both sides, watch a tight curve through the detail transitions, then switch back to the stock 2-8-2 and check the original tank, plates and boards. This checkpoint is source-only.
+
+## Item 2 front exterior checkpoint
+
+The 6-8-6 has a recessed louvred grille, sloping plate stair stringers and grab irons, and a folded pilot with an opening around the drawhook and hoses. The steps follow the native footholds. A blank plate seats on the donor smokebox door while the side plates carry the locomotive identity. Smoke deflectors are omitted. The native lamp, buffers, drawhook, hoses and contact geometry retain their existing bindings.
+
+[Editable front kit](models/s282_turbine_front_exterior.blend) · [Authoring source](build_front_exterior.py)
+
+All 42 original meshes passed Blender's manifold and volume checks. They cleared the new steam and reservoir fittings, original front saddle and 65 sampled leading-truck poses across ±6° yaw and ±50 mm vertical travel. The plate mount seats into the donor door and the stair fittings meet the running boards. The offline renders use local native shell and wheel geometry with stand-ins for the animated coupling hardware and lamp lens. The first in-game check should cover step access, contact at the pilot, coupling and hose movement, and the switch back to the stock pilot.

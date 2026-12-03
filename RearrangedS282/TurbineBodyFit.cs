@@ -43,6 +43,19 @@ namespace RearrangedS282
             b.min.y > 1.59f && b.min.y < 1.66f && b.max.y > 2.02f && b.max.y < 2.22f &&
             b.min.z > 6.90f && b.min.z < 6.98f && b.max.z > 8.90f && b.max.z < 8.97f;
 
+        // The tubes and lowest tie bar are separate from the pilot beam and ribs.
+        internal static bool IsSlattedPilot(Bounds b) =>
+            b.min.z > 11.32f && b.max.z < 12.04f && b.min.y < .15f && b.max.y < .85f;
+
+        internal static bool IsFrontStep(Bounds b)
+        {
+            if (b.min.x * b.max.x <= 0f) return false;
+            float inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            return inner > .83f && outer < 1.17f && b.min.z > 10.35f && b.max.z < 10.86f &&
+                b.min.y > 1.02f && b.max.y < 2.20f;
+        }
+
         internal static bool IsRetiredCompositeFitting(Bounds b)
         {
             float inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));

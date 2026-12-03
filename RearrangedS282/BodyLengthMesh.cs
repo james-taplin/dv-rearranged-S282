@@ -36,7 +36,8 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
                 bool turbineBody = layout.Arrangement == (int)WheelArrangementType.s686Turbine;
                 bool turbinePilot = turbineBody && (part == "s282a_pilot_frame" || part == "s282a_pilot");
-                bool turbineComposite = turbineBody && (part == "s282_locomotive_body_LOD2" || part.Contains("collider"));
+                bool turbineCoarse = turbineBody && part == "s282_locomotive_body_LOD2";
+                bool turbineComposite = turbineCoarse || turbineBody && part.Contains("collider");
                 int relievedRibs = 0;
                 islands |= turbinePilot;
                 if (turbineBody && part == "s282a_air_tank_r")
@@ -61,6 +62,9 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
                         if ((turbineComposite || turbineBody && part == "s282a_body") && TurbineBodyFit.IsNativeFrameBox(bounds) ||
                             turbineComposite && TurbineBodyFit.IsRetiredCompositeFitting(bounds))
+                            continue;
+                        if ((turbinePilot || turbineCoarse) && TurbineBodyFit.IsSlattedPilot(bounds) ||
+                            turbineCoarse && TurbineBodyFit.IsFrontStep(bounds))
                             continue;
 #endif
                         if(FixedChassis(bounds))shift=0f;

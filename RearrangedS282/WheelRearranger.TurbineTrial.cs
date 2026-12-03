@@ -71,7 +71,8 @@ namespace RearrangedS282
                 "s282a_crosshead_guide_l", "s282a_crosshead_guide_r", "s282a_lifting_arm_support_l", "s282a_lifting_arm_support_r",
                 "s282a_oil_lines_f", "s282a_oil_lines_r", "s282a_front_boiler_support", "s282a_reach_rod_support",
                 "s282a_frame_left", "s282a_frame_right", "s282a_subframe_left", "s282a_subframe_right",
-                "s282a_trailing_suspension_l", "s282a_trailing_suspension_r"
+                "s282a_trailing_suspension_l", "s282a_trailing_suspension_r",
+                "s282a_pilot_tubes", "s282a_steps_l", "s282a_steps_r"
             };
             foreach (var renderer in transform.Find("LocoS282A_Body").GetComponentsInChildren<MeshRenderer>(true))
                 if (oldParts.Contains(renderer.name)) renderer.enabled = false;
