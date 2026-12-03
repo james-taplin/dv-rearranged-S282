@@ -13,6 +13,8 @@ SOURCES = (
     ('s282_turbine_drive', ('01 Gearbox and mounts', '02 Forward turbine - right', '03 Reverse turbine - left'), 0, 4.52605),
     ('s282_turbine_leading_truck', ('Authored three-axle structure', 'Native mounting and axle datums'), 1, 0),
     ('s282_turbine_trailing_truck', ('Authored three-axle trailing structure', 'Native mounting and axle datums'), 2, 0),
+    ('s282_turbine_truck_details', ('Leading truck outside details',), 1, 0),
+    ('s282_turbine_truck_details', ('Trailing truck outside details',), 2, 0),
     ('s282_turbine_steam_route', ('01 Live feeds and exhaust runs', '02 Smokebox headers and four-nozzle insert', '03 Flanges and clamps'), 0, 0),
     ('s282_turbine_underboard_steam', ('Below-board live steam fit',), 0, 0),
     ('s282_turbine_front_services', ('Front live-steam branches', 'Raised reservoir air fittings'), 0, 0),
@@ -22,7 +24,7 @@ SOURCES = (
     ('s282_turbine_long_body', ('Original long frame and body transitions',), 0, 0),
     ('s282_turbine_auxiliaries', ('Original turbine service fittings',), 0, 0),
 )
-ORIGINAL_MESH_COUNT = 244
+ORIGINAL_MESH_COUNT = 344
 PAINTED = {
     'Charcoal cast iron', 'S282 frame preview', 'S282 frame preview steel',
     'Painted cast steel', 'Dark pipe steel', 'Oil service painted casting',

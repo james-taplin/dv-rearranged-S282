@@ -6,7 +6,7 @@ Keep the 6-8-6 as an S282 conversion. Use the 1944 Baldwin photograph for the pi
 | --- | --- | --- |
 | 1 | Move the visible native air reservoir above the running board. Make its seats, straps and new air pipe ends. Route the long steam conduits below the deck on both sides and reconcile the old board openings. | Integrated in arrangement 56 source. Offline fit checked. Awaiting a build and James’s in-game check. |
 | 2 | Fit the grille-faced front housing, sloping steps, grab irons, compact sheet-steel pilot and plate on the donor smokebox door. Retain the working lamp, buffers, chain and hoses. Leave off the smoke deflectors. | Integrated in arrangement 56 source. Offline fit checked and rendered. Awaiting a build and James’s in-game check. |
-| 3 | Add formed truck bearing surrounds, equalizer and brake detail. Give the native coupling rods a more pronounced waist and bearing bosses while keeping their motion and centres. | Planned |
+| 3 | Add formed truck bearing surrounds, equalizer and brake detail. Give the native coupling rods a more pronounced waist and bearing bosses while keeping their motion and centres. | Integrated in arrangement 56 source. Offline fit checked and rendered. Awaiting a build and James’s in-game check. |
 | 4 | Finish the ashpan service cover, step and visible seams. Compare the tall donor stack with a low cover for the four-nozzle insert. Retain the S282 cab and tender. | Planned |
 
 ## Item 1 reservoir checkpoint
@@ -50,3 +50,13 @@ The 6-8-6 has a recessed louvred grille, sloping plate stair stringers and grab 
 [Editable front kit](models/s282_turbine_front_exterior.blend) · [Authoring source](build_front_exterior.py)
 
 All 42 original meshes passed Blender's manifold and volume checks. They cleared the new steam and reservoir fittings, original front saddle and 65 sampled leading-truck poses across ±6° yaw and ±50 mm vertical travel. The plate mount seats into the donor door and the stair fittings meet the running boards. The offline renders use local native shell and wheel geometry with stand-ins for the animated coupling hardware and lamp lens. The first in-game check should cover step access, contact at the pilot, coupling and hose movement, and the switch back to the stock pilot.
+
+## Item 3 truck and rod checkpoint
+
+Both trucks gain open bearing surrounds, pedestal ears, equalizers and visible brake links on their original three-axle frames. The native S282 wheelsets keep their geometry and their existing rotation. The visible brake links are cosmetic. S282B bearing, spring and shoe donors were used as local fitting references, and the trial export contains the original detail meshes only.
+
+[Editable truck details](models/s282_turbine_truck_details.blend) · [Authoring source](build_truck_details.py)
+
+The rod web is 61% of its native height at its shoulders. Both original LODs retain their four bearing bosses, pin seats, thickness and animator bindings. The trial owns the two modified mesh copies and restores the original filters when changing arrangement. The production profile changed 48 web vertices in each local native LOD export, with no triangle winding reversals.
+
+Blender checked 100 closed new meshes and 344 total original meshes in the trial selection. The new truck details cleared the full lateral wheel profiles, reference shoe surfaces and fixed authored chassis in 65 sampled poses per truck across ±6° of yaw and ±50 mm of vertical travel. After a build, check rod motion and finish across LOD transitions, both trucks on a tight curve, and stock rod restoration on switching back.

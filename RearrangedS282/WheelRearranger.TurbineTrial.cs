@@ -19,6 +19,8 @@ namespace RearrangedS282
         private TurbineTrialForce turbineForce;
         private readonly List<Object> turbineObjects = new List<Object>();
         private readonly List<GameObject> turbineRoots = new List<GameObject>();
+        private readonly List<(MeshFilter Filter, Mesh Original)> turbineRods =
+            new List<(MeshFilter Filter, Mesh Original)>();
         private readonly List<(LODGroup Group, LOD[] Levels, Vector3 Centre, float Size)> turbineLods =
             new List<(LODGroup, LOD[], Vector3, float)>();
         private readonly List<Renderer> turbinePaint = new List<Renderer>();
@@ -34,6 +36,7 @@ namespace RearrangedS282
             foreach (var spark in new[] { spark1L, spark1R, spark2L, spark2R, spark3L, spark3R, spark4L, spark4R })
                 spark.position += move;
             ApplyTurbineMotion();
+            ShapeTurbineCouplingRods();
 
             var drivers = new[] { driveAxle1, driveAxle2, driveAxle3, driveAxle4 };
             var wheels = new[] { firstRightDriveWheel, secondRightDriveWheel, thirdRightDriveWheel, fourthRightDriveWheel };
@@ -108,6 +111,53 @@ namespace RearrangedS282
                 wheel.GetComponent<MeshFilter>().sharedMesh = shortPinWheel;
             }
             // The native LOD1 wheel already omits the protruding main-rod pin.
+        }
+
+        private void ShapeTurbineCouplingRods()
+        {
+            var shaped = new Dictionary<Mesh, Mesh>();
+            foreach (var rod in new[] { leftSideRod, rightSideRod })
+                foreach (var part in new[] { rod, rod.Find("s282_mech_wheels_connect_LOD1") })
+                {
+                    var filter = part != null ? part.GetComponent<MeshFilter>() : null;
+                    var original = filter != null ? filter.sharedMesh : null;
+                    if (original == null) throw new InvalidOperationException("Native turbine coupling rod LOD is missing.");
+                    if (!shaped.TryGetValue(original, out var copy))
+                    {
+                        copy = original.isReadable ? Instantiate(original) : MeshFinder.Instance.ReadableRetargetMesh(original);
+                        turbineObjects.Add(copy);
+                        var vertices = copy.vertices;
+                        int narrowed = 0;
+                        for (int i = 0; i < vertices.Length; i++)
+                        {
+                            float y = TurbineRodWebY(vertices[i].y, vertices[i].z);
+                            if (y == vertices[i].y) continue;
+                            vertices[i].y = y;
+                            narrowed++;
+                        }
+                        if (narrowed == 0) throw new InvalidOperationException("No native turbine coupling rod web vertices matched.");
+                        copy.name = "S282 turbine waisted coupling rod " + original.name;
+                        copy.vertices = vertices;
+                        copy.RecalculateNormals();
+                        if (copy.tangents.Length != 0) copy.RecalculateTangents();
+                        copy.RecalculateBounds();
+                        shaped.Add(original, copy);
+                    }
+                    turbineRods.Add((filter, original));
+                    filter.sharedMesh = copy;
+                }
+        }
+
+        internal static float TurbineRodWebY(float y, float z)
+        {
+            // The native web ends at the shoulders of four cast bosses.
+            // Keep the pin faces and lateral thickness. Narrow only the web.
+            float height = Math.Abs(y);
+            if (height < .040f || height > .065f || z < -3.10f || z > 1.70f ||
+                Math.Abs(z + 3.10f) < .113f || Math.Abs(z + 1.55f) < .113f ||
+                Math.Abs(z) < .113f || Math.Abs(z - 1.70f) < .113f)
+                return y;
+            return y * .61f;
         }
 
         private void PlaceTurbineTrucks()
@@ -311,6 +361,9 @@ namespace RearrangedS282
             turbinePaintSource = null;
             turbinePaintMaterial = null;
             turbineExplosion = null;
+            foreach (var (filter, original) in turbineRods)
+                if (filter != null) filter.sharedMesh = original;
+            turbineRods.Clear();
             foreach (var root in turbineRoots)
             {
                 explosionMaterials?.Forget(root.GetComponentsInChildren<MeshRenderer>(true));
