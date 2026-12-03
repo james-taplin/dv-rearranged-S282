@@ -4,7 +4,7 @@ Keep the 6-8-6 as an S282 conversion. Use the 1944 Baldwin photograph for the pi
 
 | Item | Work | Status |
 | --- | --- | --- |
-| 1 | Move the visible native air reservoir above the running board. Make its seats, straps and new air pipe ends. Route the long steam conduits below the deck on both sides and reconcile the old board openings. | Reservoir and below-board runs fitted offline. Front header, air connections and runtime integration open. |
+| 1 | Move the visible native air reservoir above the running board. Make its seats, straps and new air pipe ends. Route the long steam conduits below the deck on both sides and reconcile the old board openings. | Reservoir, steam runs and front fittings authored. Complete moving fit and runtime integration open. |
 | 2 | Build the grille-faced front housing, sloping steps and grab irons. Try a compact sheet-steel pilot and a donor smokebox numberplate, with the working lamp, buffers, chain and hoses retained. Review the front without the tall deflectors against the 1944 photo. | Planned |
 | 3 | Add formed truck bearing surrounds, equalizer and brake detail. Give the native coupling rods a more pronounced waist and bearing bosses while keeping their motion and centres. | Planned |
 | 4 | Finish the ashpan service cover, step and visible seams. Compare the tall donor stack with a low cover for the four-nozzle insert. Retain the S282 cab and tender. | Planned |
@@ -28,3 +28,13 @@ Blender verified **21 closed original meshes**. The candidate had zero surface i
 [Editable steam routes](models/s282_turbine_underboard_steam.blend) · [Authoring source](build_underboard_steam.py)
 
 Finish the front header and visible air connections, check the moving envelopes, and reconcile the board apertures when fitting the complete assembly. The runtime exporter still uses the earlier steam assembly.
+
+## Item 1 front services checkpoint
+
+Two front steam branches carry the below-board feeds around the deck edge and meet the ends of the retained common smokebox header. The right pump discharge has a sleeve spanning the difference between its two native LOD end faces, a formed line up to the raised tank, and a separate drain at the tank's rear. The working air circuit and the left reservoir keep their existing configuration.
+
+Blender checked **eight closed original meshes**. The steam branches cleared the checked native boiler, boards, compressor, lubricator, steps, handrail and reservoir meshes in both split-body LODs, and the checked oil and exhaust fittings. The sleeve seats over the original pump outlet. The new air line clears the boards with one local opening at car X **0.97153–1.02798 m** and Z **8.98560–9.04398 m**. The aperture is recorded on the pipe object. Neither steam branch intersects the new air fittings.
+
+[Editable front fittings](models/s282_turbine_front_services.blend) · [Authoring source](build_front_services.py)
+
+Next, fit the full assembly and check the front bends and joints against the truck, rod and access envelopes. Replace the five obsolete turbine riser openings with the one air-line opening in the board and contact sources, bind the original meshes to arrangement 56 and check stock restoration. No runtime asset or DLL was built for this checkpoint.
