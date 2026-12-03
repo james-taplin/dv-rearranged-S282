@@ -63,13 +63,25 @@ namespace RearrangedS282
                 if (bogie) owner.DressFront(car, bogieRear, rear);
                 float frontRise = StirlingLayout.FrontCarryingY - .36f, frontScale = StirlingLayout.FrontCarryingRadius / .355f;
                 // Each native support keeps its own offset from the axle it carries.
-                var supports = new List<(Transform Support, float Shift)> { (frontSupport, frontZ - frontBefore), (frontSupportLod, frontZ - frontBefore) };
-                if (bogie) { supports.Add((bogieRearSupport, StirlingLayout.BogieRearZ - bogieRearBefore)); supports.Add((bogieRearSupportLod, StirlingLayout.BogieRearZ - bogieRearBefore)); }
-                foreach (var (support, shift) in supports)
+                var supports = new List<(Transform Support, float Shift, float AxleZ)> { (frontSupport, frontZ - frontBefore, frontZ), (frontSupportLod, frontZ - frontBefore, frontZ) };
+                if (bogie)
+                {
+                    supports.Add((bogieRearSupport, StirlingLayout.BogieRearZ - bogieRearBefore, StirlingLayout.BogieRearZ));
+                    supports.Add((bogieRearSupportLod, StirlingLayout.BogieRearZ - bogieRearBefore, StirlingLayout.BogieRearZ));
+                }
+                foreach (var (support, shift, axleZ) in supports)
                 {
                     var point = car.transform.InverseTransformPoint(support.position);
                     point.z += shift; point.y += frontRise;
                     owner.Place(car, support, point, false, frontScale);
+                    // James, 3 Dec 2026 (3.1.2): on the 4-2-2 the bogie supports kept the offsets the 4-x-x placement
+                    // (ShowProper4LeadingWheels) left them, so the spring and axle box sat off the axle. Centre each
+                    // bogie support's drawn spring/box over the axle it carries (measured after its scale).
+                    if (bogie && TryMeshCentreZ(car, support, out float centreZ) && Mathf.Abs(axleZ - centreZ) > .001f)
+                    {
+                        Main.Logger?.Log($"4-2-2: {support.name} centred over its axle (z{axleZ:0.000}, moved {axleZ - centreZ:+0.000;-0.000} m).");
+                        support.position += car.transform.TransformVector(Vector3.forward * (axleZ - centreZ));
+                    }
                 }
                 // The prepared rear support is a copy of the native small-wheel support,
                 // scaled to the larger trailing wheel.
@@ -101,6 +113,25 @@ namespace RearrangedS282
             part.position = car.transform.TransformPoint(carPoint);
             if (nativeSupport) { part.localScale = Vector3.one * scale; part.rotation = car.transform.rotation; part.gameObject.SetActive(true); }
             else if (scale != 1f) part.localScale = new Vector3(oldScale.x, oldScale.y * scale, oldScale.z * scale);
+        }
+
+        // Car-frame Z centre of every mesh drawn under a support (its spring and axle box).
+        private static bool TryMeshCentreZ(TrainCar car, Transform support, out float centre)
+        {
+            float min = float.PositiveInfinity, max = float.NegativeInfinity;
+            foreach (var filter in support.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh; if (mesh == null) continue;
+                var b = mesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    float z = car.transform.InverseTransformPoint(filter.transform.TransformPoint(corner)).z;
+                    min = Mathf.Min(min, z); max = Mathf.Max(max, z);
+                }
+            }
+            centre = (min + max) * .5f;
+            return !float.IsInfinity(min);
         }
 
         private void SetActive(Transform part, bool value)
