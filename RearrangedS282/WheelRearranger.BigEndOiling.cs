@@ -177,6 +177,9 @@ namespace RearrangedS282
         {
             var result = new List<BigEndSite>();
             if (currentWA == WheelArrangementType.s404) return result;
+#if B99_TURBINE_TRIAL
+            if (currentWA == WheelArrangementType.s686Turbine) return result;
+#endif
 #if B99_STIRLING_SINGLE
             if(StirlingSingleActive)
             {

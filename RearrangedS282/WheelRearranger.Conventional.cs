@@ -389,7 +389,19 @@ namespace RearrangedS282
                     var physical=loco.GetComponent<BodyLengthRestoration>();
                     if(physical?.Committed==true&&!BodyLengthDimensions.IsUncoupled(loco)&&!BodyLengthTender.Allows(loco))
                     {conventionalFault=true;Main.Logger.Error("Body presentation failed after saved connections; retained committed physical anchors. Reload a compatible build.");}
-                    else {physical?.RestoreStock();RestoreConventionalStock();LastSwitchRestoredStock=true;}
+                    else
+                    {
+                        physical?.RestoreStock();
+                        RestoreConventionalStock();
+#if B99_TURBINE_TRIAL
+                        if (switchingFrom == WheelArrangementType.s686Turbine || id == (int)WheelArrangementType.s686Turbine)
+                        {
+                            B99Oilcups.Bind(loco, loco.loadedExternalInteractables);
+                            RefreshBigEndOiling(loco.loadedExternalInteractables);
+                        }
+#endif
+                        LastSwitchRestoredStock = true;
+                    }
                 } }
                 catch (Exception restore) { conventionalFault=true;Main.Logger.LogException("Stock restoration failed; further conversion blocked until reload", restore); }
                 // An incomplete setup must never be repeated over partially generated geometry.

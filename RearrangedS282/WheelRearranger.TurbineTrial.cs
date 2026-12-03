@@ -13,6 +13,8 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
+        private const float TurbinePinShoulderX = .921f;
+        private const float TurbinePinEndX = 1.01269f;
         private Transform[] turbineFront, turbineRear;
         private TurbineTrialForce turbineForce;
         private readonly List<Object> turbineObjects = new List<Object>();
@@ -25,23 +27,82 @@ namespace RearrangedS282
             foreach (var fitting in prairieDriverFittings) fitting.Transform.position += move;
             foreach (var spark in new[] { spark1L, spark1R, spark2L, spark2R, spark3L, spark3R, spark4L, spark4R })
                 spark.position += move;
-            HideValveGear();
-            HideReachRod();
-            foreach (var t in new[] { leftMainRod, rightMainRod, leftCrosshead, rightCrosshead, lfCylinder, rfCylinder })
-                t.gameObject.SetActive(false);
-            foreach (var guide in NativeCrossheadGuides()) guide.gameObject.SetActive(false);
-            var oldParts = new HashSet<string>(StringComparer.Ordinal) {
-                "s282a_cylinder_l", "s282a_cylinder_r", "s282a_cylinder_cocks", "s282a_dry_pipe_l", "s282a_dry_pipe_r",
-                "s282a_crosshead_guide_l", "s282a_crosshead_guide_r", "s282a_lifting_arm_support_l", "s282a_lifting_arm_support_r",
-                "s282a_oil_lines_f", "s282a_oil_lines_r", "s282a_front_boiler_support"
-            };
-            foreach (var renderer in transform.Find("LocoS282A_Body").GetComponentsInChildren<MeshRenderer>(true))
-                if (oldParts.Contains(renderer.name)) renderer.enabled = false;
+            ApplyTurbineMotion();
 
             var drivers = new[] { driveAxle1, driveAxle2, driveAxle3, driveAxle4 };
             var wheels = new[] { firstRightDriveWheel, secondRightDriveWheel, thirdRightDriveWheel, fourthRightDriveWheel };
             for (int i = 0; i < drivers.Length; i++) AlignAdditionalAxle(drivers[i], wheels[i]);
 
+            PlaceTurbineTrucks();
+            LoadTurbineMeshes();
+            turbineForce = loco.SimController.drivingForce.gameObject.GetComponent<TurbineTrialForce>() ??
+                loco.SimController.drivingForce.gameObject.AddComponent<TurbineTrialForce>();
+            turbineForce.Car = loco;
+        }
+
+        private void ApplyTurbineMotion()
+        {
+            HideValveGear();
+            HideReachRod();
+            foreach (var t in new[] { leftMainRod, rightMainRod, leftCrosshead, rightCrosshead, lfCylinder, rfCylinder })
+                t.gameObject.SetActive(false);
+            foreach (var guide in NativeCrossheadGuides()) guide.gameObject.SetActive(false);
+            // The native oil pump still reads the animated ratchet. Hide its former
+            // linkage at the renderer so the driver and pump continue to run.
+            var lubricator = driveR.Find("LubricatorParts");
+            if (lubricator != null)
+                foreach (var renderer in lubricator.GetComponentsInChildren<Renderer>(true))
+                    renderer.enabled = false;
+            foreach (var path in new[] { "CylCockSteam", "CylCockWaterDrip", "CylinderCrack" })
+            {
+                var holder = transform.Find("LocoS282A_Particles/" + path);
+                if (holder != null)
+                    foreach (var renderer in holder.GetComponentsInChildren<ParticleSystemRenderer>(true))
+                        renderer.enabled = false;
+            }
+            var oldParts = new HashSet<string>(StringComparer.Ordinal) {
+                "s282a_cylinder_l", "s282a_cylinder_r", "s282a_cylinder_cocks", "s282a_dry_pipe_l", "s282a_dry_pipe_r",
+                "s282a_crosshead_guide_l", "s282a_crosshead_guide_r", "s282a_lifting_arm_support_l", "s282a_lifting_arm_support_r",
+                "s282a_oil_lines_f", "s282a_oil_lines_r", "s282a_front_boiler_support", "s282a_reach_rod_support"
+            };
+            foreach (var renderer in transform.Find("LocoS282A_Body").GetComponentsInChildren<MeshRenderer>(true))
+                if (oldParts.Contains(renderer.name)) renderer.enabled = false;
+
+            // Keep the third driver's counterweight and the pin's seat. Only
+            // shorten the part that projected through the former main rod.
+            var shortPinWheel = blindDriverBigWeight.isReadable ? Instantiate(blindDriverBigWeight) :
+                MeshFinder.Instance.ReadableRetargetMesh(blindDriverBigWeight);
+            turbineObjects.Add(shortPinWheel);
+            var vertices = shortPinWheel.vertices;
+            float nativeEnd = vertices.Max(v => v.x);
+            if (Mathf.Abs(nativeEnd - 1.1917f) > .002f || vertices.Min(v => v.x) < -.01f)
+                throw new InvalidOperationException("The native turbine donor pin does not match the S282 third driver.");
+            float scale = (TurbinePinEndX - TurbinePinShoulderX) / (nativeEnd - TurbinePinShoulderX);
+            for (int i = 0; i < vertices.Length; i++)
+                if (vertices[i].x > TurbinePinShoulderX)
+                    vertices[i].x = TurbinePinShoulderX + (vertices[i].x - TurbinePinShoulderX) * scale;
+            shortPinWheel.name = "S282 turbine short third-driver crankpin";
+            shortPinWheel.vertices = vertices;
+            shortPinWheel.RecalculateBounds();
+
+            foreach (var wheel in new[] { thirdLeftDriveWheel, thirdRightDriveWheel })
+            {
+                // S282ModelTweaks can overlay its own long pin. The existing
+                // geometry snapshot restores both renderers and meshes on exit.
+                var overlay = wheel.Find(wheel.name + "(Clone)");
+                if (overlay != null && overlay.gameObject.activeSelf &&
+                    overlay.GetComponent<MeshFilter>()?.sharedMesh?.name == wheel.name + ".001")
+                {
+                    overlay.gameObject.SetActive(false);
+                    wheel.GetComponent<MeshRenderer>().enabled = true;
+                }
+                wheel.GetComponent<MeshFilter>().sharedMesh = shortPinWheel;
+            }
+            // The native LOD1 wheel already omits the protruding main-rod pin.
+        }
+
+        private void PlaceTurbineTrucks()
+        {
             turbineFront = new[] { firstFrontAxle, secondFrontAxle, AddTurbineAxle(firstFrontAxle) };
             turbineRear = new[] { firstRearAxle, AddTurbineAxle(firstRearAxle), AddTurbineAxle(firstRearAxle) };
             PlaceTurbineWheels(turbineFront, .375f, .355f, 1.11f);
@@ -55,11 +116,6 @@ namespace RearrangedS282
             if (capsules.Length != 2) throw new InvalidOperationException("Native turbine-trial bogie capsules are unavailable.");
             PlaceInspectionCapsule(capsules[0], -.68f, .44f);
             PlaceInspectionCapsule(capsules[1], 9.51f, .375f);
-
-            LoadTurbineMeshes();
-            turbineForce = loco.SimController.drivingForce.gameObject.GetComponent<TurbineTrialForce>() ??
-                loco.SimController.drivingForce.gameObject.AddComponent<TurbineTrialForce>();
-            turbineForce.Car = loco;
         }
 
         private Transform AddTurbineAxle(Transform source)

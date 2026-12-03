@@ -18,7 +18,7 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 
 | Item | Donor assembly | Changes and fit checks | Status |
 | --- | --- | --- | --- |
-| 8 | Drivers and rods | The trial keeps the four native driving axles and animated coupling rods at stock pitch and hides the piston motion. Verify the complete crankpin and rod sweep under load and finish any visible hardware. | In trial |
+| 8 | Drivers and rods | Keep the native driver bank and animated coupling rods at stock pitch. Shorten the third-driver crankpin and retire the reciprocating motion and its oil cups. | Source ready. Full rod sweep under load pending |
 | 9 | Cab, smokebox front and pilot | The trial moves the cab and rear coupling through the native stretch. Finish the joins, steps, lights and service fittings, and check the coupler and hose geometry. | In trial |
 | 10 | Contacts and LODs | Finish the board openings and player and item contacts. Make matching far meshes and verify paint, reflections and explosion recovery. | Open |
 
@@ -103,7 +103,14 @@ The opt-in Stage 3 build adds ID 56 and loads the original meshes from items 1â€
 
 The first calibration limits native demanded force to 180 kN and 2.4 MW forward, and 125 kN and 650 kW in reverse. Reverse force tapers from 36 to 43.2 km/h when already moving backwards. The game still calculates adhesion, wheel slip, braking and steam demand. These are trial settings for a first drive. Ride quality, clearances on track, low-speed control, sound, steam demand calibration, and save/reload remain gameplay checks.
 
-Export the original model meshes with `blender --background --factory-startup --python-exit-code 1 --python Turbine/export_trial.py`. Build both DLLs with `Stage=3`, `EnableTurbineTrial=true`, `Version=3.2.0.1`, and `InformationalVersion=3.2.0.1`. The staged ZIP uses the 3.1.0 asset package as its base and replaces the manifest and DLLs, then adds `assets/Turbine/trial.mesh`. Only the experimental build exposes this arrangement. James owns the in-game tests.
+Export the original model meshes with `blender --background --factory-startup --python-exit-code 1 --python Turbine/export_trial.py -- build/turbine-trial/trial.mesh`. Build both DLLs with `Stage=3`, `EnableTurbineTrial=true`, `Version=3.2.0.1`, and `InformationalVersion=3.2.0.1`. The staged ZIP uses the 3.1.0 asset package as its base and replaces the manifest and DLLs, then adds `assets/Turbine/trial.mesh`. Only the experimental build exposes this arrangement. James owns the in-game tests.
+
+## Item 8 source checkpoint Â· 3 December 2026
+
+- Retain the four native driver pairs, both coupling rod LODs, the native quartered animation and the existing 1.00 m setback. The full 3.2.0.1 structural run exercised all four turbine transitions in the body suite, including stock restoration. That evidence covers the earlier trial build. [Runtime handover](../CURRENT_HANDOVER.md)
+- The third driver's close mesh carried a long main-rod pin. Its local X tip was **1.19170 m**. The turbine shortens the extension beyond the **0.921 m** shoulder to end at **1.01269 m**, matching the three native short pins. The wheel, counterweight, shoulder and Y/Z crank path use the donor geometry. The coarse donor ends at **0.90138 m** and needs no pin edit.
+- The offline comparison used the existing local B99 wheel exports and native rod fixture. On the third driver, **71 of 1,614** vertices moved axially. All **80** affected triangles retained their orientation and area above zero, and the Y/Z path matched at **360** sampled phases. The native rod fixture's recorded maximum wheel-to-bearing mismatch is **1.07 mm**. These checks cover the pin edit and retained donor geometry. Clearance to the fitted machinery through a full revolution under load still needs James's drive test.
+- Hide the remaining piston linkage and cylinder particle renderers and retire the old motion oil cups for this arrangement. Keep the native lubricator ratchet and oil-circuit bindings. The existing conversion snapshots restore the wear surfaces and renderer state on exit, and the oil-cup bindings refresh on a rollback to stock. The installed trial ZIP predates this source checkpoint. Build and game validation are pending.
 
 ## References
 
