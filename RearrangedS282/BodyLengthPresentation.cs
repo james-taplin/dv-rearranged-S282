@@ -43,6 +43,10 @@ namespace RearrangedS282
                         var tankFilter = root.Find(reservoir)?.GetComponent<MeshFilter>();
                         if (tankFilter == null) throw new InvalidOperationException("Missing turbine right air reservoir.");
                         owner.Shape(car, tankFilter, layout, reservoir);
+                        const string stack = "s282a_stack";
+                        var stackFilter = root.Find(stack)?.GetComponent<MeshFilter>();
+                        if (stackFilter == null) throw new InvalidOperationException("Missing turbine stack fitting.");
+                        owner.Shape(car, stackFilter, layout, stack);
                     }
 #endif
                 }
@@ -101,6 +105,14 @@ namespace RearrangedS282
             Move(car,car.transform.Find("LocoS282A_Particles/SteamSafetyRelease"),layout.WhistleSectionShift);
 #if B99_TURBINE_TRIAL
             if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
+            {
+                var smoke = car.transform.Find("LocoS282A_Particles/SteamSmoke");
+                if (smoke != null)
+                {
+                    var outlet = smoke.TransformPoint(PacificHudsonAffine.EmitterCentreLocal(smoke));
+                    float y = car.transform.InverseTransformPoint(outlet).y;
+                    Move(car, smoke, Vector3.up * (TurbineBodyFit.StackPlumeY - y));
+                }
                 foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
                 {
                     var plate = car.transform.Find(name);
@@ -109,6 +121,7 @@ namespace RearrangedS282
                     if (native.x > 0f)
                         Move(car, plate, TurbineBodyFit.RightReservoirFit.MultiplyPoint3x4(native) - native);
                 }
+            }
 #endif
             BodyLengthCab.Refresh(car);
             foreach(var lod in car.GetComponentsInChildren<LODGroup>(true))lod.RecalculateBounds();

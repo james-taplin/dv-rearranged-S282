@@ -21,6 +21,33 @@ namespace RearrangedS282
                 b.max.y > 1.02f && b.max.y < 1.05f && b.min.z > 9.80f &&
                 b.min.z < 9.82f && b.max.z > 11.35f && b.max.z < 11.38f;
         }
+
+        private static void SeatTurbineStackHood(Mesh mesh)
+        {
+            var vertices = mesh.vertices;
+            var normals = mesh.normals;
+            var tangents = mesh.tangents;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                float rise = vertices[i].y - TurbineBodyFit.StackShoulderY;
+                if (rise <= 0f) continue;
+                vertices[i].y = TurbineBodyFit.StackShoulderY + rise * TurbineBodyFit.StackHeightScale;
+                if (normals.Length != 0)
+                {
+                    normals[i].y /= TurbineBodyFit.StackHeightScale;
+                    normals[i] = normals[i].normalized;
+                }
+                if (tangents.Length != 0)
+                {
+                    var direction = new Vector3(tangents[i].x, tangents[i].y * TurbineBodyFit.StackHeightScale, tangents[i].z).normalized;
+                    tangents[i] = new Vector4(direction.x, direction.y, direction.z, tangents[i].w);
+                }
+            }
+            mesh.vertices = vertices;
+            mesh.normals = normals;
+            mesh.tangents = tangents;
+            mesh.RecalculateBounds();
+        }
 #endif
 
         internal static Mesh Resize(Mesh source,Matrix4x4 toCar,BodyLengthLayout layout,string part)
@@ -39,17 +66,22 @@ namespace RearrangedS282
                 bool turbineCoarse = turbineBody && part == "s282_locomotive_body_LOD2";
                 bool turbineComposite = turbineCoarse || turbineBody && part.Contains("collider");
                 int relievedRibs = 0;
+                int coarseStacks = 0;
                 islands |= turbinePilot;
-                if (turbineBody && part == "s282a_air_tank_r")
+                if (turbineBody && (part == "s282a_air_tank_r" || part == "s282a_stack"))
                 {
                     // Split LODs can share unused body vertices. Use the drawn
-                    // triangles so the fitted reservoir bounds cover its own mesh.
-                    var reservoir = new IslandReader(input).Extract(new HashSet<int>(input.triangles));
-                    owned.Add(reservoir);
-                    Transform(reservoir, toCar.inverse * TurbineBodyFit.RightReservoirFit);
-                    reservoir.name = "Rearranged turbine right air reservoir";
-                    owned.Remove(reservoir);
-                    return reservoir;
+                    // triangles so the fitted part bounds cover its own mesh.
+                    var fitting = new IslandReader(input).Extract(new HashSet<int>(input.triangles));
+                    owned.Add(fitting);
+                    if (part == "s282a_stack")
+                        SeatTurbineStackHood(fitting);
+                    else
+                        Transform(fitting, TurbineBodyFit.RightReservoirFit);
+                    Transform(fitting, toCar.inverse);
+                    fitting.name = "Rearranged turbine " + part;
+                    owned.Remove(fitting);
+                    return fitting;
                 }
 #endif
                 if(islands)
@@ -75,6 +107,13 @@ namespace RearrangedS282
                         else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
 #if B99_TURBINE_TRIAL
+                        if (turbineCoarse && TurbineBodyFit.IsCoarseStack(bounds))
+                        {
+                            SeatTurbineStackHood(section);
+                            pieces.Add(section);
+                            coarseStacks++;
+                            continue;
+                        }
                         if (turbineComposite && TurbineBodyFit.IsRightReservoir(bounds))
                         {
                             Transform(section, TurbineBodyFit.RightReservoirFit);
@@ -143,6 +182,8 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
                     if (turbinePilot && relievedRibs != 2)
                         throw new InvalidOperationException("Expected two measured native ribs behind the turbine pilot.");
+                    if (turbineCoarse && coarseStacks != 1)
+                        throw new InvalidOperationException("Expected one measured native stack in the turbine coarse body.");
 #endif
                 }
                 else

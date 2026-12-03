@@ -6,6 +6,9 @@ namespace RearrangedS282
     internal static class TurbineBodyFit
     {
         internal const float DriverSetback = 1f;
+        internal const float StackShoulderY = 3.450f;
+        internal const float StackHeightScale = .10f;
+        internal const float StackPlumeY = 3.668f;
 
         internal const float ReservoirCrossSection = .70f;
         internal static readonly Matrix4x4 RightReservoirFit =
@@ -42,6 +45,11 @@ namespace RearrangedS282
             b.min.x > .55f && b.min.x < .62f && b.max.x > .97f && b.max.x < 1.03f &&
             b.min.y > 1.59f && b.min.y < 1.66f && b.max.y > 2.02f && b.max.y < 2.22f &&
             b.min.z > 6.90f && b.min.z < 6.98f && b.max.z > 8.90f && b.max.z < 8.97f;
+
+        internal static bool IsCoarseStack(Bounds b) =>
+            b.min.x > -.48f && b.min.x < -.46f && b.max.x > .46f && b.max.x < .48f &&
+            b.min.y > 3.28f && b.min.y < 3.31f && b.max.y > 4.11f && b.max.y < 4.13f &&
+            b.min.z > 9.30f && b.min.z < 9.34f && b.max.z > 10.25f && b.max.z < 10.28f;
 
         // The tubes and lowest tie bar are separate from the pilot beam and ribs.
         internal static bool IsSlattedPilot(Bounds b) =>
