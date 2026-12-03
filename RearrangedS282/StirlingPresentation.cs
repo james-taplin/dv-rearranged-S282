@@ -39,7 +39,7 @@ namespace RearrangedS282
                         // (their contact islands go in StirlingContactGeometry).
                         if (name.StartsWith("s282a_handrail_f", StringComparison.Ordinal)) { owner.Hide(filter.GetComponent<Renderer>()); continue; }
                         if (name == "s282a_air_tank_l" || name == "s282a_air_tank_r")
-                        { owner.Shape(car, filter, FitReservoirPoint); continue; }
+                        { owner.Shape(car, filter, FitReservoirTankPoint); continue; }
                         if (name == "s282a_air_pump_output_pipe" || name == "s282a_air_pump_to_air_tank_l_pipe")
                         { owner.Shape(car, filter, FitReservoirPipePoint); continue; }
                         if (name == "s282a_body" || name == "s282a_sand_dome" || name == "s282a_stack" || name == "s282a_bell" ||
@@ -154,6 +154,10 @@ namespace RearrangedS282
         internal static Vector3 FitReservoirPoint(Vector3 point) => new Vector3(
             point.x + (point.x < 0f ? -ReservoirOutboard : point.x > 0f ? ReservoirOutboard : 0f), point.y + ReservoirLift,
             Mathf.LerpUnclamped(7.45f, 8.65f, (point.z - 6.934819f) / (8.948493f - 6.934819f)));
+        // James, 3 Dec 2026 (3.1.2): the tank itself is also rolled a quarter turn about its raised axis so the
+        // native stand-offs point into the boiler (ReservoirRoll); the number plates use FitReservoirPoint alone.
+        internal static Vector3 FitReservoirTankPoint(Vector3 point) => ReservoirRoll.Point(FitReservoirPoint(point),
+            ReservoirRoll.NativeAxisX + ReservoirOutboard, ReservoirRoll.NativeAxisY + ReservoirLift);
         // Pump pipes keep their native height beneath the board, under the
         // raised tanks; only their tank ends follow the shortened reservoir.
         internal static Vector3 FitReservoirPipePoint(Vector3 point)

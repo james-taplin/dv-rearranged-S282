@@ -30,7 +30,7 @@ namespace RearrangedS282
                 foreach (int i in island.Item1)
                 {
                     kept[i] = true;
-                    if (tank) points[i] = StirlingPresentation.FitReservoirPoint(points[i]);
+                    if (tank) points[i] = StirlingPresentation.FitReservoirTankPoint(points[i]);
                     else if (pipe) points[i] = StirlingPresentation.FitReservoirPipePoint(points[i]);
                     else
                     {
