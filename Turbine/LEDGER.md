@@ -1,5 +1,7 @@
 # S282 6-8-6 turbine conversion
 
+[Exterior tweaks ledger](EXTERIOR-LEDGER.md)
+
 The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the machinery reference. Aim for the visible detail of a high-quality model locomotive. Use closed casings, clear shapes and visible assembly details, with simplified interiors. The leading and trailing trucks each have three unpowered axles. The central gearbox represents drive to the middle two axles, with side rods coupling all four drivers.
 
 ## Make

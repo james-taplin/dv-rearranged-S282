@@ -1,0 +1,20 @@
+# S282 turbine exterior tweaks
+
+Keep the 6-8-6 as an S282 conversion. Use the 1944 Baldwin photograph for the pipe layout, fittings and silhouette. Target the visible detail of a high-quality model locomotive.
+
+| Item | Work | Status |
+| --- | --- | --- |
+| 1 | Move the visible native air reservoir above the running board. Make its seats, straps and new air pipe ends. Route the long steam conduits below the deck on both sides and reconcile the old board openings. | Right reservoir and mounts fitted offline. Pipe routing and runtime integration open. |
+| 2 | Build the grille-faced front housing, sloping steps and grab irons. Try a compact sheet-steel pilot and a donor smokebox numberplate, with the working lamp, buffers, chain and hoses retained. Review the front without the tall deflectors against the 1944 photo. | Planned |
+| 3 | Add formed truck bearing surrounds, equalizer and brake detail. Give the native coupling rods a more pronounced waist and bearing bosses while keeping their motion and centres. | Planned |
+| 4 | Finish the ashpan service cover, step and visible seams. Compare the tall donor stack with a low cover for the four-nozzle insert. Retain the S282 cab and tender. | Planned |
+
+## Item 1 reservoir checkpoint
+
+A full-size native tank shifted up and outboard still intersects the boiler. This fit retains the native reservoir's length and reduces its visual cross-section to 70% to seat it on the available deck. The fitted upper-deck centreline is car X 1.000 m. The native reference X .795 m and Y 1.612 m map to X 1.000 m and Y 2.260 m, with Z unchanged. The main visible barrel sits on two cradles at Z 7.30 and 8.30 m. Brake circuit capacity remains a separate native value.
+
+[Editable reservoir mounts](models/s282_turbine_reservoir_mounts.blend) · [Authoring and fit source](build_reservoir_mounts.py)
+
+Blender verified eight closed original meshes. At both split-body LODs the fitted donor tank clears the measured stretched boiler, deck and handrail. All four mounting feet contact the deck. Run the authoring script with `-- --fit PATH_TO_LMS_EXPORTS` to repeat those checks with the local `lms-lod0.json` and `lms-lod1.json` exports.
+
+The new source is an offline fit and exports only original mounting meshes. The current above-deck steam runs occupy the new tank lane. Finish and check the below-board routes before binding these mounts or relocating the tank on a live locomotive. The next fit must include the left-side equipment, compressor discharge and tank drain, the oil lines, the board and contact openings, and both native rendering levels. Keep the fixture version outside the current trial export until that combined fit is ready.
