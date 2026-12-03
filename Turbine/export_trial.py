@@ -19,6 +19,44 @@ SOURCES = (
     ('s282_turbine_auxiliaries', ('Original turbine service fittings',), 0, 0),
 )
 ORIGINAL_MESH_COUNT = 208
+PAINTED = {
+    'Charcoal cast iron', 'S282 frame preview', 'S282 frame preview steel',
+    'Painted cast steel', 'Dark pipe steel', 'Oil service painted casting',
+}
+
+
+def geometry(part, coarse):
+    graph = bpy.context.evaluated_depsgraph_get()
+    evaluated = part.evaluated_get(graph)
+    data = evaluated.to_mesh()
+    data.calc_loop_triangles()
+    modifier = None
+    if coarse and len(data.loop_triangles) >= 80:
+        detail_min, detail_max = mesh_bounds(data)
+        evaluated.to_mesh_clear()
+        modifier = part.modifiers.new('Trial distant silhouette', 'DECIMATE')
+        modifier.ratio = 0.32
+        bpy.context.view_layer.update()
+        evaluated = part.evaluated_get(graph)
+        data = evaluated.to_mesh()
+        data.calc_loop_triangles()
+        reduced_min, reduced_max = mesh_bounds(data)
+        if (not data.loop_triangles or
+                max(abs(a-b) for a, b in zip(detail_min + detail_max, reduced_min + reduced_max)) > 0.025):
+            evaluated.to_mesh_clear()
+            part.modifiers.remove(modifier)
+            return geometry(part, False)
+    matrix = evaluated.matrix_world.copy()
+    vertices = [matrix @ vertex.co for vertex in data.vertices]
+    faces = [tuple(reversed(face.vertices)) for face in data.loop_triangles]
+    evaluated.to_mesh_clear()
+    if modifier is not None:
+        part.modifiers.remove(modifier)
+    return vertices, faces
+
+
+def mesh_bounds(data):
+    return tuple(tuple(f(v.co[axis] for v in data.vertices) for axis in range(3)) for f in (min, max))
 
 
 def collect():
@@ -31,25 +69,21 @@ def collect():
             imported.collections = list(groups)
         for group in imported.collections:
             bpy.context.scene.collection.children.link(group)
-        graph = bpy.context.evaluated_depsgraph_get()
         for group in imported.collections:
             for part in group.objects:
                 if part.type != 'MESH':
                     continue
                 mesh_count += 1
-                evaluated = part.evaluated_get(graph)
-                data = evaluated.to_mesh()
-                data.calc_loop_triangles()
-                color = tuple(min(0.36, max(0.10, (c * 0.82 + 0.04)**0.71)) for c in part.data.materials[0].diffuse_color[:3])
-                color = tuple(round(c, 1) for c in color)
-                vertices, indices = batches[owner, color]
-                start = len(vertices)
-                for v in data.vertices:
-                    p = evaluated.matrix_world @ v.co
-                    vertices.append((-p.y, p.z, p.x + shift))
-                for triangle in data.loop_triangles:
-                    indices.extend(start + i for i in reversed(triangle.vertices))
-                evaluated.to_mesh_clear()
+                finish = part.data.materials[0]
+                painted = finish.name in PAINTED
+                color = (0.2, 0.2, 0.2) if painted else tuple(
+                    round(min(0.36, max(0.10, (c * 0.82 + 0.04)**0.71)), 1) for c in finish.diffuse_color[:3])
+                for level in (0, 1):
+                    points, faces = geometry(part, level == 1)
+                    vertices, indices = batches[owner, level, painted, color]
+                    start = len(vertices)
+                    vertices.extend((-p.y, p.z, p.x + shift) for p in points)
+                    indices.extend(start + i for face in faces for i in face)
     assert mesh_count == ORIGINAL_MESH_COUNT, mesh_count
     return batches
 
@@ -57,13 +91,13 @@ def collect():
 def main():
     output = Path(sys.argv[sys.argv.index('--') + 1]).resolve()
     batches = collect()
-    assert {owner for owner, _ in batches} == {0, 1, 2}
-    assert 0 < len(batches) <= 32
+    assert {(owner, level) for owner, level, _, _ in batches} == {(o, level) for o in range(3) for level in (0, 1)}
+    assert 0 < len(batches) <= 48
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open('wb') as stream:
-        stream.write(struct.pack('<ii', 0x31543253, len(batches)))
-        for (owner, rgb), (vertices, indices) in sorted(batches.items()):
-            stream.write(struct.pack('<i3fii', owner, *rgb, len(vertices), len(indices)))
+        stream.write(struct.pack('<ii', 0x32543253, len(batches)))
+        for (owner, level, painted, rgb), (vertices, indices) in sorted(batches.items()):
+            stream.write(struct.pack('<3i3fii', owner, level, painted, *rgb, len(vertices), len(indices)))
             for v in vertices:
                 stream.write(struct.pack('<3f', *v))
             stream.write(struct.pack(f'<{len(indices)}i', *indices))

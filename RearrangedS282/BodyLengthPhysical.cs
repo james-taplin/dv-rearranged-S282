@@ -284,6 +284,17 @@ namespace RearrangedS282
             }
             if(meshCount!=3)throw new InvalidOperationException("Expected the measured player, item and camera body surfaces.");
             PrepareLegacyWalkable(car,layout,Move);
+#if B99_TURBINE_TRIAL
+            if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
+                foreach (var role in new[] { "[walkable]/[old]/Exterior/cylinder", "[walkable]/[old]/Exterior/cylinder (1)",
+                    "[walkable]/[old]/Exterior/area_big_cylinder", "[items]/[old]/Exterior/area_big_cylinder" })
+                {
+                    var root = BodyLengthLayout.Resolve(car.transform, "[colliders]/" + role);
+                    if (root == null) continue;
+                    foreach (var collider in root.GetComponentsInChildren<Collider>(true))
+                        Plan(collider.transform, () => collider.enabled, value => collider.enabled = value, false, (a, b) => a == b);
+                }
+#endif
         }
 
         // Native [walkable]/[old] primitives stay inactive in DV, but ZCouplers (buffer

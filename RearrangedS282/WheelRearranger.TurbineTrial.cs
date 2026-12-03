@@ -19,10 +19,16 @@ namespace RearrangedS282
         private TurbineTrialForce turbineForce;
         private readonly List<Object> turbineObjects = new List<Object>();
         private readonly List<GameObject> turbineRoots = new List<GameObject>();
+        private readonly List<(LODGroup Group, LOD[] Levels, Vector3 Centre, float Size)> turbineLods =
+            new List<(LODGroup, LOD[], Vector3, float)>();
+        private readonly List<Renderer> turbinePaint = new List<Renderer>();
+        private MeshRenderer turbinePaintSource;
+        private Material turbinePaintMaterial;
+        private ExplosionModelHandler turbineExplosion;
 
         private void ApplyTurbineTrial()
         {
-            var move = transform.TransformVector(Vector3.back);
+            var move = transform.TransformVector(Vector3.back * TurbineBodyFit.DriverSetback);
             foreach (var drive in new[] { driveL, driveR }) drive.position += move;
             foreach (var fitting in prairieDriverFittings) fitting.Transform.position += move;
             foreach (var spark in new[] { spark1L, spark1R, spark2L, spark2R, spark3L, spark3R, spark4L, spark4R })
@@ -63,7 +69,9 @@ namespace RearrangedS282
             var oldParts = new HashSet<string>(StringComparer.Ordinal) {
                 "s282a_cylinder_l", "s282a_cylinder_r", "s282a_cylinder_cocks", "s282a_dry_pipe_l", "s282a_dry_pipe_r",
                 "s282a_crosshead_guide_l", "s282a_crosshead_guide_r", "s282a_lifting_arm_support_l", "s282a_lifting_arm_support_r",
-                "s282a_oil_lines_f", "s282a_oil_lines_r", "s282a_front_boiler_support", "s282a_reach_rod_support"
+                "s282a_oil_lines_f", "s282a_oil_lines_r", "s282a_front_boiler_support", "s282a_reach_rod_support",
+                "s282a_frame_left", "s282a_frame_right", "s282a_subframe_left", "s282a_subframe_right",
+                "s282a_trailing_suspension_l", "s282a_trailing_suspension_r"
             };
             foreach (var renderer in transform.Find("LocoS282A_Body").GetComponentsInChildren<MeshRenderer>(true))
                 if (oldParts.Contains(renderer.name)) renderer.enabled = false;
@@ -134,8 +142,7 @@ namespace RearrangedS282
                 axle.localPosition = new Vector3(0, radius, (1-i)*pitch);
                 axle.localScale = new Vector3(1, radius/donorRadius, radius/donorRadius);
                 axle.gameObject.SetActive(true);
-                var near = axle.GetComponentsInChildren<MeshRenderer>(true)
-                    .FirstOrDefault(r => r.name.EndsWith("_model", StringComparison.Ordinal));
+                var near = TurbineWheelRenderer(axle, false);
                 if (near != null) near.gameObject.SetActive(true);
             }
         }
@@ -145,24 +152,39 @@ namespace RearrangedS282
             float speed = loco.GetForwardSpeed() * (1f - Mathf.Clamp01(loco.adhesionController?.wheelSlide ?? 0f));
             foreach (var axle in turbineFront) axle.localRotation *= Quaternion.AngleAxis(speed * Mathf.Rad2Deg * Time.deltaTime / .375f, Vector3.right);
             foreach (var axle in turbineRear) axle.localRotation *= Quaternion.AngleAxis(speed * Mathf.Rad2Deg * Time.deltaTime / .44f, Vector3.right);
+            RefreshTurbinePaint();
         }
+
+        private static MeshRenderer TurbineWheelRenderer(Transform axle, bool coarse) =>
+            axle.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r =>
+                r.name.EndsWith(coarse ? "_modelLOD1" : "_model", StringComparison.Ordinal));
 
         private void LoadTurbineMeshes()
         {
             string path = Path.Combine(Main.ModPath, "assets", "Turbine", "trial.mesh");
             var shader = Shader.Find("Standard");
             if (shader == null) throw new InvalidOperationException("The turbine trial's Standard material is unavailable.");
+            var body = transform.Find("LocoS282A_Body");
+            turbinePaintSource = body.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == "s282a_dry_pipe_l");
+            turbinePaintMaterial = turbinePaintSource?.sharedMaterial;
+            if (turbinePaintMaterial == null) throw new InvalidOperationException("Native turbine paint source is unavailable.");
+            turbineExplosion = loco.GetComponent<ExplosionModelHandler>();
+            var detail = new List<Renderer>();
+            var coarse = new List<Renderer>();
+            var batches = new HashSet<(int Owner, int Level)>();
+            var bareMetal = new Dictionary<Color, Material>();
             using var reader = new BinaryReader(File.OpenRead(path));
-            if (reader.ReadInt32() != 0x31543253) throw new InvalidDataException("Invalid turbine geometry header.");
+            if (reader.ReadInt32() != 0x32543253) throw new InvalidDataException("Export the two-level turbine geometry for this build.");
             int count = reader.ReadInt32();
-            if (count < 1 || count > 32) throw new InvalidDataException("Invalid turbine geometry part count.");
+            if (count < 1 || count > 48) throw new InvalidDataException("Invalid turbine geometry part count.");
             for (int part = 0; part < count; part++)
             {
                 int owner = reader.ReadInt32();
-                if (owner < 0 || owner > 2) throw new InvalidDataException("Invalid turbine geometry owner.");
-                var material = new Material(shader) { color = new Color(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()) };
-                turbineObjects.Add(material);
-                material.SetFloat("_Metallic", .45f);
+                int level = reader.ReadInt32(), paint = reader.ReadInt32();
+                if (owner < 0 || owner > 2 || level < 0 || level > 1 || paint < 0 || paint > 1)
+                    throw new InvalidDataException("Invalid turbine geometry owner, LOD or finish.");
+                batches.Add((owner, level));
+                var color = new Color(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
                 int size = reader.ReadInt32(), indexCount = reader.ReadInt32();
                 if (size < 3 || size > 500000 || indexCount < 3 || indexCount > 1500000 || indexCount % 3 != 0)
                     throw new InvalidDataException("Invalid turbine geometry dimensions.");
@@ -180,19 +202,114 @@ namespace RearrangedS282
                 geometry.triangles = indices;
                 geometry.RecalculateNormals();
                 geometry.RecalculateBounds();
+                if (paint == 1)
+                {
+                    var uv = vertices.Select(v => new Vector2(v.z + v.x * .33f, v.y + v.x * .37f)).ToArray();
+                    SteamPipePresentation.MapFinishUV(uv);
+                    geometry.uv = uv;
+                    geometry.RecalculateTangents();
+                }
                 var root = new GameObject("[S282 turbine trial] " + part);
+                root.layer = turbinePaintSource.gameObject.layer;
                 turbineRoots.Add(root);
                 root.transform.SetParent(owner == 1 ? frontBogie : owner == 2 ? rearBogie : transform, false);
                 root.AddComponent<MeshFilter>().sharedMesh = geometry;
-                root.AddComponent<MeshRenderer>().sharedMaterial = material;
+                var renderer = root.AddComponent<MeshRenderer>();
+                renderer.shadowCastingMode = turbinePaintSource.shadowCastingMode;
+                renderer.receiveShadows = turbinePaintSource.receiveShadows;
+                renderer.lightProbeUsage = turbinePaintSource.lightProbeUsage;
+                renderer.reflectionProbeUsage = turbinePaintSource.reflectionProbeUsage;
+                renderer.probeAnchor = turbinePaintSource.probeAnchor;
+                if (paint == 1)
+                {
+                    renderer.sharedMaterial = turbinePaintMaterial;
+                    turbinePaint.Add(renderer);
+                }
+                else
+                {
+                    if (!bareMetal.TryGetValue(color, out var material))
+                    {
+                        material = new Material(shader) { color = color };
+                        material.SetFloat("_Metallic", .45f);
+                        turbineObjects.Add(material);
+                        bareMetal.Add(color, material);
+                    }
+                    renderer.sharedMaterial = material;
+                }
+                (level == 0 ? detail : coarse).Add(renderer);
             }
-            if (reader.BaseStream.Position != reader.BaseStream.Length) throw new InvalidDataException("Trailing turbine mesh data.");
+            if (batches.Count != 6 || reader.BaseStream.Position != reader.BaseStream.Length)
+                throw new InvalidDataException("Incomplete turbine LODs or trailing mesh data.");
+            BindTurbineLods(body, detail, coarse);
+        }
+
+        private void BindTurbineLods(Transform body, List<Renderer> detail, List<Renderer> coarse)
+        {
+            var farShell = body.Find("Static_LOD3/s282_locomotive_body_LOD3")?.GetComponent<MeshRenderer>();
+            var coarseShell = body.Find("Static_LOD2/s282_locomotive_body_LOD2")?.GetComponent<MeshRenderer>();
+            var groups = GetComponentsInChildren<LODGroup>(true);
+            var owner = groups.FirstOrDefault(group => group.GetLODs().Any(level => level.renderers.Contains(farShell)) &&
+                group.GetLODs().Any(level => level.renderers.Contains(coarseShell)));
+            if (farShell == null || coarseShell == null || owner == null)
+                throw new InvalidOperationException("Native turbine body LOD owner is unavailable.");
+
+            var wheels = new HashSet<Renderer>();
+            foreach (var axle in turbineFront.Concat(turbineRear))
+            {
+                var nearWheel = TurbineWheelRenderer(axle, false);
+                if (nearWheel == null) throw new InvalidOperationException("Native turbine carrying wheel renderer is missing.");
+                var farWheel = TurbineWheelRenderer(axle, true) ?? nearWheel;
+                farWheel.gameObject.SetActive(true);
+                wheels.Add(nearWheel); wheels.Add(farWheel);
+                detail.Add(nearWheel); coarse.Add(farWheel);
+            }
+            // Wheel renderers can be registered by a native bogie LOD. Move
+            // their memberships before binding to the body so each has one owner.
+            foreach (var group in groups.Where(group => group != owner).Append(owner))
+            {
+                var levels = group.GetLODs();
+                if (group != owner && !levels.Any(level => level.renderers.Any(wheels.Contains))) continue;
+                turbineLods.Add((group, levels, group.localReferencePoint, group.size));
+                group.SetLODs(levels.Select((level, index) =>
+                {
+                    var kept = level.renderers.Where(renderer => !wheels.Contains(renderer))
+                        .Select(renderer => renderer == farShell ? coarseShell : renderer);
+                    if (group == owner && level.renderers.Length != 0)
+                        kept = kept.Concat(index == 0 ? detail : coarse);
+                    return new LOD(level.screenRelativeTransitionHeight, kept.Distinct().ToArray())
+                        { fadeTransitionWidth = level.fadeTransitionWidth };
+                }).ToArray());
+            }
+            farShell.enabled = false;
+        }
+
+        private void RefreshTurbinePaint()
+        {
+            var paint = turbinePaintSource?.sharedMaterial;
+            if (paint == null || paint == turbinePaintMaterial || loco.isExploded || turbineExplosion?.usingExplodedModel == true) return;
+            foreach (var renderer in turbinePaint) renderer.sharedMaterial = paint;
+            turbinePaintMaterial = paint;
+            explosionMaterials?.UpdateRecoveryMaterials(turbinePaint);
         }
 
         private void SuspendTurbineTrial()
         {
             if (turbineForce != null) turbineForce.Car = null;
             turbineFront = turbineRear = null;
+            // The body is bound last and must release the wheel renderers first.
+            for (int i = turbineLods.Count - 1; i >= 0; i--)
+            {
+                var (group, levels, centre, size) = turbineLods[i];
+                if (group == null) continue;
+                group.SetLODs(levels);
+                group.localReferencePoint = centre;
+                group.size = size;
+            }
+            turbineLods.Clear();
+            turbinePaint.Clear();
+            turbinePaintSource = null;
+            turbinePaintMaterial = null;
+            turbineExplosion = null;
             foreach (var root in turbineRoots)
             {
                 explosionMaterials?.Forget(root.GetComponentsInChildren<MeshRenderer>(true));

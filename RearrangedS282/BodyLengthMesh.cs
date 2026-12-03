@@ -36,6 +36,7 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
                 bool turbineBody = layout.Arrangement == (int)WheelArrangementType.s686Turbine;
                 bool turbinePilot = turbineBody && (part == "s282a_pilot_frame" || part == "s282a_pilot");
+                bool turbineComposite = turbineBody && (part == "s282_locomotive_body_LOD2" || part.Contains("collider"));
                 int relievedRibs = 0;
                 islands |= turbinePilot;
 #endif
@@ -47,9 +48,8 @@ namespace RearrangedS282
                     {
                         var bounds=group.Item2;float? shift=null;
 #if B99_TURBINE_TRIAL
-                        if (turbineBody && (part == "s282a_body" || part.Contains("body_LOD")) &&
-                            bounds.min.x < -.51f && bounds.min.x > -.525f && bounds.max.x > .51f && bounds.max.x < .525f &&
-                            bounds.min.y > .84f && bounds.min.y < .86f && bounds.min.z > 1.80f && bounds.min.z < 1.84f && bounds.max.z > 10.49f)
+                        if ((turbineComposite || turbineBody && part == "s282a_body") && TurbineBodyFit.IsNativeFrameBox(bounds) ||
+                            turbineComposite && TurbineBodyFit.IsRetiredCompositeFitting(bounds))
                             continue;
 #endif
                         if(FixedChassis(bounds))shift=0f;
@@ -60,7 +60,7 @@ namespace RearrangedS282
                         else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
 #if B99_TURBINE_TRIAL
-                        if (turbinePilot)
+                        if (turbinePilot || turbineComposite && IsTurbinePilotRib(bounds))
                         {
                             // Keep the front ends of the native pilot ribs at their
                             // beam seats. Draw their rear ends clear of the truck.
@@ -74,6 +74,8 @@ namespace RearrangedS282
                             pieces.Add(section);
                             continue;
                         }
+                        if (turbineComposite && TurbineBodyFit.FollowsDriverBank(bounds))
+                            shift = -TurbineBodyFit.DriverSetback;
                         if (turbineBody && bounds.min.x < -.52f && bounds.min.x > -.55f && bounds.max.x > .52f && bounds.max.x < .55f &&
                             bounds.min.y > .14f && bounds.min.y < .17f && bounds.min.z > .20f && bounds.min.z < .27f &&
                             bounds.max.z > 2.7f && bounds.max.z < 2.85f)
@@ -108,7 +110,14 @@ namespace RearrangedS282
                                 Matrix4x4.Scale(new Vector3(1f, 1f, scale)));
                             pieces.Add(section);
                         }
-                        else Add(section,shift);
+                        else
+                        {
+#if B99_TURBINE_TRIAL
+                            Add(section, shift, turbineComposite && TurbineBodyFit.IsCompositeBoard(bounds));
+#else
+                            Add(section, shift);
+#endif
+                        }
                     }
 #if B99_TURBINE_TRIAL
                     if (turbinePilot && relievedRibs != 2)
@@ -127,24 +136,43 @@ namespace RearrangedS282
                         using(var sections=BodySectionResizer.Create(input,new BodySectionMap(.824f,5.356f,adjustment),false))
                             foreach(var mesh in sections.Sections){var copy=Object.Instantiate(mesh);Translate(copy,layout.RearShift);owned.Add(copy);pieces.Add(copy);}
                     }
-                    else Add(input,shift);
+                    else
+                    {
+#if B99_TURBINE_TRIAL
+                        Add(input, shift, turbineBody && part == "s282a_running_boards");
+#else
+                        Add(input, shift);
+#endif
+                    }
                 }
                 var result=Merge(pieces,source.subMeshCount);owned.Add(result);
                 Transform(result,toCar.inverse);result.name="Rearranged body "+layout.Arrangement+" "+part;
                 owned.Remove(result);return result;
 
+#if B99_TURBINE_TRIAL
+                void Add(Mesh mesh, float? shift, bool openRisers)
+#else
                 void Add(Mesh mesh,float? shift)
+#endif
                 {
-                    if(shift.HasValue)
-                    {
-                        var v=mesh.vertices;for(int i=0;i<v.Length;i++)v[i].z+=shift.Value;mesh.vertices=v;mesh.RecalculateBounds();
-                        pieces.Add(mesh);return;
-                    }
                     var mapped=mesh;
-                    foreach(var map in layout.StretchMaps)
-                    using(var sections=BodySectionResizer.Create(mapped,map,false))
-                    {mapped=Merge(sections.Sections.ToList(),source.subMeshCount);owned.Add(mapped);}
-                    Translate(mapped,layout.RearShift);pieces.Add(mapped);
+                    if(shift.HasValue)
+                        Translate(mapped, shift.Value);
+                    else
+                    {
+                        foreach(var map in layout.StretchMaps)
+                        using(var sections=BodySectionResizer.Create(mapped,map,false))
+                        {mapped=Merge(sections.Sections.ToList(),source.subMeshCount);owned.Add(mapped);}
+                        Translate(mapped,layout.RearShift);
+                    }
+#if B99_TURBINE_TRIAL
+                    if (openRisers)
+                    {
+                        mapped = ArticulatedFrameClipper.OpenBoardRisers(mapped, TurbineBodyFit.BoardOpenings);
+                        owned.Add(mapped);
+                    }
+#endif
+                    pieces.Add(mapped);
                 }
             }
             // Free working copies now: a save load restores every body in one frame,

@@ -783,11 +783,69 @@ namespace RearrangedS282
 
         internal static Mesh Clip(Mesh source, Vector3 point, Vector3 normal, bool keepForward)
         {
-            if(source==null || !source.isReadable)
-                throw new InvalidOperationException("Articulated S282 frame mesh is not CPU readable.");
             if(normal.sqrMagnitude<1e-12f)
                 throw new ArgumentException("Articulation frame cut requires a non-zero plane normal.");
             normal=normal.normalized*(keepForward?1f:-1f);
+            return Rewrite(source, (triangle, emit) => emit(ClipPolygon(triangle, point, normal)),
+                keepForward ? " articulated front" : " articulated rear");
+        }
+
+#if B99_TURBINE_TRIAL
+        internal static Mesh OpenBoardRisers(Mesh source, IReadOnlyList<Bounds> openings)
+        {
+            return Rewrite(source, (triangle, emit) => Cut(triangle, 0, emit), " turbine riser openings");
+
+            // Pass each exterior strip on to the remaining openings. The part
+            // inside all six planes is the only part discarded.
+            void Cut(IReadOnlyList<Vertex> polygon, int opening, Action<IReadOnlyList<Vertex>> emit)
+            {
+                if (polygon.Count < 3) return;
+                var bounds = new Bounds(polygon[0].position, Vector3.zero);
+                for (int i = 1; i < polygon.Count; i++) bounds.Encapsulate(polygon[i].position);
+                while (opening < openings.Count && !bounds.Intersects(openings[opening])) opening++;
+                if (opening == openings.Count) { emit(polygon); return; }
+                var box = openings[opening];
+                foreach (var plane in new[] { (box.min, Vector3.right), (box.max, Vector3.left),
+                    (box.min, Vector3.up), (box.max, Vector3.down), (box.min, Vector3.forward), (box.max, Vector3.back) })
+                {
+                    // A polygon coplanar with a box boundary belongs to the
+                    // exterior once, so it cannot create doubled contact faces.
+                    bool inside = false, outside = false;
+                    foreach (var v in polygon)
+                    {
+                        float d = Vector3.Dot(v.position - plane.Item1, plane.Item2);
+                        inside |= d > 0f; outside |= d < 0f;
+                    }
+                    if (!inside) { Cut(polygon, opening + 1, emit); return; }
+                    if (!outside) continue;
+                    Cut(ClipPolygon(polygon, plane.Item1, -plane.Item2), opening + 1, emit);
+                    polygon = ClipPolygon(polygon, plane.Item1, plane.Item2);
+                    if (polygon.Count < 3) return;
+                }
+            }
+        }
+#endif
+
+        private static List<Vertex> ClipPolygon(IReadOnlyList<Vertex> input, Vector3 point, Vector3 normal)
+        {
+            var polygon = new List<Vertex>(input.Count + 1);
+            for (int edge = 0; edge < input.Count; edge++)
+            {
+                var from = input[edge]; var to = input[(edge + 1) % input.Count];
+                float fromDistance = Vector3.Dot(from.position - point, normal);
+                float toDistance = Vector3.Dot(to.position - point, normal);
+                bool fromInside = fromDistance >= 0f, toInside = toDistance >= 0f;
+                if (fromInside) polygon.Add(from);
+                if (fromInside != toInside)
+                    polygon.Add(Interpolate(from, to, fromDistance / (fromDistance - toDistance)));
+            }
+            return polygon;
+        }
+
+        private static Mesh Rewrite(Mesh source, Action<Vertex[], Action<IReadOnlyList<Vertex>>> edit, string suffix)
+        {
+            if(source==null || !source.isReadable)
+                throw new InvalidOperationException("Articulated S282 frame mesh is not CPU readable.");
             var positions=source.vertices; var normals=source.normals; var tangents=source.tangents; var colors=source.colors;
             bool hasNormals=normals.Length!=0, hasTangents=tangents.Length!=0, hasColors=colors.Length!=0;
             if((hasNormals&&normals.Length!=positions.Length)||(hasTangents&&tangents.Length!=positions.Length)||
@@ -829,32 +887,21 @@ namespace RearrangedS282
                     throw new InvalidOperationException("Articulated frame submesh does not contain triangles.");
                 var indices=source.GetTriangles(submesh); triangles[submesh]=new List<int>();
                 if(indices.Length%3!=0) throw new InvalidOperationException("Articulated frame triangle data is incomplete.");
-                for(int i=0;i<indices.Length;i+=3)
+                var output = triangles[submesh];
+                void EmitPolygon(IReadOnlyList<Vertex> polygon)
                 {
-                    var polygon=new List<Vertex>(4);
-                    var input=new[] {Read(indices[i]),Read(indices[i+1]),Read(indices[i+2])};
-                    for(int edge=0;edge<3;edge++)
-                    {
-                        var from=input[edge]; var to=input[(edge+1)%3];
-                        float fromDistance=Vector3.Dot(from.position-point,normal);
-                        float toDistance=Vector3.Dot(to.position-point,normal);
-                        bool fromInside=fromDistance>=0f, toInside=toDistance>=0f;
-                        if(fromInside) polygon.Add(from);
-                        if(fromInside!=toInside)
-                        {
-                            float t=fromDistance/(fromDistance-toDistance);
-                            polygon.Add(Interpolate(from,to,t));
-                        }
-                    }
                     for(int vertex=1;vertex+1<polygon.Count;vertex++)
                     {
                         var a=polygon[0];var b=polygon[vertex];var c=polygon[vertex+1];
                         if(Vector3.Cross(b.position-a.position,c.position-a.position).sqrMagnitude<=1e-12f) continue;
-                        Emit(a,triangles[submesh]);Emit(b,triangles[submesh]);Emit(c,triangles[submesh]);
+                        Emit(a,output);Emit(b,output);Emit(c,output);
                     }
                 }
+                Action<IReadOnlyList<Vertex>> emit = EmitPolygon;
+                for(int i=0;i<indices.Length;i+=3)
+                    edit(new[] { Read(indices[i]), Read(indices[i+1]), Read(indices[i+2]) }, emit);
             }
-            var result=new Mesh {name=source.name+(keepForward?" articulated front":" articulated rear")};
+            var result=new Mesh {name=source.name + suffix};
             try
             {
                 if(resultPositions.Count>65535) result.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;

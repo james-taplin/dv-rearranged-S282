@@ -44,6 +44,11 @@ namespace RearrangedS282
                 }
                 foreach(int lod in new[]{2,3})
                 {
+#if B99_TURBINE_TRIAL
+                    // The trial reuses the corrected native LOD2 silhouette at
+                    // the last transition. The fused LOD3 includes stock cylinders.
+                    if (lod == 3 && layout.Arrangement == (int)WheelArrangementType.s686Turbine) continue;
+#endif
                     string name="s282_locomotive_body_LOD"+lod;
                     var filter=body.Find("Static_LOD"+lod+"/"+name)?.GetComponent<MeshFilter>();
                     if(filter==null)throw new InvalidOperationException("Measured coarse body is unavailable.");

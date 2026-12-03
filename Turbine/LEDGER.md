@@ -20,7 +20,7 @@ The 3.2 development conversion uses the S282 as the donor and the PRR S2 as the 
 | --- | --- | --- | --- |
 | 8 | Drivers and rods | Keep the native driver bank and animated coupling rods at stock pitch. Shorten the third-driver crankpin and retire the reciprocating motion and its oil cups. | Source ready. Full rod sweep under load pending |
 | 9 | Cab, smokebox front and pilot | Fit the pilot ribs around the leading truck and the aft crossmember under the cab. Retain the native steps, lamps, door, and coupling mounts. | Source ready. Coupled curve and light checks pending |
-| 10 | Contacts and LODs | Finish the board openings and player and item contacts. Make matching far meshes and verify paint, reflections and explosion recovery. | Open |
+| 10 | Contacts and LODs | Align the board apertures and contacts, use the native LOD and paint owners, and register the turbine parts for explosion recovery. | Source ready. In-game checks pending |
 
 ## Fit order
 
@@ -103,7 +103,7 @@ The opt-in Stage 3 build adds ID 56 and loads the original meshes from items 1�
 
 The first calibration limits native demanded force to 180 kN and 2.4 MW forward, and 125 kN and 650 kW in reverse. Reverse force tapers from 36 to 43.2 km/h when already moving backwards. The game still calculates adhesion, wheel slip, braking and steam demand. These are trial settings for a first drive. Ride quality, clearances on track, low-speed control, sound, steam demand calibration, and save/reload remain gameplay checks.
 
-Export the original model meshes with `blender --background --factory-startup --python-exit-code 1 --python Turbine/export_trial.py -- build/turbine-trial/trial.mesh`. Build both DLLs with `Stage=3`, `EnableTurbineTrial=true`, `Version=3.2.0.1`, and `InformationalVersion=3.2.0.1`. The staged ZIP uses the 3.1.0 asset package as its base and replaces the manifest and DLLs, then adds `assets/Turbine/trial.mesh`. Only the experimental build exposes this arrangement. James owns the in-game tests.
+The original 3.2.0.1 ZIP used the 3.1.0 asset package as its base, replaced the manifest and DLLs, and added `assets/Turbine/trial.mesh`. Only the experimental build exposes this arrangement. James owns the in-game tests. For the next build, regenerate the two-level `trial.mesh` with `blender --background --factory-startup --python-exit-code 1 --python Turbine/export_trial.py -- build/turbine-trial/trial.mesh` and stage it with the matching trial DLLs. The original ZIP contains the earlier single-level format.
 
 ## Item 8 source checkpoint · 3 December 2026
 
@@ -118,6 +118,13 @@ Export the original model meshes with `blender --background --factory-startup --
 - With the exact native exports and saved leading-truck fit, pilot intersections fell from **43 to 0** sampled poses at LOD0 and **37 to 0** at LOD1. Each check covered **65 poses** across ±6° yaw and ±50 mm vertical travel. The relief added no intersections against the retained steps, front handrails, compressor or low air outlet.
 - The aft draft crossmember now tops out at **Y 1.240 m**, 12 mm below the lowest measured LOD0 cab surface. The edited Blender source clears both shifted cab meshes and meets the two rear drawgear ties. The cab shell, glazed windows, cab lights and dynamo follow the established rearward body move.
 - The native front coupling anchor stays at **Z 12.225 m**. The rear anchor and its chain and hose mounts use the native length transaction's **2.40 m** rearward shift, giving **15.960 m** between the anchors. In James's earlier structural run the static front chain and hose mounts matched restored stock on both conversions to the turbine. Coupled hose travel on curves, lighting and in-game clearances still need checking after a future build. The fused far LODs and player/item contacts belong to item 10.
+
+## Item 10 source checkpoint · 3 December 2026
+
+- All five apertures use the measured coaming openings. The cut follows the native stretch in both visible boards, and only the identified board islands are cut in the player, item and camera meshes. The rest of the native cab, step and boiler contacts stay with their existing physical recipe. The trial also removes measured obsolete cylinder and subframe islands and disables the legacy cylinder contacts while using this layout.
+- Against the saved authored risers, the exact native exports had **264 to 0** board contact pairs at each split LOD, **317 to 0** on the player board assembly, **264 to 0** on the item board assembly, and **252 to 0** on the LOD2 camera/body board assembly. These Blender checks cover the specified aperture slab and selected board surfaces.
+- The two-level export evaluated **93,048 close triangles** and **30,246 distant triangles** in memory. Close and distant turbine parts and all six carrying wheelsets register with the existing car LODs. The last visible level uses the corrected native LOD2 shell in place of the fused stock LOD3 shell, with native culling and transitions. The LOD memberships are restored when the trial is removed.
+- The painted castings use the existing S282 steam-pipe chassis atlas patch. Machined and copper finishes keep their authored colours. The turbine renderers inherit the native probe settings and use the existing explosion material cache, including updates when paint changes. These paths were reviewed in source. Live paint changes, reflections, explosion and repair, contact feel and LOD switching still need James's acceptance after the next build.
 
 ## References
 
