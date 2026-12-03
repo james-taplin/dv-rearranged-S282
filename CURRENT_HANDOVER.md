@@ -1,3 +1,15 @@
+## 3 December 2026: turbine pilot lookup fixed; 3.2.0.3 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
+
+James's structural run on the installed 3.2.0.2 failed its last body case, 55 -> 56 (2-8-8-2 Simple Simon to 6-8-6 Turbine). All 106 running-gear cases and the 94 body conversions before it passed; the suite stopped there, so 56 -> 10, 10 -> 56, 56 -> 55, 55 -> 54 and the generator-on conversions did not run.
+- Error: `Missing turbine pilot fitting: s282a_pilot_frame` in BodyLengthPresentation.Begin. The conversion refused and restored stock; a retry from stock failed the same way, so the turbine could not be selected at all in 3.2.0.2.
+- Cause (from 646f414f): the lookup used `root.Find(name)`, one level only. At LOD0 the native split body nests the frame as `s282a_pilot/s282a_pilot_frame` (native inspect dump in build/offline-validation/easy-rider/native-final). LOD1's `s282a_pilot`, the reservoir and the stack sit directly under the split body.
+- Fix: search the split body by name, as the body spans already do. 3.2.0.1 never had this code, so its pass did not cover it.
+
+Built with Stage=3, EnableTurbineTrial=true and Version 3.2.0.3 (0 warnings, 0 errors), staged in build/release-3.2.0.3-turbine-trial from the 3.2.0.2 stage, with a copy at Desktop RearrangedS282-3.2.0.3-TurbineTrial.zip (SHA256 A0965A3B...). trial.mesh is unchanged from 3.2.0.2.
+Installed with the game closed: Info.json, both DLLs (core 1F5F4A25...) and TURBINE-TRIAL.txt replaced; hashes match the stage. The 3.2.0.2 files are in build/install-backup-3.2.0.2.
+
+Not checked offline: the body recipe fixture needs the native player bootstrap. In-game acceptance (a full structural run including the turbine cases) is pending.
+
 ## 3 December 2026: 3.1.2 work brought into 3.2; 3.2.0.2 Turbine Trial staged (branch 3.2.x-indev-from-3.1.2; not installed, pushed or published)
 
 Branch `3.2.x-indev-from-3.1.2` lives in worktree `B:\GitHub repo\rearranged-s282-3.2-from-3.1.2`. It was cut from 3.2.x-indev cb971987, kept apart because a turbine session was committing in the main checkout.
