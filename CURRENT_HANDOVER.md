@@ -1,3 +1,33 @@
+## 3 December 2026: James's 3.2.0.1 Turbine Trial runs reviewed (reports committed; installed build unchanged; not pushed or published)
+
+Installed at 3 Dec ~00:15 from James's Desktop ZIP RearrangedS282-3.2.0.1-TurbineTrial.zip (SHA256 DA2ED250…):
+- Core RearrangedS282.dll 528E3B90…, bridge 4726BA4F…, Info.json 3.2.0.1, plus TURBINE-TRIAL.txt and assets/Turbine/trial.mesh.
+- Checked first against HEAD 6de5f11f, rebuilt with Stage=3, EnableTurbineTrial=true and Version/InformationalVersion 3.2.0.1. The DLLs are the same size and differ only in 72 bytes each: PE timestamp, module ID and debug-ID fields.
+- Only those five files were copied. Settings.xml and the other installed files were kept.
+- The replaced 3.1.1 files are in build/install-backup-3.1.1 (local).
+
+Reports are committed in evidence/runtime-runs/3.2.0.1-turbine-trial. The Player.log copy there has James's Steam ID redacted. Unredacted originals are in build/release-3.2.0.1-turbine-trial/runs (local).
+
+Full test (00:36, subject L-033, control L-060): passed.
+- 105/105 running-gear cases (layouts 0-55); all restored.
+- 154 body changes passed, plus the final stock restore and 6 dynamo-on changes.
+- The 6-8-6 Turbine (id 56) is not in the running-gear matrix. It was exercised in the body suite: 55->56, 56->10, 10->56, 56->55, all passing mechanically, with roll at most 0.07 deg.
+- All 14 articulated routes reported:
+  - span gap about 1e-6;
+  - glands engaged 49-95 mm;
+  - rocker margin about 0.21;
+  - only the known rocker-reach and receiver-ball notes.
+
+Articulated-only test (00:39): passed with 38 body changes and 4 dynamo-on changes. Body mode was already on, so it ran the body suite only.
+
+Player.log:
+- No RearrangedS282 exceptions.
+- The frame-box opening applied 113 times with no "not found" warnings, at the offline cut values.
+- Both the articulated and three-cylinder cuts report 1 body LOD. LOD1 keeps the uncut box at distance; this is a known shared limitation.
+- Other exceptions come from SkinManagerMod (paint on LOD change), DoubleTrack (settings save at exit) and the Bolt shutdown.
+
+Not tested: turbine driving, load, slip and curves, which are manual tests per TURBINE-TRIAL.txt.
+
 ## 2 December 2026: frame-box opening re-check (fix committed; 3.2.0 built and staged, not installed)
 
 The re-check found a real gap in 3eed920a. The cut leaves an end face across the box at the cut line. On the compounds and Mallets, static body and rear pipes inside the box (rear saddle and receiver feed) ran back through that face. The fit lab had not modelled the face.
