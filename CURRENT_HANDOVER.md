@@ -1,6 +1,6 @@
 ## 3 December 2026: 3.1.2 work brought into 3.2; 3.2.0.2 Turbine Trial staged (branch 3.2.x-indev-from-3.1.2; not installed, pushed or published)
 
-Branch `3.2.x-indev-from-3.1.2` lives in worktree `B:\GitHub repoearranged-s282-3.2-from-3.1.2`. It was cut from 3.2.x-indev cb971987, kept apart because a turbine session was committing in the main checkout.
+Branch `3.2.x-indev-from-3.1.2` lives in worktree `B:\GitHub repo\rearranged-s282-3.2-from-3.1.2`. It was cut from 3.2.x-indev cb971987, kept apart because a turbine session was committing in the main checkout.
 
 Cherry-picked from 3.X.X-dev, all 16 commits after af88ce7c (which was already here):
 - the 3.1.1 4-0-4 powered tender;
