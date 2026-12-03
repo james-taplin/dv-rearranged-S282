@@ -1,3 +1,32 @@
+## 3 December 2026: 3.1.2 work brought into 3.2; 3.2.0.2 Turbine Trial staged (branch 3.2.x-indev-from-3.1.2; not installed, pushed or published)
+
+Branch `3.2.x-indev-from-3.1.2` lives in worktree `B:\GitHub repoearranged-s282-3.2-from-3.1.2`. It was cut from 3.2.x-indev cb971987, kept apart because a turbine session was committing in the main checkout.
+
+Cherry-picked from 3.X.X-dev, all 16 commits after af88ce7c (which was already here):
+- the 3.1.1 4-0-4 powered tender;
+- the 3.1.1 and 3.1.2 release documents;
+- every 3.1.2 checkpoint: 0-x-x fronts, brake release handle, 4-6-0 steps, cylinders and axle, rolled tanks, singles' valve gear and 4-2-2 bogie, 4-4-4-4 trailing bogie frame, and long-rigid derail weighting.
+
+Conflicts:
+- PowerTenderPolicy keeps the 4-0-4 and excludes the turbine.
+- Handover entries are both kept.
+- The 3.1.2 version change is dropped; the source identity stays 3.2.0.
+
+Radio settings fixture fixed: it now expects both structural buttons. It had failed to compile since the articulated-only button.
+
+3.2.x-indev (76095e4b, turbine hood, ashpan and services) is merged in.
+
+Validation at the merge 1e4ab209: StructuralMatrix, CurveDrag, RadioSettings, Multiplayer, RandomLifecycle, CatalogueContinuity, StructuralReadiness, CompactTriplex, ThreeCylinder, SteamPipes, SteamDuctMeshes, PipeClearance, DuctPresentation and ArticulatedPipework all pass. The articulated fit lab is identical to before the merge.
+
+Staged 3.2.0.2 Turbine Trial in build/release-3.2.0.2-turbine-trial (local), with a copy on the Desktop:
+- Built with Stage=3, EnableTurbineTrial=true and Version 3.2.0.2.
+- trial.mesh was re-exported with Turbine/export_trial.py: 26 batches, 192,600 triangles.
+- Packed on the 3.2.0.1 ZIP layout, 43 files. ZIP SHA256 8FE4C622…; CHECKSUMS.txt has the rest.
+
+Not installed. The game currently holds 3.1.2 from the 3.1.x session.
+
+To do: fast-forward 3.2.x-indev to this branch once the turbine session is idle. Its uncommitted CURRENT_HANDOVER.md edit will need merging.
+
 ## 3 December 2026: compound HP exhaust arms clear of the native pedestal frame (3.2.0 source; committed; built and installed as 3.2.0.1 trial; not pushed or published)
 
 James asked to fix the rear pipes clipping the main frames.
