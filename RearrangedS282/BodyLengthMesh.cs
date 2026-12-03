@@ -39,6 +39,17 @@ namespace RearrangedS282
                 bool turbineComposite = turbineBody && (part == "s282_locomotive_body_LOD2" || part.Contains("collider"));
                 int relievedRibs = 0;
                 islands |= turbinePilot;
+                if (turbineBody && part == "s282a_air_tank_r")
+                {
+                    // Split LODs can share unused body vertices. Use the drawn
+                    // triangles so the fitted reservoir bounds cover its own mesh.
+                    var reservoir = new IslandReader(input).Extract(new HashSet<int>(input.triangles));
+                    owned.Add(reservoir);
+                    Transform(reservoir, toCar.inverse * TurbineBodyFit.RightReservoirFit);
+                    reservoir.name = "Rearranged turbine right air reservoir";
+                    owned.Remove(reservoir);
+                    return reservoir;
+                }
 #endif
                 if(islands)
                 {
@@ -60,6 +71,12 @@ namespace RearrangedS282
                         else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
 #if B99_TURBINE_TRIAL
+                        if (turbineComposite && TurbineBodyFit.IsRightReservoir(bounds))
+                        {
+                            Transform(section, TurbineBodyFit.RightReservoirFit);
+                            pieces.Add(section);
+                            continue;
+                        }
                         if (turbinePilot || turbineComposite && IsTurbinePilotRib(bounds))
                         {
                             // Keep the front ends of the native pilot ribs at their
@@ -113,7 +130,7 @@ namespace RearrangedS282
                         else
                         {
 #if B99_TURBINE_TRIAL
-                            Add(section, shift, turbineComposite && TurbineBodyFit.IsCompositeBoard(bounds));
+                            Add(section, shift, turbineComposite);
 #else
                             Add(section, shift);
 #endif
@@ -166,7 +183,7 @@ namespace RearrangedS282
                         Translate(mapped,layout.RearShift);
                     }
 #if B99_TURBINE_TRIAL
-                    if (openRisers)
+                    if (openRisers && TurbineBodyFit.ReachesBoardOpening(mapped.bounds))
                     {
                         mapped = ArticulatedFrameClipper.OpenBoardRisers(mapped, TurbineBodyFit.BoardOpenings);
                         owned.Add(mapped);

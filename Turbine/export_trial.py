@@ -14,11 +14,14 @@ SOURCES = (
     ('s282_turbine_leading_truck', ('Authored three-axle structure', 'Native mounting and axle datums'), 1, 0),
     ('s282_turbine_trailing_truck', ('Authored three-axle trailing structure', 'Native mounting and axle datums'), 2, 0),
     ('s282_turbine_steam_route', ('01 Live feeds and exhaust runs', '02 Smokebox headers and four-nozzle insert', '03 Flanges and clamps'), 0, 0),
+    ('s282_turbine_underboard_steam', ('Below-board live steam fit',), 0, 0),
+    ('s282_turbine_front_services', ('Front live-steam branches', 'Raised reservoir air fittings'), 0, 0),
+    ('s282_turbine_reservoir_mounts', ('Above-board reservoir mounts',), 0, 0),
     ('s282_turbine_front_saddle', ('Original front frame and smokebox saddle',), 0, 0),
     ('s282_turbine_long_body', ('Original long frame and body transitions',), 0, 0),
     ('s282_turbine_auxiliaries', ('Original turbine service fittings',), 0, 0),
 )
-ORIGINAL_MESH_COUNT = 215
+ORIGINAL_MESH_COUNT = 202
 PAINTED = {
     'Charcoal cast iron', 'S282 frame preview', 'S282 frame preview steel',
     'Painted cast steel', 'Dark pipe steel', 'Oil service painted casting',
@@ -59,6 +62,14 @@ def mesh_bounds(data):
     return tuple(tuple(f(v.co[axis] for v in data.vertices) for axis in range(3)) for f in (min, max))
 
 
+def retained(asset, name):
+    if asset == 's282_turbine_steam_route':
+        return not name.startswith(('Forward steam inlet ', 'Reverse steam inlet '))
+    if asset == 's282_turbine_long_body':
+        return not name.endswith(' coaming')
+    return True
+
+
 def collect():
     batches = defaultdict(lambda: ([], []))
     mesh_count = 0
@@ -71,7 +82,7 @@ def collect():
             bpy.context.scene.collection.children.link(group)
         for group in imported.collections:
             for part in group.objects:
-                if part.type != 'MESH':
+                if part.type != 'MESH' or not retained(asset, part.name):
                     continue
                 mesh_count += 1
                 finish = part.data.materials[0]

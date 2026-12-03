@@ -39,6 +39,10 @@ namespace RearrangedS282
                         var filter = root.Find(name)?.GetComponent<MeshFilter>();
                         if (filter == null) throw new InvalidOperationException("Missing turbine pilot fitting: " + name);
                         owner.Shape(car, filter, layout, name);
+                        const string reservoir = "s282a_air_tank_r";
+                        var tankFilter = root.Find(reservoir)?.GetComponent<MeshFilter>();
+                        if (tankFilter == null) throw new InvalidOperationException("Missing turbine right air reservoir.");
+                        owner.Shape(car, tankFilter, layout, reservoir);
                     }
 #endif
                 }
@@ -65,10 +69,13 @@ namespace RearrangedS282
             if(mesh!=original){owned.Add(mesh);restore.Add(()=>{if(filter!=null)filter.sharedMesh=original;});filter.sharedMesh=mesh;}
         }
         private void Move(TrainCar car,Transform part,float delta)
+            => Move(car, part, Vector3.forward * delta);
+
+        private void Move(TrainCar car,Transform part,Vector3 delta)
         {
             if(part==null)return;
             var original=part.localPosition;restore.Add(()=>{if(part!=null)part.localPosition=original;});
-            part.position+=car.transform.TransformVector(Vector3.forward*delta);
+            part.position+=car.transform.TransformVector(delta);
         }
         internal void Finish(TrainCar car,BodyLengthLayout layout)
         {
@@ -92,6 +99,17 @@ namespace RearrangedS282
                 Move(car,car.transform.Find("LocoS282A_Particles/"+name),layout.RearShift);
             Move(car,car.transform.Find("LocoS282A_Particles/Whistle"),layout.WhistleSectionShift);
             Move(car,car.transform.Find("LocoS282A_Particles/SteamSafetyRelease"),layout.WhistleSectionShift);
+#if B99_TURBINE_TRIAL
+            if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
+                foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
+                {
+                    var plate = car.transform.Find(name);
+                    if (plate == null) continue;
+                    var native = car.transform.InverseTransformPoint(plate.position);
+                    if (native.x > 0f)
+                        Move(car, plate, TurbineBodyFit.RightReservoirFit.MultiplyPoint3x4(native) - native);
+                }
+#endif
             BodyLengthCab.Refresh(car);
             foreach(var lod in car.GetComponentsInChildren<LODGroup>(true))lod.RecalculateBounds();
             complete=true;

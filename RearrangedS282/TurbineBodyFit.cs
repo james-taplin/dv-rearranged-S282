@@ -7,22 +7,23 @@ namespace RearrangedS282
     {
         internal const float DriverSetback = 1f;
 
-        // Car-space apertures from build_long_body.pipe_openings. Round
-        // outwards so the same coamings cover both the visible and contact cuts.
+        internal const float ReservoirCrossSection = .70f;
+        internal static readonly Matrix4x4 RightReservoirFit =
+            Matrix4x4.Translate(new Vector3(1f - .795f * ReservoirCrossSection,
+                2.260f - 1.612f * ReservoirCrossSection, 0f)) *
+            Matrix4x4.Scale(new Vector3(ReservoirCrossSection, ReservoirCrossSection, 1f));
+
+        // Measured air-line opening from build_front_services, rounded outward.
         internal static readonly Bounds[] BoardOpenings =
         {
-            Opening(.6369f, .7431f, 4.3280f, 4.4440f),
-            Opening(.8269f, .9331f, 4.3280f, 4.4440f),
-            Opening(.6369f, .7431f, 4.6180f, 4.7377f),
-            Opening(.8269f, .9331f, 4.6180f, 4.7377f),
-            Opening(-.9467f, -.7489f, 4.3950f, 4.5850f)
+            Opening(.9715f, 1.0280f, 8.9855f, 9.0440f)
         };
 
         private static Bounds Opening(float left, float right, float rear, float front)
         {
             var box = new Bounds();
             // Both split decks and the native player/item boards lie in this band.
-            box.SetMinMax(new Vector3(left, 1.903f, rear), new Vector3(right, 2.256f, front));
+            box.SetMinMax(new Vector3(left, 2.170f, rear), new Vector3(right, 2.256f, front));
             return box;
         }
 
@@ -30,20 +31,17 @@ namespace RearrangedS282
             b.min.x > -.525f && b.min.x < -.51f && b.max.x > .51f && b.max.x < .525f &&
             b.min.y > .84f && b.min.y < .86f && b.min.z > 1.80f && b.min.z < 1.84f && b.max.z > 10.49f;
 
-        internal static bool IsCompositeBoard(Bounds b)
+        internal static bool ReachesBoardOpening(Bounds bounds)
         {
-            if (b.min.x * b.max.x <= 0f) return false;
-            float inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
-            float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
-            bool deck = inner > .70f && outer < 1.19f && b.min.y > 2.17f && b.max.y < 2.25f &&
-                b.max.z > 4.7f && b.min.z < 5f;
-            bool innerAssembly = inner > .56f && inner < .59f && outer > .93f && outer < .96f &&
-                b.min.y > 1.73f && b.min.y < 1.76f && b.max.y > 2.52f && b.max.y < 2.55f &&
-                b.min.z > .79f && b.min.z < .83f && b.max.z > 7.36f && b.max.z < 7.40f;
-            bool stays = inner > .61f && inner < .62f && outer > .80f && outer < .82f &&
-                b.min.y > 1.80f && b.max.y < 2f && b.min.z > .82f && b.min.z < .85f && b.max.z > 6.94f && b.max.z < 6.98f;
-            return deck || innerAssembly || stays;
+            foreach (var opening in BoardOpenings)
+                if (bounds.Intersects(opening)) return true;
+            return false;
         }
+
+        internal static bool IsRightReservoir(Bounds b) =>
+            b.min.x > .55f && b.min.x < .62f && b.max.x > .97f && b.max.x < 1.03f &&
+            b.min.y > 1.59f && b.min.y < 1.66f && b.max.y > 2.02f && b.max.y < 2.22f &&
+            b.min.z > 6.90f && b.min.z < 6.98f && b.max.z > 8.90f && b.max.z < 8.97f;
 
         internal static bool IsRetiredCompositeFitting(Bounds b)
         {

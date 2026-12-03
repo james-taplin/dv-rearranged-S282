@@ -4,7 +4,7 @@ Keep the 6-8-6 as an S282 conversion. Use the 1944 Baldwin photograph for the pi
 
 | Item | Work | Status |
 | --- | --- | --- |
-| 1 | Move the visible native air reservoir above the running board. Make its seats, straps and new air pipe ends. Route the long steam conduits below the deck on both sides and reconcile the old board openings. | Reservoir, steam runs and front fittings authored. Complete moving fit and runtime integration open. |
+| 1 | Move the visible native air reservoir above the running board. Make its seats, straps and new air pipe ends. Route the long steam conduits below the deck on both sides and reconcile the old board openings. | Integrated in arrangement 56 source. Offline fit checked. Awaiting a build and James’s in-game check. |
 | 2 | Build the grille-faced front housing, sloping steps and grab irons. Try a compact sheet-steel pilot and a donor smokebox numberplate, with the working lamp, buffers, chain and hoses retained. Review the front without the tall deflectors against the 1944 photo. | Planned |
 | 3 | Add formed truck bearing surrounds, equalizer and brake detail. Give the native coupling rods a more pronounced waist and bearing bosses while keeping their motion and centres. | Planned |
 | 4 | Finish the ashpan service cover, step and visible seams. Compare the tall donor stack with a low cover for the four-nozzle insert. Retain the S282 cab and tender. | Planned |
@@ -17,7 +17,7 @@ A full-size native tank shifted up and outboard still intersects the boiler. Thi
 
 Blender verified eight closed original meshes. At both split-body LODs the fitted donor tank clears the measured stretched boiler, deck and handrail. All four mounting feet contact the deck. Run the authoring script with `-- --fit PATH_TO_LMS_EXPORTS` to repeat those checks with the local `lms-lod0.json` and `lms-lod1.json` exports.
 
-The new source is an offline fit and exports only original mounting meshes. The current above-deck steam runs occupy the new tank lane. Finish and check the below-board routes before binding these mounts or relocating the tank on a live locomotive. The next fit must include the left-side equipment, compressor discharge and tank drain, the oil lines, the board and contact openings, and both native rendering levels. Keep the fixture version outside the current trial export until that combined fit is ready.
+The reservoir source contains original mounting meshes. The native tank remains a runtime donor.
 
 ## Item 1 steam-route checkpoint
 
@@ -27,8 +27,6 @@ Blender verified **21 closed original meshes**. The candidate had zero surface i
 
 [Editable steam routes](models/s282_turbine_underboard_steam.blend) · [Authoring source](build_underboard_steam.py)
 
-Finish the front header and visible air connections, check the moving envelopes, and reconcile the board apertures when fitting the complete assembly. The runtime exporter still uses the earlier steam assembly.
-
 ## Item 1 front services checkpoint
 
 Two front steam branches carry the below-board feeds around the deck edge and meet the ends of the retained common smokebox header. The right pump discharge has a sleeve spanning the difference between its two native LOD end faces, a formed line up to the raised tank, and a separate drain at the tank's rear. The working air circuit and the left reservoir keep their existing configuration.
@@ -37,4 +35,10 @@ Blender checked **eight closed original meshes**. The steam branches cleared the
 
 [Editable front fittings](models/s282_turbine_front_services.blend) · [Authoring source](build_front_services.py)
 
-Next, fit the full assembly and check the front bends and joints against the truck, rod and access envelopes. Replace the five obsolete turbine riser openings with the one air-line opening in the board and contact sources, bind the original meshes to arrangement 56 and check stock restoration. No runtime asset or DLL was built for this checkpoint.
+## Item 1 integration checkpoint
+
+Arrangement 56 now selects the new steam runs, front fittings and reservoir mounts. The original header, exhaust ducts and four-nozzle insert are retained. The recipe fits the right tank and its number plate using the existing reversible body presentation and matches the right tank islands in the coarse body and player/item contact meshes. The native drilling exclusion box spans both reservoirs, so it retains its original coverage. The split boards use one local opening for the air line. The inspected coarse body and player/item mesh exports have no faces crossing the aperture.
+
+Blender checked 202 original meshes in 20 in-memory batches across two detail levels. The 37 new meshes cleared 65 sampled poses per truck across ±6° yaw and ±50 mm vertical travel. The lowest new mesh is above the full native driver rotation envelope and the conservative coupling-rod envelope. Both detailed decks cleared the air line after the local cut.
+
+Once a trial is built, check the raised tank, plate and pipe joints from both sides, watch a tight curve through the detail transitions, then switch back to the stock 2-8-2 and check the original tank, plates and boards. This checkpoint is source-only.
