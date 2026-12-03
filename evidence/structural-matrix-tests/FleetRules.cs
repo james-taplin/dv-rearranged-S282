@@ -833,15 +833,17 @@ internal static class FleetRules
         float radius = S("RearCarryingRadius") * .8f, flange = radius * .38681f / .355f; // FrontCarryingRadius, FlangeRatio
         float rail = S("RailY"), driverR = (S("BoilerAxisY") + S("BoilerRadius") - rail) * .5f;
         float cylinderBottom = rail + driverR - S("CylinderRadius");
-        float front = centre + half, rear = centre - half - S("BogieRearSetbackM");
+        // 3 Dec 2026 (3.1.2): the front axle sits under the authored front axle box (FrontCarryingZ).
+        float front = centre, rear = centre - half - S("BogieRearSetbackM");
         var faults = new JArray();
         if (front - rear < 2f * flange + .1f) faults.Add("Bogie wheel flanges are less than 100 mm apart.");
         // At the pilot frame's lowest height (y.3) the front flange stays 20 mm behind it.
         if (front + (float)Math.Sqrt(flange * flange - (radius - .3f) * (radius - .3f)) > PilotBeamRearZ - .02f) faults.Add("Front bogie wheel reaches the pilot frame.");
         if (radius + flange > cylinderBottom - .1f) faults.Add("Bogie wheel tops are within 100 mm of the outside cylinders.");
         if (rear - flange < driverZ + driverR + .028f + .4f) faults.Add("Rear bogie flange is within 400 mm of the driver.");
-        // build_model.py: front spring z10.20 +/- .40 with .032 eyes; the axles (taken as r.09) must pass outside it.
-        if (rear + .09f > centre - .432f || front - .09f < centre + .432f) faults.Add("The authored front spring is not between the bogie axles.");
+        // James, 3 Dec 2026 (3.1.2): each bogie axle sits under its own suspension's axle box (the authored front
+        // spring at z10.20, its copy moved to the rear axle). Formerly the front spring sat between the two axles.
+        if (Math.Abs(front - centre) > .001f) faults.Add("The front bogie axle is not under the authored front axle box.");
         return new JObject {
             ["id"] = id, ["name"] = WheelArrangement.WheelArrangementNames[id], ["source"] = "source",
             ["axles"] = new JArray(new[] { front, rear, driverZ, trailZ }.Select(v => (object)R3(v))),

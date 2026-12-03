@@ -41,13 +41,16 @@ namespace RearrangedS282
         internal const float RearCarryingRadius = .529f, FrontCarryingRadius = RearCarryingRadius * .8f;
         internal const float RearCarryingY = .53f, FrontCarryingY = FrontCarryingRadius;
         internal const float FrontCarryingZ = 10.20f;
-        // The 4-2-2 uses two 80% spoked lead axles. Its front axle stays at Z10.75;
-        // the authored front suspension stays at Z10.20 and is copied onto the rear
-        // lead axle. Bogie pivots, contact capsule and all other fittings stay fixed.
+        // The 4-2-2 uses two 80% spoked lead axles. The authored front suspension stays
+        // at Z10.20 and is copied onto the rear lead axle; each axle sits under its box.
+        // Bogie pivots, contact capsule and all other fittings stay fixed.
         internal const float BogieHalfWheelbase = .55f;
         // James, 27 Nov 2026: move only the second lead axle back 1.1 m.
         internal const float BogieRearSetbackM = 1.1f;
-        internal const float BogieFrontZ = FrontCarryingZ + BogieHalfWheelbase, BogieRearZ = FrontCarryingZ - BogieHalfWheelbase - BogieRearSetbackM;
+        // James, 3 Dec 2026 (3.1.2): the front axle comes back under the authored front suspension's axle box
+        // (Z10.20, as on the 2-2-2; it was Z10.75, .55 m ahead of it). The rear axle stays at Z8.55 under the
+        // copied suspension (StirlingBodywork.CopyBogieSprings).
+        internal const float BogieFrontZ = FrontCarryingZ, BogieRearZ = FrontCarryingZ - BogieHalfWheelbase - BogieRearSetbackM;
         internal static float[] FrontCarryingZs(bool bogie) => bogie ? new[] { BogieFrontZ, BogieRearZ } : new[] { FrontCarryingZ };
         internal const float RearCarryingZ = 2.90f;
         internal const float FrontCapsuleRadius = FrontCarryingRadius - .02f, RearCapsuleRadius = RearCarryingRadius - .02f;
@@ -64,12 +67,14 @@ namespace RearrangedS282
         internal const float ReturnCrankPinY = -.06f, ReturnCrankPinZ = .15f;   // wheel-local, from the axle
         internal const float LinkPivotY = 1.80f, LinkPivotZ = 7.45f, LinkFoot = .18f, DieOffset = .10f, LinkHalfLength = .20f;
         // James, 3 Dec 2026 (3.1.2): the combination lever (9.4 cm), the radius rod's front eye (5.7 cm) and
-        // the lever pin (1.6 cm) swept through the cylinder's rear cover (z8.859, x to 1.382). The whole lever
-        // assembly is set .35 m back: radius rod 1.37 -> 1.02 m; the union link loses .20 m (.50 -> .30) and the
-        // crosshead drop arm moves .15 m back (.13 ahead -> .02 behind the crosshead centre), so the lever's
-        // swing is unchanged. Swept over a full turn at five cutoffs: lever and pins end 6.8 cm behind the cover.
-        internal const float RadiusRodPinY = 1.87f, RadiusRodLength = 1.02f;
-        internal const float LeverAbovePin = .08f, LeverBelowPin = .78f, UnionArmY = 1.09f, UnionArmAhead = -.02f, UnionLinkLength = .30f; // lever near vertical at mid-stroke
+        // the lever pin (1.6 cm) swept through the cylinder's rear cover (z8.859, x to 1.382). A first .35 m
+        // set-back cleared the cylinder but let the crosshead drop arm cross the lever (same plane, x1.33) at
+        // front dead centre. Refit (swept over a full turn at five cutoffs, evidence/stirling-valve-gear-tests):
+        // radius rod 1.37 -> 1.14 m; lever .90 m below its pin (was .78) so it swings at most 32 degrees, with
+        // the union arm lowered to y.97; drop arm .10 m behind the crosshead centre (was .13 ahead); union link
+        // .46 m. Every part clears the cylinder by >= 7 cm and the lever stays >= 4.7 cm ahead of the drop arm.
+        internal const float RadiusRodPinY = 1.87f, RadiusRodLength = 1.14f;
+        internal const float LeverAbovePin = .08f, LeverBelowPin = .90f, UnionArmY = .97f, UnionArmAhead = -.10f, UnionLinkLength = .46f;
         internal const float ValveChestRearZ = 8.95f;
         // James, 24 Nov 2026: the reverser is animated from the native drive Animator's
         // "Cutoff" reader (its port value, -1 back .. 1 forward). The die travels this
