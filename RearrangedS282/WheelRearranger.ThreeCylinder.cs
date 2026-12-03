@@ -234,16 +234,16 @@ namespace RearrangedS282
         // the front vertical grab rails removed, contacts included. The gear chest stays. Undone with the
         // rest of the front on every switch (SuspendThreeCylinder > RestoreFrontBoilerSupport).
         internal static bool HasNoLeadingTruck(int id) => WheelArrangement.LocomotiveWheels(id)[0] == 0;
-        // James, 3 Dec 2026 (3.1.2): the 4-6-0 Ten-Wheeler also takes the moved front steps, stretched running
-        // board and hidden front grab rails (no gear chest change), though it keeps its lead bogie.
-        internal static bool UsesMovedFrontSteps(int id) => HasNoLeadingTruck(id) || id == (int)WheelArrangementType.s460;
+        // James, 3 Dec 2026 (3.1.2): the 4-6-0 briefly took these too; with its cylinders back at the native face it
+        // keeps the native steps and grab rails again, like the 4-6-2.
+        internal static bool UsesMovedFrontSteps(int id) => HasNoLeadingTruck(id);
 
         private void ApplyNoLeadingTruckFront(int id)
         {
             if (structuralNativeStock || !WheelArrangement.IsSupportedId(id) || !UsesMovedFrontSteps(id)) return;
             threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, ThreeCylinderFrontSteps.StepShiftM, hide: false, gearChest: false);
             var steps = threeCylinderFrontSteps; var contacts = steps.Edit;
-            Main.Logger.Log($"{(HasNoLeadingTruck(id) ? "No leading truck" : "Moved front steps")} ({WheelArrangement.WheelArrangementNames[id]}): front steps {steps.Steps} moved {ThreeCylinderFrontSteps.StepShiftM:F3} m forward; " +
+            Main.Logger.Log($"No leading truck ({WheelArrangement.WheelArrangementNames[id]}): front steps {steps.Steps} moved {ThreeCylinderFrontSteps.StepShiftM:F3} m forward; " +
                 $"running board stretched on {steps.Boards} LOD(s); {steps.Rails} front grab rail renderer(s) hidden; {steps.Contacts} contact mesh(es): " +
                 $"{contacts.Steps} step, {contacts.Rails} grab rail and {contacts.Boards} board island(s); {steps.LegacyStairs} legacy front stair box(es).");
             if (steps.Steps == 0) Main.Logger.Warning("No leading truck: the native front steps were not found.");

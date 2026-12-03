@@ -113,7 +113,11 @@ namespace RearrangedS282
 
         private void ApplyNativeCylinders(int id)
         {
-            if (!UsesNativeCylinders(id) || DriverLayout.Supports(id)) return;
+            // James, 3 Dec 2026 (3.1.2): the DriverLayout guard (21 Nov) was meant for layouts that never use native
+            // cylinders; once the 4-6-0 joined DriverLayout (23 Nov, rear driver .5 m back) it silently lost its native
+            // cylinders and drew the scaled casings .43-.56 m forward. DriverLayout keeps the native main axle and
+            // crosshead motion, so the cylinder-side shift and rod retarget apply to it exactly as on the 4-6-2.
+            if (!UsesNativeCylinders(id)) return;
             float shift = NativeCylinderSideShiftM(id);
             // Retract the cylinder end of the guide while holding its rear plate.
             if (id == (int)WheelArrangementType.s460) guideAdvanceM = shift;

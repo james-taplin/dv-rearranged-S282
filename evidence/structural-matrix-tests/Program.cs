@@ -32,6 +32,10 @@ internal static class Program {
    string all=string.Join("\n",Directory.GetFiles(sourceDirectory,"WheelRearranger*.cs")
     .Append(Path.Combine(sourceDirectory,"EasyRiderBogiePlacement.cs")).OrderBy(f=>f).Select(File.ReadAllText));
    Check(all.Contains("ReservoirClearDriverScale = 1.11f")&&all.Contains("ScotchDriverScale = 1.335f"),"Fleet model scale constants match production");
+   // 3 Dec 2026 (3.1.2): FleetRules models every UsesNativeCylinders layout at the native face. From 23 Nov a
+   // DriverLayout guard in ApplyNativeCylinders silently excluded the 4-6-0, which the model could not see.
+   Check(all.Contains("if (!UsesNativeCylinders(id)) return;")&&!all.Contains("UsesNativeCylinders(id) || DriverLayout.Supports(id)"),
+    "Native cylinders apply to every UsesNativeCylinders layout, including the DriverLayout 4-6-0");
    // James, 21 Nov 2026: Hudson main rod drives the last (rearmost) coupled axle; the model cannot see rod pins.
    Check(all.Contains("MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464")&&all.Contains("fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z")&&all.Contains("transform, pivot, MeshFinder.Instance.ReadableRetargetMesh);"),"Hudson main rod wheel end moves to the last driven axle");
    // The Mogul/Prairie rod spacing literals must equal their old values plus the constants that move the cab.
