@@ -63,8 +63,13 @@ namespace RearrangedS282
         internal const float ReturnCrankX = 1.15f, EccentricRodX = 1.19f, LinkX = 1.22f, RadiusRodX = 1.28f, LeverX = 1.33f;
         internal const float ReturnCrankPinY = -.06f, ReturnCrankPinZ = .15f;   // wheel-local, from the axle
         internal const float LinkPivotY = 1.80f, LinkPivotZ = 7.45f, LinkFoot = .18f, DieOffset = .10f, LinkHalfLength = .20f;
-        internal const float RadiusRodPinY = 1.87f, RadiusRodLength = 1.37f;
-        internal const float LeverAbovePin = .08f, LeverBelowPin = .78f, UnionArmY = 1.09f, UnionArmAhead = .13f, UnionLinkLength = .50f; // lever near vertical at mid-stroke
+        // James, 3 Dec 2026 (3.1.2): the combination lever (9.4 cm), the radius rod's front eye (5.7 cm) and
+        // the lever pin (1.6 cm) swept through the cylinder's rear cover (z8.859, x to 1.382). The whole lever
+        // assembly is set .35 m back: radius rod 1.37 -> 1.02 m; the union link loses .20 m (.50 -> .30) and the
+        // crosshead drop arm moves .15 m back (.13 ahead -> .02 behind the crosshead centre), so the lever's
+        // swing is unchanged. Swept over a full turn at five cutoffs: lever and pins end 6.8 cm behind the cover.
+        internal const float RadiusRodPinY = 1.87f, RadiusRodLength = 1.02f;
+        internal const float LeverAbovePin = .08f, LeverBelowPin = .78f, UnionArmY = 1.09f, UnionArmAhead = -.02f, UnionLinkLength = .30f; // lever near vertical at mid-stroke
         internal const float ValveChestRearZ = 8.95f;
         // James, 24 Nov 2026: the reverser is animated from the native drive Animator's
         // "Cutoff" reader (its port value, -1 back .. 1 forward). The die travels this
@@ -76,7 +81,8 @@ namespace RearrangedS282
         internal const float ReachRodX = 1.105f, ReachRodY = 2.185f, ReachRodRearZ = 2.95f;
         // The native lubricator box (z8.67..8.95, outer face x1.17) takes its drive
         // from the combination lever through a short arm and link.
-        internal const float LubricatorArmX = 1.19f, LubricatorArmY = 1.92f, LubricatorArmZ = 8.81f, LubricatorArmLength = .14f;
+        // 3 Dec 2026: the arm pivots at the box's rear end (was z8.81) to follow the set-back lever.
+        internal const float LubricatorArmX = 1.19f, LubricatorArmY = 1.92f, LubricatorArmZ = 8.70f, LubricatorArmLength = .14f;
 
         internal static float SliderZ(float pinY, float pinZ)
         {
