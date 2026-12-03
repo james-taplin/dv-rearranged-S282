@@ -422,10 +422,14 @@ namespace RearrangedS282
 			originalLubricatorPivotPosition = pivot.localPosition;
 			originalAirLabelPosition = airLabel.localPosition;
 			originalAirControlPosition = airControl.localPosition;
+#if B99_ALL_STANDARD
+			BindBrakeReleaseHandle(root);
+#endif
 			UpdateExternalControlPositions();
 #if B99_ALL_STANDARD
 			RestoreNativeLubricatorAnimation();
 			ApplyOilCupMounts();
+			ApplyBrakeReleaseMount();
 			B99Oilcups.Bind(loco, externalInteractables);
 			RefreshBigEndOiling(externalInteractables);
 #endif
@@ -445,6 +449,7 @@ namespace RearrangedS282
 			int joints = MoveControl(lubricatorControlPivot, originalLubricatorPivotPosition + oilOffset)
 				+ MoveControl(airValveControl, originalAirControlPosition + airOffset);
 			if (joints > 0) Main.Logger.Log($"External controls: lubricator and air compressor valve moved with {joints} joint anchor(s) at rest.");
+			ApplyBrakeReleaseMount();
 #else
 			lubricatorControlPivot.localPosition = originalLubricatorPivotPosition + oilOffset;
 			airValveControl.localPosition = originalAirControlPosition + airOffset;
@@ -471,6 +476,9 @@ namespace RearrangedS282
 				// The prefab instance is destroyed next; never keep its transforms.
 				lubricatorLabel = null; lubricatorOilLevel = null; lubricatorControlPivot = null;
 				airValveLabel = null; airValveControl = null;
+#if B99_ALL_STANDARD
+				brakeReleaseHandle = null;
+#endif
 			}
 		}
 
