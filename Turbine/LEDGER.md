@@ -126,6 +126,13 @@ The original 3.2.0.1 ZIP used the 3.1.0 asset package as its base, replaced the 
 - The two-level export evaluated **93,048 close triangles** and **30,246 distant triangles** in memory. Close and distant turbine parts and all six carrying wheelsets register with the existing car LODs. The last visible level uses the corrected native LOD2 shell in place of the fused stock LOD3 shell, with native culling and transitions. The LOD memberships are restored when the trial is removed.
 - The painted castings use the existing S282 steam-pipe chassis atlas patch. Machined and copper finishes keep their authored colours. The turbine renderers inherit the native probe settings and use the existing explosion material cache, including updates when paint changes. These paths were reviewed in source. Live paint changes, reflections, explosion and repair, contact feel and LOD switching still need James's acceptance after the next build.
 
+## Firebox and under-boiler correction · 3 December 2026
+
+- James's screenshots show the gap behind the turbine and exposed firebox geometry above the trailing truck. The trial's outer ashpan was raised to **Y 1.150 m**, while the separate native cab-interior firebox still reached down to **Y 0.155 m**. Moving the cab and its firebox rearward together preserved this vertical mismatch.
+- The source moves the lower chamber floor to **Y 1.205 m**, preserves the chamber above **Y 1.420 m**, and adjusts the native animated coal bed's travel to the raised grate. The native door, shovel and ignition targets, particles and combustion remain in service. The interior lease restores the stock chamber and coal travel when switching away and reapplies the fit after a cab reload.
+- Seven original meshes form the raised ashpan casing and the under-boiler support webs behind the gearbox. Blender checked all **65** sampled rear-truck poses and both rear driver pairs through full sampled revolutions against the new parts. The gearbox and steam meshes cleared, and the new casing blocked all **112** lateral sample rays to the lower interior chamber. The revised two-level exporter evaluated **94,716** close and **30,778** distant triangles in memory.
+- The corrections are in source. The next trial still needs fresh DLLs and a matching mesh export. In-game acceptance includes viewing both sides with the fire hot, checking the coal bed and fire through the open cab door, and taking a turnout slowly with the rear truck loaded.
+
 ## References
 
 - [Westinghouse Engineer, March 1945, propulsion layout and photos](https://www.worldradiohistory.com/Archive-Company-Publications/Westinghouse-Engineer/40s/Westinghouse-Engineer-1945-03.pdf#page=7)

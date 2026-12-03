@@ -13,6 +13,11 @@ namespace RearrangedS282
         private float shift;
         private float bellShift;
         private float whistleSectionShift;
+#if B99_TURBINE_TRIAL
+        private bool fitTurbineFirebox;
+        private GameObject fireboxInterior;
+        private TurbineFirebox turbineFirebox;
+#endif
         private readonly Dictionary<Transform,Vector3> poses=new Dictionary<Transform,Vector3>();
         private readonly HashSet<Transform> owned=new HashSet<Transform>();
         private readonly Dictionary<Joint,JointPose> joints=new Dictionary<Joint,JointPose>();
@@ -33,7 +38,12 @@ namespace RearrangedS282
         {
             var owner=car.GetComponent<BodyLengthCab>();
             if(owner==null){if(shift==0)return;owner=car.gameObject.AddComponent<BodyLengthCab>();owner.car=car;car.InteriorLoaded+=owner.Loaded;car.ExternalInteractableLoaded+=owner.Loaded;car.OnCarAboutToBeDestroyed+=owner.RestorePoses;}
-            owner.RestorePoses();owner.shift=shift;owner.bellShift=bellShift;owner.whistleSectionShift=whistleSectionShift;owner.Scan();
+            owner.RestorePoses();owner.shift=shift;owner.bellShift=bellShift;owner.whistleSectionShift=whistleSectionShift;
+#if B99_TURBINE_TRIAL
+            owner.fitTurbineFirebox = shift != 0f &&
+                car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement == (int)WheelArrangementType.s686Turbine;
+#endif
+            owner.Scan();
         }
         internal static bool Owns(TrainCar car,Transform part)
         {var owner=car.GetComponent<BodyLengthCab>();return owner!=null&&owner.owned.Any(t=>t!=null&&(t==part||part.IsChildOf(t)));}
@@ -44,6 +54,9 @@ namespace RearrangedS282
         private void LateUpdate(){if(shift!=0)Scan();}
         private void RestorePoses()
         {
+#if B99_TURBINE_TRIAL
+            turbineFirebox?.Dispose();turbineFirebox=null;fireboxInterior=null;
+#endif
             foreach(var pose in poses)if(pose.Key!=null)ShiftRoot(pose.Key,pose.Key.parent.TransformPoint(pose.Value)-pose.Key.position);
             foreach(var entry in joints)if(entry.Key!=null)
             {JointAnchorRestoration.Restore(entry.Key,entry.Key.anchor,entry.Value.Anchor,entry.Value.Auto);}
@@ -117,6 +130,19 @@ namespace RearrangedS282
                 }
             }
             Move(car.loadedInterior!=null?car.loadedInterior.transform:null);
+#if B99_TURBINE_TRIAL
+            if (fitTurbineFirebox && !ReferenceEquals(fireboxInterior, car.loadedInterior))
+            {
+                turbineFirebox?.Dispose();
+                turbineFirebox = null;
+                fireboxInterior = car.loadedInterior;
+                if (fireboxInterior != null)
+                {
+                    try { turbineFirebox = TurbineFirebox.Fit(fireboxInterior); }
+                    catch (Exception error) { Main.Logger.LogException("Could not fit the turbine inner firebox", error); }
+                }
+            }
+#endif
             MoveExternal(car.loadedExternalInteractables);
             MoveExternal(car.loadedDummyExternalInteractables);
             scanRoots.Clear();

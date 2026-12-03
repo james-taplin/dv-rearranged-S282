@@ -160,6 +160,7 @@ def make_structure(group, guides, openings, cast, trim):
     # The native cab sill passes over the draft crossmember. Keep its top
     # below the sill and in the existing height of the two rear drawgear ties.
     block('Aft draft crossmember', (-0.573, 0.573), (1.13, 1.24), (-3.58, -3.39), cast, group, 0.021)
+    make_firebox_support(group, cast)
     marker(guides, 'Long body rear coupling datum', (0, 1.05, REAR_COUPLER), 0)
     marker(guides, 'Rear rail follower datum', (0, 0, PIVOT_Z), 0)
     marker(guides, 'Raised ashpan underside', (0, ASH_PAN_TARGET, 0), 0)
@@ -172,6 +173,22 @@ def make_structure(group, guides, openings, cast, trim):
         for end, z in (('rear', z0), ('front', z1)):
             block(f'{label} {end} coaming', (x0, x1), (2.087, 2.124),
                   (z-0.009, z+0.009), trim, group, 0.004)
+
+
+def make_firebox_support(group, cast):
+    """Close the raised ashpan and carry the barrel down to the new frame."""
+    for sign, label in ((-1, 'Left'), (1, 'Right')):
+        side = sorted((sign * .545, sign * .590))
+        skin = [(1.15, -2.24), (1.15, .91), (1.24, 1.08), (1.86, 1.08),
+                (1.96, .78), (1.96, -2.24)]
+        extrusion(f'{label} firebox ashpan sheet', skin, *side, cast, group, .013)
+        web = [(1.39, .84), (1.39, 1.39), (1.24, 1.57), (1.18, 3.35),
+               (1.49, 3.35), (1.57, 2.76), (1.87, 2.18), (1.98, 1.74), (1.98, .84)]
+        extrusion(f'{label} under-boiler support web', web, *sorted((sign * .501, sign * .573)),
+                  cast, group, .014)
+    block('Raised ashpan floor', (-.575, .575), (1.15, 1.18), (-2.24, .96), cast, group, .012)
+    block('Ashpan front closure', (-.575, .575), (1.15, 1.86), (.93, 1.02), cast, group, .015)
+    block('Ashpan backhead closure', (-.575, .575), (1.15, 1.70), (-2.25, -2.18), cast, group, .015)
 
 
 def native_fit(path, group, spans, openings, body_finish, trim):
