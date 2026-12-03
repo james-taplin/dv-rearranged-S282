@@ -58,6 +58,25 @@ namespace RearrangedS282
    Check(SquealLevel(10000, weight, 10) > SquealLevel(5000, weight, 10), "Squeal rises with extra drag");
    foreach (var r in new[] { 50.0, 80, 100, 150, 200, 400 })
     Console.Error.WriteLine($"R{r,5}: 4-14-4 +{ExtraN(f4144, 1 / r, weight / 11, weight) / 1000:F2} kN, Mallet +{ExtraN(mallet, 1 / r, weight / 8, weight) / 1000:F2} kN, squeal {SquealLevel(ExtraN(f4144, 1 / r, weight / 11, weight), weight, 8):F3}");
+   // Long-rigid derail stress (3.1.2 A/B targets). Lateral stress on a fixed curve rises with v^2;
+   // the native gate is 0.021 above 10 km/h. Stock onset v0 is where c*v0^2 = 0.021.
+   Check(DerailDeltaKmh(4) == 0 && DerailDeltaKmh(3) == 0 && DerailDeltaKmh(2) == 0 && DerailDeltaKmh(1) == 0 && DerailDeltaKmh(0) == 0, "Stock, duplex, articulated short engines and singles keep native derail stress");
+   Check(DerailDeltaKmh(5) == 5 && DerailDeltaKmh(6) == 10 && DerailDeltaKmh(7) >= 25, "Targets: 10-coupled 5, 12-coupled 10, 4-14-4 at least 25 km/h");
+   Check(DerailCurveRamp(0) == 0 && DerailCurveRamp(double.NaN) == 0 && DerailCurveRamp(1 / 1000.0) == 0 && DerailCurveRamp(1 / 5000.0) == 0, "Tangent and broad curves add nothing");
+   Check(DerailCurveRamp(1 / 300.0) == 1 && DerailCurveRamp(1 / 190.0) == 1 && DerailCurveRamp(-1 / 150.0) == 1, "Full effect on tight curves and diverging turnouts, either hand");
+   Check(DerailLateralWeight(50, 0, 10) == 1, "No delta, no weight");
+   Check(Math.Abs(DerailLateralWeight(3, 25, 10) - DerailLateralWeight(10, 25, 10)) < 1e-12, "Weight floored at the native minimum derail speed");
+   foreach (var r in new[] { 300.0, 190, 150 })
+    foreach (var v0 in new[] { 40.0, 60, 80, 100 })
+     foreach (var axles in new[] { 5, 6, 7 })
+     {
+      double c = .021 / (v0 * v0), d = DerailDeltaKmh(axles) * DerailCurveRamp(1 / r), onset = v0;
+      for (double v = 10.01; v < v0; v += .01) if (c * v * v * DerailLateralWeight(v, d, 10) > .021) { onset = v; break; }
+      Check(Math.Abs(v0 - onset - d) < .05, $"{axles}-coupled start gate {d:0} km/h earlier at R{r}, stock onset {v0} km/h (got {v0 - onset:F2})");
+      Check(c * (v0 - d) * (v0 - d) * DerailLateralWeight(v0 - d, d, 10) >= c * v0 * v0 * .999, $"{axles}-coupled buildup increment at v0-{d:0} matches stock at v0 (R{r})");
+     }
+   foreach (var axles in new[] { 5, 6, 7 })
+    Console.Error.WriteLine($"Derail: {axles} rigid axles, delta {DerailDeltaKmh(axles):0} km/h at R300 and tighter, {DerailDeltaKmh(axles) * DerailCurveRamp(1 / 500.0):F1} at R500, 0 at R1000+; weight at 40 km/h {DerailLateralWeight(40, DerailDeltaKmh(axles), 10):F2}");
    bool threw = false;
    try { WithPlay(new[] { 1.0 }, new[] { true, false }); } catch (ArgumentException) { threw = true; }
    Check(threw, "Mismatched driver data rejected");

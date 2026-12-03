@@ -67,8 +67,8 @@ namespace RearrangedS282
 		[System.Xml.Serialization.XmlIgnore] internal float prairieDriverRearwardMetres = .12f;
 		[System.Xml.Serialization.XmlIgnore] internal float americanDriverRearwardMetres = 0f;
 
-		[Header("Curving (wheelbase): long rigid driver groups drag and squeal more on tight curves")]
-		[Draw("Extra curve drag for long rigid wheelbases:", Height = HEIGHT)] public bool curveDrag = true;
+		[Header("Curving (wheelbase): long rigid driver groups drag, squeal and derail more on tight curves")]
+		[Draw("Extra curve drag and derail stress for long rigid wheelbases:", Height = HEIGHT)] public bool curveDrag = true;
 		[Draw("Extra flange squeal for long rigid wheelbases:", Height = HEIGHT)] public bool curveSqueal = true;
 		[Header("Optional oiling assistance: free cup oil; takes effect immediately")]
 		[Draw("Automatically fill oilcups and close their lids:", Height = HEIGHT)] public bool automaticCupOiling = false;

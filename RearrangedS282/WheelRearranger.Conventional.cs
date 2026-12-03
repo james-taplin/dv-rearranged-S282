@@ -503,6 +503,7 @@ namespace RearrangedS282
 #endif
             SuspendFranklinDriverPins();
             MultiplayerSync.Forget(GetComponent<TrainCar>());
+            LongRigidDerail.Clear(GetComponent<TrainCar>());
             ReleaseIndependentDrive();
             cylinderCalibration?.Restore();
             ClearBigEndCups();

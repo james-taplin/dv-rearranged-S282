@@ -115,6 +115,39 @@ namespace RearrangedS282
             return Math.Min(1, extraN / locoWeightN * SquealPerDragFraction) * gate;
         }
 
+        // Long-rigid derail stress (3.1.2, James's A/B test targets, not yet game-tested).
+        // B99's TrainStress first compares the instantaneous stress with DerailStressThreshold
+        // to start buildup, then adds dt * stress * DerailBuildUpMultiplier. On a given curve the
+        // lateral stress grows with v^2, so weighting only the lateral component by
+        // ((v + delta) / v)^2 makes a long rigid group reach stock's stress delta km/h earlier, at
+        // both the start gate and the buildup rate. Delta is chosen by the longest rigid coupled
+        // group and ramps in with occupied-track curvature: none on tangent track.
+        public const double DerailRampStartRadiusM = 1000, DerailFullRadiusM = 300;
+
+        // Target narrowing of the derail margin, km/h: 10-coupled (the 2-10-10-2's engines too) 5,
+        // twelve-coupled 10, the fourteen-coupled 4-14-4 25. Shorter groups (stock, duplex,
+        // articulated 3- and 4-axle engines, singles) keep the native behaviour.
+        public static double DerailDeltaKmh(int rigidAxles) =>
+            rigidAxles >= 7 ? 25 : rigidAxles == 6 ? 10 : rigidAxles == 5 ? 5 : 0;
+
+        // 0 at R1000 and broader (and tangent), 1 at R300 and tighter (curves and diverging turnouts).
+        public static double DerailCurveRamp(double curvature)
+        {
+            double k = Math.Abs(curvature);
+            if (double.IsNaN(k) || double.IsInfinity(k)) return 0;
+            double start = 1 / DerailRampStartRadiusM, full = 1 / DerailFullRadiusM;
+            return Math.Max(0, Math.Min(1, (k - start) / (full - start)));
+        }
+
+        // Lateral weight at the native gate speed (km/h), floored at the native minimum derail velocity.
+        public static double DerailLateralWeight(double speedKmh, double deltaKmh, double minKmh)
+        {
+            if (!(deltaKmh > 0)) return 1;
+            double v = Math.Max(Math.Max(minKmh, 1), Math.Abs(speedKmh));
+            double w = (v + deltaKmh) / v;
+            return w * w;
+        }
+
         // Least-squares line y = a + b z through the track lateral at each axle
         // (all axles, or flanged only): the frame's self-aligned pose.
         private static void Fit(Axle[] axles, double k, bool flangedOnly, out double a, out double b)

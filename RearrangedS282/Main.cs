@@ -75,6 +75,7 @@ namespace RearrangedS282
 #endif
 				};
 				stage2Harmony.CreateClassProcessor(typeof(WheelRearranger.CurveSquealPatch)).Patch();
+				stage2Harmony.CreateClassProcessor(typeof(LongRigidDerail.FixedUpdatePatch)).Patch();
 #if B99_DIAGNOSTICS
 				PowerDiagnostics.CurveSampler = CurveDiagnostics.Sample;
 				PowerDiagnostics.CurveSessionInfo = CurveDiagnostics.SessionInfo;
