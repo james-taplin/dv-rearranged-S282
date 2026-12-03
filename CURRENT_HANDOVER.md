@@ -167,6 +167,50 @@ See ARTICULATED_PIPEWORK_3_2_0.md, "As built":
 
 All 14 articulated layouts pass the fit lab (350 checks). Little Boy bracket fixed. On the 2-10-10-2 the HP fork is rerouted clear of the firebox brackets and front springs; its original 3.1.0 rear manifolds still touch the injector pipes. On curves the swinging engines still cross native frame faces. Installed as a 3.2.0 test build over 3.1.0, with the game closed. Only RearrangedS282.dll (SHA256 940DA8B0…AA25A), RearrangedS282.Multiplayer.dll (3EC8F163…48198) and Info.json (3.2.0) were replaced. The previous three files are backed up in build/install-backup-3.1.0 (local, not committed). In game, check 55 and 42 first: straight track and both bends, broadside and low front-quarter views.
 
+## 3 December 2026: 3.1.2 release package (committed on 3.X.X-dev; built, installed and packaged locally; not pushed, tagged, uploaded or published)
+
+James asked for the remaining 3.1.2 fixes, then: "build as 3.1.2, install for me, make sure docs are clean and package the clean nexus release for me to see".
+
+The 3.1.2 changes, all on 3.X.X-dev in the rearranged-s282-3.1.x worktree since the 3.1.1 documents (a614ba46):
+
+- f73f5ddb: forward fronts on layouts without a leading truck. Conventional 0-x-x: cylinders 0.50 m forward, drivers 0.25 m forward. Articulated 0-8-8-0, 0-6-6-0 and 0-2-2-2-0: every engine 0.25 m forward. All of them get the forward steps and longer running board, and lose the front grab rails. The 0-8-x leave ThreeCylinderPolicy, which now offers 14 layouts. The pilot platform may clip the steps ("clip for now").
+- 8c02416a: the brake cylinder release handle follows the right-hand guide front end (MoveJointed).
+- f450788b, then 80b3f5f3: 4-6-0 rear lead axle to z8.455. The 4-6-0 now really gets ApplyNativeCylinders: since 23 Nov the DriverLayout guard had skipped it. It keeps its native steps.
+- 8035a396: the raised air tanks are rolled 90 degrees (ReservoirRoll) on the high-speed 2-8-x and the singles.
+- 90a61ed0 and bd546d96: the 4-2-2 bogie supports are centred, and its front axle sits under the authored box at z10.20.
+- e635d1cc and bd546d96: the singles' valve gear is refitted (radius rod 1.14, lever 0.90 below its pin, union arm y0.97).
+- 84e55679: the 4-4-4-4 can take the two-axle trailing bogie frame.
+- 03539a4c: long-rigid derailment.
+  - A transpiler on TrainStress.FixedUpdate replaces its two `ldarg.0; ldfld stress` reads, the start gate and the buildup increment. The IL was checked against the installed Assembly-CSharp. Any other IL shape leaves the method native.
+  - The replacement weights only the lateral component, by ((v+d)/v)^2.
+  - d is 5, 10 or 25 km/h for a longest rigid group of 5, 6 or 7+ axles. It ramps in by curvature, from none at R1000 to full at R300 and tighter.
+  - It follows the curveDrag option and applies on the simulation authority only.
+  - The rigid wheelbase is measured and logged. CurveDragReport has rigidAxles, rigidWheelbaseM, derailDeltaKmh and derailLateralWeight.
+  - These are James's A/B targets and are not game-tested.
+- 53887127: radio fixture stub.
+- 014169b2: version 3.1.2 (Info.json, core, bridge) and the release-copy/3.1.2 documents.
+
+Release build:
+
+- Built from 014169b2 with 0 warnings and 0 errors (build/release-3.1.2-nexus).
+- Core 0530651A924CCD78BAC29FCD9B28FC70061C8E00DD937B26CBFDB370ED342DCB, bridge E0ABCA0364BDAC880ADFF572384D6A8509838B702F88CE6B8EC06E83F400E664.
+- Package: release/3.1.2/nexus-20261203/Rearranged S282 B99 Fork 3.1.2.zip, ZIP SHA256 780DDB88015336F706EB57A23351933821BF142FFE5A0C5A7D9BDD7D55C95149.
+  - 41 files: seeded from the tested 3.1.1 package, with docs/3.1.2 and README-3.1.2.txt.
+  - Next to the ZIP: build-receipt.json, CHECKSUMS.txt and the plain-text documents, including NEXUS_RELEASE_COPY.
+
+Installed: the 41 package files were copied into the game's Mods\RearrangedS282 and hash-checked.
+
+- Settings.xml is kept.
+- The full previous folder (core A92574FC, bd546d96) is in build/release-3.1.2-nexus/backup-installed-pre-3.1.2.
+- Receipt: install-receipt.json.
+
+Validation at 014169b2: StructuralMatrix 5,992, CurveDrag 228, RadioSettings 610, Multiplayer, RandomLifecycle and CatalogueContinuity pass. MultiplayerPackage still points at the old 2.0.9.8 ZIP by default.
+
+Gaps:
+
+- In-game coverage: James's structural test and visual checks reached bd546d96 only. The 4-6-0 native cylinders, the 4-4-4-4 bogie frame and the derail margins still need in-game runs: the selected curve and diverging turnout, against stock, articulated and tangent controls.
+- Multiplayer is untested with these changes.
+
 ## 2 December 2026: 3.1.1 — powered tender on the 4-0-4 (committed on 3.X.X-dev in the rearranged-s282-3.1.x worktree; not built, installed, pushed or published)
 
 James asked for a read-only feasibility report, then to do it on 3.1.x.
