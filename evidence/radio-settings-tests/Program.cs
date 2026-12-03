@@ -173,9 +173,13 @@ static class Program
             cases++;var r=new Rig();r.Point(r.a);Stage2RuntimeChecks.Running=running;PowerDiagnostics.Recording=!running;GUILayout.Clicks.Add("REAPPLY CURRENT ARRANGEMENT — highlighted S282");entry.OnGUI(entry);
             Check(r.wa.Calls.Count==(running?0:1),"Only active structural test blocks reapply; retired power flag has no effect");
             Check(!GUILayout.Buttons.Any(x=>x.Contains("POWER DIAGNOSTICS")),"Player GUI has no power recording controls");
-            Check(GUILayout.Buttons.Count(x=>x.Contains("RUN STRUCTURAL TEST"))==(running?0:1),"One manual structural button when idle");
+            // 3.2.0: the full test and the articulated-only test each have a button when idle.
+            Check(GUILayout.Buttons.Count(x=>x.Contains("RUN STRUCTURAL TEST — two stationary S282s"))==(running?0:1),"One full structural button when idle");
+            Check(GUILayout.Buttons.Count(x=>x.Contains("RUN STRUCTURAL TEST — articulated layouts only"))==(running?0:1),"One articulated-only structural button when idle");
+            Check(GUILayout.Buttons.Count(x=>x.Contains("RUN STRUCTURAL TEST"))==(running?0:2),"No other structural buttons");
         }
         {cases++;var r=new Rig();int starts=Stage2RuntimeChecks.Starts;GUILayout.Clicks.Add("RUN STRUCTURAL TEST — two stationary S282s");entry.OnGUI(entry);Check(Stage2RuntimeChecks.Starts==starts+1,"Manual structural button invokes Begin");}
+        {cases++;var r=new Rig();int starts=Stage2RuntimeChecks.ArticulatedStarts;GUILayout.Clicks.Add("RUN STRUCTURAL TEST — articulated layouts only (writes stage2-runtime-checks-articulated.json)");entry.OnGUI(entry);Check(Stage2RuntimeChecks.ArticulatedStarts==starts+1,"Articulated-only structural button invokes BeginArticulatedOnly");}
         {
             cases++;var r=new Rig();GUILayout.ToggleValue=true;entry.OnGUI(entry);
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
