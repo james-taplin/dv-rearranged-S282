@@ -202,7 +202,7 @@ internal static class FleetRules
             expressBack = -(BodyPhysicsProfile.ZeroLeadingAdvanceM - driverSetback);
             if (n == "s0120") { expressBack -= Const("ZeroTwelveForwardM"); L.ShortGapAllowed = .62f; }
             off -= expressBack;
-            float rawCylinderBack = Const(n == "s0120" ? "ZeroTwelveCylinderSetbackM" : "ZeroLeadingCylinderSetbackM");
+            float rawCylinderBack = Const(n == "s0120" ? "ZeroTwelveCylinderSetbackM" : "ZeroLeadingCylinderSetbackM") - BodyPhysicsProfile.ZeroCylinderForward(id);
             zeroLeadingCylinderBack = rawCylinderBack - driverSetback; // cylinders keep their place while the drivers sit back
             L.ExpectCylRear = CylNativeRear + BodyPhysicsProfile.ZeroLeadingAdvanceM - rawCylinderBack;
         }
@@ -452,9 +452,10 @@ internal static class FleetRules
                 break;
             case 41:
             {   // 1.2 m drivers. 23 Nov 2026: engines AngusDriversBackM behind the (unmoved) front cylinders, front tyre at the native gap.
-                float s41 = Const("AngusDriverScale"), back41 = BodyPhysicsProfile.AngusDriversBackM;
+                // 3 Dec 2026 (3.1.2): engines ArticulatedZeroDriverForwardM and front cylinders ArticulatedZeroCylinderForwardM forward.
+                float s41 = Const("AngusDriverScale"), back41 = BodyPhysicsProfile.AngusDriversBackM - BodyPhysicsProfile.ArticulatedZeroDriverForwardM;
                 D(.7121f * s41, 10.82f - s41 * 10.22f - back41 + s41 * Native[0], BigRear(4, 4, .6f, false, "AngusDriverScale", back41));
-                L.CylFront = 10.82f - Const("AngusFrontCylinderSetbackM"); L.CylRear = L.CylFront - s41 * CylLength;
+                L.CylFront = 10.82f - Const("AngusFrontCylinderSetbackM") + BodyPhysicsProfile.ArticulatedZeroCylinderForwardM; L.CylRear = L.CylFront - s41 * CylLength;
                 break;
             }
             case 52:
@@ -462,13 +463,13 @@ internal static class FleetRules
                 float scale = Const("AngusDriverScale") * Const("TrucklessMalletDriverSizeFactor");
                 float radius = Tread * scale;
                 float pitch = Native[1] - Native[2];
-                float frontOffset = 10.82f - scale * 10.22f - BodyPhysicsProfile.TrucklessMalletDriversBackM;
+                float frontOffset = 10.82f - scale * 10.22f - BodyPhysicsProfile.TrucklessMalletDriversBackM + BodyPhysicsProfile.ArticulatedZeroDriverForwardM;
                 float rearOffset = frontOffset + scale * Native[2] - radius - .1f - scale * 10.22f;
                 foreach (float offset in new[] { frontOffset, rearOffset })
                     D(radius, offset + scale * (Native[1] + pitch), offset + scale * Native[1], offset + scale * Native[2]);
                 D(radius, frontOffset + scale * Native[0]); // front engine's first driver
                 // 22 Nov 2026: front cylinders drawn back on shorter rods for the front-step clearance (drivers unchanged).
-                L.CylFront = 10.82f - Const("TrucklessMalletFrontCylinderSetbackM");
+                L.CylFront = 10.82f - Const("TrucklessMalletFrontCylinderSetbackM") + BodyPhysicsProfile.ArticulatedZeroCylinderForwardM;
                 L.CylRear = L.CylFront - scale * CylLength;
                 L.ExpectDriverDiameter = 1.284f;
                 L.Source = "source";
@@ -502,7 +503,11 @@ internal static class FleetRules
                 L.Lead.Add(new Wheel(FrontBogie + pony.z + Const("TriplexLeadForwardM"), .386589f));
                 break;
             }
-            case 40: D(.65f, 7.65f, 3.72f, -.21f); break;
+            case 40:
+            {   // 3 Dec 2026 (3.1.2): all three engines ArticulatedZeroDriverForwardM forward at the same scale.
+                float f40 = BodyPhysicsProfile.ArticulatedZeroDriverForwardM;
+                D(.65f, 7.65f + f40, 3.72f + f40, -.21f + f40); break;
+            }
             case 47:
                 D(.595f, 7.25f, 3.50f, -.26f);
                 L.Lead.Add(new Wheel(10.55f + Const("CompactTriplexLeadForwardM"), .36f));

@@ -107,7 +107,7 @@ namespace RearrangedS282
             for (int i = 0; i < axles.Length; i++)
                 if (axles[i].gameObject.activeSelf) AlignAdditionalAxle(axles[i], wheels[i]);
 
-            float cylinderBack = twelve ? ZeroTwelveCylinderSetbackM : ZeroLeadingCylinderSetbackM;
+            float cylinderBack = (twelve ? ZeroTwelveCylinderSetbackM : ZeroLeadingCylinderSetbackM) - BodyPhysicsProfile.ZeroCylinderForward(id);
             // Cylinder side relative to the drivers: where it is (cylinderAdvance - cylinderBack) less where they are (advance).
             float cylinderSide = (cylinderAdvance - cylinderBack) - advance;
             var cylinderShift = transform.TransformVector(Vector3.forward * cylinderSide);

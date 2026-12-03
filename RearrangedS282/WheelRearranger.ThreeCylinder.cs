@@ -229,6 +229,24 @@ namespace RearrangedS282
 
         private ThreeCylinderFrontSteps.Result threeCylinderFrontSteps;
 
+        // James, 3 Dec 2026 (3.1.2): every layout without a leading truck (0-x-x and 0-x-x-x) gets the
+        // three-cylinder front: steps forward by their own depth, running board stretched to meet them and
+        // the front vertical grab rails removed, contacts included. The gear chest stays. Undone with the
+        // rest of the front on every switch (SuspendThreeCylinder > RestoreFrontBoilerSupport).
+        internal static bool HasNoLeadingTruck(int id) => WheelArrangement.LocomotiveWheels(id)[0] == 0;
+
+        private void ApplyNoLeadingTruckFront(int id)
+        {
+            if (structuralNativeStock || !WheelArrangement.IsSupportedId(id) || !HasNoLeadingTruck(id)) return;
+            threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, ThreeCylinderFrontSteps.StepShiftM, hide: false, gearChest: false);
+            var steps = threeCylinderFrontSteps; var contacts = steps.Edit;
+            Main.Logger.Log($"No leading truck ({WheelArrangement.WheelArrangementNames[id]}): front steps {steps.Steps} moved {ThreeCylinderFrontSteps.StepShiftM:F3} m forward; " +
+                $"running board stretched on {steps.Boards} LOD(s); {steps.Rails} front grab rail renderer(s) hidden; {steps.Contacts} contact mesh(es): " +
+                $"{contacts.Steps} step, {contacts.Rails} grab rail and {contacts.Boards} board island(s); {steps.LegacyStairs} legacy front stair box(es).");
+            if (steps.Steps == 0) Main.Logger.Warning("No leading truck: the native front steps were not found.");
+            if (steps.Contacts == 0) Main.Logger.Warning("No leading truck: the walkable/item contacts could not be edited; the native steps and rails still collide.");
+        }
+
         private void SuspendThreeCylinder()
         {
             RestoreFrontBoilerSupport();
@@ -274,7 +292,7 @@ namespace RearrangedS282
 
         private void ApplyThreeCylinder(int id, float quarteringCycle)
         {
-            if (!ThreeCylinderWanted(id)) return;
+            if (!ThreeCylinderWanted(id)) { ApplyNoLeadingTruckFront(id); return; }
             var engine = MainSteamEngine() ?? throw new InvalidOperationException("Native S282 main steam engine is missing.");
             if (id == (int)WheelArrangementType.s282)
             {

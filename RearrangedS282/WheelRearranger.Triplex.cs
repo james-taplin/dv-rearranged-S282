@@ -35,6 +35,10 @@ namespace RearrangedS282
         // The 0-2-2-2-0's front cylinder block is drawn this much (body metres) closer to its driver on a
         // shorter main rod; drivers, engines and body stay. evidence/step-clearance-tests measures the gap.
         internal const float TrucklessFrontCylinderSetbackM = .16f;
+        // James, 3 Dec 2026 (3.1.2): then the front cylinders go TrucklessCylinderForwardM forward and all three engines
+        // TrucklessDriverForwardM forward at the same scale; the cab follows (BodyPhysicsProfile.Delta).
+        private const float TrucklessCylinderForwardM = BodyPhysicsProfile.ArticulatedZeroCylinderForwardM,
+            TrucklessDriverForwardM = BodyPhysicsProfile.ArticulatedZeroDriverForwardM;
         // James, 22 Nov 2026 (2-4-4-4-0): the pony wheel clipped the front Franklin cylinder. Measured
         // window for a .40 m flange radius: axle z10.564 (cylinder) .. z10.788 (cowcatcher); centred
         // at z10.675, 12.5 cm ahead of ShowTwoLeadingWheels' z10.55.
@@ -65,7 +69,7 @@ namespace RearrangedS282
             internal float Scale, Radius, FrontPinZ, MiddlePinZ, TrailingZ;
             internal float Shorten => TwoCoupled ? .10f : TriplexShortenNative;
             // Native metres the cylinder side of one engine is drawn toward its driver.
-            internal float ShortenFor(int engine) => Shorten + (engine == 0 && !Trucks && !TwoCoupled ? TrucklessFrontCylinderSetbackM / Scale : 0f);
+            internal float ShortenFor(int engine) => Shorten + (engine == 0 && !Trucks && !TwoCoupled ? (TrucklessFrontCylinderSetbackM - TrucklessCylinderForwardM + TrucklessDriverForwardM) / Scale : 0f);
             internal readonly float[] Offsets = new float[3], CylinderFronts = new float[3], Drivers = new float[3];
             // Driver side (drives, brakes, springs).
             internal Matrix4x4 Front => EngineMap(Offsets[0], Scale);
@@ -95,7 +99,7 @@ namespace RearrangedS282
             float s = (front - rearLimit - 2f * gap) / (3f * engineLength + 3f * radius);
             if (!(s > .3f && s < 1f)) throw new InvalidOperationException("Triplex S282 engines do not fit the frame (scale " + s + ").");
             var layout = new TriplexLayout { Trucks = trucks, TwoCoupled = twoCoupled, Scale = s, Radius = s * radius };
-            float cylinder = front;
+            float cylinder = front + (!trucks && !twoCoupled ? TrucklessDriverForwardM : 0f);
             for (int e = 0; e < 3; e++)
             {
                 layout.CylinderFronts[e] = cylinder;
