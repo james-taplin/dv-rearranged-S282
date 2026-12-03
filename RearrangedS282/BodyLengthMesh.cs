@@ -98,6 +98,8 @@ namespace RearrangedS282
                         if ((turbinePilot || turbineCoarse) && TurbineBodyFit.IsSlattedPilot(bounds) ||
                             turbineCoarse && TurbineBodyFit.IsFrontStep(bounds))
                             continue;
+                        if (turbineBody && part == "s282a_body" && TurbineBodyFit.IsSupersededRearRigging(bounds))
+                            continue;
 #endif
                         if(FixedChassis(bounds))shift=0f;
                         else if(bounds.min.z>6.3f&&bounds.max.z<8.1f&&bounds.min.y>3f)shift=layout.SandShift;

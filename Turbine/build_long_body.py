@@ -16,7 +16,7 @@ from build_drive import (DRIVER_CENTRES, DRIVER_Y, block, blender_point, collect
                          material, mesh, point_at, revolved)
 from build_front_saddle import load_collections, surface, verify_meshes
 from build_leading_truck import islands, marker, read_obj
-from build_steam_route import DRIVER_SETBACK
+from build_steam_route import DRIVER_SETBACK, rounded, tube, flange
 from build_trailing_truck import ASH_PAN_TARGET, BODY_DELTA, PIVOT_Z, TRAVEL
 
 BUILD = ROOT.parent / 'build' / 'turbine-long-body'
@@ -156,11 +156,12 @@ def make_structure(group, guides, openings, cast, trim):
              [(1.147, 0.207), (1.157, 0.233), (1.219, 0.233), (1.232, 0.20),
               (1.232, 0.125), (1.147, 0.125)], trim, group, bore=True)
     revolved('Rear truck centring spigot', (0, 0, PIVOT_Z), 1,
-             [(1.107, 0.092), (1.119, 0.111), (1.207, 0.111), (1.225, 0.120)], trim, group)
+             [(1.010, 0.092), (1.033, 0.113), (1.207, 0.113), (1.225, 0.120)], trim, group)
     # The native cab sill passes over the draft crossmember. Keep its top
     # below the sill and in the existing height of the two rear drawgear ties.
     block('Aft draft crossmember', (-0.573, 0.573), (1.13, 1.24), (-3.58, -3.39), cast, group, 0.021)
     make_firebox_support(group, cast)
+    fit_rear_rigging(group, cast, trim)
     marker(guides, 'Long body rear coupling datum', (0, 1.05, REAR_COUPLER), 0)
     marker(guides, 'Rear rail follower datum', (0, 0, PIVOT_Z), 0)
     marker(guides, 'Raised ashpan underside', (0, ASH_PAN_TARGET, 0), 0)
@@ -173,6 +174,23 @@ def make_structure(group, guides, openings, cast, trim):
         for end, z in (('rear', z0), ('front', z1)):
             block(f'{label} {end} coaming', (x0, x1), (2.087, 2.124),
                   (z-0.009, z+0.009), trim, group, 0.004)
+
+
+def fit_rear_rigging(group, cast, trim):
+    # Keep the rigid runs on the body above the full trailing-truck sweep.
+    # The ends turn into frame attachments instead of pointing at a wheel.
+    for sign, label in ((-1, 'Left'), (1, 'Right')):
+        x, y = sign*.638, 1.227
+        tube(label + ' supported rear rigging run', rounded(
+            [(sign*.480, y, -3.18), (x, y, -2.89), (x, y, -2.63),
+             (x, y, .75), (x, y, 1.05), (sign*.542, y+.105, 1.26)], .105),
+             .023, .005, group, trim, sides=20)
+        for z in (-2.64, -1.51, -.17, .72):
+            block(f'{label} rear rigging hanger {z:.2f}', sorted((sign*.56, sign*.636)),
+                  (1.205, 1.278), (z-.030, z+.031), cast, group, .008)
+            flange(f'{label} rear rigging clamp {z:.2f}', (x, y, z-.018), 2, .032, .011, .036, group, cast)
+        block(label + ' rear rigging forward anchor', sorted((sign*.517, sign*.561)),
+              (1.268, 1.351), (1.19, 1.31), cast, group, .010)
 
 
 def make_firebox_support(group, cast):

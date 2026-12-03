@@ -70,7 +70,7 @@ def make(group, guides, cast, joint):
              [(0.989, 0.205), (1.003, 0.235), (1.063, 0.235), (1.078, 0.198),
               (1.078, 0.126), (0.989, 0.126)], joint, group, bore=True)
     revolved('Truck pivot centring spigot', (0, 0, PIVOT), 1,
-             [(0.938, 0.095), (0.956, 0.116), (1.058, 0.116), (1.073, 0.128)], joint, group)
+             [(0.850, 0.090), (0.873, 0.115), (1.058, 0.115), (1.073, 0.128)], joint, group)
     marker(guides, 'Leading-truck pivot', (0, 0, PIVOT), 0)
     marker(guides, 'Front box replacement rear boundary', (0, 1.005, 7.88), 0)
     marker(guides, 'Native pilot extension join', (0, 1.104, 10.505), 0)

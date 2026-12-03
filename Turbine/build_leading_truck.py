@@ -49,9 +49,9 @@ def structure(group, guides, cast, steel):
         block(f'{label} bolster riser', tuple(sorted((0.897 * side, 1.122 * side))),
               (0.72, 0.847), (-0.21, 0.21), cast, group)
 
-    block('Transverse pivot bolster', (-1.072, 1.072), (0.80, 0.875), (-0.235, 0.235), cast, group, 0.022)
+    pivot_bolster(group, cast, steel, 1.072, .80, .875, .235, .925)
     marker(guides, 'Native leading bogie pivot datum', (0, 0, 0))
-    marker(guides, 'Bolster bearing face', (0, 0.913, 0))
+    marker(guides, 'Bolster bearing face', (0, 0.925, 0))
     for label, z in (('Forward', 0.56), ('Rear', -0.56)):
         block(f'{label} transverse frame tie', (-1.057, 1.057), (0.557, 0.666),
               (z - 0.048, z + 0.048), cast, group)
@@ -65,14 +65,18 @@ def structure(group, guides, cast, steel):
         for vertex in shaft.data.vertices:
             vertex.co -= axle.location
         shaft.parent = axle
-        brake_z = z + 0.374
-        for side, label in ((-1, 'left'), (1, 'right')):
-            # Hanger reaches across from the side frame to the shoe; leave the
-            # actual tread contact surface on the retained donor shoe.
-            block(f'Wheelset {index} {label} brake hanger', tuple(sorted((0.821 * side, 0.94 * side))),
-                  (0.221, 0.592), (brake_z - 0.023, brake_z + 0.023), cast, group)
-            block(f'Wheelset {index} {label} shoe pin', tuple(sorted((0.782 * side, 0.828 * side))),
-                  (0.229, 0.256), (brake_z - 0.009, brake_z + 0.009), steel, group, 0.004)
+
+
+def pivot_bolster(group, cast, steel, width, bottom, top, depth, rim):
+    # Split the crossbeam around a bored cup. A body-mounted pin remains
+    # engaged under vertical travel without touching either side of the bore.
+    for sign, label in ((-1, 'Left'), (1, 'Right')):
+        block(label + ' pivot bolster arm', sorted((sign*.158, sign*width)),
+              (bottom, top), (-depth, depth), cast, group, .019)
+    revolved('Bored bolster centre bearing', (0, 0, 0), 1,
+             [(bottom-.024, .174), (bottom-.004, .214), (top-.012, .214),
+              (top+.008, .190), (rim-.012, .180), (rim, .174),
+              (rim, .134), (bottom-.024, .134)], steel, group, sides=40, bore=True)
 
 
 def read_obj(path):

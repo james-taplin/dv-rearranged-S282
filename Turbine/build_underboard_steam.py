@@ -8,7 +8,7 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from build_drive import block, collection, material
+from build_drive import block, collection, material, revolved
 from build_front_saddle import verify_meshes
 from build_steam_route import flange, rounded, sockets, tube
 
@@ -17,10 +17,9 @@ RIGHT_RUN = (
 )
 RIGHT_RADIUS = .100
 LEFT_RUN = (
-    (-.990, 2.005, 4.82),
-    (-1.095, 2.005, 5.16), (-1.095, 2.005, 7.96),
-    (-1.095, 1.98, 8.25), (-1.095, 1.88, 8.48),
+    (-1.145, 1.805, 5.34), (-1.145, 1.805, 8.48),
 )
+LEFT_RADIUS = .100
 
 
 def make_live_routes(group, steel, joint):
@@ -42,16 +41,23 @@ def make_live_routes(group, steel, joint):
 
     start, axis = ports['Reverse steam inlet']
     assert axis.dot(Vector((0, 1, 0))) > .999
-    left = [start, (start.x, 1.976, start.z), *LEFT_RUN]
-    tube('Reverse turbine feed below deck', rounded(left, .12), .046, .008, group, steel)
+    lx, ly, lz = LEFT_RUN[0]
+    left = [start, (start.x, 1.976, start.z), (-.99, 1.970, 4.82),
+            (lx, ly, 5.11), (lx, ly, lz-.085)]
+    tube('Reverse turbine inlet neck', rounded(left, .12), .046, .008, group, steel)
+    revolved('Reverse feed diffuser', (lx, ly, lz), 2,
+             [(-.093, .048), (-.081, .048), (-.005, .101), (.010, .101),
+              (.010, .090), (-.005, .090), (-.081, .038), (-.093, .038)],
+             joint, group, sides=32, bore=True)
+    tube('Lagged reverse feed below deck', tuple(map(Vector, LEFT_RUN)), LEFT_RADIUS, .010,
+         group, steel, sides=32)
     flange('Reverse inlet union', start, 1, .053, .018, .021, group, joint)
     tube('Lagged forward feed below deck', rounded(RIGHT_RUN, .13), RIGHT_RADIUS, .010, group, steel, sides=32)
-    for side, x, y, radius in (('Forward', 1.025, 1.990, RIGHT_RADIUS), ('Reverse', -1.095, 2.005, .046)):
+    for side, x, y, radius in (('Forward', 1.025, 1.990, RIGHT_RADIUS), ('Reverse', lx, ly, LEFT_RADIUS)):
         for z in (5.43, 6.55, 7.61):
             flange(f'{side} lagging band at {z:.2f}', (x, y, z), 2, radius+.005, .012, .029, group, joint)
-    # Cover the butt joint at the front takeoff with a lagging collar.
-    flange('Forward lagging collar at the front takeoff', (1.025, 1.990, 8.448), 2,
-           RIGHT_RADIUS+.008, .014, .059, group, joint)
+        flange(f'{side} lagging collar at the front takeoff', (x, y, 8.448), 2,
+               radius+.008, .014, .059, group, joint)
     assert max(v.co.z for obj in group.objects for v in obj.data.vertices) < 2.12
 
 
