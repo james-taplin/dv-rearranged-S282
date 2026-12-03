@@ -1,3 +1,13 @@
+## 3 December 2026: James's 3.2.0.3 Turbine Trial structural run passed (evidence committed; installed build unchanged; not pushed or published)
+
+Reports are in evidence/runtime-runs/3.2.0.3-turbine-trial: the report written 23:10 and the Player.log written 23:18, with the Steam ID redacted. Subject L-033, control L-060.
+
+- 106/106 running-gear cases and 154/154 body cases passed; final stock restored.
+- Turbine cases 55 -> 56, 56 -> 10, 10 -> 56 and 56 -> 55 passed. This covers the 3.2.0.2 pilot lookup failure.
+- The 6 generator-on changes were stable.
+- No exceptions from the mod. The logged exceptions all follow the quit request, while unloading, with no mod stack frames.
+- Not verified: motion and clearance (motionVerified and clearanceVerified are false). Check them while driving.
+
 ## 3 December 2026: turbine pilot lookup fixed; 3.2.0.3 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
 
 James's structural run on the installed 3.2.0.2 failed its last body case, 55 -> 56 (2-8-8-2 Simple Simon to 6-8-6 Turbine). All 106 running-gear cases and the 94 body conversions before it passed; the suite stopped there, so 56 -> 10, 10 -> 56, 56 -> 55, 55 -> 54 and the generator-on conversions did not run.
