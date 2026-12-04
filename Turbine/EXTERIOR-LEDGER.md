@@ -100,3 +100,9 @@ The Stage 3 turbine build passed with zero warnings. The exact local split-body 
 The turbine hides the native toolbox at both split detail levels and removes its island from the distant body and player and item contacts. It reuses the three-cylinder lid suppression for the separate hinged lid and its local colliders, including when external interactables reload. Returning to stock restores the native parts.
 
 The existing exports contain one matching chest island in each of the distant body, player contact and item contact meshes. Source-only checkpoint at James’s request. Build and in-game confirmation are on hold.
+
+## Front equipment housing and pilot mount
+
+The grille housing now rises 129 mm higher and projects about 90 mm farther forward. Its width and rear lower edge keep their original fit between the grab rails. The two tapered feet have broad soles seated on the native pilot plate at car Y 1.0387 m.
+
+The editable Blender asset passed its 42-part solid-mesh check. Both feet meet the housing and the pilot deck at all three sampled native detail levels, including the coarse foot meshes. The revised housing and feet cleared the existing 65-pose leading-truck fixture. The local preview uses stand-ins for the buffers, drawhook and hose. The mod build and in-game check remain on hold.
