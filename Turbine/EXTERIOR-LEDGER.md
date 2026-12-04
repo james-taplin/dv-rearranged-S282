@@ -126,3 +126,7 @@ Two 180 mm branches seat directly on the forward turbine inlet chests and blend 
 The service pot now hangs below the main pipe at Z 6.09 m. The native oiler and its control move to the right frame fishplate, with a brass double bend from the service takeoff. The turbine body drops the leftover right-hand cylinder linkage islands above the leading truck.
 
 Offline sections showed two separate branches at the turbine and a single closed section at the start of the main run. The local split, distant and player/item contact exports confirmed pipe clearance at the board gaps. The saved model selection evaluated 405 original meshes across both detail levels in memory. The existing inboard gearcase-line overlaps carry through the original final approaches. The mod build and in-game check remain on hold.
+
+## Tubular forward turbine connections
+
+The 180 mm branches now extend back as round collectors with short tubular sockets over all four turbine inlet faces. The junction is blended into the existing 330 mm manifold. Offline sections show two separate branches at the turbine and one after the merge. All four socket joints seated and the revised shape cleared the checked split-body geometry. The saved source passed the 403-mesh in-memory export check. The mod build and in-game check remain on hold.

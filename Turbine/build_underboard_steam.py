@@ -8,7 +8,7 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from build_drive import block, collection, material, revolved
+from build_drive import collection, material, revolved
 from build_front_saddle import verify_meshes
 from build_steam_route import flange, rounded, sockets, tube
 
@@ -23,19 +23,13 @@ LEFT_RADIUS = .100
 
 
 def make_forward_manifold(group, ports, steel):
-    # One full-bore branch per pair of native inlet faces. The short inlet
-    # chests drop directly onto those faces instead of using exposed necks.
+    # Each full-bore collector extends back over both native inlet faces.
     branches = (
-        ((1, 3), ((.735, 1.996, 4.66), (.735, 1.996, 4.82),
+        ((1, 3), ((.752, 1.959, 4.343), (.752, 1.959, 4.55), (.735, 1.996, 4.82),
                   (.870, 2.015, 5.04), (1.070, 2.001, 5.30))),
-        ((2, 4), ((.955, 1.950, 4.66), (.955, 1.950, 4.82),
+        ((2, 4), ((.966, 1.922, 4.343), (.966, 1.922, 4.55), (.955, 1.950, 4.82),
                   (1.045, 1.843, 5.045), (1.105, 1.865, 5.30))),
     )
-    for numbers, path in branches:
-        rear, front = (ports[f'Forward steam inlet {number}'][0] for number in numbers)
-        x = rear.x
-        block(f'Forward turbine inlet chest {numbers[0]}', (x-.036, x+.094), (rear.y-.005, rear.y+.116),
-              (rear.z-.052, front.z+.072), steel, group, .012)
 
     # Blend the branch bodies into the start of the main pipe. This small
     # solid junction is cosmetic. The long run keeps its original tube walls.
@@ -44,20 +38,28 @@ def make_forward_manifold(group, ports, steel):
                      [(-.320, .105), (-.260, .125), (-.200, .152),
                       (-.130, .164), (-.070, RIGHT_RADIUS), (.036, RIGHT_RADIUS)],
                      steel, group, sides=48)
-    for numbers, path in branches:
-        trunk = tube(f'Inlet trunk {numbers[0]}', rounded(path, .16),
-                     .090, None, group, steel, sides=40)
+    def join(part):
         with bpy.context.temp_override(object=merge):
             union = merge.modifiers.new('Join full-bore trunk', 'BOOLEAN')
-            union.operation, union.object = 'UNION', trunk
+            union.operation, union.object = 'UNION', part
             bpy.ops.object.modifier_apply(modifier=union.name)
-        bpy.data.objects.remove(trunk, do_unlink=True)
+        bpy.data.objects.remove(part, do_unlink=True)
+
+    for numbers, path in branches:
+        join(tube(f'Inlet trunk {numbers[0]}', rounded(path, .16), .090, None, group, steel, sides=40))
+        for number in numbers:
+            face, _ = ports[f'Forward steam inlet {number}']
+            # Bias the tubular socket toward the collector to clear the barrel.
+            face.x += .023
+            join(revolved(f'Round turbine socket {number}', face, 1,
+                          [(-.012, .049), (.005, .057), (.037, .069), (.112, .073)],
+                          steel, group, sides=36))
     with bpy.context.temp_override(object=merge):
         blend = merge.modifiers.new('Blend manifold shoulders', 'REMESH')
-        blend.mode, blend.voxel_size, blend.use_smooth_shade = 'VOXEL', .012, True
+        blend.mode, blend.voxel_size, blend.use_smooth_shade = 'VOXEL', .010, True
         bpy.ops.object.modifier_apply(modifier=blend.name)
         smooth = merge.modifiers.new('Round the junction', 'SMOOTH')
-        smooth.factor, smooth.iterations = 1.0, 6
+        smooth.factor, smooth.iterations = 1.0, 18
         bpy.ops.object.modifier_apply(modifier=smooth.name)
 
 
