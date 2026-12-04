@@ -1,3 +1,15 @@
+## 4 December 2026: random spawns take the layout's body change, from 3.1.x 58b43a20 (3.2.0 source, branch 3.2.x-indev-from-3.1.2; committed; not packaged, installed, pushed or published)
+
+Code from 58b43a20 (ConventionalSpawn.cs, BodyLengthTender.SpawnReadiness) applied without conflicts. The release-copy/3.1.2 documents were not taken.
+
+Checked: Stage=3 builds with the turbine trial off and on (0 warnings, 0 errors); SpawnOwnership 102, RandomLifecycle 1566, Multiplayer, StructuralMatrix 5992 and BodyLength 70038 pass.
+
+SpawnOwnership first failed to compile against the new code. Its stubs now include the new members, with no layout needing a body change, so the body spawn path is not tested. The 3.1.x fixture has the same stubs as before the change and its build folder has no result file, so 58b43a20's SpawnOwnership pass claim looks wrong.
+
+3.2 note: a random 6-8-6 Turbine now goes through the body conversion in single player. If that is refused or the tender is not ready, the stock-body fallback is refused for the turbine, although the preceding warning says the running gear will be applied.
+
+Not checked: nothing drives the spawn coroutine; untested in game.
+
 ## 4 December 2026: 7c9d7da3 turbine bogie hardware merged; 3.2.0.4 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
 
 - Merged 3.2.x-indev at 7c9d7da3 (Seat turbine bogie hardware and clean up chassis pipework) as f6d5abfd, with no conflicts. The 9ceb5d17 pilot lookup fix is kept; 3.2.x-indev itself still lacks it.

@@ -42,6 +42,19 @@ namespace RearrangedS282
             "/"+(b.traveller?.pointSet?.span??double.NaN).ToString("F2")+" m";
         private static string PathOf(Transform t)
         {var parts=new List<string>();for(int i=0;t!=null&&i<5;i++,t=t.parent)parts.Insert(0,t.name);return string.Join("/",parts);}
+        // James, 4 Dec 2026 (3.1.2): random spawns now take the manual body conversion. A spawned S282
+        // stands in a siding with only its tender; this is the constructor's attachment, hose and rest
+        // test without building the scope, so the spawn can wait for the native coupling to settle.
+        internal static string SpawnReadiness(TrainCar loco)
+        {
+            var near=loco?.rearCoupler?.coupledTo;var tender=near?.train;
+            if(tender==null||tender.carLivery?.id!="LocoS282B"||near!=tender.frontCoupler)return "no S282 tender attached behind the locomotive";
+            var far=tender.rearCoupler;
+            if(far==null||far.IsCoupled()||far.rigidCJ!=null||far.IsJointAdaptationActive||far.hoseAndCock?.IsHoseConnected==true||
+                loco.rearCoupler.IsJointAdaptationActive||near.IsJointAdaptationActive)return "the tender's rear end is coupled or the coupling is still settling";
+            if(loco.rearCoupler.GetAirHoseConnectedTo()!=near||near.GetAirHoseConnectedTo()!=loco.rearCoupler)return "the locomotive-tender air hoses are not connected";
+            return ReadinessError(loco);
+        }
         internal static bool Allows(TrainCar car)
         {if(active==null||active.loco!=car)return false;active.RequireConnections();return true;}
         internal static BodyLengthTender Begin(TrainCar loco,float targetDelta)
