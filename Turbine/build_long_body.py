@@ -136,13 +136,39 @@ def pipe_openings(pipes):
     return result
 
 
+def long_frame_rail(group, cast, sign, label):
+    # Lower the rail top below the two rear drivers' spring packs. Tuck in
+    # more deeply at each vertical hanger, then return to the existing joints.
+    # Stations are car Z, bottom Y, top Y and the rail's outboard X.
+    stations = [
+        (-2.94, 1.165, 1.430, .590), (1.22, 1.165, 1.430, .590),
+        (1.32, 1.123, 1.430, .590), (1.46, 1.064, 1.209, .550),
+        (1.99, 1.045, 1.209, .550), (2.12, 1.013, 1.140, .450),
+        (2.28, 1.013, 1.140, .450), (2.42, 1.036, 1.209, .550),
+        (3.54, 1.013, 1.209, .550), (3.67, 1.013, 1.140, .450),
+        (3.83, 1.013, 1.140, .450), (3.97, 1.013, 1.209, .550),
+        (4.50, 1.013, 1.170, .550), (4.65, 1.013, 1.170, .590),
+        (5.14, 1.013, 1.170, .590), (5.62, 1.013, 1.290, .590),
+        (7.95, 1.013, 1.290, .590),
+    ]
+    points = [(sign*x, y, z) for z, bottom, top, outer in stations
+              for x, y in ((outer-.069, bottom), (outer, bottom), (outer, top), (outer-.069, top))]
+    end = len(points) - 4
+    faces = [(0, 3, 2, 1), (end, end+1, end+2, end+3)]
+    for start in range(0, end, 4):
+        for corner in range(4):
+            a, b = start + corner, start + (corner+1) % 4
+            faces.append((a, b, b+4, a+4))
+    rail = mesh(f'{label} long open frame rail', points, faces, cast, group)
+    bevel = rail.modifiers.new('Rounded casting edges', 'BEVEL')
+    bevel.width, bevel.segments, bevel.harden_normals = .012, 3, True
+    normals = rail.modifiers.new('Weighted casting normals', 'WEIGHTED_NORMAL')
+    normals.keep_sharp = True
+
+
 def make_structure(group, guides, openings, cast, trim):
     for sign, label in ((-1, 'Left'), (1, 'Right')):
-        lateral = sorted((sign*0.521, sign*0.590))
-        edge = [(1.165, -2.94), (1.165, 1.22), (1.055, 1.48), (1.013, 3.55),
-                (1.013, 7.95), (1.290, 7.95), (1.290, 5.62), (1.170, 5.14),
-                (1.170, 3.70), (1.405, 3.39), (1.430, 1.46), (1.430, -2.94)]
-        extrusion(f'{label} long open frame rail', edge, *lateral, cast, group, 0.012)
+        long_frame_rail(group, cast, sign, label)
         block(f'{label} rail splice to donor pilot section', sorted((sign*0.564, sign*0.607)),
               (1.08, 1.22), (7.69, 7.95), trim, group, 0.006)
         block(f'{label} rear drawgear tie', sorted((sign*0.21, sign*0.57)), (1.13, 1.29),
@@ -200,9 +226,10 @@ def make_firebox_support(group, cast):
         skin = [(1.15, -2.24), (1.15, .91), (1.24, 1.08), (1.86, 1.08),
                 (1.96, .78), (1.96, -2.24)]
         extrusion(f'{label} firebox ashpan sheet', skin, *side, cast, group, .013)
-        web = [(1.39, .84), (1.39, 1.39), (1.24, 1.57), (1.18, 3.35),
-               (1.49, 3.35), (1.57, 2.76), (1.87, 2.18), (1.98, 1.74), (1.98, .84)]
-        extrusion(f'{label} under-boiler support web', web, *sorted((sign * .501, sign * .573)),
+        # Keep the ashpan seat and lift the taper over the spring end fittings.
+        web = [(1.39, .84), (1.39, 1.23), (1.650, 1.43), (1.650, 2.72),
+               (1.705, 2.72), (1.87, 2.18), (1.98, 1.74), (1.98, .84)]
+        extrusion(f'{label} under-boiler support web', web, *sorted((sign * .481, sign * .553)),
                   cast, group, .014)
     block('Raised ashpan floor', (-.575, .575), (1.15, 1.18), (-2.24, .96), cast, group, .012)
     block('Ashpan front closure', (-.575, .575), (1.15, 1.86), (.93, 1.02), cast, group, .015)

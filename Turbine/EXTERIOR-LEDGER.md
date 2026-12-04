@@ -106,3 +106,9 @@ The existing exports contain one matching chest island in each of the distant bo
 The grille housing now rises 129 mm higher and projects about 90 mm farther forward. Its width and rear lower edge keep their original fit between the grab rails. The two tapered feet have broad soles seated on the native pilot plate at car Y 1.0387 m.
 
 The editable Blender asset passed its 42-part solid-mesh check. Both feet meet the housing and the pilot deck at all three sampled native detail levels, including the coarse foot meshes. The revised housing and feet cleared the existing 65-pose leading-truck fixture. The local preview uses stand-ins for the buffers, drawhook and hose. The mod build and in-game check remain on hold.
+
+## Rear driver suspension clearance
+
+Above the two rear driving axles, the authored frame rails tuck in 40 mm per side and sit below the leaf springs. The rails neck in farther at the vertical hangers. The tapered support webs sit 20 mm farther inboard and clear the spring ends. The rail ends still seat against their existing front and rear mounts.
+
+Offline surface checks confirmed clearance from the rear spring packs and hangers using the native split and distant exports. The edited parts also cleared the gearbox, steam runs and the 65 sampled poses per truck. The existing front spring overlaps are outside this rear fit. The editable asset passed its 59-part solid-mesh check. The mod build and James’s in-game check remain on hold.
