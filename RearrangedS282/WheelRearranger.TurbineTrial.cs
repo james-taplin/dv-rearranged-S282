@@ -350,7 +350,7 @@ namespace RearrangedS282
         {
             turbineToolboxLids?.Restore();
             turbineToolboxLids = null;
-            if (turbineForce != null) turbineForce.Car = null;
+            if (turbineForce != null) turbineForce.Unbind();
             turbineFront = turbineRear = null;
             // The body is bound last and must release the wheel renderers first.
             for (int i = turbineLods.Count - 1; i >= 0; i--)
@@ -386,6 +386,33 @@ namespace RearrangedS282
     internal sealed class TurbineTrialForce : MonoBehaviour
     {
         internal TrainCar Car;
+        private TurbineDrive drive;
+
+        internal void BindDrive(LocoSim.Implementations.ReciprocatingSteamEngine engine)
+        {
+            drive?.Release();
+            drive = null;
+            if (!Main.settings.turbineDriveAndSound || MultiplayerSync.InSession) return;
+            if (!(engine is CompoundMainEngine main))
+            {
+                Main.Logger.Warning("Arrangement 56 turbine engine is unavailable. Using the original force trial.");
+                return;
+            }
+            drive = new TurbineDrive(Car, GetComponent<DrivingForce>(), main);
+            main.Turbine = drive;
+        }
+
+        internal void Unbind()
+        {
+            OnDisable();
+            Car = null;
+        }
+
+        private void OnDisable()
+        {
+            drive?.Release();
+            drive = null;
+        }
 
         internal static float Limit(float native, float speed)
         {
@@ -399,7 +426,8 @@ namespace RearrangedS282
         private static float LimitSelected(float force, DrivingForce component)
         {
             var trial = component.GetComponent<TurbineTrialForce>();
-            return trial?.Car == null ? force : Limit(force, trial.Car.GetForwardSpeed());
+            return trial?.Car == null || trial.drive?.OwnsTorque == true ? force :
+                Limit(force, trial.Car.GetForwardSpeed());
         }
 
         internal static void Register(Harmony harmony) => harmony.CreateClassProcessor(typeof(ForcePatch)).Patch();

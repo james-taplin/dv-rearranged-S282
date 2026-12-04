@@ -20,11 +20,25 @@ namespace RearrangedS282
     internal sealed class CompoundMainEngine : ReciprocatingSteamEngine
     {
         internal readonly CompoundSteamCircuit Circuit;
+#if B99_TURBINE_TRIAL
+        internal TurbineDrive Turbine;
+#endif
         private readonly CompoundStageState stageState = new CompoundStageState();
         internal void CompleteStageRestore(bool restore) => stageState.Complete(this, restore);
         internal CompoundMainEngine(CompoundMainDefinition definition):base(definition){Circuit=definition.Circuit;}
         public override void Tick(float delta)
         {
+#if B99_TURBINE_TRIAL
+            if (Turbine != null)
+            {
+                if (Turbine.CanDrive)
+                {
+                    if (delta > 0f) Turbine.Tick(delta);
+                    return;
+                }
+                Turbine.Release();
+            }
+#endif
             if(!Circuit.Active){base.Tick(delta);return;}
             if(!MultiplayerSync.IsSimulationAuthority||delta<=0)return;
             Circuit.TickMain(delta);
