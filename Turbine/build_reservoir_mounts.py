@@ -1,4 +1,4 @@
-"""Author and verify the above-board right reservoir mounts for the S282 trial."""
+"""Author and verify the above-board reservoir mounts for the S282 trial."""
 
 import json
 import math
@@ -23,15 +23,16 @@ SEAT_Z = (7.30, 8.30)
 
 
 def fit_tank(x, y, z):
-    fitted_x = BARREL_X + (x - .795) * TANK_SCALE
+    side = -1 if x < 0 else 1
+    fitted_x = BARREL_X + (abs(x) - .795) * TANK_SCALE
     fitted_y = 2.260 + (y - 1.612) * TANK_SCALE
     # A quarter turn about the fixed barrel axis points the native brackets inward.
-    return (BARREL_X - (fitted_y - BARREL_Y), BARREL_Y + (fitted_x - BARREL_X), z)
+    return (side * (BARREL_X - (fitted_y - BARREL_Y)), BARREL_Y + (fitted_x - BARREL_X), z)
 
 
-def mount(group, finish, straps):
+def mount(group, finish, straps, side=1):
     for z in SEAT_Z:
-        name = f'Reservoir at {z:.2f} m'
+        name = f'{"Left" if side < 0 else "Right"} reservoir at {z:.2f} m'
         # The transverse saddle follows the cylindrical barrel. Two short
         # feet under it land on the crown of the native running board.
         seat = [(BARREL_X - .118, 2.245), (BARREL_X + .118, 2.245)]
@@ -39,20 +40,20 @@ def mount(group, finish, straps):
                  for x in (.118, .100, .075, .050, .025, 0, -.025, -.050, -.075, -.100, -.118)]
         n = len(seat)
         sides = [(i, (i+1)%n, (i+1)%n+n, i+n) for i in range(n)]
-        saddle = mesh(name + ' saddle', [(x, y, end) for end in (z-.048, z+.048) for x,y in seat],
+        saddle = mesh(name + ' saddle', [(side*x, y, end) for end in (z-.048, z+.048) for x,y in seat],
                       [tuple(range(n)), tuple(range(n, 2*n)), *sides], finish, group)
         bevel = saddle.modifiers.new('Rounded casting edges', 'BEVEL')
         bevel.width, bevel.segments = .004, 3
-        for side in (-1, 1):
-            x = BARREL_X + side * .092
-            block(f'{name} foot {side:+}', (x-.022, x+.022), (2.220, 2.246),
+        for offset in (-1, 1):
+            x = side * (BARREL_X + offset * .092)
+            block(f'{name} foot {offset:+}', (x-.022, x+.022), (2.220, 2.246),
                   (z-.060, z+.060), finish, group, .004)
-        revolved(name + ' retaining band', (BARREL_X, BARREL_Y, 0), 2,
+        revolved(name + ' retaining band', (side*BARREL_X, BARREL_Y, 0), 2,
                  [(z-.017, .143), (z-.017, .149), (z+.017, .149), (z+.017, .143)],
                  straps, group, sides=48, bore=True)
 
 
-def verify_fit(exports, group):
+def verify_fit(exports, group, side):
     spans = extension_spans()
     for lod in (0, 1):
         data = {part['part']: part for part in json.loads((exports / f'lms-lod{lod}.json').read_text(encoding='utf-8-sig'))}
@@ -70,11 +71,12 @@ def verify_fit(exports, group):
                 faces.append(tuple(range(start, len(verts))))
             return BVHTree.FromPolygons(verts, faces)
 
-        verts, faces = native('s282a_air_tank_r')
+        suffix = 'l' if side < 0 else 'r'
+        verts, faces = native('s282a_air_tank_' + suffix)
         fitted = [fit_tank(*p) for p in verts]
-        assert max(fitted[i][0] for face in faces for i in face) < 1.173
+        assert max(abs(fitted[i][0]) for face in faces for i in face) < 1.173
         tank = BVHTree.FromPolygons(fitted, faces)
-        shell, deck, rail = [stretched(name) for name in ('s282a_body', 's282a_running_boards', 's282a_handrail_r')]
+        shell, deck, rail = [stretched(name) for name in ('s282a_body', 's282a_running_boards', 's282a_handrail_' + suffix)]
         brackets = 0
         for points, polys, lo, hi in islands(verts, faces):
             part = BVHTree.FromPolygons([fit_tank(*p) for p in points], polys)
@@ -86,6 +88,8 @@ def verify_fit(exports, group):
         assert brackets == 2
         assert not any(tank.overlap(tree) for tree in (deck, rail)), f'Tank interference at LOD{lod}'
         for part in group.objects:
+            if not part.name.startswith('Left' if side < 0 else 'Right'):
+                continue
             evaluated = part.evaluated_get(bpy.context.evaluated_depsgraph_get())
             points = [evaluated.matrix_world @ v.co for v in evaluated.data.vertices]
             hardware = BVHTree.FromPolygons([(-v.y, v.z, v.x) for v in points],
@@ -102,9 +106,11 @@ def main():
     finish = material('S282 frame preview', (.058, .075, .083), .48, .38)
     straps = material('Dark machined steel', (.124, .139, .181), .6, .36)
     mount(group, finish, straps)
+    mount(group, finish, straps, -1)
     verify_meshes(group)
     if '--fit' in sys.argv:
-        verify_fit(Path(sys.argv[sys.argv.index('--fit') + 1]).resolve(), group)
+        for side in (-1, 1):
+            verify_fit(Path(sys.argv[sys.argv.index('--fit') + 1]).resolve(), group, side)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'models' / 's282_turbine_reservoir_mounts.blend'), compress=True)
 

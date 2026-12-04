@@ -17,9 +17,25 @@ RIGHT_RUN = (
 )
 RIGHT_RADIUS = .165
 LEFT_RUN = (
-    (-1.145, 1.805, 5.34), (-1.145, 1.805, 8.48),
+    (-1.095, 1.930, 5.44), (-1.095, 1.930, 8.68),
 )
-LEFT_RADIUS = .100
+LEFT_RADIUS = .165
+
+
+def blend_casting(casting, parts, smoothing):
+    for part in parts:
+        with bpy.context.temp_override(object=casting):
+            union = casting.modifiers.new('Join full-bore casting', 'BOOLEAN')
+            union.operation, union.object = 'UNION', part
+            bpy.ops.object.modifier_apply(modifier=union.name)
+        bpy.data.objects.remove(part, do_unlink=True)
+    with bpy.context.temp_override(object=casting):
+        blend = casting.modifiers.new('Blend manifold shoulders', 'REMESH')
+        blend.mode, blend.voxel_size, blend.use_smooth_shade = 'VOXEL', .010, True
+        bpy.ops.object.modifier_apply(modifier=blend.name)
+        smooth = casting.modifiers.new('Round the junction', 'SMOOTH')
+        smooth.factor, smooth.iterations = 1.0, smoothing
+        bpy.ops.object.modifier_apply(modifier=smooth.name)
 
 
 def make_forward_manifold(group, ports, steel):
@@ -38,29 +54,17 @@ def make_forward_manifold(group, ports, steel):
                      [(-.320, .105), (-.260, .125), (-.200, .152),
                       (-.130, .164), (-.070, RIGHT_RADIUS), (.036, RIGHT_RADIUS)],
                      steel, group, sides=48)
-    def join(part):
-        with bpy.context.temp_override(object=merge):
-            union = merge.modifiers.new('Join full-bore trunk', 'BOOLEAN')
-            union.operation, union.object = 'UNION', part
-            bpy.ops.object.modifier_apply(modifier=union.name)
-        bpy.data.objects.remove(part, do_unlink=True)
-
+    parts = []
     for numbers, path in branches:
-        join(tube(f'Inlet trunk {numbers[0]}', rounded(path, .16), .090, None, group, steel, sides=40))
+        parts.append(tube(f'Inlet trunk {numbers[0]}', rounded(path, .16), .090, None, group, steel, sides=40))
         for number in numbers:
             face, _ = ports[f'Forward steam inlet {number}']
             # Bias the tubular socket toward the collector to clear the barrel.
             face.x += .023
-            join(revolved(f'Round turbine socket {number}', face, 1,
-                          [(-.012, .049), (.005, .057), (.037, .069), (.112, .073)],
-                          steel, group, sides=36))
-    with bpy.context.temp_override(object=merge):
-        blend = merge.modifiers.new('Blend manifold shoulders', 'REMESH')
-        blend.mode, blend.voxel_size, blend.use_smooth_shade = 'VOXEL', .010, True
-        bpy.ops.object.modifier_apply(modifier=blend.name)
-        smooth = merge.modifiers.new('Round the junction', 'SMOOTH')
-        smooth.factor, smooth.iterations = 1.0, 18
-        bpy.ops.object.modifier_apply(modifier=smooth.name)
+            parts.append(revolved(f'Round turbine socket {number}', face, 1,
+                                  [(-.012, .049), (.005, .057), (.037, .069), (.112, .073)],
+                                  steel, group, sides=36))
+    blend_casting(merge, parts, 18)
 
 
 def make_live_routes(group, steel, joint):
@@ -70,21 +74,23 @@ def make_live_routes(group, steel, joint):
     start, axis = ports['Reverse steam inlet']
     assert axis.dot(Vector((0, 1, 0))) > .999
     lx, ly, lz = LEFT_RUN[0]
-    left = [start, (start.x, 1.976, start.z), (-.99, 1.970, 4.82),
-            (lx, ly, 5.11), (lx, ly, lz-.085)]
-    tube('Reverse turbine inlet neck', rounded(left, .12), .046, .008, group, steel)
-    revolved('Reverse feed diffuser', (lx, ly, lz), 2,
-             [(-.093, .048), (-.081, .048), (-.005, .101), (.010, .101),
-              (.010, .090), (-.005, .090), (-.081, .038), (-.093, .038)],
-             joint, group, sides=32, bore=True)
+    # A full-bore swept casting sits on a broad round saddle over the
+    # original inlet. The native socket is enclosed inside the saddle.
+    left = [(-.895, 1.890, start.z-.099), (-.91, 1.907, start.z+.126),
+            (lx, ly, 5.195), (lx, ly, lz+.021)]
+    manifold = tube('Reverse full-bore turbine manifold', rounded(left, .175), LEFT_RADIUS, None,
+                    group, steel, sides=48)
+    saddle = revolved('Reverse manifold turbine saddle', (start.x-.017, start.y, start.z), 1,
+                      [(-.018, .111), (-.004, .122), (.025, .131), (.085, .144), (.145, .145)],
+                      steel, group, sides=48)
+    blend_casting(manifold, [saddle], 10)
     tube('Lagged reverse feed below deck', tuple(map(Vector, LEFT_RUN)), LEFT_RADIUS, .010,
          group, steel, sides=32)
-    flange('Reverse inlet union', start, 1, .053, .018, .021, group, joint)
     tube('Lagged forward feed below deck', rounded(RIGHT_RUN, .13), RIGHT_RADIUS, .010, group, steel, sides=32)
     for side, x, y, radius in (('Forward', *RIGHT_RUN[-1][:2], RIGHT_RADIUS), ('Reverse', lx, ly, LEFT_RADIUS)):
         for z in (5.43, 6.55, 7.61):
             flange(f'{side} lagging band at {z:.2f}', (x, y, z), 2, radius+.005, .012, .029, group, joint)
-        flange(f'{side} lagging collar at the front takeoff', (x, y, 8.648 if side == 'Forward' else 8.448), 2,
+        flange(f'{side} lagging collar at the front takeoff', (x, y, 8.648), 2,
                radius+.008, .014, .059, group, joint)
     assert max(v.co.z for obj in group.objects for v in obj.data.vertices) < 2.12
 

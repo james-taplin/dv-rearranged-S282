@@ -68,7 +68,7 @@ namespace RearrangedS282
                 int relievedRibs = 0;
                 int coarseStacks = 0;
                 islands |= turbinePilot;
-                if (turbineBody && (part == "s282a_air_tank_r" || part == "s282a_stack"))
+                if (turbineBody && (part == "s282a_air_tank_r" || part == "s282a_air_tank_l" || part == "s282a_stack"))
                 {
                     // Split LODs can share unused body vertices. Use the drawn
                     // triangles so the fitted part bounds cover its own mesh.
@@ -77,7 +77,7 @@ namespace RearrangedS282
                     if (part == "s282a_stack")
                         SeatTurbineStackHood(fitting);
                     else
-                        Transform(fitting, TurbineBodyFit.RightReservoirFit);
+                        Transform(fitting, TurbineBodyFit.ReservoirFit(part == "s282a_air_tank_l"));
                     Transform(fitting, toCar.inverse);
                     fitting.name = "Rearranged turbine " + part;
                     owned.Remove(fitting);
@@ -119,9 +119,9 @@ namespace RearrangedS282
                             coarseStacks++;
                             continue;
                         }
-                        if (turbineComposite && TurbineBodyFit.IsRightReservoir(bounds))
+                        if (turbineComposite && TurbineBodyFit.IsReservoir(bounds))
                         {
-                            Transform(section, TurbineBodyFit.RightReservoirFit);
+                            Transform(section, TurbineBodyFit.ReservoirFit(bounds.center.x < 0f));
                             pieces.Add(section);
                             continue;
                         }

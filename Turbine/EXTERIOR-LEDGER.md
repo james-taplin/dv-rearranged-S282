@@ -130,3 +130,11 @@ Offline sections showed two separate branches at the turbine and a single closed
 ## Tubular forward turbine connections
 
 The 180 mm branches now extend back as round collectors with short tubular sockets over all four turbine inlet faces. The junction is blended into the existing 330 mm manifold. Offline sections show two separate branches at the turbine and one after the merge. All four socket joints seated and the revised shape cleared the checked split-body geometry. The saved source passed the 403-mesh in-memory export check. The mod build and in-game check remain on hold.
+
+## Left reservoir and full-bore reverse steam pipe
+
+The left reservoir now uses the mirrored right-hand fit. Its original stand-offs turn into the boiler, its plate moves to the outward face with its original orientation, and the crossover and drain connect at the raised position. The split and distant bodies use the same fit.
+
+A 330 mm reverse live-steam pipe runs under the left board, through the existing gap and into the common smokebox header. At the turbine, the full-bore pipe blends into a round casting seated on the original inlet. The exhaust route remains separate.
+
+Both measured split levels showed the left stand-offs and mounting feet seated. Offline checks confirmed the reverse inlet, manifold, riser and collar joints and clearance through the paired gaps in the split, distant, player and item mesh exports. The source models are ready for the next mod build. The build and in-game check remain on hold.

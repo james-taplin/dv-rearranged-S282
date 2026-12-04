@@ -24,32 +24,20 @@ TANK_DRAIN = fit_tank(.795, 1.830, 6.9353)
 def make_front_services(steam, air, steel, joint, copper):
     for label, run, edge, header, radius, bend in (
         ('Forward', RIGHT_RUN, 1.286, 1.140, RIGHT_RADIUS, 8.96),
-        ('Reverse', LEFT_RUN, -1.307, -1.080, LEFT_RADIUS, 8.83),
+        ('Reverse', LEFT_RUN, -1.286, -1.080, LEFT_RADIUS, 8.96),
     ):
         end = Vector(run[-1])
         tangent = (end - Vector(run[-2])).normalized()
-        # The right riser sweeps through the deck gap. The left run retains
-        # its existing approach. Both enter the original common header.
-        forward = label == 'Forward'
-        end_x = header + (.190 if forward else -.073)
-        if forward:
-            turn = [end, end + tangent * .085, (edge, end.y+.028, bend),
-                    (1.435, 2.575, 9.48), (end_x, 2.575, 9.48)]
-        else:
-            turn = [end, end+tangent*.065, (edge, end.y, bend), (edge, 2.575, 9.48),
-                    (end_x, 2.575, 9.48)]
-        tube(f'{label} smokebox header branch', rounded(turn, .22 if forward else .19), radius, .010 if forward else .008,
+        side = 1 if edge > 0 else -1
+        end_x = header + side*.190
+        turn = [end, end + tangent * .085, (edge, end.y+.028, bend),
+                (side*1.435, 2.575, 9.48), (end_x, 2.575, 9.48)]
+        tube(f'{label} smokebox header branch', rounded(turn, .22), radius, .010,
              steam, steel, sides=32)
-        if forward:
-            revolved('Forward tapered connection at header', (0, 2.575, 9.48), 0,
-                     [(header-.012, .076), (header+.006, .076), (end_x, .165),
-                      (end_x+.014, .165), (end_x+.014, .154), (end_x, .154),
-                      (header+.006, .063), (header-.012, .063)], joint, steam, bore=True)
-        else:
-            revolved('Reverse tapered connection at header', (0, 2.575, 9.48), 0,
-                     [(end_x-.013, .103), (end_x, .103), (header-.012, .075),
-                      (header+.011, .075), (header+.011, .061), (header-.012, .061),
-                      (end_x, .091), (end_x-.013, .091)], joint, steam, bore=True)
+        revolved(f'{label} tapered connection at header', (0, 2.575, 9.48), 0,
+                 [(header-side*.012, .076), (header+side*.006, .076), (end_x, .165),
+                  (end_x+side*.014, .165), (end_x+side*.014, .154), (end_x, .154),
+                  (header+side*.006, .063), (header-side*.012, .063)], joint, steam, bore=True)
 
     discharge = [PUMP_DISCHARGE, (.79555, 1.82897, 8.898), (.972, 1.940, 8.89),
                  (1.000, 2.155, 9.016), (1.000, 2.365, 9.016),
@@ -76,6 +64,20 @@ def make_front_services(steam, air, steel, joint, copper):
          .003, air, copper, sides=16)
     flange('Right reservoir drain collar', (1.0, 2.301, 6.877), 1,
            .020, .008, .019, air, joint)
+
+    # Keep the native cross-pipe and extend its outlet through the left gap.
+    inlet = fit_tank(-.795, 1.830, 8.9483)
+    tube('Left reservoir discharge extension', rounded(
+        [(-.794, 1.83, 8.944), (-.851, 1.83, 8.969), (-.870, 1.948, 8.934),
+         (-.870, 2.305, 8.99), (-.970, 2.416, 9.019), (*inlet[:2], 9.011), inlet],
+        .065), .020, .004, air, copper, sides=16)
+    flange('Native left crossover sleeve', (-.794, 1.83, 8.929), 2,
+           .025, .006, .032, air, joint)
+    drain = fit_tank(-.795, 1.830, 6.9353)
+    tube('Left reservoir drain and cock', rounded(
+        [drain, (*drain[:2], 6.90), (-1.000, 2.350, 6.877), (-1.000, 2.285, 6.877)],
+        .021), .013, .003, air, copper, sides=16)
+    flange('Left reservoir drain collar', (-1.0, 2.301, 6.877), 1, .020, .008, .019, air, joint)
 
 
 def main():
