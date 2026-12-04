@@ -308,6 +308,9 @@ namespace RearrangedS282
 
         internal void Restore()
         {
+#if B99_TURBINE_TRIAL
+            (MainEngine as CompoundMainEngine)?.Turbine?.Release();
+#endif
             compound?.Suspend();
             if (rear == null) return;
             rear.Disable();

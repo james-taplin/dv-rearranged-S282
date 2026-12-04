@@ -12,21 +12,28 @@ namespace RearrangedS282
 
         internal const float ReservoirCrossSection = .70f;
         private static readonly Vector3 ReservoirAxis = new Vector3(1f, 2.4155f, 0f);
-        internal static readonly Vector3 LubricatorShift = new Vector3(0f, -.255f, -.825f);
-        internal static readonly Matrix4x4 RightReservoirFit =
+        internal static readonly Vector3 LubricatorShift = new Vector3(-.340f, -.645f, -.650f);
+        private static readonly Matrix4x4 RightReservoirFit =
             Matrix4x4.Translate(ReservoirAxis) * Matrix4x4.Rotate(Quaternion.AngleAxis(90f, Vector3.forward)) *
             Matrix4x4.Translate(-ReservoirAxis) *
             Matrix4x4.Translate(new Vector3(1f - .795f * ReservoirCrossSection,
                 2.260f - 1.612f * ReservoirCrossSection, 0f)) *
             Matrix4x4.Scale(new Vector3(ReservoirCrossSection, ReservoirCrossSection, 1f));
 
-        internal static Vector3 RightReservoirPlatePosition(Vector3 native) =>
-            new Vector3(1.149f, ReservoirAxis.y, native.z);
+        private static readonly Matrix4x4 ReservoirReflection = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
+        private static readonly Matrix4x4 LeftReservoirFit = ReservoirReflection * RightReservoirFit * ReservoirReflection;
 
-        // Measured air-line opening from build_front_services, rounded outward.
+        internal static Matrix4x4 ReservoirFit(bool left) => left ? LeftReservoirFit : RightReservoirFit;
+
+        internal static Vector3 ReservoirPlatePosition(Vector3 native) =>
+            new Vector3(Mathf.Sign(native.x) * 1.149f, ReservoirAxis.y, native.z);
+
+        // Paired gaps in the front running boards at the manifold riser.
+        // The right-hand gap also clears the existing air line.
         internal static readonly Bounds[] BoardOpenings =
         {
-            Opening(.9715f, 1.0280f, 8.9855f, 9.0440f)
+            Opening(-1.26f, -.69f, 8.76f, 9.86f),
+            Opening(.69f, 1.26f, 8.76f, 9.86f)
         };
 
         private static Bounds Opening(float left, float right, float rear, float front)
@@ -48,10 +55,14 @@ namespace RearrangedS282
             return false;
         }
 
-        internal static bool IsRightReservoir(Bounds b) =>
-            b.min.x > .55f && b.min.x < .62f && b.max.x > .97f && b.max.x < 1.03f &&
-            b.min.y > 1.59f && b.min.y < 1.66f && b.max.y > 2.02f && b.max.y < 2.22f &&
-            b.min.z > 6.90f && b.min.z < 6.98f && b.max.z > 8.90f && b.max.z < 8.97f;
+        internal static bool IsReservoir(Bounds b)
+        {
+            float inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            return b.min.x * b.max.x > 0f && inner > .55f && inner < .62f && outer > .97f && outer < 1.03f &&
+                b.min.y > 1.59f && b.min.y < 1.66f && b.max.y > 2.02f && b.max.y < 2.22f &&
+                b.min.z > 6.90f && b.min.z < 6.98f && b.max.z > 8.90f && b.max.z < 8.97f;
+        }
 
         internal static bool IsCoarseStack(Bounds b) =>
             b.min.x > -.48f && b.min.x < -.46f && b.max.x > .46f && b.max.x < .48f &&
@@ -72,6 +83,36 @@ namespace RearrangedS282
             bool rearBar = inner > .085f && outer < .20f && b.min.y > .727f && b.max.y < .852f &&
                 b.min.z > -2.28f && b.min.z < -2.24f && b.max.z > .84f && b.max.z < .89f;
             return longRod || rearBar;
+        }
+
+        // The split body retains the right-hand cylinder linkage cross-rod,
+        // guides and tabs as separate islands in the original cylinder bay.
+        internal static bool IsOrphanedFrontLinkage(Bounds b)
+        {
+            if (b.min.z <= 8.65f || b.max.z >= 8.86f) return false;
+            bool tab = b.min.x > .563f && b.min.x < .566f && b.max.x > .585f && b.max.x < .589f &&
+                b.min.y > .91f && b.min.y < .94f && b.max.y > 1.105f && b.max.y < 1.111f;
+            bool rigging = b.min.x > .20f && b.max.x < .712f && b.min.y > 1.04f && b.max.y < 1.146f &&
+                b.min.z > 8.685f && b.max.z < 8.812f;
+            return tab || rigging;
+        }
+
+        internal static bool IsInboardDriverSuspension(Bounds b)
+        {
+            if (b.min.x * b.max.x <= 0f || b.min.z < 2.47f || b.max.z > 8.74f) return false;
+            float inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            // LOD0 has one linked inner web per side and separate lower seats.
+            bool linkedWeb = inner > .167f && inner < .170f && outer > .449f && outer < .451f &&
+                b.min.y > .508f && b.min.y < .512f && b.max.y > 1.926f && b.max.y < 1.930f && b.size.z > 6.23f;
+            bool lowerSeat = inner > .353f && inner < .356f && outer > .378f && outer < .382f &&
+                b.min.y > .532f && b.min.y < .536f && b.max.y > .600f && b.max.y < .604f;
+            // LOD1 bakes the individual pedestal cheeks and springs into the body.
+            bool cheek = inner > .300f && inner < .304f && outer > .351f && outer < .355f &&
+                b.min.y > .508f && b.min.y < .512f && b.max.y > 1.631f && b.max.y < 1.636f;
+            bool spring = inner > .374f && inner < .378f && outer > .612f && outer < .616f &&
+                b.min.y > .624f && b.min.y < .628f && b.max.y > .969f && b.max.y < .974f;
+            return linkedWeb || lowerSeat || cheek || spring;
         }
 
         internal static bool IsFrontStep(Bounds b)

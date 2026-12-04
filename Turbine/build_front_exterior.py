@@ -19,16 +19,28 @@ def make(group, paint, metal, screen, enamel):
     def box(name, x, y, z, finish=paint, edge=.008):
         return block(name, x, y, z, finish, group, edge)
 
-    # Bridge the original buffer beam with a shallow service chest. The dark
-    # backing and separate louvres leave a readable recess at model scale.
-    box('Grille housing back', (-.704, .704), (1.236, 1.656), (10.968, 11.359), edge=.046)
-    box('Recessed grille backing', (-.599, .599), (1.289, 1.605), (11.34, 11.367), screen)
+    # Grow the service chest upward and forward from its rear lower edge.
+    # Keep the grille width between the native grab rails.
+    def chest_y(y):
+        return 1.235 + (y - 1.235) * 1.30
+
+    def chest_z(z):
+        return 10.968 + (z - 10.968) * 1.19
+
+    def chest_panel(name, x, y, z, finish=paint, edge=.008):
+        return box(name, x, tuple(map(chest_y, y)), tuple(map(chest_z, z)), finish, edge)
+
+    chest_panel('Grille housing back', (-.704, .704), (1.236, 1.656), (10.968, 11.359), edge=.046)
+    chest_panel('Recessed grille backing', (-.599, .599), (1.289, 1.605), (11.34, 11.367), screen)
     for label, side in (('Left', -1), ('Right', 1)):
         across = lambda inside, outside: tuple(sorted((side*inside, side*outside)))
-        box(label + ' grille jamb', across(.593, .707), (1.236, 1.657), (11.326, 11.438), edge=.026)
-        box(label + ' chest foot', across(.36, .63), (1.109, 1.255), (11.025, 11.291), edge=.019)
+        chest_panel(label + ' grille jamb', across(.593, .707), (1.236, 1.657), (11.326, 11.438), edge=.026)
+        # The sole sits into the native deck at Y 1.0387, forward of its rear cut-out.
+        foot = [(1.032, 11.121), (1.032, 11.412), (1.066, 11.412), (1.066, 11.385),
+                (1.263, 11.346), (1.263, 11.151), (1.066, 11.141), (1.066, 11.121)]
+        extrusion(label + ' chest foot', foot, *across(.36, .63), paint, group, .010)
         for y in (1.286, 1.606):
-            revolved(label + f' grille fastener {y:.2f}', (side*.632, y, 11.431), 2,
+            revolved(label + f' grille fastener {y:.2f}', (side*.632, chest_y(y), chest_z(11.431)), 2,
                      [(0, .015), (.013, .015), (.018, .011)], metal, group, sides=8)
 
         # Use the native step centres and heights so the footholds continue
@@ -61,11 +73,12 @@ def make(group, paint, metal, screen, enamel):
               -.449, .449, paint, group, .008)
 
     for name, y in (('Grille lower frame', (1.235, 1.285)), ('Grille upper frame', (1.607, 1.665))):
-        box(name, (-.706, .706), y, (11.325, 11.439), edge=.021)
+        chest_panel(name, (-.706, .706), y, (11.325, 11.439), edge=.021)
     for index in range(8):
         y = 1.303 + index*.040
-        extrusion(f'Grille louvre {index+1}', [(y, 11.365), (y+.009, 11.393),
-                  (y+.019, 11.389), (y+.012, 11.365)], -.597, .597, metal, group, .002)
+        profile = [(y, 11.365), (y+.009, 11.393), (y+.019, 11.389), (y+.012, 11.365)]
+        extrusion(f'Grille louvre {index+1}', [(chest_y(y), chest_z(z)) for y, z in profile],
+                  -.597, .597, metal, group, .002)
 
     # Fit a blank conversion plate to the donor door. The locomotive's
     # existing side plates still carry the live in-game identity.

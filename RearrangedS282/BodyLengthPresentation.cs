@@ -41,10 +41,12 @@ namespace RearrangedS282
                         var filter = root.GetComponentsInChildren<MeshFilter>(true).SingleOrDefault(f => f.name == name);
                         if (filter == null) throw new InvalidOperationException("Missing turbine pilot fitting: " + name);
                         owner.Shape(car, filter, layout, name);
-                        const string reservoir = "s282a_air_tank_r";
-                        var tankFilter = root.Find(reservoir)?.GetComponent<MeshFilter>();
-                        if (tankFilter == null) throw new InvalidOperationException("Missing turbine right air reservoir.");
-                        owner.Shape(car, tankFilter, layout, reservoir);
+                        foreach (string reservoir in new[] { "s282a_air_tank_r", "s282a_air_tank_l" })
+                        {
+                            var tankFilter = root.Find(reservoir)?.GetComponent<MeshFilter>();
+                            if (tankFilter == null) throw new InvalidOperationException("Missing turbine air reservoir: " + reservoir);
+                            owner.Shape(car, tankFilter, layout, reservoir);
+                        }
                         const string stack = "s282a_stack";
                         var stackFilter = root.Find(stack)?.GetComponent<MeshFilter>();
                         if (stackFilter == null) throw new InvalidOperationException("Missing turbine stack fitting.");
@@ -129,8 +131,8 @@ namespace RearrangedS282
                     var plate = car.transform.Find(name);
                     if (plate == null) continue;
                     var native = car.transform.InverseTransformPoint(plate.position);
-                    if (native.x > 0f)
-                        Move(car, plate, TurbineBodyFit.RightReservoirPlatePosition(native) - native);
+                    if (native.x != 0f)
+                        Move(car, plate, TurbineBodyFit.ReservoirPlatePosition(native) - native);
                 }
             }
 #endif

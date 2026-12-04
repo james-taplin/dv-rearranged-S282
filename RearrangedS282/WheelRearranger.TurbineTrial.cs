@@ -27,6 +27,7 @@ namespace RearrangedS282
         private MeshRenderer turbinePaintSource;
         private Material turbinePaintMaterial;
         private ExplosionModelHandler turbineExplosion;
+        private ThreeCylinderFrontSteps.Result turbineToolboxLids;
 
         private void ApplyTurbineTrial()
         {
@@ -75,10 +76,12 @@ namespace RearrangedS282
                 "s282a_oil_lines_f", "s282a_oil_lines_r", "s282a_reach_rod_support",
                 "s282a_frame_left", "s282a_frame_right", "s282a_subframe_left", "s282a_subframe_right",
                 "s282a_trailing_suspension_l", "s282a_trailing_suspension_r",
-                "s282a_pilot_tubes", "s282a_steps_l", "s282a_steps_r"
+                "s282a_pilot_tubes", "s282a_steps_l", "s282a_steps_r", "s282a_toolbox"
             };
             foreach (var renderer in transform.Find("LocoS282A_Body").GetComponentsInChildren<MeshRenderer>(true))
                 if (oldParts.Contains(renderer.name)) renderer.enabled = false;
+            turbineToolboxLids = new ThreeCylinderFrontSteps.Result();
+            ThreeCylinderFrontSteps.HideToolboxLids(loco, turbineToolboxLids);
 
             // Keep the third driver's counterweight and the pin's seat. Only
             // shorten the part that projected through the former main rod.
@@ -345,7 +348,9 @@ namespace RearrangedS282
 
         private void SuspendTurbineTrial()
         {
-            if (turbineForce != null) turbineForce.Car = null;
+            turbineToolboxLids?.Restore();
+            turbineToolboxLids = null;
+            if (turbineForce != null) turbineForce.Unbind();
             turbineFront = turbineRear = null;
             // The body is bound last and must release the wheel renderers first.
             for (int i = turbineLods.Count - 1; i >= 0; i--)
@@ -381,6 +386,45 @@ namespace RearrangedS282
     internal sealed class TurbineTrialForce : MonoBehaviour
     {
         internal TrainCar Car;
+        private TurbineDrive drive;
+        internal TurbineAudio ActiveAudio => drive?.CanDrive == true ? drive.Audio : null;
+
+        internal void BindDrive(LocoSim.Implementations.ReciprocatingSteamEngine engine)
+        {
+            drive?.Release();
+            drive = null;
+            if (!Main.settings.turbineDriveAndSound || MultiplayerSync.InSession) return;
+            if (!(engine is CompoundMainEngine main))
+            {
+                Main.Logger.Warning("Arrangement 56 turbine engine is unavailable. Using the original force trial.");
+                return;
+            }
+            try
+            {
+                drive = new TurbineDrive(Car, GetComponent<DrivingForce>(), main);
+                drive.Audio = TurbineAudio.Create(Car, drive, main.chuffEventReadOut.id);
+                main.Turbine = drive;
+                ArticulatedEffects.StopTurbineChuffs(Car, drive.Audio);
+            }
+            catch (Exception ex)
+            {
+                drive?.Release();
+                drive = null;
+                Main.Logger.LogException("Turbine sound setup failed. Using the original arrangement 56 trial", ex);
+            }
+        }
+
+        internal void Unbind()
+        {
+            OnDisable();
+            Car = null;
+        }
+
+        private void OnDisable()
+        {
+            drive?.Release();
+            drive = null;
+        }
 
         internal static float Limit(float native, float speed)
         {
@@ -394,7 +438,8 @@ namespace RearrangedS282
         private static float LimitSelected(float force, DrivingForce component)
         {
             var trial = component.GetComponent<TurbineTrialForce>();
-            return trial?.Car == null ? force : Limit(force, trial.Car.GetForwardSpeed());
+            return trial?.Car == null || trial.drive?.OwnsTorque == true ? force :
+                Limit(force, trial.Car.GetForwardSpeed());
         }
 
         internal static void Register(Harmony harmony) => harmony.CreateClassProcessor(typeof(ForcePatch)).Patch();

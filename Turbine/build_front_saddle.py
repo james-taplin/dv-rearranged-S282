@@ -26,6 +26,18 @@ def across(sign, low, high):
     return sorted((sign * low, sign * high))
 
 
+def smokebox_shoe(label, sign, cast, group):
+    # Crown follows the retained smokebox across both sides. The original
+    # low shoulders were part of the donor cylinder box that the turbine retires.
+    crown = [(sign*x, y) for x, y in ((.245, 1.816), (.320, 1.833), (.372, 1.866), (.422, 1.905))]
+    outline = crown + [(x, y-.062) for x, y in reversed(crown)]
+    count = len(outline)
+    points = [(x, y, z) for z in (SADDLE_REAR, SADDLE_FRONT) for x, y in outline]
+    faces = [tuple(range(count)), tuple(range(count, 2*count))]
+    faces.extend((i, (i+1) % count, (i+1) % count + count, i+count) for i in range(count))
+    mesh(f'{label} smokebox saddle shoe', points, faces, cast, group)
+
+
 def make(group, guides, cast, joint):
     # The native box is replaced locally by twin open rails. Keep the low
     # exhaust corridor between them and return to the retained pilot extension.
@@ -50,17 +62,15 @@ def make(group, guides, cast, joint):
         tie_edge = 0.568 if sign < 0 else 0.250
         block(f'{label} forward pilot tie plate', across(sign, 0.181, tie_edge), (1.035, 1.148),
               (10.31, 10.60), cast, group, 0.015)
-        # Transfer saddle loads into the centre crossmember while following
-        # the lower native shoulders around |X| .219–.397 and Y 1.466–1.562.
-        web = [(1.12, 9.25), (1.12, 9.78), (1.36, 9.70), (1.55, 9.63),
-               (1.55, 9.36), (1.37, 9.31)]
+        # Carry the contoured shoe down to a bolted foot on the crossmember.
+        web = [(1.16, 9.29), (1.16, 9.74), (1.45, 9.70), (1.797, 9.61),
+               (1.797, 9.38), (1.45, 9.32)]
         extrusion(f'{label} saddle web', web, *across(sign, 0.248, 0.354), cast, group, 0.018)
-        block(f'{label} saddle foot', across(sign, 0.21, 0.45), (1.427, 1.485),
-              (SADDLE_REAR, SADDLE_FRONT), joint, group, 0.011)
-        block(f'{label} outer saddle seat', across(sign, 0.350, 0.443), (1.458, 1.565),
-              (9.37, 9.63), cast, group, 0.008)
+        block(f'{label} saddle foot', across(sign, 0.21, 0.45), (1.172, 1.231),
+              (9.295, 9.735), joint, group, 0.011)
+        smokebox_shoe(label, sign, cast, group)
         for z in (9.37, 9.62):
-            revolved(f'{label} saddle foot bolt {z:.2f}', (sign*0.398, 1.485, z), 1,
+            revolved(f'{label} saddle foot bolt {z:.2f}', (sign*0.398, 1.228, z), 1,
                      [(0, 0.021), (0.020, 0.021), (0.025, 0.017)], joint, group, sides=6)
     block('Rear transverse brace below the ducts', (-0.560, 0.560), (1.085, 1.255),
           (8.11, 8.25), cast, group, 0.018)

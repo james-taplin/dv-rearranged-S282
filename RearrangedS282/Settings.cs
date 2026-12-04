@@ -40,6 +40,10 @@ namespace RearrangedS282
 
 		[Header("Reapply wheel arrangement to update")]
 		[Space(5)]
+#if B99_TURBINE_TRIAL
+		[Draw("6-8-6 turbine drive and sound (single player, reapply):", Height = HEIGHT)]
+		public bool turbineDriveAndSound;
+#endif
 		[Header("Trailing truck style")]
 		[Draw("4-4-2 trailing truck style:", DrawType.ToggleGroup)] public X82Options x42Options = X82Options.vanilla;
 		[Draw("4-6-2 trailing truck style:", DrawType.ToggleGroup)] public X102Options x62Options = X102Options.vanilla;

@@ -68,7 +68,7 @@ namespace RearrangedS282
                 int relievedRibs = 0;
                 int coarseStacks = 0;
                 islands |= turbinePilot;
-                if (turbineBody && (part == "s282a_air_tank_r" || part == "s282a_stack"))
+                if (turbineBody && (part == "s282a_air_tank_r" || part == "s282a_air_tank_l" || part == "s282a_stack"))
                 {
                     // Split LODs can share unused body vertices. Use the drawn
                     // triangles so the fitted part bounds cover its own mesh.
@@ -77,7 +77,7 @@ namespace RearrangedS282
                     if (part == "s282a_stack")
                         SeatTurbineStackHood(fitting);
                     else
-                        Transform(fitting, TurbineBodyFit.RightReservoirFit);
+                        Transform(fitting, TurbineBodyFit.ReservoirFit(part == "s282a_air_tank_l"));
                     Transform(fitting, toCar.inverse);
                     fitting.name = "Rearranged turbine " + part;
                     owned.Remove(fitting);
@@ -98,7 +98,10 @@ namespace RearrangedS282
                         if ((turbinePilot || turbineCoarse) && TurbineBodyFit.IsSlattedPilot(bounds) ||
                             turbineCoarse && TurbineBodyFit.IsFrontStep(bounds))
                             continue;
-                        if (turbineBody && part == "s282a_body" && TurbineBodyFit.IsSupersededRearRigging(bounds))
+                        if (turbineComposite && ThreeCylinderFrontSteps.IsToolboxIsland(bounds.min, bounds.max))
+                            continue;
+                        if (turbineBody && part == "s282a_body" &&
+                            (TurbineBodyFit.IsSupersededRearRigging(bounds) || TurbineBodyFit.IsOrphanedFrontLinkage(bounds)))
                             continue;
 #endif
                         if(FixedChassis(bounds))shift=0f;
@@ -116,9 +119,9 @@ namespace RearrangedS282
                             coarseStacks++;
                             continue;
                         }
-                        if (turbineComposite && TurbineBodyFit.IsRightReservoir(bounds))
+                        if (turbineComposite && TurbineBodyFit.IsReservoir(bounds))
                         {
-                            Transform(section, TurbineBodyFit.RightReservoirFit);
+                            Transform(section, TurbineBodyFit.ReservoirFit(bounds.center.x < 0f));
                             pieces.Add(section);
                             continue;
                         }
@@ -136,7 +139,10 @@ namespace RearrangedS282
                             pieces.Add(section);
                             continue;
                         }
-                        if (turbineComposite && TurbineBodyFit.FollowsDriverBank(bounds))
+                        // Match the setback already applied to the separate native
+                        // suspension meshes. The baked inner supports must follow too.
+                        if ((turbineComposite && TurbineBodyFit.FollowsDriverBank(bounds)) ||
+                            (turbineBody && part == "s282a_body" && TurbineBodyFit.IsInboardDriverSuspension(bounds)))
                             shift = -TurbineBodyFit.DriverSetback;
                         if (turbineBody && bounds.min.x < -.52f && bounds.min.x > -.55f && bounds.max.x > .52f && bounds.max.x < .55f &&
                             bounds.min.y > .14f && bounds.min.y < .17f && bounds.min.z > .20f && bounds.min.z < .27f &&

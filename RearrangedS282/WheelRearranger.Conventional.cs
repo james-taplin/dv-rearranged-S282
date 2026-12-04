@@ -378,6 +378,9 @@ namespace RearrangedS282
 #endif
                         !ArticulatedEffects.IsOwnedPresentation(r.transform)));
                 BodyLengthPresentation.RefreshGadgetContacts(loco);
+#if B99_TURBINE_TRIAL
+                if (currentWA == WheelArrangementType.s686Turbine) turbineForce?.BindDrive(MainSteamEngine());
+#endif
 #if B99_DIAGNOSTICS
                 LogStage2State("arrangement applied");
 #endif

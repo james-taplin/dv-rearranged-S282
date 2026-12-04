@@ -88,3 +88,59 @@ Two supported body-side runs replace the exposed rod and bar fragments above the
 The left reverse-steam conduit now has the same 200 mm outside diameter as the right. It runs below the info board and rises in one sweep ahead of it, with a tapered union at the header.
 
 Offline checks confirmed the housing and brake joints, eight rear rigging clamps, 65 swept poses per truck, and clearance from the restored front bracket. Both split body LODs cleared the revised pipe route after the existing air-line aperture was applied. The full trial selection passed its in-memory export check with 414 original meshes.
+
+## Driving-axle supports above the leading truck
+
+The angular pieces below the front frame splice in the 3.2.0.4 screenshots match the native inboard driving-axle suspension. The split body retained those supports at the stock axle positions while the turbine moved the drivers and separate suspension back 1.00 m. The turbine body recipe now moves the embedded supports by the same setback, keeping their mirrored orientation. It also removes the two orphaned right-side linkage tabs above the truck. This uses the existing chassis and truck meshes.
+
+The Stage 3 turbine build passed with zero warnings. The exact local split-body exports matched 10 suspension islands at LOD0 and 24 at LOD1, plus two retired tabs per LOD. Both levels cleared 65 sampled leading-truck poses. The relocated supports meet fixed final-drive and crossmember surfaces in the offline fixture. Close-up renders from both sides matched the reported shape and show the gap above the truck clear after the change. The inspected distant mesh has no matching islands. James’s in-game check is pending. Look beside the rear axle of the leading truck from both sides and check the supports against the drivers through the detail transition.
+
+## Pilot toolbox and hinged lid
+
+The turbine hides the native toolbox at both split detail levels and removes its island from the distant body and player and item contacts. It reuses the three-cylinder lid suppression for the separate hinged lid and its local colliders, including when external interactables reload. Returning to stock restores the native parts.
+
+The existing exports contain one matching chest island in each of the distant body, player contact and item contact meshes. Source-only checkpoint at James’s request. Build and in-game confirmation are on hold.
+
+## Front equipment housing and pilot mount
+
+The grille housing now rises 129 mm higher and projects about 90 mm farther forward. Its width and rear lower edge keep their original fit between the grab rails. The two tapered feet have broad soles seated on the native pilot plate at car Y 1.0387 m.
+
+The editable Blender asset passed its 42-part solid-mesh check. Both feet meet the housing and the pilot deck at all three sampled native detail levels, including the coarse foot meshes. The revised housing and feet cleared the existing 65-pose leading-truck fixture. The local preview uses stand-ins for the buffers, drawhook and hose. The mod build and in-game check remain on hold.
+
+## Rear driver suspension clearance
+
+Above the two rear driving axles, the authored frame rails tuck in 40 mm per side and sit below the leaf springs. The rails neck in farther at the vertical hangers. The tapered support webs sit 20 mm farther inboard and clear the spring ends. The rail ends still seat against their existing front and rear mounts.
+
+Offline surface checks confirmed clearance from the rear spring packs and hangers using the native split and distant exports. The edited parts also cleared the gearbox, steam runs and the 65 sampled poses per truck. The existing front spring overlaps are outside this rear fit. The editable asset passed its 59-part solid-mesh check. The mod build and James’s in-game check remain on hold.
+
+## Smokebox saddle seating
+
+The two front saddle pads were set to the low shoulders on the retired stock cylinder box. Tapered webs now carry contoured shoes up to the retained smokebox shell, with bolted feet seated on the front crossmember.
+
+The local split-body and distant exports showed continuous seating across both shoes at the sampled points. The mounts clear the checked steam and compressor pipes and all 65 sampled leading-truck poses. The editable saddle passed its 22-part solid-mesh check. The mod build and in-game check remain on hold.
+
+## Right steam manifold and service fittings
+
+Two 180 mm branches seat directly on the forward turbine inlet chests and blend into a 330 mm manifold. The front sweep rises through the running-board gap and tapers onto the existing smokebox header. The exhaust keeps its separate route. Both running boards have the same gap from car Z 8.76 to 9.86 m. The right gap also clears the existing reservoir air line.
+
+The service pot now hangs below the main pipe at Z 6.09 m. The native oiler and its control move to the right frame fishplate, with a brass double bend from the service takeoff. The turbine body drops the leftover right-hand cylinder linkage islands above the leading truck.
+
+Offline sections showed two separate branches at the turbine and a single closed section at the start of the main run. The local split, distant and player/item contact exports confirmed pipe clearance at the board gaps. The saved model selection evaluated 405 original meshes across both detail levels in memory. The existing inboard gearcase-line overlaps carry through the original final approaches. The mod build and in-game check remain on hold.
+
+## Tubular forward turbine connections
+
+The 180 mm branches now extend back as round collectors with short tubular sockets over all four turbine inlet faces. The junction is blended into the existing 330 mm manifold. Offline sections show two separate branches at the turbine and one after the merge. All four socket joints seated and the revised shape cleared the checked split-body geometry. The saved source passed the 403-mesh in-memory export check. The mod build and in-game check remain on hold.
+
+## Left reservoir and full-bore reverse steam pipe
+
+The left reservoir now uses the mirrored right-hand fit. Its original stand-offs turn into the boiler, its plate moves to the outward face with its original orientation, and the crossover and drain connect at the raised position. The split and distant bodies use the same fit.
+
+A 330 mm reverse live-steam pipe runs under the left board, through the existing gap and into the common smokebox header. At the turbine, the full-bore pipe blends into a round casting seated on the original inlet. The exhaust route remains separate.
+
+Both measured split levels showed the left stand-offs and mounting feet seated. Offline checks confirmed the reverse inlet, manifold, riser and collar joints and clearance through the paired gaps in the split, distant, player and item mesh exports. The source models are ready for the next mod build. The build and in-game check remain on hold.
+
+## Triangular reverse turbine manifold
+
+A bevelled triangular casting replaces the swept terminal above the left turbine. The 330 mm pipe enters the casting from the front and ends inside it. The casting seats on the existing turbine inlet, and its closed rear wall has no projecting pipe. The offline model verified both joints and clearance from adjacent geometry. The mod build remains on hold.
+
+The lower lip now overlaps the turbine cover crown and closes the visible gap. The offline fit confirmed the pipe and inlet joints remain seated.
