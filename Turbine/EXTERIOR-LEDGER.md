@@ -148,3 +148,7 @@ The lower lip now overlaps the turbine cover crown and closes the visible gap. T
 ## Full-bore smokebox connections
 
 Both 330 mm steam risers now continue through the native smokebox shell at full diameter. The original cross header sits inside the visible pipe ends, and a matching collar seats each entry against the shell. The offline fit confirmed both pipe diameters and seating in the split body exports, and both tips extend past the measured distant shell surface. The mod build remains on hold.
+
+## Cab windows and wider boiler study
+
+The 3.2.x [offline fit for the Turbine and 4-8-8-4 Fat Fellow](CAB-AND-BOILER-STUDY.md) measures a 100 mm outboard cab-window move and a 150 mm increase in boiler diameter. The turbine reservoirs and smokebox collars need refitting before the wider shell is integrated.
