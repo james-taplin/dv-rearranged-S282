@@ -1,3 +1,11 @@
+## 4 December 2026: 7c9d7da3 turbine bogie hardware merged; 3.2.0.4 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
+
+- Merged 3.2.x-indev at 7c9d7da3 (Seat turbine bogie hardware and clean up chassis pipework) as f6d5abfd, with no conflicts. The 9ceb5d17 pilot lookup fix is kept; 3.2.x-indev itself still lacks it.
+- trial.mesh re-exported with Turbine/export_trial.py: 26 batches, 219,110 triangles.
+- Built with Stage=3, EnableTurbineTrial=true and Version 3.2.0.4 (0 warnings, 0 errors). Staged in build/release-3.2.0.4-turbine-trial, with a copy at Desktop RearrangedS282-3.2.0.4-TurbineTrial.zip (SHA256 96F90545...).
+- Installed with the game closed: Info.json, both DLLs (core A1984BD3...), TURBINE-TRIAL.txt and trial.mesh; hashes match the stage. The 3.2.0.3 files are in build/install-backup-3.2.0.3.
+- No offline test covers the turbine body fit. An in-game structural run and a visual check are pending.
+
 ## 4 December 2026: ZCouplers tender conversion compatibility (3.2.0 source; committed; not packaged, installed, pushed or published)
 
 The attached body-length conversion refused any coupling joint with a free linear axis. It now requires limited or locked movement only on the joint axis nearest the coupling direction; the bogies on the rails hold the tender sideways and vertically. A refusal logs each coupling joint's settings (motions, axes, anchors, limit, bodies) and repeats them in the error.
