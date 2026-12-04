@@ -98,7 +98,8 @@ namespace RearrangedS282
                         if ((turbinePilot || turbineCoarse) && TurbineBodyFit.IsSlattedPilot(bounds) ||
                             turbineCoarse && TurbineBodyFit.IsFrontStep(bounds))
                             continue;
-                        if (turbineBody && part == "s282a_body" && TurbineBodyFit.IsSupersededRearRigging(bounds))
+                        if (turbineBody && part == "s282a_body" &&
+                            (TurbineBodyFit.IsSupersededRearRigging(bounds) || TurbineBodyFit.IsOrphanedFrontLinkageTab(bounds)))
                             continue;
 #endif
                         if(FixedChassis(bounds))shift=0f;
@@ -136,7 +137,10 @@ namespace RearrangedS282
                             pieces.Add(section);
                             continue;
                         }
-                        if (turbineComposite && TurbineBodyFit.FollowsDriverBank(bounds))
+                        // Match the setback already applied to the separate native
+                        // suspension meshes. The baked inner supports must follow too.
+                        if ((turbineComposite && TurbineBodyFit.FollowsDriverBank(bounds)) ||
+                            (turbineBody && part == "s282a_body" && TurbineBodyFit.IsInboardDriverSuspension(bounds)))
                             shift = -TurbineBodyFit.DriverSetback;
                         if (turbineBody && bounds.min.x < -.52f && bounds.min.x > -.55f && bounds.max.x > .52f && bounds.max.x < .55f &&
                             bounds.min.y > .14f && bounds.min.y < .17f && bounds.min.z > .20f && bounds.min.z < .27f &&

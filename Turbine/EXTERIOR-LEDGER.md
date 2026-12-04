@@ -88,3 +88,9 @@ Two supported body-side runs replace the exposed rod and bar fragments above the
 The left reverse-steam conduit now has the same 200 mm outside diameter as the right. It runs below the info board and rises in one sweep ahead of it, with a tapered union at the header.
 
 Offline checks confirmed the housing and brake joints, eight rear rigging clamps, 65 swept poses per truck, and clearance from the restored front bracket. Both split body LODs cleared the revised pipe route after the existing air-line aperture was applied. The full trial selection passed its in-memory export check with 414 original meshes.
+
+## Driving-axle supports above the leading truck
+
+The angular pieces below the front frame splice in the 3.2.0.4 screenshots match the native inboard driving-axle suspension. The split body retained those supports at the stock axle positions while the turbine moved the drivers and separate suspension back 1.00 m. The turbine body recipe now moves the embedded supports by the same setback, keeping their mirrored orientation. It also removes the two orphaned right-side linkage tabs above the truck. This uses the existing chassis and truck meshes.
+
+The Stage 3 turbine build passed with zero warnings. The exact local split-body exports matched 10 suspension islands at LOD0 and 24 at LOD1, plus two retired tabs per LOD. Both levels cleared 65 sampled leading-truck poses. The relocated supports meet fixed final-drive and crossmember surfaces in the offline fixture. Close-up renders from both sides matched the reported shape and show the gap above the truck clear after the change. The inspected distant mesh has no matching islands. James’s in-game check is pending. Look beside the rear axle of the leading truck from both sides and check the supports against the drivers through the detail transition.

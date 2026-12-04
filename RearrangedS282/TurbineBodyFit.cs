@@ -74,6 +74,31 @@ namespace RearrangedS282
             return longRod || rearBar;
         }
 
+        // The split body retains these two right-side linkage tabs after the
+        // original cylinders and their linkage have been removed.
+        internal static bool IsOrphanedFrontLinkageTab(Bounds b) =>
+            b.min.x > .563f && b.min.x < .566f && b.max.x > .585f && b.max.x < .589f &&
+            b.min.y > .91f && b.min.y < .94f && b.max.y > 1.105f && b.max.y < 1.111f &&
+            b.min.z > 8.65f && b.max.z < 8.86f;
+
+        internal static bool IsInboardDriverSuspension(Bounds b)
+        {
+            if (b.min.x * b.max.x <= 0f || b.min.z < 2.47f || b.max.z > 8.74f) return false;
+            float inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            // LOD0 has one linked inner web per side and separate lower seats.
+            bool linkedWeb = inner > .167f && inner < .170f && outer > .449f && outer < .451f &&
+                b.min.y > .508f && b.min.y < .512f && b.max.y > 1.926f && b.max.y < 1.930f && b.size.z > 6.23f;
+            bool lowerSeat = inner > .353f && inner < .356f && outer > .378f && outer < .382f &&
+                b.min.y > .532f && b.min.y < .536f && b.max.y > .600f && b.max.y < .604f;
+            // LOD1 bakes the individual pedestal cheeks and springs into the body.
+            bool cheek = inner > .300f && inner < .304f && outer > .351f && outer < .355f &&
+                b.min.y > .508f && b.min.y < .512f && b.max.y > 1.631f && b.max.y < 1.636f;
+            bool spring = inner > .374f && inner < .378f && outer > .612f && outer < .616f &&
+                b.min.y > .624f && b.min.y < .628f && b.max.y > .969f && b.max.y < .974f;
+            return linkedWeb || lowerSeat || cheek || spring;
+        }
+
         internal static bool IsFrontStep(Bounds b)
         {
             if (b.min.x * b.max.x <= 0f) return false;
