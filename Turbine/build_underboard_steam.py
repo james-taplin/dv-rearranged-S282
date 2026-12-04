@@ -75,10 +75,10 @@ def make_live_routes(group, steel, joint):
     _, axis = ports['Reverse steam inlet']
     assert axis.dot(Vector((0, 1, 0))) > .999
     # The forward pipe end is buried inside the cast inlet. The rear is a
-    # closed casting wall over the native vertical turbine inlet.
+    # closed casting wall. The lower lip overlaps the crown of the turbine cover.
     profile = [(1.735, 4.225), (2.081, 4.427), (2.081, 4.667),
-               (1.748, 4.915), (1.719, 4.854), (1.805, 4.636),
-               (1.807, 4.478), (1.693, 4.300)]
+               (1.748, 4.915), (1.719, 4.854), (1.729, 4.636),
+               (1.725, 4.478), (1.693, 4.300)]
     extrusion('Reverse triangular turbine manifold', profile, -1.171, -.755,
               steel, group, .018)
     tube('Lagged reverse feed below deck', rounded(LEFT_RUN, .15), LEFT_RADIUS, .010,

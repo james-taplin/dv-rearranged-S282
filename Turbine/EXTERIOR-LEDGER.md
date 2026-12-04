@@ -142,3 +142,5 @@ Both measured split levels showed the left stand-offs and mounting feet seated. 
 ## Triangular reverse turbine manifold
 
 A bevelled triangular casting replaces the swept terminal above the left turbine. The 330 mm pipe enters the casting from the front and ends inside it. The casting seats on the existing turbine inlet, and its closed rear wall has no projecting pipe. The offline model verified both joints and clearance from adjacent geometry. The mod build remains on hold.
+
+The lower lip now overlaps the turbine cover crown and closes the visible gap. The offline fit confirmed the pipe and inlet joints remain seated.
