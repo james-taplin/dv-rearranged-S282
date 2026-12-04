@@ -1,3 +1,14 @@
+## 4 December 2026: turbine work to dc9e1309 merged; 3.2.0.5 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
+
+- Merged 3.2.x-indev at dc9e1309 (13 turbine commits: chassis supports, pilot toolbox removed, grille, rear frame, saddle, steam manifold and inlets, arrangement 56 steam metering and drive torque, turbine audio, left reservoir and reverse pipe) as 708f05dc.
+- One conflict, in ThreeCylinderFrontSteps: kept the 3.1.2 gearChest guard (the 4-6-0 keeps its gear chest) and the turbine's HideToolboxLids split. The 9ceb5d17 pilot lookup fix is kept.
+- Turbine audio is generated in code (TurbineAudio.MakeLoop), so the package needs no new asset files.
+- trial.mesh re-exported: 28 batches, 278,824 triangles.
+- Offline: RadioSettings, Multiplayer, StructuralMatrix, SpawnOwnership and RandomLifecycle pass.
+- Built with Stage=3, EnableTurbineTrial=true and Version 3.2.0.5 (0 warnings, 0 errors). Staged in build/release-3.2.0.5-turbine-trial, with a copy at Desktop RearrangedS282-3.2.0.5-TurbineTrial.zip (SHA256 5715F918...).
+- Installed with the game closed; the five replaced files match the stage (core DLL 32E3A695...). The 3.2.0.4 files are in build/install-backup-3.2.0.4.
+- An in-game structural run is pending, along with driving the turbine (new drive torque and audio) and a visual check.
+
 ## 4 December 2026: random spawns take the layout's body change, from 3.1.x 58b43a20 (3.2.0 source, branch 3.2.x-indev-from-3.1.2; committed; not packaged, installed, pushed or published)
 
 Code from 58b43a20 (ConventionalSpawn.cs, BodyLengthTender.SpawnReadiness) applied without conflicts. The release-copy/3.1.2 documents were not taken.
