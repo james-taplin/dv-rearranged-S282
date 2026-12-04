@@ -22,22 +22,22 @@ TANK_DRAIN = fit_tank(.795, 1.830, 6.9353)
 
 
 def make_front_services(steam, air, steel, joint, copper):
-    for label, run, edge, header, radius, bend in (
-        ('Forward', RIGHT_RUN, 1.286, 1.140, RIGHT_RADIUS, 8.96),
-        ('Reverse', LEFT_RUN, -1.286, -1.080, LEFT_RADIUS, 8.96),
+    for label, run, side, radius in (
+        ('Forward', RIGHT_RUN, 1, RIGHT_RADIUS),
+        ('Reverse', LEFT_RUN, -1, LEFT_RADIUS),
     ):
         end = Vector(run[-1])
         tangent = (end - Vector(run[-2])).normalized()
-        side = 1 if edge > 0 else -1
-        end_x = header + side*.190
-        turn = [end, end + tangent * .085, (edge, end.y+.028, bend),
-                (side*1.435, 2.575, 9.48), (end_x, 2.575, 9.48)]
+        # Continue at full bore through the curved smokebox skin. The
+        # original narrow cross header sits inside the visible pipe ends.
+        turn = [end, end + tangent * .085, (side*1.286, end.y+.028, 8.96),
+                (side*1.435, 2.575, 9.48), (side*.760, 2.575, 9.48)]
         tube(f'{label} smokebox header branch', rounded(turn, .22), radius, .010,
              steam, steel, sides=32)
-        revolved(f'{label} tapered connection at header', (0, 2.575, 9.48), 0,
-                 [(header-side*.012, .076), (header+side*.006, .076), (end_x, .165),
-                  (end_x+side*.014, .165), (end_x+side*.014, .154), (end_x, .154),
-                  (header+side*.006, .063), (header-side*.012, .063)], joint, steam, bore=True)
+        revolved(f'{label} full-bore smokebox collar', (0, 2.575, 9.48), 0,
+                 [(side*x, r) for x, r in ((.780, radius+.014), (.855, radius+.014),
+                  (.875, radius+.006), (.875, radius-.003), (.780, radius-.003))],
+                 joint, steam, bore=True)
 
     discharge = [PUMP_DISCHARGE, (.79555, 1.82897, 8.898), (.972, 1.940, 8.89),
                  (1.000, 2.155, 9.016), (1.000, 2.365, 9.016),

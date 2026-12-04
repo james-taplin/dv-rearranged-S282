@@ -144,3 +144,7 @@ Both measured split levels showed the left stand-offs and mounting feet seated. 
 A bevelled triangular casting replaces the swept terminal above the left turbine. The 330 mm pipe enters the casting from the front and ends inside it. The casting seats on the existing turbine inlet, and its closed rear wall has no projecting pipe. The offline model verified both joints and clearance from adjacent geometry. The mod build remains on hold.
 
 The lower lip now overlaps the turbine cover crown and closes the visible gap. The offline fit confirmed the pipe and inlet joints remain seated.
+
+## Full-bore smokebox connections
+
+Both 330 mm steam risers now continue through the native smokebox shell at full diameter. The original cross header sits inside the visible pipe ends, and a matching collar seats each entry against the shell. The offline fit confirmed both pipe diameters and seating in the split body exports, and both tips extend past the measured distant shell surface. The mod build remains on hold.
