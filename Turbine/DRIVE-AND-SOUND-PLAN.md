@@ -29,4 +29,12 @@ Derive machinery pitch from driver RPM and gearing, exhaust level from discharge
 2. Bind and verify audio lifetime against exterior and cab load/unload, then do one integrated repair build once the hold is lifted. Reuse existing power diagnostics for speed, RPM, intake and exhaust, pressure, pull and slip. [Power diagnostics](../RearrangedS282/PowerDiagnostics.cs)
 3. James runs the A/B with the same arrangement 56, consist and initial boiler conditions. Compare brake-held starts at 25% and 50% regulator, ahead steady pull and coast, and astern approach to the governor. Check that forward and reverse sound differ, that pitch follows slip, and that stock chuffs return once on 56 → 2-8-2. Finish with a return to 56 and reload.
 
-This commit records the plan. Runtime source, the build and game testing are pending.
+## Source checkpoint • 4 December 2026
+
+The Stage 3 trial now exposes a default-off **6-8-6 turbine drive and sound** setting. Reapply arrangement 56 to select it. The new branch runs in single-player. In the existing B99 graph the boiler consumes the previous tick's intake, while traction and exhaust read the current engine tick. The turbine follows that order. Its refill uses the native steam tables, throttle flow limit and intake ports, and calculates the refill from the post-discharge mass. The initial reference is the existing 15 bar absolute S282 calibration. The 5.9 kg/s and 2.0 kg/s settings are full-admission targets. Live boiler capacity and sustained draw remain part of James's test.
+
+One spatial gearbox source plays the forward or reverse loop, and a second plays the stack exhaust. The three loops are original synthesized trial sounds. Native chuff listeners stay attached while the turbine's engine holds its frequency port at zero and emits no chuff events. Existing chuff loops stop on entry and when the audio reader reloads. The continuous native fire smoke path still runs. Its appearance under turbine load and the new mix need game acceptance.
+
+The next trial build must include the turbine flag and matching mesh. Rebuild and installation are on hold. The drive and sound remain unverified in Derail Valley.
+
+Offline verification parsed the changed C# with the turbine, standard Stage 3 and Stage 2 symbols. A stubbed engine and port fixture executed the turbine tick and checked mass balance, intake limiting, steam draw at stall, drivetrain health, rolling reversal, the reverse governor, starvation and release to native control. The audio sample generator passed finite sample, peak and loop-seam checks. These checks did not compile the mod against the installed game or exercise Unity playback.

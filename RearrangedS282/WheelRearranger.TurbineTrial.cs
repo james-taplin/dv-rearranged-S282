@@ -387,6 +387,7 @@ namespace RearrangedS282
     {
         internal TrainCar Car;
         private TurbineDrive drive;
+        internal TurbineAudio ActiveAudio => drive?.CanDrive == true ? drive.Audio : null;
 
         internal void BindDrive(LocoSim.Implementations.ReciprocatingSteamEngine engine)
         {
@@ -398,8 +399,19 @@ namespace RearrangedS282
                 Main.Logger.Warning("Arrangement 56 turbine engine is unavailable. Using the original force trial.");
                 return;
             }
-            drive = new TurbineDrive(Car, GetComponent<DrivingForce>(), main);
-            main.Turbine = drive;
+            try
+            {
+                drive = new TurbineDrive(Car, GetComponent<DrivingForce>(), main);
+                drive.Audio = TurbineAudio.Create(Car, drive, main.chuffEventReadOut.id);
+                main.Turbine = drive;
+                ArticulatedEffects.StopTurbineChuffs(Car, drive.Audio);
+            }
+            catch (Exception ex)
+            {
+                drive?.Release();
+                drive = null;
+                Main.Logger.LogException("Turbine sound setup failed. Using the original arrangement 56 trial", ex);
+            }
         }
 
         internal void Unbind()

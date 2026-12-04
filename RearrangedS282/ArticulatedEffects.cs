@@ -128,6 +128,19 @@ namespace RearrangedS282
             return prefab != null ? prefab.GetComponentsInChildren<T>(true).FirstOrDefault(predicate) : null;
         }
 
+#if B99_TURBINE_TRIAL
+        internal static ChuffClipsSimReader TurbineChuffTemplate(TrainCar car, string eventId) =>
+            Template<ChuffClipsSimReader>(car, reader => reader.chuffEventPortId == eventId);
+
+        internal static void StopTurbineChuffs(TrainCar car, TurbineAudio audio)
+        {
+            foreach (var controller in AudioControllers<AudioClipSimReadersController>(car))
+                if (Chuffs.TryGetValue(controller, out var binding) &&
+                    AudioBindingMatches(binding, car, car.SimController.simFlow))
+                    audio.StopNativeChuffs(controller);
+        }
+#endif
+
         private static void SeatTenderChuffs(ChuffClipsSimReader reader, Transform outlet)
         {
             if (outlet == null || reader.regularChuffConfig?.parent == null)
@@ -704,6 +717,11 @@ namespace RearrangedS282
             {
                 var slot = Chuffs.GetValue(__instance, _ => new ChuffBinding { Controller = __instance });
                 slot.Car = car; slot.Flow = simFlow; slot.Ready = true;
+#if B99_TURBINE_TRIAL
+                var turbine = car?.SimController?.drivingForce?.GetComponent<TurbineTrialForce>()?.ActiveAudio;
+                if (turbine != null && ReferenceEquals(simFlow, car.SimController.simFlow))
+                    Safe(() => turbine.StopNativeChuffs(__instance));
+#endif
                 var state = ActiveState(car); if (state != null) Safe(state.RefreshNow);
             }
         }

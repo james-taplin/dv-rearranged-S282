@@ -29,6 +29,11 @@ namespace RearrangedS282
         private float admission;
         private int direction;
         private bool ownsTorque;
+        internal TurbineAudio Audio;
+        internal bool ReverseEngaged => direction < 0;
+        internal float RotorRpm { get; private set; }
+        internal float ExhaustKgPerSecond { get; private set; }
+        internal float Load { get; private set; }
 
         internal TurbineDrive(TrainCar car, DrivingForce force, CompoundMainEngine engine)
         {
@@ -38,7 +43,7 @@ namespace RearrangedS282
         }
 
         internal bool CanDrive => engine.Turbine == this && car != null && force != null &&
-            MultiplayerSync.IsSimulationAuthority && !MultiplayerSync.InSession;
+            Audio != null && MultiplayerSync.IsSimulationAuthority && !MultiplayerSync.InSession;
         internal bool OwnsTorque => ownsTorque && CanDrive;
 
         internal void Tick(float delta)
@@ -58,12 +63,14 @@ namespace RearrangedS282
             admission = engaged ? Mathf.Lerp(admission, target, 1f - Mathf.Exp(-delta / timeConstant)) : 0f;
             float governor = direction < 0 ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(35.4f, 37f, roadKmh)) : 1f;
             float ratedFlow = direction < 0 ? ReverseFlow : AheadFlow;
+            RotorRpm = ReverseEngaged ? wheelKmh * (8300f / 35.4056f) : wheelKmh * (9000f / 160.9344f);
             float pressure = ChestPressure(engine.steamChestSteamMass);
             float pressureFraction = Mathf.Clamp01((pressure - AtmosphereBar) / ReferenceGaugeBar);
             float atmosphericMass = engine.steamChestVolume / SteamTables.SteamSpecificVolume(AtmosphereBar);
             float availableMass = Mathf.Max(0f, engine.steamChestSteamMass - atmosphericMass);
             float dischargedMass = Mathf.Min(availableMass, ratedFlow * admission * pressureFraction * governor * delta);
             float exhaustFlow = dischargedMass / delta;
+            ExhaustKgPerSecond = exhaustFlow;
             engine.steamChestSteamMass -= dischargedMass;
 
             // Compare with the target mass after discharge. B99's reciprocating
@@ -78,15 +85,14 @@ namespace RearrangedS282
             engine.intakeFlowReadOut.Value = intakeMass / delta;
             engine.intakeFlowNormalizedReadOut.Value = engine.intakeFlowReadOut.Value / engine.throttleMaxFlow;
             engine.exhaustFlowReadOut.Value = exhaustFlow;
-            // Until the replacement audio is bound, keep the chuff reader supplied.
-            engine.exhaustPressureReadOut.Value = AtmosphereBar + 4f * exhaustFlow / AheadFlow;
+            engine.exhaustPressureReadOut.Value = AtmosphereBar;
 
             float turns = wheelRpm / 60f * delta;
             engine.prevCrankRotation = engine.crankRotation;
             engine.crankRotation = Mathf.Repeat(engine.crankRotation + turns, 1f);
             engine.crankRotationReadOut.Value = engine.crankRotation;
-            // Retain the visual crank and the original audio in the drive-only checkpoint.
-            engine.CheckChuff(engine.prevCrankRotation, turns);
+            // Leave chuff event subscribers intact. Rods use the crank rotation port.
+            engine.chuffFrequencyReadOut.Value = 0f;
             engine.cylindersInletValveOpen.Value = 0f;
             engine.cylinderCockFlowNormalizedReadOut.Value = 0f;
             engine.cylinderCrackFlowNormalizedReadOut.Value = 0f;
@@ -96,7 +102,9 @@ namespace RearrangedS282
             float health = engine.gameParams.DrivetrainFailuresAllowed ?
                 Mathf.Clamp01(engine.healthStateExtIn.Value / .3f) : 1f;
             float requestedForce = direction * FullAdmissionForce(wheelKmh, direction < 0);
-            engine.torqueOut.Value = requestedForce * (exhaustFlow / ratedFlow) * health * force.wheelRadius;
+            float rimForce = requestedForce * (exhaustFlow / ratedFlow) * health;
+            engine.torqueOut.Value = rimForce * force.wheelRadius;
+            Load = Mathf.Clamp01(Mathf.Abs(rimForce) / (ReverseEngaged ? 166000f : 180000f));
             ownsTorque = true;
         }
 
@@ -122,6 +130,8 @@ namespace RearrangedS282
         {
             if (engine.Turbine != this) return;
             engine.Turbine = null;
+            if (Audio != null) Audio.Release();
+            Audio = null;
             if (ownsTorque && MultiplayerSync.IsSimulationAuthority)
             {
                 engine.torqueOut.Value = 0f;
