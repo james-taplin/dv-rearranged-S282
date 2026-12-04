@@ -98,6 +98,8 @@ namespace RearrangedS282
                         if ((turbinePilot || turbineCoarse) && TurbineBodyFit.IsSlattedPilot(bounds) ||
                             turbineCoarse && TurbineBodyFit.IsFrontStep(bounds))
                             continue;
+                        if (turbineComposite && ThreeCylinderFrontSteps.IsToolboxIsland(bounds.min, bounds.max))
+                            continue;
                         if (turbineBody && part == "s282a_body" &&
                             (TurbineBodyFit.IsSupersededRearRigging(bounds) || TurbineBodyFit.IsOrphanedFrontLinkageTab(bounds)))
                             continue;

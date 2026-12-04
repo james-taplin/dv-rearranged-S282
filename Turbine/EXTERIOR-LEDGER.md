@@ -94,3 +94,9 @@ Offline checks confirmed the housing and brake joints, eight rear rigging clamps
 The angular pieces below the front frame splice in the 3.2.0.4 screenshots match the native inboard driving-axle suspension. The split body retained those supports at the stock axle positions while the turbine moved the drivers and separate suspension back 1.00 m. The turbine body recipe now moves the embedded supports by the same setback, keeping their mirrored orientation. It also removes the two orphaned right-side linkage tabs above the truck. This uses the existing chassis and truck meshes.
 
 The Stage 3 turbine build passed with zero warnings. The exact local split-body exports matched 10 suspension islands at LOD0 and 24 at LOD1, plus two retired tabs per LOD. Both levels cleared 65 sampled leading-truck poses. The relocated supports meet fixed final-drive and crossmember surfaces in the offline fixture. Close-up renders from both sides matched the reported shape and show the gap above the truck clear after the change. The inspected distant mesh has no matching islands. James’s in-game check is pending. Look beside the rear axle of the leading truck from both sides and check the supports against the drivers through the detail transition.
+
+## Pilot toolbox and hinged lid
+
+The turbine hides the native toolbox at both split detail levels and removes its island from the distant body and player and item contacts. It reuses the three-cylinder lid suppression for the separate hinged lid and its local colliders, including when external interactables reload. Returning to stock restores the native parts.
+
+The existing exports contain one matching chest island in each of the distant body, player contact and item contact meshes. Source-only checkpoint at James’s request. Build and in-game confirmation are on hold.

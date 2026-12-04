@@ -123,16 +123,19 @@ namespace RearrangedS282
                 }
                 result.LegacyStairs++;
             }
-            // James, 2 Dec 2026: the gear chest's lid (native mesh s282_toolbox_lid, pivoted at its
-            // hinge) is a separate part from s282a_toolbox. Hide it wherever it lives, with the small
-            // colliders around it, and again whenever DV reloads the external interactables.
+            HideToolboxLids(car, result);
+            return result;
+        }
+
+        // The hinged lid is separate from the split toolbox and can reload with the interactables.
+        internal static void HideToolboxLids(TrainCar car, Result result)
+        {
             foreach (var root in new[] { car.transform, car.interior, car.loadedExternalInteractables != null ? car.loadedExternalInteractables.transform : null,
                 car.loadedDummyExternalInteractables != null ? car.loadedDummyExternalInteractables.transform : null })
                 HideLids(car, root, result);
             Action<GameObject> reloaded = loaded => { if (loaded != null) HideLids(car, loaded.transform, result); };
             car.ExternalInteractableLoaded += reloaded;
             result.Add(() => { if (car != null) car.ExternalInteractableLoaded -= reloaded; });
-            return result;
         }
 
         private const string LidMesh = "s282_toolbox_lid";
@@ -203,13 +206,17 @@ namespace RearrangedS282
         //   toolbox  gear chest on the pilot deck, |x| < .37, y 1.005..1.301, z 10.708..11.056 (38 triangles)
         //   boards   walk surface |x| .705..1.17, y 2.18..2.23, z .86..10.50; brackets |x| .61..1.10, y 2.00..2.20, under .2 m long
         internal enum Island { Other, Step, Rail, Board, Bracket, Toolbox }
+        internal static bool IsToolboxIsland(Vector3 min, Vector3 max) =>
+            Mathf.Max(Mathf.Abs(min.x), Mathf.Abs(max.x)) <= .37f &&
+            min.y >= .99f && max.y <= 1.31f && min.z >= 10.69f && max.z <= 11.07f;
+
         internal static Island Classify(Vector3 min, Vector3 max, float absMin, float absMax)
         {
             const float e = .02f;
             if (absMin >= .83f && absMax <= 1.17f && min.y >= 1.0f && max.y <= 2.2f + e && min.z >= 10.35f && max.z <= 10.86f) return Island.Step;
             if (absMin >= .80f && absMax <= .93f && min.y >= 1.0f && max.y <= 2.66f && max.y - min.y > 1f && min.z >= 9.92f && max.z <= 11.05f) return Island.Rail;
             if (absMax <= .9f && min.y >= 2.05f && max.y <= 2.10f && min.z >= 10.99f && max.z <= 11.05f) return Island.Rail;
-            if (absMax <= .37f && min.y >= .99f && max.y <= 1.31f && min.z >= 10.69f && max.z <= 11.07f) return Island.Toolbox;
+            if (IsToolboxIsland(min, max)) return Island.Toolbox;
             if (absMin >= .70f && absMax <= 1.18f && min.y >= 2.17f && max.y <= 2.24f && max.z - min.z > 5f) return Island.Board;
             // The board runs from z.86; small cab-front pieces in the item contact (z -.2...64) are not brackets.
             if (absMin >= .60f && absMax <= 1.11f && min.y >= 1.99f && max.y <= 2.20f && max.z - min.z < .2f && min.z >= .8f) return Island.Bracket;
