@@ -23,28 +23,27 @@ TANK_DRAIN = fit_tank(.795, 1.830, 6.9353)
 
 def make_front_services(steam, air, steel, joint, copper):
     for label, run, edge, header, radius, bend in (
-        ('Forward', RIGHT_RUN, 1.304, 1.140, RIGHT_RADIUS, 8.75),
+        ('Forward', RIGHT_RUN, 1.286, 1.140, RIGHT_RADIUS, 8.96),
         ('Reverse', LEFT_RUN, -1.307, -1.080, LEFT_RADIUS, 8.83),
     ):
         end = Vector(run[-1])
         tangent = (end - Vector(run[-2])).normalized()
-        # Turn around the edge of the running board, then enter the original
-        # common header from its end. The first tangent matches the long run.
+        # The right riser sweeps through the deck gap. The left run retains
+        # its existing approach. Both enter the original common header.
         forward = label == 'Forward'
-        end_x = header + (.060 if forward else -.073)
+        end_x = header + (.190 if forward else -.073)
         if forward:
-            turn = [end, end + tangent * .030, (edge, end.y, bend),
-                    (edge, 2.60, 9.12), (edge, 2.60, 9.32),
-                    (edge, 2.575, 9.48), (end_x, 2.575, 9.48)]
+            turn = [end, end + tangent * .085, (edge, end.y+.028, bend),
+                    (1.435, 2.575, 9.48), (end_x, 2.575, 9.48)]
         else:
             turn = [end, end+tangent*.065, (edge, end.y, bend), (edge, 2.575, 9.48),
                     (end_x, 2.575, 9.48)]
-        tube(f'{label} smokebox header branch', rounded(turn, .10 if forward else .19), radius, .008,
+        tube(f'{label} smokebox header branch', rounded(turn, .22 if forward else .19), radius, .010 if forward else .008,
              steam, steel, sides=32)
         if forward:
             revolved('Forward tapered connection at header', (0, 2.575, 9.48), 0,
-                     [(header-.012, .076), (header+.006, .076), (end_x, .102),
-                      (end_x+.010, .102), (end_x+.010, .091), (end_x, .091),
+                     [(header-.012, .076), (header+.006, .076), (end_x, .165),
+                      (end_x+.014, .165), (end_x+.014, .154), (end_x, .154),
                       (header+.006, .063), (header-.012, .063)], joint, steam, bore=True)
         else:
             revolved('Reverse tapered connection at header', (0, 2.575, 9.48), 0,

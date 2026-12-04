@@ -13,31 +13,57 @@ from build_front_saddle import verify_meshes
 from build_steam_route import flange, rounded, sockets, tube
 
 RIGHT_RUN = (
-    (.930, 1.992, 4.97), (1.025, 1.990, 5.19), (1.025, 1.990, 8.48),
+    (1.095, 1.930, 5.44), (1.095, 1.930, 8.68),
 )
-RIGHT_RADIUS = .100
+RIGHT_RADIUS = .165
 LEFT_RUN = (
     (-1.145, 1.805, 5.34), (-1.145, 1.805, 8.48),
 )
 LEFT_RADIUS = .100
 
 
+def make_forward_manifold(group, ports, steel):
+    # One full-bore branch per pair of native inlet faces. The short inlet
+    # chests drop directly onto those faces instead of using exposed necks.
+    branches = (
+        ((1, 3), ((.735, 1.996, 4.66), (.735, 1.996, 4.82),
+                  (.870, 2.015, 5.04), (1.070, 2.001, 5.30))),
+        ((2, 4), ((.955, 1.950, 4.66), (.955, 1.950, 4.82),
+                  (1.045, 1.843, 5.045), (1.105, 1.865, 5.30))),
+    )
+    for numbers, path in branches:
+        rear, front = (ports[f'Forward steam inlet {number}'][0] for number in numbers)
+        x = rear.x
+        block(f'Forward turbine inlet chest {numbers[0]}', (x-.036, x+.094), (rear.y-.005, rear.y+.116),
+              (rear.z-.052, front.z+.072), steel, group, .012)
+
+    # Blend the branch bodies into the start of the main pipe. This small
+    # solid junction is cosmetic. The long run keeps its original tube walls.
+    x, y, z = RIGHT_RUN[0]
+    merge = revolved('Forward blended manifold junction', (x, y, z), 2,
+                     [(-.320, .105), (-.260, .125), (-.200, .152),
+                      (-.130, .164), (-.070, RIGHT_RADIUS), (.036, RIGHT_RADIUS)],
+                     steel, group, sides=48)
+    for numbers, path in branches:
+        trunk = tube(f'Inlet trunk {numbers[0]}', rounded(path, .16),
+                     .090, None, group, steel, sides=40)
+        with bpy.context.temp_override(object=merge):
+            union = merge.modifiers.new('Join full-bore trunk', 'BOOLEAN')
+            union.operation, union.object = 'UNION', trunk
+            bpy.ops.object.modifier_apply(modifier=union.name)
+        bpy.data.objects.remove(trunk, do_unlink=True)
+    with bpy.context.temp_override(object=merge):
+        blend = merge.modifiers.new('Blend manifold shoulders', 'REMESH')
+        blend.mode, blend.voxel_size, blend.use_smooth_shade = 'VOXEL', .012, True
+        bpy.ops.object.modifier_apply(modifier=blend.name)
+        smooth = merge.modifiers.new('Round the junction', 'SMOOTH')
+        smooth.factor, smooth.iterations = 1.0, 6
+        bpy.ops.object.modifier_apply(modifier=smooth.name)
+
+
 def make_live_routes(group, steel, joint):
     ports = sockets()
-    # Split the right hand delivery at the drive end. The two short
-    # galleries sit over the two pairs of turbine inlet faces.
-    for x, numbers in ((.690, (1, 3)), (.880, (2, 4))):
-        entries = [ports[f'Forward steam inlet {number}'] for number in numbers]
-        for number, (start, axis) in zip(numbers, entries):
-            assert axis.dot(Vector((0, 1, 0))) > .999
-            end = start + axis * (1.973 - start.y)
-            tube(f'Forward inlet {number} vertical branch', (start, end), .029, .006, group, steel)
-            flange(f'Forward inlet {number} union', start, 1, .036, .014, .017, group, joint)
-        block(f'Forward turbine inlet gallery {x:.3f}', (x-.049, x+.049), (1.956, 2.029),
-              (entries[0][0].z-.048, 4.87), steel, group, .012)
-        tube(f'Forward gallery transfer {x:.3f}', rounded(
-            [(x, 1.992, 4.855), (x, 1.992, 4.925), RIGHT_RUN[0]], .033),
-            .029, .006, group, steel)
+    make_forward_manifold(group, ports, steel)
 
     start, axis = ports['Reverse steam inlet']
     assert axis.dot(Vector((0, 1, 0))) > .999
@@ -53,10 +79,10 @@ def make_live_routes(group, steel, joint):
          group, steel, sides=32)
     flange('Reverse inlet union', start, 1, .053, .018, .021, group, joint)
     tube('Lagged forward feed below deck', rounded(RIGHT_RUN, .13), RIGHT_RADIUS, .010, group, steel, sides=32)
-    for side, x, y, radius in (('Forward', 1.025, 1.990, RIGHT_RADIUS), ('Reverse', lx, ly, LEFT_RADIUS)):
+    for side, x, y, radius in (('Forward', *RIGHT_RUN[-1][:2], RIGHT_RADIUS), ('Reverse', lx, ly, LEFT_RADIUS)):
         for z in (5.43, 6.55, 7.61):
             flange(f'{side} lagging band at {z:.2f}', (x, y, z), 2, radius+.005, .012, .029, group, joint)
-        flange(f'{side} lagging collar at the front takeoff', (x, y, 8.448), 2,
+        flange(f'{side} lagging collar at the front takeoff', (x, y, 8.648 if side == 'Forward' else 8.448), 2,
                radius+.008, .014, .059, group, joint)
     assert max(v.co.z for obj in group.objects for v in obj.data.vertices) < 2.12
 

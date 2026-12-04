@@ -18,8 +18,8 @@ from build_trailing_truck import BODY_DELTA
 BUILD = ROOT.parent / 'build/turbine-auxiliaries'
 MODELS = ROOT / 'models'
 ASSET = MODELS / 's282_turbine_auxiliaries.blend'
-FILTER_X, FILTER_Z = 1.088, 5.59
-LUBRICATOR_DROP, LUBRICATOR_SETBACK = .255, .825
+FILTER_X, FILTER_Z, FILTER_DROP = 1.095, 6.09, .285
+LUBRICATOR_SHIFT = (-.340, -.645, -.650)
 AIR_PARTS = ('s282a_air_pump', 's282a_air_pump_input_pipe', 's282a_air_pump_output_pipe',
              's282a_air_pump_to_air_tank_l_pipe', 's282a_air_tank_l', 's282a_air_tank_r',
              's282a_lubricator', 's282a_lubricator_support')
@@ -30,50 +30,61 @@ def fitting(name, x, y, z, axis, radius, group, steel):
                     (0.032, radius), (0.046, radius*0.78)], steel, group, sides=12)
 
 
-def make(group, datums, cast, steel, line_finish):
-    # A single service pot on a hung board bracket, in reach from the right
-    # side. The existing sump stays on the gearbox and provides the drain.
+def make(group, datums, cast, steel, line_finish, brass):
+    # The service pot hangs directly below the new manifold.
+    def pot_profile(profile):
+        return [(y-FILTER_DROP, radius) for y, radius in profile]
+
     revolved('Oil service strainer and fill pot', (FILTER_X, 0, FILTER_Z), 1,
-             [(1.545, 0.050), (1.562, 0.064), (1.589, 0.068), (1.747, 0.068),
-              (1.775, 0.071), (1.801, 0.062), (1.817, 0.047)], cast, group)
+             pot_profile([(1.545, 0.050), (1.562, 0.064), (1.589, 0.068), (1.747, 0.068),
+                          (1.775, 0.071), (1.801, 0.062), (1.817, 0.047)]), cast, group)
     revolved('Square-grip oil fill cap', (FILTER_X, 0, FILTER_Z), 1,
-             [(1.812, 0.034), (1.824, 0.042), (1.842, 0.042), (1.849, 0.034)], steel, group, sides=8)
-    block('Oil pot carrier below live-steam run', (1.015, 1.141), (1.863, 1.881), (5.497, 5.678), cast, group, 0.007)
-    for label, z in (('front', 5.662), ('rear', 5.516)):
-        block(f'Oil pot {label} hanger', (1.031, 1.139), (1.645, 1.872), (z-0.017, z+0.017), cast, group, 0.006)
+             pot_profile([(1.812, 0.034), (1.824, 0.042), (1.842, 0.042), (1.849, 0.034)]),
+             steel, group, sides=8)
+    block('Oil pot carrier below live-steam run', (1.023, 1.151), (1.745, 1.790),
+          (FILTER_Z-.093, FILTER_Z+.088), cast, group, 0.007)
+    for label, z in (('front', FILTER_Z+.072), ('rear', FILTER_Z-.074)):
+        block(f'Oil pot {label} hanger', (1.038, 1.146), (1.645-FILTER_DROP, 1.763),
+              (z-.017, z+.017), cast, group, 0.006)
     for y in (1.594, 1.735):
         revolved(f'Oil pot band {y:.3f}', (FILTER_X, 0, FILTER_Z), 1,
-                 [(y, 0.073), (y+0.026, 0.073), (y+0.026, 0.066), (y, 0.066)],
+                 pot_profile([(y, 0.073), (y+0.026, 0.073), (y+0.026, 0.066), (y, 0.066)]),
                  steel, group, sides=28, bore=True)
 
     supply = (0.373, 1.175, 5.306)
     return_port = (0.373, 1.058, 5.353)
-    oil_y, oil_z = 1.805-LUBRICATOR_DROP, 8.732-LUBRICATOR_SETBACK
+    oil_x, oil_y, oil_z = (native + shift for native, shift in zip((1.100, 1.805, 8.732), LUBRICATOR_SHIFT))
     line_specs = (
-        ('Lubricator delivery line', [(1.114, oil_y, oil_z), (1.119, oil_y, oil_z-.17), (1.119, 1.66, 7.40),
-          (1.119, 1.69, 6.21), (1.119, 1.71, 5.82), (1.119, 1.735, 5.646)], 0.012),
-        ('Gearbox pressure line', [(1.084, 1.777, 5.627), (1.084, 1.835, 5.783), (1.084, 1.840, 6.14),
-          (0.465, 1.840, 6.14), (0.465, 1.840, 5.58), (0.465, 1.175, 5.306), supply], 0.011),
-        ('Gearbox return line', [(1.104, 1.618, 5.628), (1.130, 1.845, 5.84), (1.130, 1.852, 6.29),
-          (0.430, 1.852, 6.29), (0.430, 1.852, 5.72), (0.430, 1.058, 5.353), return_port], 0.010),
+        ('Brass auxiliary steam line', [(1.116, 1.735-FILTER_DROP, FILTER_Z+.056),
+          (1.127, 1.454, 6.31), (1.127, 1.395, 6.54), (1.127, 1.414, 7.36),
+          (1.127, 1.415, 7.64), (1.102, 1.365, 7.80), (.857, oil_y, oil_z),
+          (oil_x+.036, oil_y, oil_z)], .012, brass, .19),
+        ('Gearbox pressure line', [(1.078, 1.777-FILTER_DROP, FILTER_Z-.058),
+          (1.078, 1.651, 5.965), (.835, 1.695, 6.05), (.795, 1.840, 6.14),
+          (.465, 1.840, 6.14), (.465, 1.840, 5.58),
+          (.465, 1.175, 5.306), supply], .011, line_finish, .10),
+        ('Gearbox return line', [(1.056, 1.618-FILTER_DROP, FILTER_Z+.038),
+          (1.052, 1.419, 6.28), (.835, 1.620, 6.34), (.785, 1.852, 6.29),
+          (.430, 1.852, 6.29), (.430, 1.852, 5.72), (.430, 1.058, 5.353), return_port],
+          .010, line_finish, .10),
     )
-    for name, points, radius in line_specs:
-        tube(name, rounded(points, 0.10), radius, 0.004, group, line_finish, sides=16)
+    for name, points, radius, finish, bend in line_specs:
+        tube(name, rounded(points, bend), radius, .004, group, finish, sides=16)
         for label, point in (('Source', points[0]), ('Destination', points[-1])):
             marker(datums, f'{name} {label.lower()}', point, 0)
     for label, p in (('pressure', supply), ('return', return_port)):
         fitting(f'Gearcase {label} union', *p, 0, 0.024, group, steel)
-    fitting('Native lubricator delivery union', 1.100, oil_y, oil_z, 0, 0.022, group, steel)
-    # Tie the relocated donor bracket to the outer face of the new frame rail.
-    block('Lower lubricator frame attachment', (.509, .596), (1.241, 1.407),
-          (8.02, 8.15), cast, group, .012)
-    block('Lower lubricator bracket crosspiece', (.553, 1.095), (1.343, 1.398),
-          (8.027, 8.135), cast, group, .009)
+    fitting('Native lubricator steam union', oil_x, oil_y, oil_z, 0, .022, group, brass)
+    # Bolt the relocated native support to the grey right-hand fishplate.
+    block('Lubricator fishplate attachment', (.582, .673), (1.059, 1.192),
+          (8.002, 8.248), cast, group, .012)
+    block('Lubricator support crosspiece', (.653, .775), (1.028, 1.123),
+          (8.073, 8.207), cast, group, .009)
     revolved('Gearbox sump drain plug', (0.102, 0, 4.248), 1,
              [(0.608, 0.026), (0.623, 0.034), (0.651, 0.034), (0.677, 0.023)],
              steel, group, sides=6)
     marker(datums, 'Retained native air compressor pose', (0.5, 1.48, 10.18), 0)
-    marker(datums, 'Right-side oil fill service', (FILTER_X, 1.849, FILTER_Z), 0)
+    marker(datums, 'Right-side oil fill service', (FILTER_X, 1.849-FILTER_DROP, FILTER_Z), 0)
 
 
 def tree(groups):
@@ -140,13 +151,14 @@ def preview():
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = 'METRIC'
-    bpy.context.scene['Native auxiliary placement'] = 'Rearward, lowered lubricator; stock compressor and valves; cab-shifted dynamo'
+    bpy.context.scene['Native auxiliary placement'] = 'Right fishplate lubricator; stock compressor and valves; cab-shifted dynamo'
     group = collection('Original turbine service fittings')
     datums = collection('Oil service and native compressor datums')
     cast = material('Oil service painted casting', (0.082, 0.099, 0.101), 0.45, 0.39)
     steel = material('Machined oil hardware', (0.17, 0.16, 0.124), 0.57, 0.34)
     line_finish = material('Dark copper oil line', (0.123, 0.094, 0.063), 0.64, 0.36)
-    make(group, datums, cast, steel, line_finish)
+    brass = material('Brass auxiliary pipe', (.39, .258, .090), .65, .34)
+    make(group, datums, cast, steel, line_finish, brass)
     verify_meshes(group)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(ASSET), compress=True)

@@ -12,7 +12,7 @@ namespace RearrangedS282
 
         internal const float ReservoirCrossSection = .70f;
         private static readonly Vector3 ReservoirAxis = new Vector3(1f, 2.4155f, 0f);
-        internal static readonly Vector3 LubricatorShift = new Vector3(0f, -.255f, -.825f);
+        internal static readonly Vector3 LubricatorShift = new Vector3(-.340f, -.645f, -.650f);
         internal static readonly Matrix4x4 RightReservoirFit =
             Matrix4x4.Translate(ReservoirAxis) * Matrix4x4.Rotate(Quaternion.AngleAxis(90f, Vector3.forward)) *
             Matrix4x4.Translate(-ReservoirAxis) *
@@ -23,10 +23,12 @@ namespace RearrangedS282
         internal static Vector3 RightReservoirPlatePosition(Vector3 native) =>
             new Vector3(1.149f, ReservoirAxis.y, native.z);
 
-        // Measured air-line opening from build_front_services, rounded outward.
+        // Paired gaps in the front running boards at the manifold riser.
+        // The right-hand gap also clears the existing air line.
         internal static readonly Bounds[] BoardOpenings =
         {
-            Opening(.9715f, 1.0280f, 8.9855f, 9.0440f)
+            Opening(-1.26f, -.69f, 8.76f, 9.86f),
+            Opening(.69f, 1.26f, 8.76f, 9.86f)
         };
 
         private static Bounds Opening(float left, float right, float rear, float front)
@@ -74,12 +76,17 @@ namespace RearrangedS282
             return longRod || rearBar;
         }
 
-        // The split body retains these two right-side linkage tabs after the
-        // original cylinders and their linkage have been removed.
-        internal static bool IsOrphanedFrontLinkageTab(Bounds b) =>
-            b.min.x > .563f && b.min.x < .566f && b.max.x > .585f && b.max.x < .589f &&
-            b.min.y > .91f && b.min.y < .94f && b.max.y > 1.105f && b.max.y < 1.111f &&
-            b.min.z > 8.65f && b.max.z < 8.86f;
+        // The split body retains the right-hand cylinder linkage cross-rod,
+        // guides and tabs as separate islands in the original cylinder bay.
+        internal static bool IsOrphanedFrontLinkage(Bounds b)
+        {
+            if (b.min.z <= 8.65f || b.max.z >= 8.86f) return false;
+            bool tab = b.min.x > .563f && b.min.x < .566f && b.max.x > .585f && b.max.x < .589f &&
+                b.min.y > .91f && b.min.y < .94f && b.max.y > 1.105f && b.max.y < 1.111f;
+            bool rigging = b.min.x > .20f && b.max.x < .712f && b.min.y > 1.04f && b.max.y < 1.146f &&
+                b.min.z > 8.685f && b.max.z < 8.812f;
+            return tab || rigging;
+        }
 
         internal static bool IsInboardDriverSuspension(Bounds b)
         {

@@ -66,7 +66,9 @@ def rounded(points, trim):
 
 
 def tube(name, path, radius, wall, group, finish, *, sides=20):
-    """Sweep a hollow tube with closed end rims and a transported ring frame."""
+    """Sweep a tube with a transported ring frame. A missing wall makes a solid."""
+    rings = (radius,) if wall is None else (radius, radius - wall)
+    step = len(rings)*sides
     verts = []
     normal = Vector((1, 0, 0))
     for i, centre in enumerate(path):
@@ -75,23 +77,27 @@ def tube(name, path, radius, wall, group, finish, *, sides=20):
         if normal.length < 0.9:
             normal = tangent.cross(Vector((0, 1, 0))).normalized()
         side = tangent.cross(normal)
-        for r in (radius, radius - wall):
+        for r in rings:
             for s in range(sides):
                 a = math.tau * s / sides
                 verts.append(centre + r * (normal * math.cos(a) + side * math.sin(a)))
     faces = []
     for ring in range(len(path)-1):
-        for shell in range(2):
-            base = (ring*2+shell)*sides
+        for shell in range(len(rings)):
+            base = ring*step+shell*sides
             for s in range(sides):
                 n = (s+1) % sides
-                faces.append((base+s, base+n, base+n+2*sides, base+s+2*sides))
-    for base in (0, (len(path)-1)*sides*2):
-        for s in range(sides):
-            n = (s+1)%sides
-            faces.append((base+s, base+n, base+n+sides, base+s+sides))
+                faces.append((base+s, base+n, base+n+step, base+s+step))
+    shell_faces = len(faces)
+    for base in (0, (len(path)-1)*step):
+        if wall is None:
+            faces.append(tuple(range(base, base+sides)))
+        else:
+            for s in range(sides):
+                n = (s+1)%sides
+                faces.append((base+s, base+n, base+n+sides, base+s+sides))
     obj = mesh(name, verts, faces, finish, group)
-    for polygon in obj.data.polygons[:(len(path)-1)*2*sides]:
+    for polygon in obj.data.polygons[:shell_faces]:
         polygon.use_smooth = True
     return obj
 

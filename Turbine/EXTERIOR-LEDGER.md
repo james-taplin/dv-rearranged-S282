@@ -118,3 +118,11 @@ Offline surface checks confirmed clearance from the rear spring packs and hanger
 The two front saddle pads were set to the low shoulders on the retired stock cylinder box. Tapered webs now carry contoured shoes up to the retained smokebox shell, with bolted feet seated on the front crossmember.
 
 The local split-body and distant exports showed continuous seating across both shoes at the sampled points. The mounts clear the checked steam and compressor pipes and all 65 sampled leading-truck poses. The editable saddle passed its 22-part solid-mesh check. The mod build and in-game check remain on hold.
+
+## Right steam manifold and service fittings
+
+Two 180 mm branches seat directly on the forward turbine inlet chests and blend into a 330 mm manifold. The front sweep rises through the running-board gap and tapers onto the existing smokebox header. The exhaust keeps its separate route. Both running boards have the same gap from car Z 8.76 to 9.86 m. The right gap also clears the existing reservoir air line.
+
+The service pot now hangs below the main pipe at Z 6.09 m. The native oiler and its control move to the right frame fishplate, with a brass double bend from the service takeoff. The turbine body drops the leftover right-hand cylinder linkage islands above the leading truck.
+
+Offline sections showed two separate branches at the turbine and a single closed section at the start of the main run. The local split, distant and player/item contact exports confirmed pipe clearance at the board gaps. The saved model selection evaluated 405 original meshes across both detail levels in memory. The existing inboard gearcase-line overlaps carry through the original final approaches. The mod build and in-game check remain on hold.
