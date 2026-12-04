@@ -139,6 +139,7 @@ public static partial class BodyRecipeProbe
             tender.rearCoupler.hoseAndCock.connectedTo=loco.frontCoupler.hoseAndCock;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Tender far air hose must be detached");tender.rearCoupler.hoseAndCock.connectedTo=null;
             a.coupledTo=null;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Unattached locomotive refuses");a.coupledTo=b;
             joint.zMotion=ConfigurableJointMotion.Free;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Unconstrained tender joint refuses");joint.zMotion=originalMotion;
+            joint.xMotion=joint.yMotion=ConfigurableJointMotion.Free;((IDisposable)Call("BodyLengthTender","Begin",loco,delta)).Dispose();joint.xMotion=joint.yMotion=originalMotion;
             var originalConnected=joint.connectedBody;joint.connectedBody=null;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Joint to wrong body refuses");joint.connectedBody=originalConnected;
             b.hoseAndCock.connectedTo=loco.frontCoupler.hoseAndCock;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Wrong air hose partner refuses");b.hoseAndCock.connectedTo=a.hoseAndCock;
             var obstruction=new GameObject("[tender swept-space obstruction]");obstruction.transform.position=new Vector3(0,2,root.z-delta);obstruction.AddComponent<BoxCollider>().size=new Vector3(1,2,1);Physics.SyncTransforms();

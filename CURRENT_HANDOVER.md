@@ -1,3 +1,13 @@
+## 4 December 2026: ZCouplers tender conversion compatibility (3.2.0 source; committed; not packaged, installed, pushed or published)
+
+The attached body-length conversion refused any coupling joint with a free linear axis. It now requires limited or locked movement only on the joint axis nearest the coupling direction; the bogies on the rails hold the tender sideways and vertically. A refusal logs each coupling joint's settings (motions, axes, anchors, limit, bodies) and repeats them in the error.
+
+Anchor moving is unchanged: James expects ZCouplers' joint, anchored at the couplers like the game's, to work with it.
+
+Checked: build with Stage=3 and EnableTurbineTrial=true (0 warnings, 0 errors); Validate.BodyRecipes.ps1 -TenderOnly passed 5140 checks, including a new case with the two cross axes free. The fixture's local inputs were copied into this worktree's ignored build folder from the main checkout.
+
+Not checked: ZCouplers is not installed here, so its actual joint and an in-game conversion with it are untested.
+
 ## 3 December 2026: James's 3.2.0.3 Turbine Trial structural run passed (evidence committed; installed build unchanged; not pushed or published)
 
 Reports are in evidence/runtime-runs/3.2.0.3-turbine-trial: the report written 23:10 and the Player.log written 23:18, with the Steam ID redacted. Subject L-033, control L-060.
