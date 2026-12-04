@@ -8,7 +8,7 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from build_drive import collection, material, revolved
+from build_drive import collection, extrusion, material, revolved
 from build_front_saddle import verify_meshes
 from build_steam_route import flange, rounded, sockets, tube
 
@@ -17,7 +17,8 @@ RIGHT_RUN = (
 )
 RIGHT_RADIUS = .165
 LEFT_RUN = (
-    (-1.095, 1.930, 5.44), (-1.095, 1.930, 8.68),
+    (-.987, 1.895, 4.635), (-.987, 1.895, 4.91),
+    (-1.095, 1.930, 5.29), (-1.095, 1.930, 8.68),
 )
 LEFT_RADIUS = .165
 
@@ -71,23 +72,20 @@ def make_live_routes(group, steel, joint):
     ports = sockets()
     make_forward_manifold(group, ports, steel)
 
-    start, axis = ports['Reverse steam inlet']
+    _, axis = ports['Reverse steam inlet']
     assert axis.dot(Vector((0, 1, 0))) > .999
-    lx, ly, lz = LEFT_RUN[0]
-    # A full-bore swept casting sits on a broad round saddle over the
-    # original inlet. The native socket is enclosed inside the saddle.
-    left = [(-.895, 1.890, start.z-.099), (-.91, 1.907, start.z+.126),
-            (lx, ly, 5.195), (lx, ly, lz+.021)]
-    manifold = tube('Reverse full-bore turbine manifold', rounded(left, .175), LEFT_RADIUS, None,
-                    group, steel, sides=48)
-    saddle = revolved('Reverse manifold turbine saddle', (start.x-.017, start.y, start.z), 1,
-                      [(-.018, .111), (-.004, .122), (.025, .131), (.085, .144), (.145, .145)],
-                      steel, group, sides=48)
-    blend_casting(manifold, [saddle], 10)
-    tube('Lagged reverse feed below deck', tuple(map(Vector, LEFT_RUN)), LEFT_RADIUS, .010,
+    # The forward pipe end is buried inside the cast inlet. The rear is a
+    # closed casting wall over the native vertical turbine inlet.
+    profile = [(1.735, 4.225), (2.081, 4.427), (2.081, 4.667),
+               (1.748, 4.915), (1.719, 4.854), (1.805, 4.636),
+               (1.807, 4.478), (1.693, 4.300)]
+    extrusion('Reverse triangular turbine manifold', profile, -1.171, -.755,
+              steel, group, .018)
+    tube('Lagged reverse feed below deck', rounded(LEFT_RUN, .15), LEFT_RADIUS, .010,
          group, steel, sides=32)
     tube('Lagged forward feed below deck', rounded(RIGHT_RUN, .13), RIGHT_RADIUS, .010, group, steel, sides=32)
-    for side, x, y, radius in (('Forward', *RIGHT_RUN[-1][:2], RIGHT_RADIUS), ('Reverse', lx, ly, LEFT_RADIUS)):
+    for side, x, y, radius in (('Forward', *RIGHT_RUN[-1][:2], RIGHT_RADIUS),
+                               ('Reverse', *LEFT_RUN[-1][:2], LEFT_RADIUS)):
         for z in (5.43, 6.55, 7.61):
             flange(f'{side} lagging band at {z:.2f}', (x, y, z), 2, radius+.005, .012, .029, group, joint)
         flange(f'{side} lagging collar at the front takeoff', (x, y, 8.648), 2,

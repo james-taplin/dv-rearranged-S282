@@ -138,3 +138,7 @@ The left reservoir now uses the mirrored right-hand fit. Its original stand-offs
 A 330 mm reverse live-steam pipe runs under the left board, through the existing gap and into the common smokebox header. At the turbine, the full-bore pipe blends into a round casting seated on the original inlet. The exhaust route remains separate.
 
 Both measured split levels showed the left stand-offs and mounting feet seated. Offline checks confirmed the reverse inlet, manifold, riser and collar joints and clearance through the paired gaps in the split, distant, player and item mesh exports. The source models are ready for the next mod build. The build and in-game check remain on hold.
+
+## Triangular reverse turbine manifold
+
+A bevelled triangular casting replaces the swept terminal above the left turbine. The 330 mm pipe enters the casting from the front and ends inside it. The casting seats on the existing turbine inlet, and its closed rear wall has no projecting pipe. The offline model verified both joints and clearance from adjacent geometry. The mod build remains on hold.
