@@ -17,7 +17,7 @@ LEADING_GROUP = 'Leading truck outside details'
 TRAILING_GROUP = 'Trailing truck outside details'
 
 
-def detail(group, axles, radius, seat, outer, brake, paint, steel):
+def detail(group, axles, radius, seat, outer, flange_radius, wheel_outer, paint, steel):
     for side, label in ((-1, 'Left'), (1, 'Right')):
         def across(low, high):
             return sorted((side*low, side*high))
@@ -30,20 +30,43 @@ def detail(group, axles, radius, seat, outer, brake, paint, steel):
             yz = lambda r, a: (radius+r*math.sin(a), z+r*math.cos(a))
             outline = [yz(.178, a) for a in angles] + [yz(.122, a) for a in reversed(angles)]
             extrusion(name + ' bearing surround', outline, *across(outer-.065, outer+.012), paint, group, .008)
+            # Close the axial gap between the shaft end and the side-frame
+            # surround. The inboard bore slips over the retained journal.
+            revolved(name + ' capped journal housing', (0, radius, z), 0,
+                     [(side*x, r) for x, r in ((.922, .094), (.941, .111), (outer-.060, .138),
+                       (outer+.017, .138), (outer+.029, .122), (outer+.029, .025),
+                       (outer-.020, .025), (outer-.020, .089), (.922, .089))],
+                     steel, group, sides=32, bore=True)
             for end in (-1, 1):
                 leg = tuple(sorted((z+end*.125, z+end*.183)))
                 block(name + f' pedestal ear {end:+}', across(outer-.062, outer+.021),
                       (radius-.094, seat+.080), leg, paint, group, .012)
-                revolved(name + f' cover fastener {end:+}', (side*(outer+.021), radius+.015, z+end*.151), 0,
+                revolved(name + f' cover fastener {end:+}', (side*(outer+.014), radius+.015, z+end*.151), 0,
                          [(0, .021), (side*.010, .021), (side*.016, .016)], steel, group, sides=6)
 
-            # Extend the existing hanging brake linkage out to its visible
-            # clevis. The native tread-side contact envelope stays inboard.
-            strut = [(radius-.108, z+brake-.009), (radius-.108, z+brake+.022),
-                     (seat+.096, z+brake-.045), (seat+.096, z+brake-.081)]
-            extrusion(name + ' brake pull link', strut, *across(.927, .969), steel, group, .005)
-            revolved(name + ' brake clevis pin', (side*.966, radius-.092, z+brake+.005), 0,
-                     [(0, .020), (side*.012, .020), (side*.017, .016)], paint, group, sides=8)
+            # Hanger sweeps forward from a full-depth seat in the side frame,
+            # including on the end axle. The shoe follows the flange envelope.
+            shoe_inner = flange_radius + .014
+            shoe_outer = shoe_inner + .066
+            sign_z = -1 if index == 1 else 1
+            def brake_z(distance):
+                return z + sign_z*distance
+
+            pin, pin_y = shoe_outer - .014, radius-.070
+            strut = [(pin_y-.043, pin-.036), (pin_y-.036, pin+.048),
+                     (radius+.095, pin+.044), (seat+.151, .125),
+                     (seat+.143, .034), (radius+.100, pin-.046)]
+            extrusion(name + ' forged brake hanger', [(y, brake_z(p)) for y, p in strut],
+                      *across(wheel_outer+.023, outer-.022),
+                      paint, group, .011)
+            shoe_angles = [math.radians(a) for a in range(-28, 25, 4)]
+            shoe = [(radius+r*math.sin(a), brake_z(r*math.cos(a)))
+                    for r, angles in ((shoe_outer, shoe_angles), (shoe_inner, reversed(shoe_angles))) for a in angles]
+            extrusion(name + ' curved brake shoe and backing', shoe, *across(.679, wheel_outer+.112),
+                      steel, group, .006)
+            revolved(name + ' transverse brake clevis pin', (side*(wheel_outer+.075), pin_y, brake_z(pin)), 0,
+                     [(0, .037), (side*(outer-wheel_outer-.104), .037),
+                      (side*(outer-wheel_outer-.092), .028)], steel, group, sides=12)
 
         for index, (front, rear) in enumerate(zip(axles, axles[1:]), 1):
             mid = (front+rear)*.5
@@ -52,8 +75,8 @@ def detail(group, axles, radius, seat, outer, brake, paint, steel):
                     (seat+.085, front-.127), (seat+.092, mid+.22), (seat+.134, mid+.055),
                     (seat+.134, mid-.055), (seat+.092, mid-.22), (seat+.085, rear+.127)]
             extrusion(f'{label} equalizer {index}', beam, *across(outer-.029, outer+.016), paint, group, .009)
-            revolved(f'{label} equalizer pivot {index}', (side*(outer+.013), seat+.089, mid), 0,
-                     [(0, .054), (side*.017, .054), (side*.023, .044)], steel, group, sides=16)
+            revolved(f'{label} equalizer pivot {index}', (side*(outer-.012), seat+.089, mid), 0,
+                     [(0, .054), (side*.042, .054), (side*.048, .044)], steel, group, sides=16)
 
 
 def main():
@@ -62,8 +85,8 @@ def main():
     steel = material('Dark machined steel', (.122, .136, .148), .59, .40)
     front = collection(LEADING_GROUP)
     rear = collection(TRAILING_GROUP)
-    detail(front, leading.AXLES, leading.RADIUS, .50, 1.122, .374, paint, steel)
-    detail(rear, trailing.AXLES, trailing.RADIUS, .568, 1.143, .438, paint, steel)
+    detail(front, leading.AXLES, leading.RADIUS, .50, 1.122, .409, .807, paint, steel)
+    detail(rear, trailing.AXLES, trailing.RADIUS, .568, 1.143, .475, .830, paint, steel)
     for group in (front, rear):
         verify_meshes(group)
     # Both groups use their own truck's pivot as origin.

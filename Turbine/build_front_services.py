@@ -13,7 +13,7 @@ from build_front_saddle import verify_meshes
 from build_long_body import separate
 from build_reservoir_mounts import fit_tank
 from build_steam_route import flange, rounded, tube
-from build_underboard_steam import LEFT_RUN, RIGHT_RADIUS, RIGHT_RUN
+from build_underboard_steam import LEFT_RADIUS, LEFT_RUN, RIGHT_RADIUS, RIGHT_RUN
 
 # Native end faces measured in the B99 LMS LOD0 fixture.
 PUMP_DISCHARGE = (.79555, 1.82897, 8.92875)
@@ -24,18 +24,22 @@ TANK_DRAIN = fit_tank(.795, 1.830, 6.9353)
 def make_front_services(steam, air, steel, joint, copper):
     for label, run, edge, header, radius, bend in (
         ('Forward', RIGHT_RUN, 1.304, 1.140, RIGHT_RADIUS, 8.75),
-        ('Reverse', LEFT_RUN, -1.242, -1.080, .046, 8.56),
+        ('Reverse', LEFT_RUN, -1.307, -1.080, LEFT_RADIUS, 8.83),
     ):
         end = Vector(run[-1])
         tangent = (end - Vector(run[-2])).normalized()
         # Turn around the edge of the running board, then enter the original
         # common header from its end. The first tangent matches the long run.
         forward = label == 'Forward'
-        end_x = 1.200 if forward else header
-        turn = [end, end + tangent * .030, (edge, end.y, bend),
-                (edge, 2.60, 9.12 if forward else 9.04), (edge, 2.60, 9.32),
-                (edge, 2.575, 9.48), (end_x, 2.575, 9.48)]
-        tube(f'{label} smokebox header branch', rounded(turn, .10), radius, .008,
+        end_x = header + (.060 if forward else -.073)
+        if forward:
+            turn = [end, end + tangent * .030, (edge, end.y, bend),
+                    (edge, 2.60, 9.12), (edge, 2.60, 9.32),
+                    (edge, 2.575, 9.48), (end_x, 2.575, 9.48)]
+        else:
+            turn = [end, end+tangent*.065, (edge, end.y, bend), (edge, 2.575, 9.48),
+                    (end_x, 2.575, 9.48)]
+        tube(f'{label} smokebox header branch', rounded(turn, .10 if forward else .19), radius, .008,
              steam, steel, sides=32)
         if forward:
             revolved('Forward tapered connection at header', (0, 2.575, 9.48), 0,
@@ -43,7 +47,10 @@ def make_front_services(steam, air, steel, joint, copper):
                       (end_x+.010, .102), (end_x+.010, .091), (end_x, .091),
                       (header+.006, .063), (header-.012, .063)], joint, steam, bore=True)
         else:
-            flange('Reverse union at header', (header, 2.575, 9.48), 0, .07, .015, -.022, steam, joint)
+            revolved('Reverse tapered connection at header', (0, 2.575, 9.48), 0,
+                     [(end_x-.013, .103), (end_x, .103), (header-.012, .075),
+                      (header+.011, .075), (header+.011, .061), (header-.012, .061),
+                      (end_x, .091), (end_x-.013, .091)], joint, steam, bore=True)
 
     discharge = [PUMP_DISCHARGE, (.79555, 1.82897, 8.898), (.972, 1.940, 8.89),
                  (1.000, 2.155, 9.016), (1.000, 2.365, 9.016),

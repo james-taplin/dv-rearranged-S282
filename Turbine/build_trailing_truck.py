@@ -10,7 +10,7 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from build_leading_truck import (block, blender_point, checked_mesh_points, collection,
-                                 extrusion, fit_native, marker, material, preview, revolved)
+                                 extrusion, fit_native, marker, material, pivot_bolster, preview, revolved)
 
 
 RADIUS = 0.44
@@ -35,13 +35,13 @@ def structure(group, guides, cast, steel):
         lateral = tuple(sorted((side * 0.887, side * 1.143)))
         extrusion(f'{label} deep side frame', profile, *lateral, cast, group, 0.024)
         block(f'{label} bolster riser', lateral, (0.89, 1.034), (-0.26, 0.26), cast, group)
-    block('Raised pivot bolster', (-1.095, 1.095), (0.980, 1.042), (-0.255, 0.255), cast, group, 0.023)
+    pivot_bolster(group, cast, steel, 1.095, .980, 1.042, .255, 1.085)
     for z, label in ((0.65, 'Forward'), (-0.65, 'Rear')):
         block(f'{label} transverse frame tie', (-1.078, 1.078), (0.656, 0.79),
               (z - 0.063, z + 0.063), cast, group)
 
     marker(guides, 'Native trailing bogie pivot datum', (0, 0, 0), PIVOT_Z)
-    marker(guides, 'Bolster bearing face', (0, 1.075, 0), PIVOT_Z)
+    marker(guides, 'Bolster bearing face', (0, 1.085, 0), PIVOT_Z)
     for index, z in enumerate(AXLES, 1):
         axle = marker(guides, f'Native wheelset {index} datum', (0, RADIUS, z), PIVOT_Z)
         shaft = revolved(f'Wheelset {index} journal shaft', (0, 0, 0), 0,
@@ -49,12 +49,6 @@ def structure(group, guides, cast, steel):
                           (0.742, 0.073), (0.782, 0.085), (0.966, 0.085), (0.998, 0.065)],
                          steel, group, sides=24)
         shaft.parent = axle
-        for side, label in ((-1, 'left'), (1, 'right')):
-            brake_z = z + 0.438
-            block(f'Wheelset {index} {label} brake hanger', tuple(sorted((side * 0.844, side * 0.946))),
-                  (0.272, 0.73), (brake_z - 0.023, brake_z + 0.023), cast, group)
-            block(f'Wheelset {index} {label} shoe pin', tuple(sorted((side * 0.782, side * 0.849))),
-                  (0.262, 0.286), (brake_z - 0.009, brake_z + 0.009), steel, group, 0.004)
 
 
 def measure(group, fitted, flange):

@@ -72,7 +72,7 @@ namespace RearrangedS282
             var oldParts = new HashSet<string>(StringComparer.Ordinal) {
                 "s282a_cylinder_l", "s282a_cylinder_r", "s282a_cylinder_cocks", "s282a_dry_pipe_l", "s282a_dry_pipe_r",
                 "s282a_crosshead_guide_l", "s282a_crosshead_guide_r", "s282a_lifting_arm_support_l", "s282a_lifting_arm_support_r",
-                "s282a_oil_lines_f", "s282a_oil_lines_r", "s282a_front_boiler_support", "s282a_reach_rod_support",
+                "s282a_oil_lines_f", "s282a_oil_lines_r", "s282a_reach_rod_support",
                 "s282a_frame_left", "s282a_frame_right", "s282a_subframe_left", "s282a_subframe_right",
                 "s282a_trailing_suspension_l", "s282a_trailing_suspension_r",
                 "s282a_pilot_tubes", "s282a_steps_l", "s282a_steps_r"

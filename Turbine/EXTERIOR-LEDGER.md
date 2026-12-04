@@ -78,3 +78,13 @@ The hood now has a circular skirt around the four open outlets. The raised right
 The native lubricator, support and gauge move 825 mm rearward and 255 mm down. The existing external control placement follows that shift. An added bracket connects the moved support to the frame. The right live-steam run grows from 156 mm to 200 mm outside diameter, stays straight below the board to the front takeoff, then rises to a tapered connection at the original header. The oil carrier and its pressure line sit below the larger conduit.
 
 Both split LODs passed the barrel and bracket fit and the revised steam and air clearance checks. The hood keeps four clear bores in both detail exports. The next exterior checkpoint is the integrated trial build and James’s in-game check of the info board, lubricator controls, steam and smoke presentation, and stock restoration.
+
+## Running gear polish after in-game review
+
+The front and rear body pins now extend into bored centre bearings with solid bolster arms. The journal housings cover the shaft ends and seat in the bearing surrounds. Each brake hanger seats in the sideframe, carries a curved shoe and backing, and shares a transverse clevis pin with the shoe. The forward shoe on each truck faces inward for clearance.
+
+Two supported body-side runs replace the exposed rod and bar fragments above the trailing truck. Each run turns into the drawgear and a forward frame anchor, with four clamps tied to the frame along the way. The native front boiler bracket is visible again.
+
+The left reverse-steam conduit now has the same 200 mm outside diameter as the right. It runs below the info board and rises in one sweep ahead of it, with a tapered union at the header.
+
+Offline checks confirmed the housing and brake joints, eight rear rigging clamps, 65 swept poses per truck, and clearance from the restored front bracket. Both split body LODs cleared the revised pipe route after the existing air-line aperture was applied. The full trial selection passed its in-memory export check with 414 original meshes.

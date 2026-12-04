@@ -62,6 +62,18 @@ namespace RearrangedS282
         internal static bool IsSlattedPilot(Bounds b) =>
             b.min.z > 11.32f && b.max.z < 12.04f && b.min.y < .15f && b.max.y < .85f;
 
+        internal static bool IsSupersededRearRigging(Bounds b)
+        {
+            if (b.min.x * b.max.x <= 0f) return false;
+            float inner = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            float outer = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+            bool longRod = inner > .408f && outer < .463f && b.min.y > .902f && b.max.y < .960f &&
+                b.min.z > 1.99f && b.min.z < 2.04f && b.max.z > 7.92f && b.max.z < 7.97f;
+            bool rearBar = inner > .085f && outer < .20f && b.min.y > .727f && b.max.y < .852f &&
+                b.min.z > -2.28f && b.min.z < -2.24f && b.max.z > .84f && b.max.z < .89f;
+            return longRod || rearBar;
+        }
+
         internal static bool IsFrontStep(Bounds b)
         {
             if (b.min.x * b.max.x <= 0f) return false;
