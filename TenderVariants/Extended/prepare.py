@@ -15,6 +15,9 @@ SLICE_FRONT = SLICE_REAR + EXTENSION
 TRUCKS = (-1.76, -7.44)
 PITCH = 1.30
 RADIUS = .44
+SHORTENING = 2.01
+SHORT_CUT = (-3.18, -1.17)
+SHORT_RADIUS = .45
 
 
 def xyz(value):
@@ -61,18 +64,23 @@ def clip(poly, plane, direction):
     return result
 
 
-def splice(vertices, sections):
-    # Three pieces share the same cross section at both seams. All vertex
-    # attributes are interpolated at the cuts so the donor panel keeps its UVs.
+def splice(vertices, sections, shortened):
+    # Interpolate all vertex attributes at the cuts to keep the stock UVs.
     new_vertices, new_sections = [], []
     for triangles in sections:
         indices = []
         for triangle in triangles:
             original = list(vertices[list(triangle)])
-            forward = clip(original, SLICE_REAR, 1)
-            rear = clip(original, SLICE_REAR, -1)
-            insert = clip(forward, SLICE_FRONT, -1)
-            for polygon, shift in ((forward, 0), (rear, EXTENSION), (insert, EXTENSION)):
+            if shortened:
+                rear = clip(original, SHORT_CUT[0], -1)
+                forward = clip(original, SHORT_CUT[1], 1)
+                pieces = ((forward, 0), (rear, -SHORTENING))
+            else:
+                forward = clip(original, SLICE_REAR, 1)
+                rear = clip(original, SLICE_REAR, -1)
+                insert = clip(forward, SLICE_FRONT, -1)
+                pieces = ((forward, 0), (rear, EXTENSION), (insert, EXTENSION))
+            for polygon, shift in pieces:
                 for j in range(1, len(polygon)-1):
                     tri = np.array((polygon[0], polygon[j], polygon[j+1]))
                     if np.linalg.norm(np.cross(tri[1,:3]-tri[0,:3], tri[2,:3]-tri[0,:3])) < 1e-10:
@@ -84,7 +92,7 @@ def splice(vertices, sections):
     return np.array(new_vertices), new_sections
 
 
-def native_mesh(mesh, pose, operation):
+def native_mesh(mesh, pose, operation, shortened=False):
     handler = MeshHandler(mesh)
     handler.process()
     pos = np.array(handler.m_Vertices)[:, :3] @ pose[:3, :3].T + pose[:3, 3]
@@ -93,9 +101,9 @@ def native_mesh(mesh, pose, operation):
     vertices = np.column_stack((pos, normals, uv))
     sections = handler.get_triangles()
     if operation == 'tank':
-        return splice(vertices, sections)
+        return splice(vertices, sections, shortened)
     if operation == 'rear':
-        vertices[:, 2] -= EXTENSION
+        vertices[:, 2] += SHORTENING if shortened else -EXTENSION
     return vertices, [np.array(triangles).reshape(-1) for triangles in sections]
 
 
@@ -122,12 +130,45 @@ def truck_batches(path):
         assert not stream.read(1)
 
 
+def single_axle_hangers():
+    """Outside axleboxes, pedestals and laminated springs in axle space."""
+    vertices, faces = [], []
+
+    def block(x, y, z):
+        corners = [(a, b, c, 0, 0, 0, 0, 0) for c in z for b in y for a in x]
+        for face in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4),
+                     (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)):
+            base = len(vertices)
+            vertices.extend(corners[i] for i in face)
+            faces.extend(base + i for i in (0, 1, 2, 0, 2, 3))
+
+    for side in (-1, 1):
+        def lateral(a, b):
+            return tuple(sorted((side*a, side*b)))
+
+        block(lateral(.82, 1.07), (.345, .575), (-.145, .145))
+        block(lateral(1.07, 1.10), (.37, .55), (-.11, .11))
+        for z in ((-.27, -.16), (.16, .27)):
+            block(lateral(.88, 1.06), (.335, .95), z)
+        block(lateral(.86, 1.15), (.91, .97), (-.39, .39))
+        block(lateral(.90, 1.05), (.575, .625), (-.13, .13))
+        for layer in range(4):
+            half = .17 + .055*layer
+            y = .625 + .028*layer
+            block(lateral(.89, 1.075), (y, y+.027), (-half, half))
+    return np.array(vertices), np.array(faces)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('resources', type=Path)
-    parser.add_argument('trial', type=Path)
+    parser.add_argument('trial', type=Path, nargs='?')
     parser.add_argument('output', type=Path)
+    parser.add_argument('--shortened', action='store_true')
     args = parser.parse_args()
+    if (args.trial is None) != args.shortened:
+        parser.error('Supply the turbine trial mesh for the extended tender only.')
+    extension = -SHORTENING if args.shortened else EXTENSION
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
     source = next(iter(UnityPy.load(str(args.resources)).files.values()))
@@ -160,7 +201,7 @@ def main():
         operation = 'tank' if body and name.split('_LOD')[0] == 's282_tender' else 'rear' if lamp or buffer or chain or 'buffer_stems' in name else None
         if body and lod >= 2:  # These native shells combine the rear hardware with the tank.
             operation = 'tank'
-        vertices, sections = native_mesh(mesh, pose, operation)
+        vertices, sections = native_mesh(mesh, pose, operation, args.shortened)
         renderer = component(t, 'MeshRenderer').read()
         ids = [p.m_PathID for p in renderer.m_Materials]
         save(vertices, sections, name, 'preview' if buffer or chain else 'body', lod, ids)
@@ -185,38 +226,42 @@ def main():
             filt = component(t, 'MeshCollider')
             if filt:
                 mesh = filt.read().m_Mesh.read()
-                vertices, sections = native_mesh(mesh, pose, 'tank')
+                vertices, sections = native_mesh(mesh, pose, 'tank', args.shortened)
                 save(vertices, sections, kind, 'contact', 0, [])
             box = component(t, 'BoxCollider')
             if box:
                 obj = box.read()
                 center = pose[:3, :3] @ xyz(obj.m_Center) + pose[:3, 3]
                 size = np.abs(pose[:3, :3]) @ xyz(obj.m_Size)
-                center[2] -= EXTENSION / 2
-                size[2] += EXTENSION
+                center[2] -= extension / 2
+                size[2] += extension
                 collision_boxes.append(dict(name=kind, center=center.tolist(), size=size.tolist()))
 
-    for lod, color, vertices, faces in truck_batches(args.trial):
-        save(vertices, [faces], 'Turbine trailing truck frame', 'truck', lod, [], color)
-    # Keep the turbine's 880 mm spoked wheelsets. The game rotates the mesh
-    # around the native axle pivot; it does not rotate the truck frame.
+    if args.shortened:
+        vertices, faces = single_axle_hangers()
+        save(vertices, [faces], 'Single axle suspension', 'truck', -1, [], (.14, .15, .16))
+    else:
+        for lod, color, vertices, faces in truck_batches(args.trial):
+            save(vertices, [faces], 'Turbine trailing truck frame', 'truck', lod, [], color)
+    radius = SHORT_RADIUS if args.shortened else RADIUS
     for lod, ident in enumerate((5080, 3415)):
         mesh = source.objects[ident].read()
-        scale = np.diag((1, RADIUS/.575, RADIUS/.575, 1))
+        scale = np.diag((1, radius/.575, radius/.575, 1))
         vertices, sections = native_mesh(mesh, scale, None)
         save(vertices, sections, mesh.m_Name, 'wheel', lod, [])
-    assert len([m for m in meshes if m['group'] == 'truck']) >= 2
 
     def anchor(path):
         return tree[path][1][:3, 3].tolist()
 
     anchors = {p: anchor(p) for p in ('/[coupler front]', '/[coupler rear]', '/[buffers]',
                                      '/LocoS282B_Headlights/RearSide/LightHigh', '/BogieF', '/BogieR')}
+    front_truck, rear_truck = (-1.05, -4.95) if args.shortened else TRUCKS
     (out / 'geometry.json').write_text(json.dumps(dict(
-        extension=EXTENSION, front=anchors['/[coupler front]'][2],
-        rear=anchors['/[coupler rear]'][2]-EXTENSION, frontTruck=TRUCKS[0], rearTruck=TRUCKS[1],
-        radius=RADIUS, pitch=PITCH, meshes=meshes, materials=list(materials.values()),
-        lamp=list(np.array(anchors['/LocoS282B_Headlights/RearSide/LightHigh'])-[0,0,EXTENSION]),
+        shortened=args.shortened, front=anchors['/[coupler front]'][2],
+        rear=anchors['/[coupler rear]'][2]-extension, frontTruck=front_truck, rearTruck=rear_truck,
+        radius=radius, pitch=0 if args.shortened else PITCH, meshes=meshes, materials=list(materials.values()),
+        lamp=list(np.array(anchors['/LocoS282B_Headlights/RearSide/LightHigh'])-[0,0,extension]),
+        waterTarget=-6.384 + (SHORTENING if args.shortened else 0),
         collisionBoxes=collision_boxes,
     ), indent=2))
     print(anchors)

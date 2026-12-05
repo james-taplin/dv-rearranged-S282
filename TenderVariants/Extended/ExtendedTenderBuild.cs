@@ -15,16 +15,19 @@ using Object = UnityEngine.Object;
 
 public static class ExtendedTenderBuild
 {
-    private const string Id = "RearrangedS282_ExtendedTender";
-    private const string Name = "S282 Extended Tender";
-    private const string Generated = "Assets/ExtendedTenderGeometry";
-    private const float WaterCapacity = 36000f;
     private const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic |
                                        BindingFlags.Instance | BindingFlags.Static;
 
     [Serializable] private class Geometry
     {
-        public float extension, front, rear, frontTruck, rearTruck, radius, pitch;
+        public bool shortened;
+        public float front, rear, frontTruck, rearTruck, radius, pitch, waterTarget;
+        public string Id => shortened ? "RearrangedS282_ShortenedTender" : "RearrangedS282_ExtendedTender";
+        public string Name => shortened ? "S282 Shortened Tender" : "S282 Extended Tender";
+        public string Generated => shortened ? "Assets/ShortenedTenderGeometry" : "Assets/ExtendedTenderGeometry";
+        public int AxlesPerBogie => shortened ? 1 : 3;
+        public float WaterCapacity => shortened ? 30000f : 36000f;
+        public float CoalCapacity => shortened ? 5000f : 10000f;
         public float[] lamp;
         public Part[] meshes;
         public Surface[] materials;
@@ -51,28 +54,30 @@ public static class ExtendedTenderBuild
         Directory.CreateDirectory(output);
         var geometry = JsonUtility.FromJson<Geometry>(File.ReadAllText(Path.Combine(input, "geometry.json")));
         var wizard = Creator("CarWizard");
-        string folder = $"Assets/_CCL_CARS/{Name}";
-        if (AssetDatabase.IsValidFolder(folder) || AssetDatabase.IsValidFolder(Generated))
-            throw new InvalidOperationException("Use a fresh Unity authoring project for the tender build.");
+        string folder = $"Assets/_CCL_CARS/{geometry.Name}";
+        string generated = geometry.Generated;
+        string id = geometry.Id;
+        if (AssetDatabase.IsValidFolder(folder) || AssetDatabase.IsValidFolder(generated))
+            throw new InvalidOperationException("Use an authoring project without existing assets for this tender variant.");
         var settings = Activator.CreateInstance(wizard.GetNestedType("CarSettings", Flags));
         Set(settings, "Kind", 3);
-        Set(settings, "ID", Id);
-        Set(settings, "Name", Name);
+        Set(settings, "ID", id);
+        Set(settings, "Name", geometry.Name);
         Set(settings, "BaseCarType", 8);
         var packSettings = Activator.CreateInstance(wizard.GetNestedType("PackSettings", Flags));
         Set(packSettings, "Author", "JimTaplin");
         wizard.GetMethod("CreateNewCar", Flags).Invoke(null, new[] { settings, packSettings });
 
-        AssetDatabase.CreateFolder("Assets", Path.GetFileName(Generated));
-        var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{Id}_cartype.asset");
-        var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{Id}_livery.asset");
-        var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{Id}_pack.asset");
+        AssetDatabase.CreateFolder("Assets", Path.GetFileName(generated));
+        var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{id}_cartype.asset");
+        var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{id}_livery.asset");
+        var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{id}_pack.asset");
         type.wheelRadius = geometry.radius;
-        type.mass = 31000f;
+        type.mass = geometry.shortened ? 22000f : 31000f;
         livery.FrontBogie = livery.RearBogie = BogieType.Custom;
         livery.HideFrontCoupler = true;
 
-        string template = $"{folder}/{Id}_template.prefab";
+        string template = $"{folder}/{id}_template.prefab";
         var root = PrefabUtility.LoadPrefabContents(template);
         Dictionary<Part, Mesh> meshes;
         try
@@ -80,11 +85,11 @@ public static class ExtendedTenderBuild
             var nativeNames = new Dictionary<int, string> {
                 { 382, "LocoS282A_Interior" }, { 389, "LocoS282B_Body" }, { 408, "headlights" }
             };
-            var placeholder = SaveMaterial("Native tender material placeholder", new Color(.19f, .18f, .17f), 0);
-            meshes = geometry.meshes.Where(p => p.group != "preview").ToDictionary(p => p, p => ReadMesh(input, p));
+            var placeholder = SaveMaterial(generated, "Native tender material placeholder", new Color(.19f, .18f, .17f), 0);
+            meshes = geometry.meshes.Where(p => p.group != "preview").ToDictionary(p => p, p => ReadMesh(input, p, generated));
             var frames = geometry.meshes.Where(p => p.group == "truck").ToDictionary(p => p,
-                p => SaveMaterial("Turbine running gear " + p.file, new Color(p.red, p.green, p.blue), .45f));
-            var wheel = SaveMaterial("Turbine wheel steel", new Color(.21f, .21f, .20f), .62f);
+                p => SaveMaterial(generated, "Running gear " + p.file, new Color(p.red, p.green, p.blue), .45f));
+            var wheel = SaveMaterial(generated, "Wheel steel", new Color(.21f, .21f, .20f), .62f);
             var model = root.transform.Find("Model");
             Clear(model);
             var bodyParts = new Dictionary<Part, MeshRenderer>();
@@ -93,8 +98,8 @@ public static class ExtendedTenderBuild
                 var renderer = Draw(model, p.name, meshes[p], p.materials.Select(_ => placeholder).ToArray());
                 var grabber = renderer.gameObject.AddComponent<MaterialGrabberRenderer>();
                 grabber.RenderersToAffect = new Renderer[] { renderer };
-                grabber.Replacements = p.materials.Select((id, i) => new MaterialGrabberRenderer.IndexToName {
-                    RendererIndex = i, ReplacementName = nativeNames[id]
+                grabber.Replacements = p.materials.Select((materialId, i) => new MaterialGrabberRenderer.IndexToName {
+                    RendererIndex = i, ReplacementName = nativeNames[materialId]
                 }).ToArray();
                 grabber.OnValidate();
                 bodyParts.Add(p, renderer);
@@ -105,7 +110,7 @@ public static class ExtendedTenderBuild
             ConfigureColliders(root.transform, geometry, meshes);
 
             // CCL places its actual S282B coupling components .249 m outside
-            // these rigs. Keep the S282 cab connection and move its rear by 1.23 m.
+            // these rigs. Keep the stock S282 cab connection in car space.
             var frontRig = root.transform.Find("[coupler_rig_front]");
             var rearRig = root.transform.Find("[coupler_rig_rear]");
             frontRig.localPosition = new Vector3(0, 1.05f, geometry.front - .249f);
@@ -117,11 +122,11 @@ public static class ExtendedTenderBuild
             {
                 var plate = root.transform.Find("[car plate anchor" + side + "]");
                 Clear(plate);
-                plate.localPosition = new Vector3(side == 1 ? 1.53f : -1.53f, 1.88f, -4.7f);
+                plate.localPosition = new Vector3(side == 1 ? 1.53f : -1.53f, 1.88f, geometry.shortened ? -3.0f : -4.7f);
                 plate.localRotation = Quaternion.Euler(0, side == 1 ? 0 : 180, 0);
             }
 
-            BuildSimulation(root);
+            BuildSimulation(root, geometry);
             var lens = bodyParts.Single(p => p.Key.name == "s282_tender_light_glass" ||
                                              p.Key.name == "ext headlights_glass_R").Value;
             BuildLamp(root.transform, Vec(geometry.lamp), lens, placeholder);
@@ -132,7 +137,7 @@ public static class ExtendedTenderBuild
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
 
-        ConfigureServicing(livery.externalInteractablesPrefab);
+        ConfigureServicing(livery.externalInteractablesPrefab, geometry);
         type.ForceValidation();
         livery.ForceValidation();
         EditorUtility.SetDirty(type);
@@ -147,7 +152,8 @@ public static class ExtendedTenderBuild
             throw new InvalidOperationException("The CCL exporter did not write the bundle and loader requirement.");
         if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
             RenderExisting();
-        Debug.Log($"Extended tender validated and exported. 2 x 3 axles, {WaterCapacity:F0} L water.");
+        Debug.Log($"{geometry.Name} validated and exported. {2 * geometry.AxlesPerBogie} axles, " +
+                  $"{geometry.WaterCapacity:F0} L water, {geometry.CoalCapacity:F0} kg coal.");
     }
 
     public static void RenderExisting()
@@ -156,7 +162,7 @@ public static class ExtendedTenderBuild
         string output = Environment.GetEnvironmentVariable("S282_TENDER_OUTPUT");
         var geometry = JsonUtility.FromJson<Geometry>(File.ReadAllText(Path.Combine(input, "geometry.json")));
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_CCL_CARS/{Name}/{Id}_template.prefab");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_CCL_CARS/{geometry.Name}/{geometry.Id}_template.prefab");
         var preview = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         var body = geometry.meshes.Where(p => p.group == "body").ToDictionary(p => p,
             p => preview.transform.Find("Model/" + p.name).GetComponent<MeshRenderer>());
@@ -173,7 +179,9 @@ public static class ExtendedTenderBuild
         var carrier = truck.Find("bogie_car");
         carrier.localPosition = Vector3.zero;
         var axles = carrier.Cast<Transform>().Where(t => t.name == "[axle]").ToList();
-        axles.Add(Object.Instantiate(axles[0].gameObject, carrier).transform);
+        while (axles.Count < spec.AxlesPerBogie)
+            axles.Add(Object.Instantiate(axles[0].gameObject, carrier).transform);
+        axles = axles.Take(spec.AxlesPerBogie).ToList();
         var contact = carrier.Find("ContactPoints");
         foreach (Transform point in contact)
         {
@@ -189,7 +197,7 @@ public static class ExtendedTenderBuild
         {
             var axle = axles[i];
             axle.name = "[axle]";
-            axle.localPosition = new Vector3(0, spec.radius, (1-i)*spec.pitch);
+            axle.localPosition = new Vector3(0, spec.radius, ((spec.AxlesPerBogie - 1) * .5f - i) * spec.pitch);
             axle.localRotation = Quaternion.identity;
             axle.localScale = Vector3.one;
             Clear(axle);
@@ -213,22 +221,24 @@ public static class ExtendedTenderBuild
         foreach (float z in new[] { spec.frontTruck, spec.rearTruck })
         {
             var collider = bogies.gameObject.AddComponent<CapsuleCollider>();
-            collider.center = new Vector3(0, .48f, z);
+            collider.center = new Vector3(0, spec.shortened ? spec.radius : .48f, z);
             collider.direction = 2;
-            collider.radius = .58f;
-            collider.height = 2 * (spec.pitch + spec.radius);
+            collider.radius = spec.shortened ? .49f : .58f;
+            collider.height = 2 * Mathf.Max(collider.radius, spec.pitch + spec.radius);
         }
     }
 
-    private static void BuildSimulation(GameObject root)
+    private static void BuildSimulation(GameObject root, Geometry spec)
     {
         var creator = Activator.CreateInstance(Creator("SimSetup.TenderSimCreator"), Flags, null, new object[] { root }, null);
         creator.GetType().GetMethod("CreateSimForBasis", Flags).Invoke(creator, new object[] { 0 });
         var sim = root.transform.Find("[sim]");
         var water = sim.Find("water").GetComponent<ResourceContainerProxy>();
-        if (water.capacity != 30000f)
-            throw new InvalidOperationException("Check the S282 tender water baseline before applying the added tank volume.");
-        water.defaultValue = water.capacity = WaterCapacity;
+        var coal = sim.Find("coal").GetComponent<ResourceContainerProxy>();
+        if (water.capacity != 30000f || coal.capacity != 10000f)
+            throw new InvalidOperationException("The Car Creator tender simulation no longer matches the S282 baseline.");
+        water.defaultValue = water.capacity = spec.WaterCapacity;
+        coal.defaultValue = coal.capacity = spec.CoalCapacity;
 
         // Car Creator 3.1.9 writes this particular port reference backwards.
         var connections = new SerializedObject(sim.GetComponent("SimConnectionsDefinitionProxy"));
@@ -247,14 +257,16 @@ public static class ExtendedTenderBuild
         loader.KeepFrontCoupledLoaded = true;
     }
 
-    private static void ConfigureServicing(GameObject prefab)
+    private static void ConfigureServicing(GameObject prefab, Geometry spec)
     {
         string path = AssetDatabase.GetAssetPath(prefab);
         var root = PrefabUtility.LoadPrefabContents(path);
         try
         {
-            AddResource("Water target", new Vector3(0, 2.87f, -6.384f), new Vector3(1.60f, .05f, .55f), 20);
-            AddResource("Coal target", new Vector3(0, 2.28f, -2.65f), new Vector3(2.80f, .05f, 2.70f), 21);
+            float waterTarget = spec.waterTarget == 0 ? -6.384f : spec.waterTarget;
+            AddResource("Water target", new Vector3(0, 2.87f, waterTarget), new Vector3(1.60f, .05f, .55f), 20);
+            AddResource("Coal target", new Vector3(0, 2.28f, spec.shortened ? -1.60f : -2.65f),
+                new Vector3(2.80f, .05f, spec.shortened ? 1.45f : 2.70f), 21);
             var coal = Child(root.transform, "Shovel coal pile", new Vector3(0, 2.038f, -.759f)).gameObject;
             coal.layer = 15;
             coal.AddComponent<BoxCollider>().size = new Vector3(1.35f, .435f, .582f);
@@ -327,17 +339,19 @@ public static class ExtendedTenderBuild
         {
             var axles = root.transform.Find(name + "/bogie_car").Cast<Transform>()
                 .Where(t => t.name == "[axle]").ToArray();
-            if (axles.Length != 3 || axles.Any(a => Mathf.Abs(a.localPosition.y - spec.radius) > .001f) ||
-                axles.Select(a => a.localPosition.z).Distinct().Count() != 3)
-                throw new InvalidDataException(name + " must have three distinct .44 m wheelsets.");
+            if (axles.Length != spec.AxlesPerBogie || axles.Any(a => Mathf.Abs(a.localPosition.y - spec.radius) > .001f) ||
+                axles.Select(a => a.localPosition.z).Distinct().Count() != spec.AxlesPerBogie)
+                throw new InvalidDataException(name + " does not match the specified wheelsets.");
         }
         var water = root.transform.Find("[sim]/water").GetComponent<ResourceContainerProxy>();
-        if (water.capacity != WaterCapacity || water.defaultValue != WaterCapacity ||
-            Mathf.Abs(root.transform.Find("[coupler_rig_rear]").localPosition.z + 9.404f) > .002f)
-            throw new InvalidDataException("The exported tender capacity or rear coupling moved away from the design.");
+        var coal = root.transform.Find("[sim]/coal").GetComponent<ResourceContainerProxy>();
+        if (water.capacity != spec.WaterCapacity || water.defaultValue != spec.WaterCapacity ||
+            coal.capacity != spec.CoalCapacity || coal.defaultValue != spec.CoalCapacity ||
+            Mathf.Abs(root.transform.Find("[coupler_rig_rear]").localPosition.z - (spec.rear + .249f)) > .002f)
+            throw new InvalidDataException("The exported tender capacities or rear coupling moved away from the design.");
     }
 
-    private static Mesh ReadMesh(string input, Part part)
+    private static Mesh ReadMesh(string input, Part part, string generated = null)
     {
         using (var stream = new BinaryReader(File.OpenRead(Path.Combine(input, part.file))))
         {
@@ -366,7 +380,7 @@ public static class ExtendedTenderBuild
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             // Preview buffer meshes are read from the game locally and never enter the bundle.
-            if (part.group != "preview") AssetDatabase.CreateAsset(mesh, $"{Generated}/{part.file}.asset");
+            if (generated != null) AssetDatabase.CreateAsset(mesh, $"{generated}/{part.file}.asset");
             return mesh;
         }
     }
@@ -406,8 +420,9 @@ public static class ExtendedTenderBuild
         camera.orthographicSize = 2.7f;
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color32(228, 227, 224, 255);
-        var target = new RenderTexture(2400, 1150, 24) { antiAliasing = 4 };
-        var rendered = new Texture2D(2400, 1150, TextureFormat.RGB24, false);
+        int width = geometry.shortened ? 1760 : 2400;
+        var target = new RenderTexture(width, 1150, 24) { antiAliasing = 4 };
+        var rendered = new Texture2D(width, 1150, TextureFormat.RGB24, false);
         var previous = RenderTexture.active;
         try
         {
@@ -443,11 +458,11 @@ public static class ExtendedTenderBuild
         lod.RecalculateBounds();
     }
 
-    private static Material SaveMaterial(string name, Color color, float metallic)
+    private static Material SaveMaterial(string generated, string name, Color color, float metallic)
     {
         var material = new Material(Shader.Find("Standard")) { color = color };
         material.SetFloat("_Metallic", metallic);
-        AssetDatabase.CreateAsset(material, $"{Generated}/{name}.mat");
+        AssetDatabase.CreateAsset(material, $"{generated}/{name}.mat");
         return material;
     }
 
