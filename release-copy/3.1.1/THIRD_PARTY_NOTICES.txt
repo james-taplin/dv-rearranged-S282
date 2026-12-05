@@ -1,0 +1,53 @@
+THIRD-PARTY NOTICES - REARRANGED S282 B99 FORK 3.1.1
+
+The mod's MIT licence does not relicense every bundled library. The original
+Rearranged S282 LICENSE is retained unchanged. The licences below apply to the
+identified exporter libraries and embedded components.
+
+The exporter is AssetStudioModCLI 0.17.3.0 from the original Rearranged S282 archive.
+Only the 13 unchanged files required for mesh export are included.
+Unneeded FMOD, Autodesk/FBX wrappers, texture decoders, SixLabors image/font/drawing
+libraries and Cecil debug helpers are omitted. The tool is supplied for rod OBJ
+export only; this is not the full general-purpose AssetStudio distribution.
+
+BUNDLED FILES -> NOTICE FILES IN licenses/
+AssetStudio.dll, AssetStudioUtility.dll, AssetStudioModCLI.exe:
+  AssetStudioMod-LICENSE.txt (MIT; Radu, Perfare, aelurum)
+Embedded shader conversion (AssetStudioUtility):
+  CSspv-LICENSE.txt (BSD-2-Clause; Matthaus G. Chajdas)
+Embedded Brotli decoding (AssetStudio):
+  Brotli-LICENSE.txt (MIT; Brotli Authors)
+  Additional source notice: Copyright 2015 Google Inc. All Rights Reserved.
+K4os.Compression.LZ4.dll 1.1.11:
+  K4os-LZ4-LICENSE.txt (MIT; Milosz Krajewski)
+  LZ4-LICENSE.txt (BSD-2-Clause; Yann Collet / underlying LZ4)
+Mono.Cecil.dll 0.11.3:
+  Mono.Cecil-LICENSE.txt (MIT; Jb Evain, Novell)
+Newtonsoft.Json.dll 13.0.3:
+  Newtonsoft.Json-LICENSE.txt (MIT; James Newton-King)
+System.Buffers.dll, System.Memory.dll, System.Numerics.Vectors.dll,
+System.Runtime.CompilerServices.Unsafe.dll, System.Text.Encoding.CodePages.dll,
+System.ValueTuple.dll:
+  dotnet-runtime-LICENSE.txt / dotnet-corefx-LICENSE.txt (MIT; .NET Foundation
+  and Contributors), plus their supplied THIRD-PARTY-NOTICES files.
+AssetStudioModCLI.exe.config: original exporter configuration, retained unchanged.
+
+AssetStudio also embeds Igor Pavlov's C# LZMA SDK. The official SDK is public domain:
+https://www.7-zip.org/sdk.html
+This refers to the LZMA SDK, not the different licence for the complete 7-Zip app.
+
+NOTICE SOURCES
+AssetStudioMod 0.17.3 commit 6d3875cb2c2e05eba241c4dd4db7983da916f3dc:
+https://github.com/aelurum/AssetStudioMod/tree/6d3875cb2c2e05eba241c4dd4db7983da916f3dc
+https://github.com/MiloszKrajewski/K4os.Compression.LZ4/blob/master/LICENSE
+https://github.com/lz4/lz4/blob/v1.9.2/lib/LICENSE
+https://github.com/jbevain/cecil/blob/0.11.3/LICENSE.txt
+https://github.com/JamesNK/Newtonsoft.Json/blob/13.0.3/LICENSE.md
+https://github.com/google/brotli/blob/master/LICENSE
+https://github.com/dotnet/runtime/tree/v5.0.0
+https://github.com/dotnet/corefx/tree/v2.1.0
+
+The fetched full notices are included in this package; links alone are not used as
+substitutes for the required copyright/licence texts. A licence inventory is not
+a warranty of legal clearance for every possible use. No proprietary game assets
+or assemblies are supplied. Locomotive Mesh Splitter remains a separate dependency.

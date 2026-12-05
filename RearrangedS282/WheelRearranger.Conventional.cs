@@ -169,6 +169,7 @@ namespace RearrangedS282
                         CacheDrivenSprings();
                         CacheConnectingRodSpacing();
                         CacheOilCupMounts();
+                        CacheBrakeReleaseMount();
                         CacheCylinderCasings();
                         CacheSteamConnections();
                         SetupPacificHudsonValveGear();
@@ -361,6 +362,7 @@ namespace RearrangedS282
                 ApplyHiddenNativeLinkages(id);
                 ApplyReverserLinks(id);
                 ApplyOilCupMounts();
+                ApplyBrakeReleaseMount();
                 B99Oilcups.Bind(loco, loco.loadedExternalInteractables);
                 RefreshBigEndOiling(loco.loadedExternalInteractables);
                 ArticulatedEffects.Refresh(loco, WheelArrangement.IsArticulatedId(id) || poweredTenderSelected);
@@ -509,6 +511,7 @@ namespace RearrangedS282
 #endif
             SuspendFranklinDriverPins();
             MultiplayerSync.Forget(GetComponent<TrainCar>());
+            LongRigidDerail.Clear(GetComponent<TrainCar>());
             ReleaseIndependentDrive();
             cylinderCalibration?.Restore();
             ClearBigEndCups();

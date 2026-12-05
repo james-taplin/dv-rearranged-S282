@@ -9,8 +9,9 @@ using UnityEngine;
 namespace RearrangedS282
 {
     // Curving Stage 2: wheelbase-dependent extra curve drag and squeal
-    // (CurveDragModel). Derail stress is a later stage. Stock (s282) and
-    // anything curving no worse than stock get nothing extra.
+    // (CurveDragModel), and from 3.1.2 long-rigid derail stress with the drag
+    // option (LongRigidDerail). Stock (s282) and anything curving no worse
+    // than stock get nothing extra.
     internal partial class WheelRearranger
     {
         private const float CurveSampleInterval = .1f, CurveGroupRefresh = 2f, CurveSmoothTime = .3f;
@@ -19,6 +20,7 @@ namespace RearrangedS282
         private float curveGroupsAt = float.NegativeInfinity, curveSampleAt = float.NegativeInfinity;
         private float curveCurvature, curveTargetN, curveSquealTarget;
         private CurveDragModel.Result curveModel, curveStock;
+        private int curveRigidAxles; private float curveRigidWheelbaseM, curveDerailDeltaKmh;
 
         internal float CurveExtraN { get; private set; }   // smoothed; applied when curve drag is on
         internal float CurveSqueal { get; private set; }   // smoothed stress-equivalent squeal level
@@ -33,6 +35,7 @@ namespace RearrangedS282
                 car.Bogies == null || car.Bogies.Length == 0 || car.massController == null)
             {
                 curveTargetN = curveSquealTarget = 0f; curveCurvature = 0f;
+                if (curveDerailDeltaKmh != 0f || car == null) { curveDerailDeltaKmh = 0f; LongRigidDerail.Clear(car); }
                 CurveExtraN = Smooth(CurveExtraN, 0f, dt); CurveSqueal = Smooth(CurveSqueal, 0f, dt);
                 return;
             }
@@ -59,6 +62,10 @@ namespace RearrangedS282
                 curveStock = CurveDragModel.Stock(curveCurvature, locoWeight);
                 curveTargetN = (float)Math.Max(0, curveModel.TotalN - curveStock.TotalN);
                 curveSquealTarget = squeal ? (float)CurveDragModel.SquealLevel(curveTargetN, locoWeight, car.GetAbsSpeed()) : 0f;
+                // Derail stress follows the drag option and only the simulation authority derails.
+                curveDerailDeltaKmh = drag && MultiplayerSync.IsSimulationAuthority
+                    ? (float)(CurveDragModel.DerailDeltaKmh(curveRigidAxles) * CurveDragModel.DerailCurveRamp(curveCurvature)) : 0f;
+                LongRigidDerail.Set(car, curveDerailDeltaKmh);
             }
             CurveExtraN = Smooth(CurveExtraN, curveTargetN, dt);
             CurveSqueal = Smooth(CurveSqueal, curveSquealTarget, dt);
@@ -91,6 +98,15 @@ namespace RearrangedS282
                 int expected=wheels.Skip(1).Take(wheels.Length-2).Sum()/2;
                 if(!WheelArrangement.IsSingleDriver((int)currentWA)&&groups.Sum(g=>g.Wheels.Length)!=expected)
                     throw new InvalidOperationException("Driver group roots do not match the selected arrangement's "+expected+" driven axles.");
+                // Longest rigid coupled group and its measured wheelbase (first to last axle, metres).
+                curveRigidAxles = 0; curveRigidWheelbaseM = 0f;
+                foreach (var g in groups)
+                {
+                    if (g.Wheels.Length < curveRigidAxles || g.Wheels.Length == 0) continue;
+                    float span = 0f;
+                    foreach (var a in g.Wheels) foreach (var b in g.Wheels) span = Mathf.Max(span, Vector3.Distance(a.wheel.position, b.wheel.position));
+                    if (g.Wheels.Length > curveRigidAxles || span > curveRigidWheelbaseM) { curveRigidAxles = g.Wheels.Length; curveRigidWheelbaseM = span; }
+                }
                 return groups
                     .Select(g => CurveDragModel.WithPlay(
                         g.Wheels.Select(w => (double)g.EngineRoot.InverseTransformPoint(w.wheel.position).z).ToArray(),
@@ -99,6 +115,7 @@ namespace RearrangedS282
             }
             catch (Exception ex)
             {
+                curveRigidAxles = 0; curveRigidWheelbaseM = 0f;
                 Main.Logger.Warning($"Curve groups unavailable on {currentWA}: {ex.Message}");
                 return Array.Empty<CurveDragModel.Axle[]>();
             }
@@ -109,7 +126,8 @@ namespace RearrangedS282
             double weight = car.massController.TotalMass * -Physics.gravity.y, perAxle = EffectiveDriverWeightPerAxleN;
             string groups = string.Join(" + ", curveGroups.Select(g => $"{g.Length} drivers ({g.Count(a => a.Flanged)} flanged)"));
             Main.Logger.Log($"Curve drag {currentWA}: {(groups.Length > 0 ? groups : "no rigid driver groups")}; extra over stock " +
-                $"R100 {CurveDragModel.ExtraN(curveGroups, .01, perAxle, weight) / 1000:F1} kN, R50 {CurveDragModel.ExtraN(curveGroups, .02, perAxle, weight) / 1000:F1} kN.");
+                $"R100 {CurveDragModel.ExtraN(curveGroups, .01, perAxle, weight) / 1000:F1} kN, R50 {CurveDragModel.ExtraN(curveGroups, .02, perAxle, weight) / 1000:F1} kN; " +
+                $"longest rigid group {curveRigidAxles} axles over {curveRigidWheelbaseM:F2} m, derail margin narrowed up to {CurveDragModel.DerailDeltaKmh(curveRigidAxles):0} km/h at R{CurveDragModel.DerailFullRadiusM:0} and tighter.");
         }
 
         internal JObject CurveDragReport() => new JObject
@@ -119,7 +137,11 @@ namespace RearrangedS282
                 .Select(g => new JArray(g.Select(a => new JObject { ["z"] = a.Z, ["flanged"] = a.Flanged, ["freeM"] = a.FreeM })))),
             ["scrubN"] = curveModel.ScrubN, ["flangeN"] = curveModel.FlangeN,
             ["stockScrubN"] = curveStock.ScrubN, ["stockFlangeN"] = curveStock.FlangeN,
-            ["extraTargetN"] = curveTargetN, ["extraAppliedN"] = CurveExtraN, ["squeal"] = CurveSqueal
+            ["extraTargetN"] = curveTargetN, ["extraAppliedN"] = CurveExtraN, ["squeal"] = CurveSqueal,
+            ["rigidAxles"] = curveRigidAxles, ["rigidWheelbaseM"] = curveRigidWheelbaseM,
+            ["derailDeltaTargetKmh"] = CurveDragModel.DerailDeltaKmh(curveRigidAxles), ["derailDeltaKmh"] = curveDerailDeltaKmh,
+            ["derailLateralWeight"] = CurveDragModel.DerailLateralWeight(loco != null && loco.rb != null ? loco.rb.velocity.magnitude * 3.6 : 0,
+                curveDerailDeltaKmh, DV.Globals.G?.GameParams != null ? DV.Globals.G.GameParams.DerailMinVelocity : 10)
         };
 
         // Squeal: raise each bogie's native squeal layer to our level, never lower it.

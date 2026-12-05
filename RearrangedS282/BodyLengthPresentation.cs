@@ -36,7 +36,9 @@ namespace RearrangedS282
                     if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
                     {
                         string name = lod == 0 ? "s282a_pilot_frame" : "s282a_pilot";
-                        var filter = root.Find(name)?.GetComponent<MeshFilter>();
+                        // LOD0 nests the frame under the pilot (s282a_pilot/s282a_pilot_frame); LOD1 has one
+                        // s282a_pilot directly under the split body. Search the split body by name.
+                        var filter = root.GetComponentsInChildren<MeshFilter>(true).SingleOrDefault(f => f.name == name);
                         if (filter == null) throw new InvalidOperationException("Missing turbine pilot fitting: " + name);
                         owner.Shape(car, filter, layout, name);
                         foreach (string reservoir in new[] { "s282a_air_tank_r", "s282a_air_tank_l" })

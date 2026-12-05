@@ -133,8 +133,9 @@ class Program
             {
                 // The actual driverless layout hides both drivetrain roots.
                 l.gameObject.SetActive(false);r.gameObject.SetActive(false);
-                Check((bool)owner.QuarteringReport()["passed"] && ((JArray)owner.QuarteringReport()["pairs"]).Count==0,
-                    "Driverless layout must have no active engine pairs");
+                // 3.1.1: a powered tender is the 4-0-4's only engine pair.
+                Check((bool)owner.QuarteringReport()["passed"] && ((JArray)owner.QuarteringReport()["pairs"]).Count==(tender?1:0),
+                    "Driverless layout must have no locomotive engine pairs (only the powered tender's)");
                 l.gameObject.SetActive(true);r.gameObject.SetActive(true);owner.Arrangement(10);
                 owner.Apply(.25f,false);l.Evaluate();r.Evaluate();
                 Check((bool)owner.QuarteringReport()["passed"],"Driverless return to stock restores quartering");

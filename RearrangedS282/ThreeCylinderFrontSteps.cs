@@ -47,7 +47,7 @@ namespace RearrangedS282
         internal sealed class ContactEdit { internal int Steps, Rails, Boards, Brackets, Toolboxes; }
 
         // hide: the high-speed Mikado (boards, steps and rails go); otherwise steps move by shift.
-        internal static Result Apply(TrainCar car, float shift, bool hide)
+        internal static Result Apply(TrainCar car, float shift, bool hide, bool gearChest = true)
         {
             var result = new Result { Edit = new ContactEdit() };
             var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
@@ -63,7 +63,7 @@ namespace RearrangedS282
                     bool step = part.name == "s282a_steps_l" || part.name == "s282a_steps_r";
                     bool rail = part.name.StartsWith("s282a_handrail_f", StringComparison.Ordinal);
                     bool board = part.name == "s282a_running_boards";
-                    bool toolbox = part.name.StartsWith("s282a_toolbox", StringComparison.Ordinal);
+                    bool toolbox = gearChest && part.name.StartsWith("s282a_toolbox", StringComparison.Ordinal);
                     if (step && !hide)
                     {
                         var local = part.localPosition;
@@ -98,7 +98,7 @@ namespace RearrangedS282
                 var collider = BodyLengthLayout.Resolve(car.transform, path)?.GetComponent<MeshCollider>();
                 if (collider == null) continue;
                 var stats = result.Edit;
-                if (ContactOverlay.Set(collider, mesh => EditContacts(mesh, ContactFrame(car, collider.transform), shift, hide, stats)))
+                if (ContactOverlay.Set(collider, mesh => EditContacts(mesh, ContactFrame(car, collider.transform), shift, hide, stats, gearChest)))
                 {
                     result.Contacts++;
                     result.Add(() => ContactOverlay.Clear(collider));
@@ -123,11 +123,14 @@ namespace RearrangedS282
                 }
                 result.LegacyStairs++;
             }
+            if (!gearChest) return result;
             HideToolboxLids(car, result);
             return result;
         }
 
-        // The hinged lid is separate from the split toolbox and can reload with the interactables.
+        // James, 2 Dec 2026: the gear chest's lid (native mesh s282_toolbox_lid, pivoted at its
+        // hinge) is a separate part from s282a_toolbox. Hide it wherever it lives, with the small
+        // colliders around it, and again whenever DV reloads the external interactables.
         internal static void HideToolboxLids(TrainCar car, Result result)
         {
             foreach (var root in new[] { car.transform, car.interior, car.loadedExternalInteractables != null ? car.loadedExternalInteractables.transform : null,
@@ -223,7 +226,7 @@ namespace RearrangedS282
             return Island.Other;
         }
 
-        private static Mesh EditContacts(Mesh source, Matrix4x4 toCar, float shift, bool hide, ContactEdit stats)
+        private static Mesh EditContacts(Mesh source, Matrix4x4 toCar, float shift, bool hide, ContactEdit stats, bool gearChest)
         {
             var vertices = source.vertices;
             int n = vertices.Length;
@@ -258,7 +261,7 @@ namespace RearrangedS282
             foreach (int r in min.Keys)
             {
                 var k = Classify(min[r], max[r], absMin[r], absMax[r]);
-                if (k == Island.Bracket && !hide) k = Island.Other;
+                if (k == Island.Bracket && !hide || k == Island.Toolbox && !gearChest) k = Island.Other;
                 kind[r] = k;
                 if (k == Island.Step) steps++; else if (k == Island.Rail) rails++; else if (k == Island.Board) boards++; else if (k == Island.Bracket) brackets++; else if (k == Island.Toolbox) toolboxes++;
             }

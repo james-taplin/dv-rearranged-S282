@@ -20,6 +20,8 @@ namespace RearrangedS282
         private TrainCar car;
         private Coroutine pending;
         private bool waitingReported;
+        // A spawn whose layout changes the body waits this long for its tender to be ready.
+        private const float BodyWaitSeconds = 30f;
 
         internal static void RegisterPatches(Harmony harmony)
         {
@@ -98,6 +100,7 @@ namespace RearrangedS282
             // Native restore and Mesh Splitter's Start both complete before the
             // first attempt, including loading cars whose logic already exists.
             yield return null;
+            float bodyWaitStarted = float.NaN; bool bodyWaitReported = false;
             while (IsS282(car) &&
                 string.Equals(state.Guid, car.CarGUID, StringComparison.Ordinal) && state.PendingId.HasValue)
             {
@@ -110,7 +113,33 @@ namespace RearrangedS282
                 {
                     int id = state.PendingId.Value;
                     var rearranger = car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>();
-                    if (rearranger.TrySwitchStage2(id))
+                    // James, 4 Dec 2026 (3.1.2): automatic (random or saved-without-body) arrangements used the
+                    // running gear only, so e.g. a random 0-6-6-0 kept the stock body with its rear driver under
+                    // the cab. Layouts that need a body change now take the radio's attached-tender body
+                    // conversion once the spawned tender is ready; otherwise running gear only, as before.
+                    var body = car.GetComponent<BodyLengthRestoration>();
+                    bool wantsBody = BodyPhysicsProfile.NeedsBody(id) && !(body?.Committed == true && body.Arrangement == id);
+                    string bodyReason = wantsBody ? BodyLengthTender.SpawnReadiness(car) : null;
+                    if (bodyReason != null && float.IsNaN(bodyWaitStarted)) bodyWaitStarted = Time.realtimeSinceStartup;
+                    if (bodyReason != null && Time.realtimeSinceStartup - bodyWaitStarted < BodyWaitSeconds)
+                    {
+                        if (!bodyWaitReported)
+                        {
+                            Main.Logger.Log($"Arrangement for {car.ID} ({WheelArrangement.WheelArrangementNames[id]}) waits for its tender before the body change: {bodyReason}.");
+                            bodyWaitReported = true;
+                        }
+                        yield return new WaitForSecondsRealtime(.5f);
+                        continue;
+                    }
+                    bool applied = false;
+                    if (wantsBody && bodyReason == null)
+                    {
+                        applied = rearranger.TrySwitchBodyLength(id);
+                        if (!applied) Main.Logger.Warning($"{car.ID}: body change for {WheelArrangement.WheelArrangementNames[id]} refused ({rearranger.LastConventionalError}); applying the running gear on the stock body. Reapply with the radio to change the body.");
+                    }
+                    else if (wantsBody)
+                        Main.Logger.Warning($"{car.ID}: {WheelArrangement.WheelArrangementNames[id]} applied on the stock body because {bodyReason} after {BodyWaitSeconds:0} s. Reapply with the radio to change the body.");
+                    if (applied || !rearranger.ConventionalSetupBlocked && rearranger.TrySwitchStage2(id))
                     {
                         BodyLengthRestoration.CompletePresentation(car,id);
                         state.RecordApplied(id,rearranger.LocomotiveTrailingTruckRemoved);

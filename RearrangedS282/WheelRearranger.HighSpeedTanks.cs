@@ -25,7 +25,14 @@ namespace RearrangedS282
                 {
                     if (!split.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) continue;
                     foreach (string side in new[] { "l", "r" })
-                        RaiseOntoRunningBoard(split.Find("s282a_air_tank_" + side), side == "l" ? -1f : 1f);
+                    {
+                        float sign = side == "l" ? -1f : 1f;
+                        var tank = split.Find("s282a_air_tank_" + side);
+                        RaiseOntoRunningBoard(tank, sign);
+                        // James, 3 Dec 2026 (3.1.2): stand-offs into the boiler (ReservoirRoll); plates stay as they are.
+                        ReservoirRoll.Apply(transform, tank, sign, ReservoirRoll.NativeAxisX + HighSpeedTankOutboardM,
+                            ReservoirRoll.NativeAxisY + HighSpeedTankLiftM);
+                    }
                 }
             }
             foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })

@@ -70,8 +70,8 @@ namespace RearrangedS282
         {
             switch (kind)
             {
-                case WheelArrangementType.s08880: return new MalletSpec { Front = 4, Rear = 4, FrontExtra = .6f, FrontCylinderSetback = AngusFrontCylinderSetbackM, DriversBack = BodyPhysicsProfile.AngusDriversBackM, Name = "0-8-8-0" };
-                case WheelArrangementType.s0660: return new MalletSpec { Front = 3, Rear = 3, FrontExtra = .6f, FrontCylinderSetback = TrucklessMalletFrontCylinderSetbackM, DriversBack = BodyPhysicsProfile.TrucklessMalletDriversBackM, Name = "0-6-6-0" };
+                case WheelArrangementType.s08880: return new MalletSpec { Front = 4, Rear = 4, FrontExtra = .6f, FrontCylinderSetback = AngusFrontCylinderSetbackM - BodyPhysicsProfile.ArticulatedZeroCylinderForwardM, DriversBack = BodyPhysicsProfile.AngusDriversBackM - BodyPhysicsProfile.ArticulatedZeroDriverForwardM, Name = "0-8-8-0" };
+                case WheelArrangementType.s0660: return new MalletSpec { Front = 3, Rear = 3, FrontExtra = .6f, FrontCylinderSetback = TrucklessMalletFrontCylinderSetbackM - BodyPhysicsProfile.ArticulatedZeroCylinderForwardM, DriversBack = BodyPhysicsProfile.TrucklessMalletDriversBackM - BodyPhysicsProfile.ArticulatedZeroDriverForwardM, Name = "0-6-6-0" };
                 case WheelArrangementType.s2680: return new MalletSpec { Front = 3, Rear = 4, Leading = true, Name = "2-6-8-0" };
                 case WheelArrangementType.s28882: return new MalletSpec { Front = 4, Rear = 4, Leading = true, LeadForward = ErieLeadForwardM, Name = "2-8-8-8-2 (loco 2-8-8-0)" };
                 case WheelArrangementType.s2660: return new MalletSpec { Front = 3, Rear = 3, Leading = true,

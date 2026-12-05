@@ -1,0 +1,24 @@
+REARRANGED S282 B99 FORK 3.1.1
+
+56 wheel arrangements for the native S282 in Derail Valley B99.
+Install the complete ZIP through Unity Mod Manager 0.27.3 or later.
+Requires Locomotive Mesh Splitter and DV Car Changer for B99.
+Multiplayer is optional. For multiplayer, every peer needs the same
+complete 3.1.1 package and DV Multiplayer 0.1.16.0-beta.
+
+A small update to 3.1.0. The 4-0-4 Drivers not found can now take the
+powered tender, which then does all the pulling. On the 2-12-0 and 2-12-2
+three-cylinder conversions the air compressor no longer clips through the
+valve gear.
+Keep Settings.xml when updating.
+
+See README.txt, UMM_OPTIONS.txt and CHANGELOG.txt for use and changes.
+
+Upload notes (not for the page)
+
+- Set the Nexus mod version AND the file version to 3.1.1 so
+  DVModManager's update check (Info.json HomePage, mod 1777) sees it.
+- Page description: the 4-0-4 can now take the powered tender (50
+  powered-tender arrangements, up from 49 in 3.1.0).
+
+Prepared for manual Nexus upload; no upload has been performed.

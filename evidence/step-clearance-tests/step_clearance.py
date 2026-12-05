@@ -154,18 +154,23 @@ def cases():
     big, triplex = text("WheelRearranger.BigMallet.cs"), text("WheelRearranger.Triplex.cs")
     advance = const(profile, "ZeroLeadingAdvanceM")
     cylinder_advance = advance - const(setback, "ZeroLeadingCylinderSetbackM")
+    # James, 3 Dec 2026 (3.1.2): the conventional 0-x-x cylinders go a further Zero*CylinderForwardM forward.
+    eight = const(profile, "ZeroEightCylinderForwardM")
     for wid, name in ((6, "0-8-0"), (7, "0-8-2"), (8, "0-8-4"), (18, "0-10-0"), (19, "0-10-2"), (20, "0-10-4")):
-        yield wid, name, "lms", pilot_offset(profile, wid), (lambda p: (p[0], p[1], p[2] + cylinder_advance))
+        yield wid, name, "lms", pilot_offset(profile, wid), (lambda p, d=cylinder_advance + eight: (p[0], p[1], p[2] + d))
     # ApplyCylinderCasings normalizes the full casting around its rear face in the drive frame.
-    twelve = 1.1 + advance + const(setback, "ZeroTwelveForwardM") - const(setback, "ZeroTwelveCylinderSetbackM")
+    twelve = 1.1 + advance + const(setback, "ZeroTwelveForwardM") - const(setback, "ZeroTwelveCylinderSetbackM") + const(profile, "ZeroTwelveCylinderForwardM")
     yield 27, "0-12-0", "lms", pilot_offset(profile, 27), normalized_twelve(twelve, .84)
     angus = const(big, "AngusDriverScale")
-    for wid, kind, name, scale in ((41, "s08880", "0-8-8-0", angus),
-                                   (52, "s0660", "0-6-6-0", angus * const(big, "TrucklessMalletDriverSizeFactor"))):
-        face = NATIVE_CYLINDER_FRONT + spec_float(big, kind, "FrontExtra") - spec_float(big, kind, "FrontCylinderSetback")
+    # James, 3 Dec 2026 (3.1.2): the articulated 0-x-x-x front cylinders also go ArticulatedZeroCylinderForwardM forward.
+    articulated = const(profile, "ArticulatedZeroCylinderForwardM")
+    for wid, kind, name, setback, scale in ((41, "s08880", "0-8-8-0", "AngusFrontCylinderSetbackM", angus),
+                                            (52, "s0660", "0-6-6-0", "TrucklessMalletFrontCylinderSetbackM",
+                                             angus * const(big, "TrucklessMalletDriverSizeFactor"))):
+        face = NATIVE_CYLINDER_FRONT + spec_float(big, kind, "FrontExtra") - const(big, setback) + articulated
         yield wid, name, "lms", 0.0, engine_map(face, scale, NATIVE_CYLINDER_FRONT)
     m = re.search(r"TrucklessFrontCylinderSetbackM\s*=\s*([0-9.]+)f", triplex)
-    face = FRANKLIN_FRONT + const(triplex, "TrucklessFrontExtra") - (float(m.group(1)) if m else 0.0)
+    face = FRANKLIN_FRONT + const(triplex, "TrucklessFrontExtra") - (float(m.group(1)) if m else 0.0) + articulated
     yield 40, "0-2-2-2-0", "franklin", 0.0, engine_map(face, TRIPLEX_LOGGED_SCALE, FRANKLIN_FRONT)
 
 
@@ -179,19 +184,29 @@ def main():
     a = ap.parse_args()
     SOURCE = a.source
     lods, franklin = load(a.game, a.casings)
+    fs = text("ThreeCylinderFrontSteps.cs")
+    step_shift = const(fs, "StepBottomZ") - const(fs, "StepTopZ")
     rows, failed = [], []
     for wid, name, mesh, pilot, mapping in cases():
         measurements = []
         for lod, (steps, platform, lms) in enumerate(lods):
             cylinder = franklin if mesh == "franklin" else lms
-            for label, points, offset in (("steps", steps, 0.0), ("pilot platform", platform, pilot)):
+            # James, 3 Dec 2026 (3.1.2): every layout without a leading truck has its steps moved forward
+            # by StepShiftM (WheelRearranger.ApplyNoLeadingTruckFront); the pilot platform stays.
+            for label, points, offset in (("steps", steps, step_shift), ("pilot platform", platform, pilot)):
                 measurements.append((clearance(points, cylinder, offset, mapping), lod, label))
+        # James, 3 Dec 2026 (3.1.2): "clip for now" - the 0-x-x and 0-x-x-x front cylinders go to the marked place and may
+        # clip the outboard pilot platform; only the moved steps are held to the 5 cm rule there.
+        platform_exempt = wid in (6, 7, 8, 18, 19, 20, 27, 40, 41, 52)
+        platform = min((m for m in measurements if m[2] == "pilot platform"), key=lambda m: m[0][0])
+        if platform_exempt:
+            measurements = [m for m in measurements if m[2] == "steps"]
         (r, sp, cp), lod, part = min(measurements, key=lambda m: m[0][0])
         row = {"id": wid, "name": name, "pilotOffsetM": pilot, "clearanceM": round(r, 3),
-               "lod": lod, "part": part,
+               "lod": lod, "part": part, "pilotPlatformClearanceM": round(platform[0][0], 3), "pilotPlatformExempt": platform_exempt,
                "stepPoint": [round(x, 3) for x in sp] if sp else None, "cylinderPoint": [round(x, 3) for x in cp] if cp else None}
         rows.append(row)
-        print(f"{wid:>2} {name:<10} LOD{lod} {part:<14} clearance {r:+.3f} m")
+        print(f"{wid:>2} {name:<10} LOD{lod} {part:<14} clearance {r:+.3f} m" + (f" (pilot platform {platform[0][0]:+.3f} m, allowed to clip)" if platform_exempt else ""))
         if r < REQUIRED - 1e-4:
             failed.append(f"{name}: front cylinders {r:+.3f} m from the front steps (needs {REQUIRED})")
     result = {"passed": not failed, "checks": len(rows), "requiredM": REQUIRED, "rows": rows, "failures": failed,

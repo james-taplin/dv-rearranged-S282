@@ -32,6 +32,10 @@ internal static class Program {
    string all=string.Join("\n",Directory.GetFiles(sourceDirectory,"WheelRearranger*.cs")
     .Append(Path.Combine(sourceDirectory,"EasyRiderBogiePlacement.cs")).OrderBy(f=>f).Select(File.ReadAllText));
    Check(all.Contains("ReservoirClearDriverScale = 1.11f")&&all.Contains("ScotchDriverScale = 1.335f"),"Fleet model scale constants match production");
+   // 3 Dec 2026 (3.1.2): FleetRules models every UsesNativeCylinders layout at the native face. From 23 Nov a
+   // DriverLayout guard in ApplyNativeCylinders silently excluded the 4-6-0, which the model could not see.
+   Check(all.Contains("if (!UsesNativeCylinders(id)) return;")&&!all.Contains("UsesNativeCylinders(id) || DriverLayout.Supports(id)"),
+    "Native cylinders apply to every UsesNativeCylinders layout, including the DriverLayout 4-6-0");
    // James, 21 Nov 2026: Hudson main rod drives the last (rearmost) coupled axle; the model cannot see rod pins.
    Check(all.Contains("MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464")&&all.Contains("fourthLeftDriveWheel.localPosition.z - thirdLeftDriveWheel.localPosition.z")&&all.Contains("transform, pivot, MeshFinder.Instance.ReadableRetargetMesh);"),"Hudson main rod wheel end moves to the last driven axle");
    // The Mogul/Prairie rod spacing literals must equal their old values plus the constants that move the cab.
@@ -61,8 +65,8 @@ internal static class Program {
    int stirling=(int)WheelArrangementType.s422;
    var stirlingRow=fleet.OfType<JObject>().Single(row=>(int)row["id"]==stirling);
    Check(WheelArrangement.LocomotiveWheels(stirling).SequenceEqual(new[]{4,2,2}) && WheelArrangement.IsSingleDriver(stirling) &&
-    !PoweredTenderPolicy.Supports(stirling) && ((JArray)stirlingRow["axles"]).Values<float>().SequenceEqual(new[]{10.75f,8.55f,5.526f,2.9f}),
-    "4-2-2 Stirling Single: only second lead axle moves back 1.1 m; front axle, driver and trailing axle unchanged");
+    !PoweredTenderPolicy.Supports(stirling) && ((JArray)stirlingRow["axles"]).Values<float>().SequenceEqual(new[]{10.2f,8.55f,5.526f,2.9f}),
+    "4-2-2 Stirling Single: front axle under the authored front axle box (z10.20, 3 Dec 2026); second lead axle 1.1 m back at z8.55; driver and trailing axle unchanged");
    Check(BodyPhysicsProfile.Delta(stirling)==BodyPhysicsProfile.Delta((int)WheelArrangementType.s222),"4-2-2 uses the Super Single body recipe length");
    var tenWheeler=fleet.OfType<JObject>().Single(row=>(int)row["id"]==3);
    Check(Math.Abs((float)tenWheeler["guideRear"]-7.005f)<.002f && Math.Abs((float)tenWheeler["guideLength"]-1.938f)<.003f,
@@ -128,7 +132,7 @@ internal static class Program {
   }
   Check("[Rearranged front frame 37] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Little Boy discovers its reused Mallet frame");
   Check(!"[Rearranged front frame 50] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Unrelated frame cache cannot hide the shared-geometry contract");
-  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==105,"105 matrix cases");Check(matrix.Count(c=>!c.Tender)==56,"All56 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==49,"All49 supported powered cases (the 4-2-2, like the 2-2-2, has none)");Check(matrix.Distinct().Count()==105,"No duplicate modes");
+  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==106,"106 matrix cases");Check(matrix.Count(c=>!c.Tender)==56,"All56 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==50,"All50 supported powered cases (3.1.1 adds the 4-0-4; the 4-2-2, like the 2-2-2, has none)");Check(matrix.Distinct().Count()==106,"No duplicate modes");
   foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount)){Check(matrix.Count(c=>c.Id==id&&!c.Tender)==1,"Every arrangement tested ordinary");Check(matrix.Count(c=>c.Id==id&&c.Tender)==(PoweredTenderPolicy.Supports(id)?1:0),"Powered exclusions match runtime policy");}
   foreach(var c in matrix){
    Check(Accept(c.Id,c.Tender,Good(c.Id,c.Tender)),"Valid matrix presentation accepted");

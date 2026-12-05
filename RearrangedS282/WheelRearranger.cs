@@ -422,10 +422,14 @@ namespace RearrangedS282
 			originalLubricatorPivotPosition = pivot.localPosition;
 			originalAirLabelPosition = airLabel.localPosition;
 			originalAirControlPosition = airControl.localPosition;
+#if B99_ALL_STANDARD
+			BindBrakeReleaseHandle(root);
+#endif
 			UpdateExternalControlPositions();
 #if B99_ALL_STANDARD
 			RestoreNativeLubricatorAnimation();
 			ApplyOilCupMounts();
+			ApplyBrakeReleaseMount();
 			B99Oilcups.Bind(loco, externalInteractables);
 			RefreshBigEndOiling(externalInteractables);
 #endif
@@ -445,6 +449,7 @@ namespace RearrangedS282
 			int joints = MoveControl(lubricatorControlPivot, originalLubricatorPivotPosition + oilOffset)
 				+ MoveControl(airValveControl, originalAirControlPosition + airOffset);
 			if (joints > 0) Main.Logger.Log($"External controls: lubricator and air compressor valve moved with {joints} joint anchor(s) at rest.");
+			ApplyBrakeReleaseMount();
 #else
 			lubricatorControlPivot.localPosition = originalLubricatorPivotPosition + oilOffset;
 			airValveControl.localPosition = originalAirControlPosition + airOffset;
@@ -471,6 +476,9 @@ namespace RearrangedS282
 				// The prefab instance is destroyed next; never keep its transforms.
 				lubricatorLabel = null; lubricatorOilLevel = null; lubricatorControlPivot = null;
 				airValveLabel = null; airValveControl = null;
+#if B99_ALL_STANDARD
+				brakeReleaseHandle = null;
+#endif
 			}
 		}
 
@@ -2056,7 +2064,9 @@ namespace RearrangedS282
 			switch ((WheelArrangementType)id)
 			{
 				// Rear axle at z8.30 to keep the wheel behind the native casing.
-				case WheelArrangementType.s460: return .30f;
+				// James, 3 Dec 2026 (3.1.2): the Ten-Wheeler's rear lead axle forward to z8.455, its wheel's front
+				// edge (radius .345) at the native casing rear face z8.803; the front axle and everything else stay.
+				case WheelArrangementType.s460: return .455f;
 				case WheelArrangementType.s462: return .30f;
 				case WheelArrangementType.s464: return .30f;
 				case WheelArrangementType.s482Big: return 1.65f; // 4-8-2 Express: bogie .2 m forward (see ExpressSetbackM)

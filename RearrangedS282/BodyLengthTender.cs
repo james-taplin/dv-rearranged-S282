@@ -42,6 +42,19 @@ namespace RearrangedS282
             "/"+(b.traveller?.pointSet?.span??double.NaN).ToString("F2")+" m";
         private static string PathOf(Transform t)
         {var parts=new List<string>();for(int i=0;t!=null&&i<5;i++,t=t.parent)parts.Insert(0,t.name);return string.Join("/",parts);}
+        // James, 4 Dec 2026 (3.1.2): random spawns now take the manual body conversion. A spawned S282
+        // stands in a siding with only its tender; this is the constructor's attachment, hose and rest
+        // test without building the scope, so the spawn can wait for the native coupling to settle.
+        internal static string SpawnReadiness(TrainCar loco)
+        {
+            var near=loco?.rearCoupler?.coupledTo;var tender=near?.train;
+            if(tender==null||tender.carLivery?.id!="LocoS282B"||near!=tender.frontCoupler)return "no S282 tender attached behind the locomotive";
+            var far=tender.rearCoupler;
+            if(far==null||far.IsCoupled()||far.rigidCJ!=null||far.IsJointAdaptationActive||far.hoseAndCock?.IsHoseConnected==true||
+                loco.rearCoupler.IsJointAdaptationActive||near.IsJointAdaptationActive)return "the tender's rear end is coupled or the coupling is still settling";
+            if(loco.rearCoupler.GetAirHoseConnectedTo()!=near||near.GetAirHoseConnectedTo()!=loco.rearCoupler)return "the locomotive-tender air hoses are not connected";
+            return ReadinessError(loco);
+        }
         internal static bool Allows(TrainCar car)
         {if(active==null||active.loco!=car)return false;active.RequireConnections();return true;}
         internal static BodyLengthTender Begin(TrainCar loco,float targetDelta)
@@ -80,9 +93,12 @@ namespace RearrangedS282
                     string.Join("; ",bogies.Select(b=>(b.Bogie.isFrontBogie?"front ":"rear ")+TrackOf(b.Bogie)+" dir "+b.Direction+(b.Bogie.fullyInitialized?"":" not initialised")))+")");
             joints=new[]{loco.rearCoupler.rigidCJ,near.rigidCJ}.Where(j=>j!=null).Distinct()
                 .Select(j=>new JointPose{Joint=j,Anchor=j.anchor,Connected=j.connectedAnchor,Auto=j.autoConfigureConnectedAnchor}).ToArray();
-            if(joints.Length==0||joints.Any(j=>j.Joint.xMotion==ConfigurableJointMotion.Free||
-                j.Joint.yMotion==ConfigurableJointMotion.Free||j.Joint.zMotion==ConfigurableJointMotion.Free))
-                throw new InvalidOperationException("The locomotive–tender connection must have an intact native joint with constrained linear movement.");
+            if(joints.Length==0||joints.Any(j=>CouplingMotion(j.Joint,loco.transform.forward)==ConfigurableJointMotion.Free))
+            {
+                string settings=joints.Length==0?"no coupling joint":string.Join("; ",joints.Select(j=>Describe(j.Joint)));
+                Main.Logger?.Log("Tender conversion refused for "+loco.ID+". Coupling joints: "+settings);
+                throw new InvalidOperationException("The locomotive–tender connection must have an intact joint that limits movement along the coupling. ("+settings+")");
+            }
             float current=loco.GetComponent<BodyLengthRestoration>()?.Layout?.Delta??0f;
             PrepareFor(current-targetDelta,"move to the new body"); // Rear anchor/tender shift, not length delta.
             PrepareFor(current,"return to stock if the change fails"); // Existing conversion failure policy restores stock.
@@ -94,6 +110,21 @@ namespace RearrangedS282
             catch(InvalidOperationException ex)
             {throw new InvalidOperationException(ex.Message+" [checked: "+purpose+", tender move "+shift.ToString("F2")+" m]",ex);}
         }
+        // Only the joint axis nearest the coupling direction matters: the bogies
+        // hold the tender sideways and vertically on the rails, and replacement
+        // couplers (ZCouplers) may leave those joint axes free.
+        private static ConfigurableJointMotion CouplingMotion(ConfigurableJoint j,Vector3 forward)
+        {
+            Vector3 x=j.axis,y=j.secondaryAxis;Vector3.OrthoNormalize(ref x,ref y);
+            var along=j.configuredInWorldSpace?forward:j.transform.InverseTransformDirection(forward);
+            float ax=Mathf.Abs(Vector3.Dot(along,x)),ay=Mathf.Abs(Vector3.Dot(along,y)),az=Mathf.Abs(Vector3.Dot(along,Vector3.Cross(x,y)));
+            return ax>=ay&&ax>=az?j.xMotion:ay>=az?j.yMotion:j.zMotion;
+        }
+        private static string Describe(ConfigurableJoint j)=>PathOf(j.transform)+": linear x/y/z "+j.xMotion+"/"+j.yMotion+"/"+j.zMotion+
+            ", angular x/y/z "+j.angularXMotion+"/"+j.angularYMotion+"/"+j.angularZMotion+", axis "+j.axis.ToString("F3")+
+            ", secondary "+j.secondaryAxis.ToString("F3")+", world space "+j.configuredInWorldSpace+", anchor "+j.anchor.ToString("F3")+
+            ", connected anchor "+j.connectedAnchor.ToString("F3")+", auto anchor "+j.autoConfigureConnectedAnchor+
+            ", limit "+j.linearLimit.limit.ToString("F3")+", connected to "+(j.connectedBody!=null?j.connectedBody.name:"none");
         private void RequireConnections()
         {
             var far=tender?.rearCoupler;

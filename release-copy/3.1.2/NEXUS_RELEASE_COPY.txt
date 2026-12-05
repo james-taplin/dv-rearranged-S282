@@ -1,0 +1,31 @@
+REARRANGED S282 B99 FORK 3.1.2
+
+56 wheel arrangements for the native S282 in Derail Valley B99.
+Install the complete ZIP through Unity Mod Manager 0.27.3 or later.
+Requires Locomotive Mesh Splitter and DV Car Changer for B99.
+Multiplayer is optional. For multiplayer, every peer needs the same
+complete 3.1.2 package and DV Multiplayer 0.1.16.0-beta.
+
+Long rigid wheelbases now derail at lower speeds than the stock S282 on
+tight curves and turnouts: about 5 km/h for ten-coupled, 10 km/h for
+twelve-coupled and 25 km/h for the 4-14-4 (with the curve drag option,
+on by default). The 4-4-4-4 can take the two-axle trailing bogie frame.
+Layouts without a leading truck have their cylinders and drivers further
+forward with forward front steps; the 0-8-x no longer offer three
+cylinders. Fixes for the brake cylinder release handle, the 4-6-0
+cylinders, the singles' valve gear, the 4-2-2 lead axle and the raised
+air tanks.
+Keep Settings.xml when updating.
+
+See README.txt, UMM_OPTIONS.txt and CHANGELOG.txt for use and changes.
+
+Upload notes (not for the page)
+
+- Set the Nexus mod version AND the file version to 3.1.2 so
+  DVModManager's update check (Info.json HomePage, mod 1777) sees it.
+- Page description: three-cylinder layouts 14 (down from 17; the 0-8-x
+  are removed). Trailing bogie frame now also on the 4-4-4-4.
+- In-game coverage before packaging: see build-receipt.json. The
+  long-rigid derail margins are first-balance targets.
+
+Prepared for manual Nexus upload; no upload has been performed.

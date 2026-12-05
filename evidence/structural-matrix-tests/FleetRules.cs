@@ -142,11 +142,13 @@ internal static class FleetRules
             var explicitSecond = Regex.Matches(b, @"secondFrontAxle\.localPosition = new Vector3\(secondFrontAxle\.localPosition\.x, secondFrontAxle\.localPosition\.y, (?<z>-?[0-9.]+)f\)");
             if (a2 == null && explicitSecond.Count > 0) second = F(explicitSecond[explicitSecond.Count - 1].Groups["z"].Value);
             // ApplyScaledLeadBogie pulls the rear bogie axle forward afterwards.
-            var scaled = Regex.Match(src, @"case WheelArrangementType\." + n + @": return (?<v>-?[0-9.]+)f;[^\n]*\n(?=[\s\S]*?default: return float\.NaN)");
-            if (scaled.Success && src.IndexOf("ScaledLeadBogieRearAxleZ", StringComparison.Ordinal) >= 0 &&
-                scaled.Index > src.IndexOf("float ScaledLeadBogieRearAxleZ(int id)", StringComparison.Ordinal) &&
-                scaled.Index < src.IndexOf("private void ApplyScaledLeadBogie", StringComparison.Ordinal))
-                second = F(scaled.Groups["v"].Value);
+            // 3 Dec 2026: search only ScaledLeadBogieRearAxleZ itself. The first "case ...: return" in the combined
+            // source used to be another file's switch, so these layouts silently kept their .30 default.
+            int rearStart = src.IndexOf("float ScaledLeadBogieRearAxleZ(int id)", StringComparison.Ordinal);
+            int rearEnd = rearStart < 0 ? -1 : src.IndexOf("private void ApplyScaledLeadBogie", rearStart, StringComparison.Ordinal);
+            var scaled = rearEnd < 0 ? Match.Empty : Regex.Match(src.Substring(rearStart, rearEnd - rearStart),
+                @"case WheelArrangementType\." + n + @": return (?<v>-?[0-9.]+)f;");
+            if (scaled.Success) second = F(scaled.Groups["v"].Value);
             // ApplyScaledLeadBogie also moves the front axle where a target is set (Hudson).
             float firstZ = a1.z;
             // The clause of the ternary chain that names this arrangement: "id == T.a || id == T.b ? v".
@@ -202,7 +204,7 @@ internal static class FleetRules
             expressBack = -(BodyPhysicsProfile.ZeroLeadingAdvanceM - driverSetback);
             if (n == "s0120") { expressBack -= Const("ZeroTwelveForwardM"); L.ShortGapAllowed = .62f; }
             off -= expressBack;
-            float rawCylinderBack = Const(n == "s0120" ? "ZeroTwelveCylinderSetbackM" : "ZeroLeadingCylinderSetbackM");
+            float rawCylinderBack = Const(n == "s0120" ? "ZeroTwelveCylinderSetbackM" : "ZeroLeadingCylinderSetbackM") - BodyPhysicsProfile.ZeroCylinderForward(id);
             zeroLeadingCylinderBack = rawCylinderBack - driverSetback; // cylinders keep their place while the drivers sit back
             L.ExpectCylRear = CylNativeRear + BodyPhysicsProfile.ZeroLeadingAdvanceM - rawCylinderBack;
         }
@@ -452,9 +454,10 @@ internal static class FleetRules
                 break;
             case 41:
             {   // 1.2 m drivers. 23 Nov 2026: engines AngusDriversBackM behind the (unmoved) front cylinders, front tyre at the native gap.
-                float s41 = Const("AngusDriverScale"), back41 = BodyPhysicsProfile.AngusDriversBackM;
+                // 3 Dec 2026 (3.1.2): engines ArticulatedZeroDriverForwardM and front cylinders ArticulatedZeroCylinderForwardM forward.
+                float s41 = Const("AngusDriverScale"), back41 = BodyPhysicsProfile.AngusDriversBackM - BodyPhysicsProfile.ArticulatedZeroDriverForwardM;
                 D(.7121f * s41, 10.82f - s41 * 10.22f - back41 + s41 * Native[0], BigRear(4, 4, .6f, false, "AngusDriverScale", back41));
-                L.CylFront = 10.82f - Const("AngusFrontCylinderSetbackM"); L.CylRear = L.CylFront - s41 * CylLength;
+                L.CylFront = 10.82f - Const("AngusFrontCylinderSetbackM") + BodyPhysicsProfile.ArticulatedZeroCylinderForwardM; L.CylRear = L.CylFront - s41 * CylLength;
                 break;
             }
             case 52:
@@ -462,13 +465,13 @@ internal static class FleetRules
                 float scale = Const("AngusDriverScale") * Const("TrucklessMalletDriverSizeFactor");
                 float radius = Tread * scale;
                 float pitch = Native[1] - Native[2];
-                float frontOffset = 10.82f - scale * 10.22f - BodyPhysicsProfile.TrucklessMalletDriversBackM;
+                float frontOffset = 10.82f - scale * 10.22f - BodyPhysicsProfile.TrucklessMalletDriversBackM + BodyPhysicsProfile.ArticulatedZeroDriverForwardM;
                 float rearOffset = frontOffset + scale * Native[2] - radius - .1f - scale * 10.22f;
                 foreach (float offset in new[] { frontOffset, rearOffset })
                     D(radius, offset + scale * (Native[1] + pitch), offset + scale * Native[1], offset + scale * Native[2]);
                 D(radius, frontOffset + scale * Native[0]); // front engine's first driver
                 // 22 Nov 2026: front cylinders drawn back on shorter rods for the front-step clearance (drivers unchanged).
-                L.CylFront = 10.82f - Const("TrucklessMalletFrontCylinderSetbackM");
+                L.CylFront = 10.82f - Const("TrucklessMalletFrontCylinderSetbackM") + BodyPhysicsProfile.ArticulatedZeroCylinderForwardM;
                 L.CylRear = L.CylFront - scale * CylLength;
                 L.ExpectDriverDiameter = 1.284f;
                 L.Source = "source";
@@ -502,7 +505,11 @@ internal static class FleetRules
                 L.Lead.Add(new Wheel(FrontBogie + pony.z + Const("TriplexLeadForwardM"), .386589f));
                 break;
             }
-            case 40: D(.65f, 7.65f, 3.72f, -.21f); break;
+            case 40:
+            {   // 3 Dec 2026 (3.1.2): all three engines ArticulatedZeroDriverForwardM forward at the same scale.
+                float f40 = BodyPhysicsProfile.ArticulatedZeroDriverForwardM;
+                D(.65f, 7.65f + f40, 3.72f + f40, -.21f + f40); break;
+            }
             case 47:
                 D(.595f, 7.25f, 3.50f, -.26f);
                 L.Lead.Add(new Wheel(10.55f + Const("CompactTriplexLeadForwardM"), .36f));
@@ -793,7 +800,9 @@ internal static class FleetRules
                     row["straddleRear"] = R3(cr - rearAxle); row["straddleFront"] = R3(frontAxle - (L.CylFront ?? cr + CylLength));
                     if (L.Id == 3 || L.Id == 4 || L.Id == 5 || L.Id == (int)WheelArrangementType.s462Alternate)
                     {
-                        if (Math.Abs(cr - rearAxle - (frontAxle - L.CylFront.Value)) > .005f)
+                        // James, 3 Dec 2026 (3.1.2): the 4-6-0's rear lead axle goes forward to the casing rear face; it no
+                        // longer mirrors the front axle (its wheel edge still clears the casing, checked above).
+                        if (L.Id != 3 && Math.Abs(cr - rearAxle - (frontAxle - L.CylFront.Value)) > .005f)
                             faults.Add("the lead axles have unequal clearances to the native casing");
                         // Installed pilot/tyre mesh sweep at the corrected axle datum.
                         if (frontAxle > 10.725f || L.Lead.Max(w => w.R) > .352f)
@@ -824,15 +833,17 @@ internal static class FleetRules
         float radius = S("RearCarryingRadius") * .8f, flange = radius * .38681f / .355f; // FrontCarryingRadius, FlangeRatio
         float rail = S("RailY"), driverR = (S("BoilerAxisY") + S("BoilerRadius") - rail) * .5f;
         float cylinderBottom = rail + driverR - S("CylinderRadius");
-        float front = centre + half, rear = centre - half - S("BogieRearSetbackM");
+        // 3 Dec 2026 (3.1.2): the front axle sits under the authored front axle box (FrontCarryingZ).
+        float front = centre, rear = centre - half - S("BogieRearSetbackM");
         var faults = new JArray();
         if (front - rear < 2f * flange + .1f) faults.Add("Bogie wheel flanges are less than 100 mm apart.");
         // At the pilot frame's lowest height (y.3) the front flange stays 20 mm behind it.
         if (front + (float)Math.Sqrt(flange * flange - (radius - .3f) * (radius - .3f)) > PilotBeamRearZ - .02f) faults.Add("Front bogie wheel reaches the pilot frame.");
         if (radius + flange > cylinderBottom - .1f) faults.Add("Bogie wheel tops are within 100 mm of the outside cylinders.");
         if (rear - flange < driverZ + driverR + .028f + .4f) faults.Add("Rear bogie flange is within 400 mm of the driver.");
-        // build_model.py: front spring z10.20 +/- .40 with .032 eyes; the axles (taken as r.09) must pass outside it.
-        if (rear + .09f > centre - .432f || front - .09f < centre + .432f) faults.Add("The authored front spring is not between the bogie axles.");
+        // James, 3 Dec 2026 (3.1.2): each bogie axle sits under its own suspension's axle box (the authored front
+        // spring at z10.20, its copy moved to the rear axle). Formerly the front spring sat between the two axles.
+        if (Math.Abs(front - centre) > .001f) faults.Add("The front bogie axle is not under the authored front axle box.");
         return new JObject {
             ["id"] = id, ["name"] = WheelArrangement.WheelArrangementNames[id], ["source"] = "source",
             ["axles"] = new JArray(new[] { front, rear, driverZ, trailZ }.Select(v => (object)R3(v))),

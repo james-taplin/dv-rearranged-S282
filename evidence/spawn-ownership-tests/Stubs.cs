@@ -19,6 +19,7 @@ namespace UnityEngine {
         public void StopCoroutine(Coroutine coroutine) { Stopped++; }
     }
     public sealed class WaitForSecondsRealtime { public WaitForSecondsRealtime(float seconds) {} }
+    public static class Time { public static float realtimeSinceStartup; }
     public static class Mathf { public static float Abs(float value)=>Math.Abs(value); }
 }
 namespace DV.ThingTypes {
@@ -77,6 +78,9 @@ namespace RearrangedS282 {
     // This suite checks legacy ownership. Physical load transactions are
     // exercised separately against the original game in the native fixture.
     internal static class BodyLengthLoad { internal static void Register(HarmonyLib.Harmony h){} internal static bool RestoreEarly(TrainCar c,Newtonsoft.Json.Linq.JObject p)=>true; }
+    // Body spawns are not exercised here: every layout reports no body change.
+    internal static class BodyPhysicsProfile { internal static bool NeedsBody(int id)=>false; }
+    internal static class BodyLengthTender { internal static string SpawnReadiness(TrainCar car)=>null; }
     internal sealed class BodyLengthRestoration : UnityEngine.Component {
         internal bool Committed=>false;
         internal int Arrangement=>10;
@@ -98,6 +102,8 @@ namespace RearrangedS282 {
         internal bool LocomotiveTrailingTruckRemoved;
         internal bool AllowSwitch=true;
         internal bool TrySwitchStage2(int id) { Applied++; if(!AllowSwitch)return false; currentWA=(WheelArrangementType)id;LocomotiveTrailingTruckRemoved=Main.settings.RemoveTrailingTruck(id); return true; }
+        internal bool ConventionalSetupBlocked=>false; internal string LastConventionalError=>null;
+        internal bool TrySwitchBodyLength(int id)=>TrySwitchStage2(id);
         internal bool ResetConventionalForPool() { Reset++; currentWA=WheelArrangementType.s282; return true; }
     }
 }

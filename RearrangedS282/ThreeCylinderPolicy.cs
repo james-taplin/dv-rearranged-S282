@@ -18,10 +18,13 @@ namespace RearrangedS282
     // 2-12-x (drive .84 at z+1.1, cylinders a further .10 forward; the fulcrum bracket has no
     // pedestal there). Both are in the three-cylinder fixture's layouts. The 2-6-x waits for its
     // own inside placement: its drive is 1.11 about .7 m forward with stock cylinders.
+    // James, 3 Dec 2026 (3.1.2): the 0-8-x are no longer offered. Every layout without a leading
+    // truck now gets the forward steps, longer running board and no front grab rails instead
+    // (WheelRearranger.ApplyNoLeadingTruckFront).
     internal static class ThreeCylinderPolicy
     {
         internal static bool Supports(int id) =>
-            id >= (int)WheelArrangementType.s080 && id <= (int)WheelArrangementType.s484 ||
+            id >= (int)WheelArrangementType.s280 && id <= (int)WheelArrangementType.s484 ||
             id == (int)WheelArrangementType.s2100 || id == (int)WheelArrangementType.s2102 || id == (int)WheelArrangementType.s2104 ||
             id == (int)WheelArrangementType.s2120 || id == (int)WheelArrangementType.s2122;
     }

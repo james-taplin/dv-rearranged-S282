@@ -76,7 +76,7 @@ internal static class ClearanceProgram
                 // Cylinder.Part is placed on that inlet, so local vertices are
                 // relative to it; this also lets imposed yaw carry the casing.
                 var local=corrected.Select(v=>new Vector3(v.x-top.x,(v.y-top.y)*s,(v.z-top.z)*s)).ToArray();
-                return new SteamPipePresentation.Cylinder{Part=t,Side=side,Scale=Math.Clamp(s,.55f,1f),Car=car,CasingVertices=local,CasingTriangles=faces,ForwardBranch=id==44,CompactCollar=id==3||id==4||id==5||id==34};
+                return new SteamPipePresentation.Cylinder{Part=t,Side=side,Scale=Math.Clamp(s,.55f,1f),Car=car,CasingVertices=local,CasingTriangles=faces,ForwardBranch=id==44,ForwardElbows=id is 6 or 7 or 8 or 18 or 19 or 20/*James, 3 Dec 2026: production sets this on every conventional 0-x-x (ApplySteamConnections); the 0-12-0 (27) is left out because this fixture places its .84-scale socket at z9.57 y1.31 where the game records z9.88 y1.42, and then finds no room for the elbows the game fits*/,CompactCollar=id==3||id==4||id==5||id==34};
             }).ToArray();
             var go=body.Add("pipe presentation").gameObject;var actor=go.AddComponent<SteamPipePresentation>();
             try

@@ -1,3 +1,112 @@
+## 5 December 2026: 3.1.2 carry-forward merged into 3.2.x-indev
+
+3.2.0.6 was built at `dc2f4d3d`, the turbine development line, while the
+installed 3.2.0.5 used `6d80e0f7`, the sibling with the 3.1.2 carry-forward.
+James's 3.2.0.6 report passed all 105 running-gear cases and 94 body changes.
+Body change 95 (55 → 56) failed at the nested turbine pilot frame. Final
+stock restoration passed. Fat Fellow was never reached.
+
+Merged the full 3.2.0.5 source line into 3.2.x-indev, preserving the later
+Turbine and Fat Fellow commits. This restores `9ceb5d17`'s pilot lookup and
+`c20e7c3a`'s cylinder advance, ladder move, and running-board stretch for the
+0-8-2, 0-8-4 and related truckless layouts. It also restores the carry-forward
+brake release, 4-6-0 and Singles work, reservoir rolls, 4-4-4-4 trailing frame,
+4-0-4 powered tender, derail A/B switch, ZCouplers constraint compatibility
+and random-spawn physical-body path. Fat Fellow retains ID 57 and its wider
+boiler capacity and mass profile.
+
+## 4 December 2026: turbine work to dc9e1309 merged; 3.2.0.5 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
+
+- Merged 3.2.x-indev at dc9e1309 (13 turbine commits: chassis supports, pilot toolbox removed, grille, rear frame, saddle, steam manifold and inlets, arrangement 56 steam metering and drive torque, turbine audio, left reservoir and reverse pipe) as 708f05dc.
+- One conflict, in ThreeCylinderFrontSteps: kept the 3.1.2 gearChest guard (the 4-6-0 keeps its gear chest) and the turbine's HideToolboxLids split. The 9ceb5d17 pilot lookup fix is kept.
+- Turbine audio is generated in code (TurbineAudio.MakeLoop), so the package needs no new asset files.
+- trial.mesh re-exported: 28 batches, 278,824 triangles.
+- Offline: RadioSettings, Multiplayer, StructuralMatrix, SpawnOwnership and RandomLifecycle pass.
+- Built with Stage=3, EnableTurbineTrial=true and Version 3.2.0.5 (0 warnings, 0 errors). Staged in build/release-3.2.0.5-turbine-trial, with a copy at Desktop RearrangedS282-3.2.0.5-TurbineTrial.zip (SHA256 5715F918...).
+- Installed with the game closed; the five replaced files match the stage (core DLL 32E3A695...). The 3.2.0.4 files are in build/install-backup-3.2.0.4.
+- An in-game structural run is pending, along with driving the turbine (new drive torque and audio) and a visual check.
+
+## 4 December 2026: random spawns take the layout's body change, from 3.1.x 58b43a20 (3.2.0 source, branch 3.2.x-indev-from-3.1.2; committed; not packaged, installed, pushed or published)
+
+Code from 58b43a20 (ConventionalSpawn.cs, BodyLengthTender.SpawnReadiness) applied without conflicts. The release-copy/3.1.2 documents were not taken.
+
+Checked: Stage=3 builds with the turbine trial off and on (0 warnings, 0 errors); SpawnOwnership 102, RandomLifecycle 1566, Multiplayer, StructuralMatrix 5992 and BodyLength 70038 pass.
+
+SpawnOwnership first failed to compile against the new code. Its stubs now include the new members, with no layout needing a body change, so the body spawn path is not tested. The 3.1.x fixture has the same stubs as before the change and its build folder has no result file, so 58b43a20's SpawnOwnership pass claim looks wrong.
+
+3.2 note: a random 6-8-6 Turbine now goes through the body conversion in single player. If that is refused or the tender is not ready, the stock-body fallback is refused for the turbine, although the preceding warning says the running gear will be applied.
+
+Not checked: nothing drives the spawn coroutine; untested in game.
+
+## 4 December 2026: 7c9d7da3 turbine bogie hardware merged; 3.2.0.4 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
+
+- Merged 3.2.x-indev at 7c9d7da3 (Seat turbine bogie hardware and clean up chassis pipework) as f6d5abfd, with no conflicts. The 9ceb5d17 pilot lookup fix is kept; 3.2.x-indev itself still lacks it.
+- trial.mesh re-exported with Turbine/export_trial.py: 26 batches, 219,110 triangles.
+- Built with Stage=3, EnableTurbineTrial=true and Version 3.2.0.4 (0 warnings, 0 errors). Staged in build/release-3.2.0.4-turbine-trial, with a copy at Desktop RearrangedS282-3.2.0.4-TurbineTrial.zip (SHA256 96F90545...).
+- Installed with the game closed: Info.json, both DLLs (core A1984BD3...), TURBINE-TRIAL.txt and trial.mesh; hashes match the stage. The 3.2.0.3 files are in build/install-backup-3.2.0.3.
+- No offline test covers the turbine body fit. An in-game structural run and a visual check are pending.
+
+## 4 December 2026: ZCouplers tender conversion compatibility (3.2.0 source; committed; not packaged, installed, pushed or published)
+
+The attached body-length conversion refused any coupling joint with a free linear axis. It now requires limited or locked movement only on the joint axis nearest the coupling direction; the bogies on the rails hold the tender sideways and vertically. A refusal logs each coupling joint's settings (motions, axes, anchors, limit, bodies) and repeats them in the error.
+
+Anchor moving is unchanged: James expects ZCouplers' joint, anchored at the couplers like the game's, to work with it.
+
+Checked: build with Stage=3 and EnableTurbineTrial=true (0 warnings, 0 errors); Validate.BodyRecipes.ps1 -TenderOnly passed 5140 checks, including a new case with the two cross axes free. The fixture's local inputs were copied into this worktree's ignored build folder from the main checkout.
+
+Not checked: ZCouplers is not installed here, so its actual joint and an in-game conversion with it are untested.
+
+## 3 December 2026: James's 3.2.0.3 Turbine Trial structural run passed (evidence committed; installed build unchanged; not pushed or published)
+
+Reports are in evidence/runtime-runs/3.2.0.3-turbine-trial: the report written 23:10 and the Player.log written 23:18, with the Steam ID redacted. Subject L-033, control L-060.
+
+- 106/106 running-gear cases and 154/154 body cases passed; final stock restored.
+- Turbine cases 55 -> 56, 56 -> 10, 10 -> 56 and 56 -> 55 passed. This covers the 3.2.0.2 pilot lookup failure.
+- The 6 generator-on changes were stable.
+- No exceptions from the mod. The logged exceptions all follow the quit request, while unloading, with no mod stack frames.
+- Not verified: motion and clearance (motionVerified and clearanceVerified are false). Check them while driving.
+
+## 3 December 2026: turbine pilot lookup fixed; 3.2.0.3 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
+
+James's structural run on the installed 3.2.0.2 failed its last body case, 55 -> 56 (2-8-8-2 Simple Simon to 6-8-6 Turbine). All 106 running-gear cases and the 94 body conversions before it passed; the suite stopped there, so 56 -> 10, 10 -> 56, 56 -> 55, 55 -> 54 and the generator-on conversions did not run.
+- Error: `Missing turbine pilot fitting: s282a_pilot_frame` in BodyLengthPresentation.Begin. The conversion refused and restored stock; a retry from stock failed the same way, so the turbine could not be selected at all in 3.2.0.2.
+- Cause (from 646f414f): the lookup used `root.Find(name)`, one level only. At LOD0 the native split body nests the frame as `s282a_pilot/s282a_pilot_frame` (native inspect dump in build/offline-validation/easy-rider/native-final). LOD1's `s282a_pilot`, the reservoir and the stack sit directly under the split body.
+- Fix: search the split body by name, as the body spans already do. 3.2.0.1 never had this code, so its pass did not cover it.
+
+Built with Stage=3, EnableTurbineTrial=true and Version 3.2.0.3 (0 warnings, 0 errors), staged in build/release-3.2.0.3-turbine-trial from the 3.2.0.2 stage, with a copy at Desktop RearrangedS282-3.2.0.3-TurbineTrial.zip (SHA256 A0965A3B...). trial.mesh is unchanged from 3.2.0.2.
+Installed with the game closed: Info.json, both DLLs (core 1F5F4A25...) and TURBINE-TRIAL.txt replaced; hashes match the stage. The 3.2.0.2 files are in build/install-backup-3.2.0.2.
+
+Not checked offline: the body recipe fixture needs the native player bootstrap. In-game acceptance (a full structural run including the turbine cases) is pending.
+
+## 3 December 2026: 3.1.2 work brought into 3.2; 3.2.0.2 Turbine Trial staged (branch 3.2.x-indev-from-3.1.2; not installed, pushed or published)
+
+Branch `3.2.x-indev-from-3.1.2` lives in worktree `B:\GitHub repo\rearranged-s282-3.2-from-3.1.2`. It was cut from 3.2.x-indev cb971987, kept apart because a turbine session was committing in the main checkout.
+
+Cherry-picked from 3.X.X-dev, all 16 commits after af88ce7c (which was already here):
+- the 3.1.1 4-0-4 powered tender;
+- the 3.1.1 and 3.1.2 release documents;
+- every 3.1.2 checkpoint: 0-x-x fronts, brake release handle, 4-6-0 steps, cylinders and axle, rolled tanks, singles' valve gear and 4-2-2 bogie, 4-4-4-4 trailing bogie frame, and long-rigid derail weighting.
+
+Conflicts:
+- PowerTenderPolicy keeps the 4-0-4 and excludes the turbine.
+- Handover entries are both kept.
+- The 3.1.2 version change is dropped; the source identity stays 3.2.0.
+
+Radio settings fixture fixed: it now expects both structural buttons. It had failed to compile since the articulated-only button.
+
+3.2.x-indev (76095e4b, turbine hood, ashpan and services) is merged in.
+
+Validation at the merge 1e4ab209: StructuralMatrix, CurveDrag, RadioSettings, Multiplayer, RandomLifecycle, CatalogueContinuity, StructuralReadiness, CompactTriplex, ThreeCylinder, SteamPipes, SteamDuctMeshes, PipeClearance, DuctPresentation and ArticulatedPipework all pass. The articulated fit lab is identical to before the merge.
+
+Staged 3.2.0.2 Turbine Trial in build/release-3.2.0.2-turbine-trial (local), with a copy on the Desktop:
+- Built with Stage=3, EnableTurbineTrial=true and Version 3.2.0.2.
+- trial.mesh was re-exported with Turbine/export_trial.py: 26 batches, 192,600 triangles.
+- Packed on the 3.2.0.1 ZIP layout, 43 files. ZIP SHA256 8FE4C622…; CHECKSUMS.txt has the rest.
+
+Not installed. The game currently holds 3.1.2 from the 3.1.x session.
+
+To do: fast-forward 3.2.x-indev to this branch once the turbine session is idle. Its uncommitted CURRENT_HANDOVER.md edit will need merging.
+
 ## 3 December 2026: compound HP exhaust arms clear of the native pedestal frame (3.2.0 source; committed; built and installed as 3.2.0.1 trial; not pushed or published)
 
 James asked to fix the rear pipes clipping the main frames.
@@ -166,6 +275,65 @@ See ARTICULATED_PIPEWORK_3_2_0.md, "As built":
 - Lab: Validate.ArticulatedPipework.ps1.
 
 All 14 articulated layouts pass the fit lab (350 checks). Little Boy bracket fixed. On the 2-10-10-2 the HP fork is rerouted clear of the firebox brackets and front springs; its original 3.1.0 rear manifolds still touch the injector pipes. On curves the swinging engines still cross native frame faces. Installed as a 3.2.0 test build over 3.1.0, with the game closed. Only RearrangedS282.dll (SHA256 940DA8B0…AA25A), RearrangedS282.Multiplayer.dll (3EC8F163…48198) and Info.json (3.2.0) were replaced. The previous three files are backed up in build/install-backup-3.1.0 (local, not committed). In game, check 55 and 42 first: straight track and both bends, broadside and low front-quarter views.
+
+## 3 December 2026: 3.1.2 release package (committed on 3.X.X-dev; built, installed and packaged locally; not pushed, tagged, uploaded or published)
+
+James asked for the remaining 3.1.2 fixes, then: "build as 3.1.2, install for me, make sure docs are clean and package the clean nexus release for me to see".
+
+The 3.1.2 changes, all on 3.X.X-dev in the rearranged-s282-3.1.x worktree since the 3.1.1 documents (a614ba46):
+
+- f73f5ddb: forward fronts on layouts without a leading truck. Conventional 0-x-x: cylinders 0.50 m forward, drivers 0.25 m forward. Articulated 0-8-8-0, 0-6-6-0 and 0-2-2-2-0: every engine 0.25 m forward. All of them get the forward steps and longer running board, and lose the front grab rails. The 0-8-x leave ThreeCylinderPolicy, which now offers 14 layouts. The pilot platform may clip the steps ("clip for now").
+- 8c02416a: the brake cylinder release handle follows the right-hand guide front end (MoveJointed).
+- f450788b, then 80b3f5f3: 4-6-0 rear lead axle to z8.455. The 4-6-0 now really gets ApplyNativeCylinders: since 23 Nov the DriverLayout guard had skipped it. It keeps its native steps.
+- 8035a396: the raised air tanks are rolled 90 degrees (ReservoirRoll) on the high-speed 2-8-x and the singles.
+- 90a61ed0 and bd546d96: the 4-2-2 bogie supports are centred, and its front axle sits under the authored box at z10.20.
+- e635d1cc and bd546d96: the singles' valve gear is refitted (radius rod 1.14, lever 0.90 below its pin, union arm y0.97).
+- 84e55679: the 4-4-4-4 can take the two-axle trailing bogie frame.
+- 03539a4c: long-rigid derailment.
+  - A transpiler on TrainStress.FixedUpdate replaces its two `ldarg.0; ldfld stress` reads, the start gate and the buildup increment. The IL was checked against the installed Assembly-CSharp. Any other IL shape leaves the method native.
+  - The replacement weights only the lateral component, by ((v+d)/v)^2.
+  - d is 5, 10 or 25 km/h for a longest rigid group of 5, 6 or 7+ axles. It ramps in by curvature, from none at R1000 to full at R300 and tighter.
+  - It follows the curveDrag option and applies on the simulation authority only.
+  - The rigid wheelbase is measured and logged. CurveDragReport has rigidAxles, rigidWheelbaseM, derailDeltaKmh and derailLateralWeight.
+  - These are James's A/B targets and are not game-tested.
+- 53887127: radio fixture stub.
+- 014169b2: version 3.1.2 (Info.json, core, bridge) and the release-copy/3.1.2 documents.
+
+Release build:
+
+- Built from 014169b2 with 0 warnings and 0 errors (build/release-3.1.2-nexus).
+- Core 0530651A924CCD78BAC29FCD9B28FC70061C8E00DD937B26CBFDB370ED342DCB, bridge E0ABCA0364BDAC880ADFF572384D6A8509838B702F88CE6B8EC06E83F400E664.
+- Package: release/3.1.2/nexus-20261203/Rearranged S282 B99 Fork 3.1.2.zip, ZIP SHA256 780DDB88015336F706EB57A23351933821BF142FFE5A0C5A7D9BDD7D55C95149.
+  - 41 files: seeded from the tested 3.1.1 package, with docs/3.1.2 and README-3.1.2.txt.
+  - Next to the ZIP: build-receipt.json, CHECKSUMS.txt and the plain-text documents, including NEXUS_RELEASE_COPY.
+
+Installed: the 41 package files were copied into the game's Mods\RearrangedS282 and hash-checked.
+
+- Settings.xml is kept.
+- The full previous folder (core A92574FC, bd546d96) is in build/release-3.1.2-nexus/backup-installed-pre-3.1.2.
+- Receipt: install-receipt.json.
+
+Validation at 014169b2: StructuralMatrix 5,992, CurveDrag 228, RadioSettings 610, Multiplayer, RandomLifecycle and CatalogueContinuity pass. MultiplayerPackage still points at the old 2.0.9.8 ZIP by default.
+
+Gaps:
+
+- In-game coverage: James's structural test and visual checks reached bd546d96 only. The 4-6-0 native cylinders, the 4-4-4-4 bogie frame and the derail margins still need in-game runs: the selected curve and diverging turnout, against stock, articulated and tangent controls.
+- Multiplayer is untested with these changes.
+
+## 2 December 2026: 3.1.1 — powered tender on the 4-0-4 (committed on 3.X.X-dev in the rearranged-s282-3.1.x worktree; not built, installed, pushed or published)
+
+James asked for a read-only feasibility report, then to do it on 3.1.x.
+
+- PoweredTenderPolicy: ID 33 (4-0-4 "Drivers not found") is no longer excluded. The exclusion was a scope choice from 1.23.0, not a technical limit. The tender engine is the articulated middle engine in TenderMode on the locomotive's own boiler and controls. Its pull goes straight to the tender bogies (ApplyTenderForce), bypassing the 4-0-4's disabled DrivingForce. Its crank speed comes from TractionPortsFeeder (speedMsToWheelRpmConst, from car speed), which keeps running without powered axles.
+- B99PhysicsState: while the locomotive has no powered axles, the native main engine's crankRpm reference is leased to a port held at zero (the same pattern as IndependentDrive) and restored with traction. Before this, the driverless 4-0-4's main engine took steam and chuffed for nothing. It applies to the 4-0-4 with or without the tender, and the middle/tender engine keeps its own reference.
+- Fixtures updated for the intended change: quartering (one pair on the 4-0-4 with a tender), structural matrix (106 cases, 50 powered), catalogue continuity (ID 33 alone gains eligibility) and random lifecycle. These pass: RadioSettings 610, Multiplayer 225, Quartering 2084, StructuralMatrix 5991, CatalogueContinuity 449, RandomLifecycle 1566 and ThreeCylinder.
+- Pre-existing failures unrelated to this change:
+  - Stage2: old-compiler `nameof` error.
+  - Preliminary physics (both scripts): retired.
+  - ArticulatedIntegration and TriplexTenderIntegration: their old runtime-trial build folders are missing.
+  - RestoredFeatures: tool-version message.
+
+Unverified until the game: that a zero crank speed really stops the native main engine taking steam and chuffing; the tender's pull, slip and endurance as the only drive; and the cylinder calibration baseline on a zero-driver host. ARRANGEMENTS/CHANGELOG are not yet updated for 3.1.1.
 
 ## 2 December 2026: 3.1.1 — air pump clear of the 2-12-x three-cylinder gear (committed on 3.X.X-dev in the rearranged-s282-3.1.x worktree; built and installed for James to test; not pushed or published)
 
