@@ -1,5 +1,6 @@
 """Fit visible air connections and the front ends of the below-board steam runs."""
 
+import math
 import sys
 from pathlib import Path
 
@@ -19,6 +20,20 @@ from build_underboard_steam import LEFT_RADIUS, LEFT_RUN, RIGHT_RADIUS, RIGHT_RU
 PUMP_DISCHARGE = (.79555, 1.82897, 8.92875)
 TANK_INLET = fit_tank(.795, 1.830, 8.9483)
 TANK_DRAIN = fit_tank(.795, 1.830, 6.9353)
+HEADER_Y, HEADER_Z = 2.575, 9.48
+
+
+def smokebox_riser(end, side):
+    # Both bends are inboard of, or on, the below-board run's centreline.
+    # The first turns from forward to vertical, the second from vertical
+    # to transverse. The straight riser crosses the existing board gap.
+    bend = .190
+    angles = [math.pi * i / 24 for i in range(13)]
+    lift = [(end[0], end[1] + bend * (1 - math.cos(a)), HEADER_Z - bend + bend * math.sin(a))
+            for a in angles]
+    inlet = [(end[0] - side * bend * (1 - math.cos(a)), HEADER_Y - bend + bend * math.sin(a), HEADER_Z)
+             for a in angles]
+    return [end, *lift, *inlet, (side * .760, HEADER_Y, HEADER_Z)]
 
 
 def make_front_services(steam, air, steel, joint, copper):
@@ -26,21 +41,19 @@ def make_front_services(steam, air, steel, joint, copper):
         ('Forward', RIGHT_RUN, 1, RIGHT_RADIUS),
         ('Reverse', LEFT_RUN, -1, LEFT_RADIUS),
     ):
-        end = Vector(run[-1])
-        tangent = (end - Vector(run[-2])).normalized()
         # Continue at full bore through the curved smokebox skin. The
         # original narrow cross header sits inside the visible pipe ends.
-        turn = [end, end + tangent * .085, (side*1.286, end.y+.028, 8.96),
-                (side*1.435, 2.575, 9.48), (side*.760, 2.575, 9.48)]
-        tube(f'{label} smokebox header branch', rounded(turn, .22), radius, .010,
-             steam, steel, sides=32)
-        revolved(f'{label} full-bore smokebox collar', (0, 2.575, 9.48), 0,
-                 [(side*x, r) for x, r in ((.780, radius+.014), (.855, radius+.014),
-                  (.875, radius+.006), (.875, radius-.003), (.780, radius-.003))],
+        path = [Vector(point) for point in smokebox_riser(run[-1], side)]
+        tube(f'{label} smokebox header branch', path, radius, .010, steam, steel, sides=32)
+        # Span the wider shell's curved entry, about X .896–.914 m.
+        revolved(f'{label} full-bore smokebox collar', (0, HEADER_Y, HEADER_Z), 0,
+                 [(side*x, r) for x, r in ((.865, radius+.014), (.922, radius+.014),
+                  (.935, radius+.006), (.935, radius-.003), (.865, radius-.003))],
                  joint, steam, bore=True)
 
-    discharge = [PUMP_DISCHARGE, (.79555, 1.82897, 8.898), (.972, 1.940, 8.89),
-                 (1.000, 2.155, 9.016), (1.000, 2.365, 9.016),
+    # Rise inboard of the straight live-steam run, then cross above it.
+    discharge = [PUMP_DISCHARGE, (.79555, 1.82897, 8.898), (.870, 1.940, 8.89),
+                 (.870, 2.140, 9.016), (.925, 2.325, 9.016), (1.000, 2.365, 9.016),
                  (*TANK_INLET[:2], 8.981), TANK_INLET]
     extension = tube('Right reservoir discharge extension', rounded(discharge, .040), .020,
                      .004, air, copper, sides=16)

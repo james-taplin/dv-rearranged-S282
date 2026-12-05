@@ -157,3 +157,16 @@ and the Fat Fellow runtime arrangement (ID 57). Fat Fellow also uses the
 wider diameter in its native boiler and mass profile. The 100 mm outboard cab windows remain an offline
 study. The turbine reservoirs and smokebox collars still need refitting.
 James requested holding the build at this source checkpoint.
+
+## Straight smokebox risers
+
+Both 330 mm steam pipes now turn straight up through the existing board cuts
+and bend inward to the smokebox. Each centreline stays at or inboard of its
+below-board run. The collars span the wider shell. The right reservoir air
+line rises inboard of the steam pipe and crosses above it within the existing
+board opening.
+
+Offline Blender checks confirmed the pipe and collar joints, board aperture
+fit, and clearance from the raised reservoirs and air fittings at both
+export detail levels. The trial exporter verified 28 batches and 276,630
+triangles. The installed mod awaits a new trial build.
