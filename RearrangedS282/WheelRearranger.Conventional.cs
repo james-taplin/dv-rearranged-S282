@@ -45,6 +45,17 @@ namespace RearrangedS282
             try{return TrySwitchBodyLength(id);}
             finally{structuralTenderOverride=null;}
         }
+        // The radio's body path with a tender choice that overrides the saved setting for
+        // this call only (Powered keeps the stock vehicle and fits the powered engine).
+        private Settings.TenderChoice? structuralTenderChoice;
+        internal bool TrySwitchStructuralBodyTender(int id,Settings.TenderChoice choice)
+        {
+            bool powered=choice==Settings.TenderChoice.Powered;
+            if(!Stage2RuntimeChecks.Running||powered&&!PoweredTenderPolicy.Supports(id))return false;
+            structuralTenderOverride=powered;structuralTenderChoice=choice;
+            try{return TrySwitchRadioArrangement(id);}
+            finally{structuralTenderOverride=null;structuralTenderChoice=null;}
+        }
 #endif
 
         // Background reapply waits silently on exactly the same native guards

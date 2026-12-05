@@ -1,3 +1,15 @@
+## 5 December 2026: structural tender sweep; 3.2.0.13 installed (3.2.x-indev; committed and installed; not pushed or published)
+
+James asked for the structural test to sweep every tender option per arrangement alongside the powered tender. The running-gear matrix keeps a stock body, and tender swaps only happen on the radio body path, so the sweep is a new stage after the body suite (`Stage2RuntimeChecks.Tenders.cs`).
+- For every arrangement in the run (ascending): Short, Venti, Powered where `PoweredTenderPolicy.Supports`, then Regular, via the new `WheelRearranger.TrySwitchStructuralBodyTender`. It runs `TrySwitchRadioArrangement` with a call-only tender choice; settings are never written.
+- Each change waits for the new tender's bogies and checks: arrangement, attached livery, front coupling, hoses, free rear, bogies initialised and on track, a new vehicle exactly when the livery changes, water and coal = min(old, new capacity) within 1%, the tender at rest, `ValidateBodyPhysics`, `ValidatePresentation` (powered or not) and the control loco.
+- It stops at the first failure, then restores the starting arrangement and tender choice. The tender car keeps a new ID. The report has `tenderSweep` (changes, expectedChanges, restoredStart, verified); overall `passed` now needs `tenderSweep.verified`. The status line adds "Tender sweep: n/m". It needs both S282T packs, and fails clearly if they are missing. Full runs take about 200 more conversions.
+- Offline: core and bridge build with 0 warnings. StructuralMatrix, StructuralReadiness, RadioSettings, Multiplayer, SpawnOwnership, RandomLifecycle, BodyLength, CatalogueContinuity and BodyRestore pass. BodyTransitionChecks (its stubs lack `TenderReplacement`, since 326d2185), ReviewRepairs (old 3.0.7.2 extract lacks `ReportFileName`) and TriplexTenderIntegration (missing local input) fail for reasons that predate this change.
+
+Packaged in `build/release-3.2.0.13-tender-sweep` (48 files, SHA256 545CDDDF...) with a copy on the Desktop. Installed with the game closed: main mod Info.json and both DLLs replaced (3.2.0.12 copies in `install-backup-3.2.0.12`); tender packs stay 1.0.2. Settings.xml was preserved. Receipt: `install-receipt.json`.
+
+Pending in game: a full structural run including the sweep. The 3.2.0.12 tender swap fix is itself still unconfirmed in game, and the sweep is the first test of it.
+
 ## 5 December 2026: 3.2.0.12 tender spawn fix installed (3.2.x-indev; committed and installed; not pushed or published)
 
 On 3.2.0.11 the 1.0.2 tenders spawned without the headlight exception, but the radio refused: `The game did not finish setting up the selected tender` (33 -> 34, 33 -> 35).

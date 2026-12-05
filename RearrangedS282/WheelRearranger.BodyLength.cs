@@ -42,7 +42,13 @@ namespace RearrangedS282
                 float delta=recipe?.DeltaM??0f;
                 tender=BodyLengthTender.Begin(car,delta);
                 if(selectTender)
-                    replacement=TenderReplacement.Prepare(car,Main.settings?.TenderFor(id)??Settings.TenderChoice.Regular,tender,delta);
+                {
+                    var choice=Main.settings?.TenderFor(id)??Settings.TenderChoice.Regular;
+#if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
+                    if(Stage2RuntimeChecks.Running&&structuralTenderChoice.HasValue)choice=structuralTenderChoice.Value;
+#endif
+                    replacement=TenderReplacement.Prepare(car,choice,tender,delta);
+                }
                 BodyMassPhysics.For(car).Enable();
                 switched=TrySwitchStage2(id);
                 if(!switched)throw new InvalidOperationException(string.IsNullOrWhiteSpace(LastConventionalError)?"Arrangement "+id+" could not be applied; inspect the preceding conversion exception.":LastConventionalError);

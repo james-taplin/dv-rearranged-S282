@@ -1,0 +1,196 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using DV;
+using DV.ThingTypes;
+using LocoSim.Resources;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+namespace RearrangedS282
+{
+    // Tender sweep (James, 5 Dec 2026): every arrangement through every tender
+    // choice on the radio's body path, as a player applies them: Short, Venti,
+    // Powered where the arrangement supports it, then Regular. Swaps replace the
+    // tender vehicle, so this runs after the body suite and restores the starting
+    // arrangement and tender choice at the end (the tender car gets a new ID).
+    internal static partial class Stage2RuntimeChecks
+    {
+        internal static Settings.TenderChoice[] TenderSweepChoices(int id)
+        {
+            var choices=new List<Settings.TenderChoice>{Settings.TenderChoice.Short,Settings.TenderChoice.Venti};
+            if(PoweredTenderPolicy.Supports(id))choices.Add(Settings.TenderChoice.Powered);
+            choices.Add(Settings.TenderChoice.Regular);
+            return choices.ToArray();
+        }
+
+        internal static string ExpectedTenderLivery(Settings.TenderChoice choice)=>
+            choice==Settings.TenderChoice.Short?BodyLengthTender.ShortLivery:
+            choice==Settings.TenderChoice.Venti?BodyLengthTender.LongLivery:BodyLengthTender.RegularLivery;
+
+        private static Settings.TenderChoice CurrentTenderChoice(TrainCar subject,WheelRearranger runner)
+        {
+            if(runner.PoweredTenderSelected)return Settings.TenderChoice.Powered;
+            string livery=subject.rearCoupler?.coupledTo?.train?.carLivery?.id;
+            return livery==BodyLengthTender.ShortLivery?Settings.TenderChoice.Short:
+                livery==BodyLengthTender.LongLivery?Settings.TenderChoice.Venti:Settings.TenderChoice.Regular;
+        }
+
+        private static float? TenderAmount(TrainCar tender,ResourceContainerType type)
+        {
+            var container=tender?.SimController?.resourceContainerController?.GetResourceContainer(type);
+            return container==null?(float?)null:container.amountReadOut.Value;
+        }
+
+        private static float? TenderCapacity(TrainCar tender,ResourceContainerType type)=>
+            tender?.SimController?.resourceContainerController?.GetResourceContainer(type)?.capacity;
+
+        private static JObject CaptureTenderVehicle(TrainCar subject)
+        {
+            var near=subject.rearCoupler?.coupledTo;var tender=near?.train;
+            if(tender==null)return new JObject{["attached"]=false};
+            return new JObject{["attached"]=true,["id"]=tender.ID,["livery"]=tender.carLivery?.id,
+                ["frontCoupled"]=near==tender.frontCoupler,
+                ["hose"]=subject.rearCoupler.GetAirHoseConnectedTo()==near&&near.GetAirHoseConnectedTo()==subject.rearCoupler,
+                ["rearFree"]=!tender.rearCoupler.IsCoupled()&&tender.rearCoupler.rigidCJ==null,
+                ["derailed"]=tender.derailed,
+                ["bogiesReady"]=tender.Bogies.Length==2&&tender.Bogies.All(b=>b!=null&&b.fullyInitialized&&b.rb!=null&&b.track!=null&&!b.HasDerailed),
+                ["water"]=TenderAmount(tender,ResourceContainerType.WATER),["waterCapacity"]=TenderCapacity(tender,ResourceContainerType.WATER),
+                ["coal"]=TenderAmount(tender,ResourceContainerType.COAL),["coalCapacity"]=TenderCapacity(tender,ResourceContainerType.COAL)};
+        }
+
+        internal static void ValidateTenderVehicle(Settings.TenderChoice choice,JObject before,JObject after)
+        {
+            if((bool?)after["attached"]!=true||(bool?)after["frontCoupled"]!=true)
+                throw new InvalidOperationException("No tender is coupled front-first behind the locomotive.");
+            if((string)after["livery"]!=ExpectedTenderLivery(choice))
+                throw new InvalidOperationException("The attached tender is "+(string)after["livery"]+", expected "+ExpectedTenderLivery(choice)+".");
+            if((bool?)after["hose"]!=true)throw new InvalidOperationException("The locomotive-tender air hoses are not connected.");
+            if((bool?)after["rearFree"]!=true)throw new InvalidOperationException("The tender's rear coupler is not free.");
+            if((bool?)after["derailed"]!=false||(bool?)after["bogiesReady"]!=true)
+                throw new InvalidOperationException("The tender's bogies are derailed, off the track or not initialised.");
+            bool swapped=(string)before["livery"]!=(string)after["livery"];
+            if(swapped==((string)before["id"]==(string)after["id"]))
+                throw new InvalidOperationException(swapped?"The tender livery changed but the vehicle did not.":"The tender vehicle changed without a livery change.");
+            if(!swapped)return;
+            foreach(var (amount,capacity) in new[]{("water","waterCapacity"),("coal","coalCapacity")})
+            {
+                float? was=(float?)before[amount],now=(float?)after[amount],cap=(float?)after[capacity];
+                if(!was.HasValue||!now.HasValue||!cap.HasValue)throw new InvalidOperationException("Tender "+amount+" readout is missing.");
+                float expected=Mathf.Clamp(was.Value,0f,cap.Value);
+                if(Mathf.Abs(now.Value-expected)>Mathf.Max(1f,expected*.01f))
+                    throw new InvalidOperationException($"Tender {amount} {now.Value:F1} after the swap; expected {expected:F1} (was {was.Value:F1}, capacity {cap.Value:F1}).");
+            }
+        }
+
+        internal static string TenderSweepStatus(JObject report)
+        {
+            var sweep=report["tenderSweep"] as JObject;
+            if(sweep==null)return "";
+            int done=(sweep["changes"] as JArray)?.Count(r=>(bool?)r["passed"]==true)??0;
+            return " Tender sweep: "+done+"/"+(int?)sweep["expectedChanges"]+((bool?)sweep["verified"]==true?" passed.":" failed.");
+        }
+
+        private static IEnumerator RunTenderSweep(WheelRearranger runner,TrainCar subject,TrainCar control,JObject report)
+        {
+            var sweep=new JObject{["ran"]=true,["verified"]=false};report["tenderSweep"]=sweep;
+            var rows=new JArray();sweep["changes"]=rows;
+            var ids=Enumerable.Range(0,WheelArrangement.SupportedCount).Where(InRun).ToArray();
+            int expected=ids.Sum(id=>TenderSweepChoices(id).Length);sweep["expectedChanges"]=expected;
+            sweep["sequence"]="Each arrangement ascending through Short, Venti, Powered (where supported) and Regular on the radio body path; then the starting arrangement and tender.";
+            int original=(int)runner.currentWA;var originalChoice=CurrentTenderChoice(subject,runner);
+            sweep["original"]=new JObject{["arrangement"]=original,["tender"]=originalChoice.ToString(),["vehicle"]=CaptureTenderVehicle(subject)};
+            JObject controlBefore=null;bool prepared=false;
+            try
+            {
+                var types=Globals.G?.Types;
+                foreach(var livery in new[]{BodyLengthTender.ShortLivery,BodyLengthTender.LongLivery})
+                    if(types==null||!types.TryGetLivery(livery,out _))throw new InvalidOperationException("Tender pack "+livery+" is not loaded; install S282T Short and S282T Long.");
+                if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                controlBefore=Capture(control);prepared=true;
+            }
+            catch(Exception ex){sweep["preflightError"]=ex.ToString();}
+            bool stop=!prepared;
+            foreach(int id in ids)
+            {
+                if(stop)break;
+                foreach(var choice in TenderSweepChoices(id))
+                {
+                    Status="Tender sweep "+(rows.Count+1)+"/"+expected+": "+WheelArrangement.WheelArrangementNames[id]+" + "+choice;
+                    var row=new JObject{["from"]=(int)runner.currentWA,["id"]=id,["tender"]=choice.ToString(),["passed"]=false};rows.Add(row);
+                    var ready=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                    while(ready.MoveNext())yield return ready.Current;
+                    bool switched=false;
+                    try
+                    {
+                        if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                        row["before"]=CaptureTenderVehicle(subject);
+                        switched=runner.TrySwitchStructuralBodyTender(id,choice);
+                        if(!switched)throw new InvalidOperationException(runner.LastConventionalError??"Tender sweep conversion refused.");
+                    }
+                    catch(Exception ex){row["error"]=ex.ToString();}
+                    if(switched)
+                    {
+                        // Fresh bogies set up their rigidbodies in Bogie.Start; let the car settle.
+                        yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
+                        for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&
+                            (!runner.BigEndCupsReady||(bool?)CaptureTenderVehicle(subject)["bogiesReady"]!=true||
+                             choice==Settings.TenderChoice.Powered&&runner.TenderEffectsRoot==null);frame++)yield return null;
+                        var settled=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                        while(settled.MoveNext())yield return settled.Current;
+                        try
+                        {
+                            if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
+                            if((int)runner.currentWA!=id)throw new InvalidOperationException("The arrangement is "+(int)runner.currentWA+" after the tender sweep conversion.");
+                            row["after"]=CaptureTenderVehicle(subject);ValidateTenderVehicle(choice,(JObject)row["before"],(JObject)row["after"]);
+                            row["tenderReadiness"]=BodyLengthTender.ReadinessError(subject);
+                            if(row["tenderReadiness"].Type!=JTokenType.Null)throw new InvalidOperationException("Tender has not come to rest: "+(string)row["tenderReadiness"]);
+                            row["bodyPhysics"]=runner.CaptureBodyPhysics();ValidateBodyPhysics(id,(JObject)row["bodyPhysics"]);
+                            row["presentation"]=CapturePresentation(subject,runner,id);
+                            ValidatePresentation(id,choice==Settings.TenderChoice.Powered,(JObject)row["presentation"]);
+                            if(!JToken.DeepEquals(controlBefore,Capture(control)))throw new InvalidOperationException("The tender sweep changed the control locomotive.");
+                            row["passed"]=true;
+                        }
+                        catch(Exception ex){row["error"]=ex.ToString();}
+                    }
+                    WriteReport(report);
+                    if((bool?)row["passed"]!=true){stop=true;break;}
+                }
+            }
+            // Restore the starting arrangement and tender choice, including after a failure.
+            bool restored=false;
+            if(prepared)
+            {
+                var restoreReady=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                while(restoreReady.MoveNext())yield return restoreReady.Current;
+                try
+                {
+                    if(!runner.TrySwitchStructuralBodyTender(original,originalChoice))throw new InvalidOperationException(runner.LastConventionalError??"Tender sweep restoration refused.");
+                }
+                catch(Exception ex){sweep["restoreError"]=ex.ToString();}
+                yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
+                for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&(bool?)CaptureTenderVehicle(subject)["bogiesReady"]!=true;frame++)yield return null;
+                var settled=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
+                while(settled.MoveNext())yield return settled.Current;
+                try
+                {
+                    var vehicle=CaptureTenderVehicle(subject);sweep["restored"]=vehicle;
+                    if(sweep["restoreError"]==null)
+                    {
+                        ValidateBodyPhysics(original,runner.CaptureBodyPhysics());
+                        restored=(int)runner.currentWA==original&&CurrentTenderChoice(subject,runner)==originalChoice&&
+                            (string)vehicle["livery"]==(string)sweep["original"]["vehicle"]["livery"]&&(bool?)vehicle["hose"]==true&&
+                            (bool?)vehicle["bogiesReady"]==true&&JToken.DeepEquals(controlBefore,Capture(control));
+                    }
+                }
+                catch(Exception ex){if(sweep["restoreError"]==null)sweep["restoreError"]=ex.ToString();}
+            }
+            sweep["restoredStart"]=restored;
+            sweep["verified"]=prepared&&rows.Count==expected&&rows.All(r=>(bool?)r["passed"]==true)&&restored;
+            sweep["limitations"]="Stationary radio body path only. A swapped tender is a new vehicle with a new ID; the original tender car is not kept. Driving, the rear lamp and save/reload need manual checks.";
+            WriteReport(report);
+        }
+    }
+}
+#endif
