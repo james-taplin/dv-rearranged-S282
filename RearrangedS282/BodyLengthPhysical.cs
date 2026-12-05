@@ -227,12 +227,17 @@ namespace RearrangedS282
                                 Plan(box.transform,()=>box.size,v=>box.size=v,targetSize,BodyLengthRecipe.Near);
                             }
 #endif
+                            if(layout.BodyAdvance!=0f)
+                            {
+                                var centre=box.center+fromCar.MultiplyVector(Vector3.forward*layout.BodyAdvance);
+                                Plan(box.transform,()=>box.center,v=>box.center=v,centre,BodyLengthRecipe.Near);
+                            }
                             continue;
                         }
                         var bounds=new Bounds(toCar.MultiplyPoint3x4(box.center),Vector3.zero);
                         foreach(int x in new[]{-1,1})foreach(int y in new[]{-1,1})foreach(int z in new[]{-1,1})
                             bounds.Encapsulate(toCar.MultiplyPoint3x4(box.center+Vector3.Scale(box.size,new Vector3(x,y,z))*.5f));
-                        if(bounds.min.z>=layout.StretchFront)continue;
+                        if(layout.BodyAdvance==0f && bounds.min.z>=layout.StretchFront)continue;
                         float rear=layout.MapZ(bounds.min.z)-bounds.min.z,front=layout.MapZ(bounds.max.z)-bounds.max.z;
                         var center=box.center+fromCar.MultiplyVector(Vector3.forward*((front+rear)*.5f));
                         var size=box.size;
@@ -251,7 +256,7 @@ namespace RearrangedS282
                         if(nativeName!="Boiler"||capsule.direction!=2)throw new InvalidOperationException("Unmeasured modern body capsule: "+nativeName);
                         var shift=fromCar.MultiplyVector(Vector3.forward*layout.Delta);
                         if(Mathf.Abs(shift.x)+Mathf.Abs(shift.y)>.0001f)throw new InvalidOperationException("Boiler capsule axis changed.");
-                        var centre=capsule.center-shift*.5f;
+                        var centre=capsule.center-shift*.5f+fromCar.MultiplyVector(Vector3.forward*layout.BodyAdvance);
 #if B99_STIRLING_SINGLE
                         if(StirlingContactGeometry.Applies(layout))
                         {

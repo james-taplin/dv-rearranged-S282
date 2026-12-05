@@ -24,6 +24,15 @@ namespace RearrangedS282
             internal bool Mirrored;
             internal LODGroup Owner;
             internal int Side => Lower.x >= 0f ? 1 : -1;
+
+            internal NativePipe Advance(float metres)
+            {
+                var copy = (NativePipe)MemberwiseClone();
+                var offset = Vector3.forward * metres;
+                copy.Vertices = Vertices.Select(v => v + offset).ToArray();
+                copy.Lower += offset;
+                return copy;
+            }
         }
         internal sealed class Cylinder
         {
@@ -70,6 +79,7 @@ namespace RearrangedS282
             internal bool Compound;
             internal Transform Front, Middle, Rear, FrontPin, MiddlePin;
             internal Func<float, float> MapZ; // body-length layout (native -> presented car z); null on the stock body
+            internal float BoilerAdvance;
         }
         private sealed class OwnerFrame
         {
@@ -518,6 +528,8 @@ namespace RearrangedS282
         {
             if (layout.Front == null || layout.Rear == null || layout.FrontPin == null)
                 throw new InvalidOperationException("Articulated steam route needs the incoming front/rear engine roots and pin.");
+            if (layout.BoilerAdvance != 0f)
+                native = native.Select(pipe => pipe.Advance(layout.BoilerAdvance)).ToArray();
             var undo = new Dictionary<ArticulatedSteamRoute.Owner, Matrix4x4>();
             void Frame(ArticulatedSteamRoute.Owner owner, Transform root, Matrix4x4 rest, Matrix4x4 current)
             {

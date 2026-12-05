@@ -99,7 +99,7 @@ namespace RearrangedS282
                 Main.Logger?.Log("Tender conversion refused for "+loco.ID+". Coupling joints: "+settings);
                 throw new InvalidOperationException("The locomotive–tender connection must have an intact joint that limits movement along the coupling. ("+settings+")");
             }
-            float current=loco.GetComponent<BodyLengthRestoration>()?.Layout?.Delta??0f;
+            float current=-(loco.GetComponent<BodyLengthRestoration>()?.Layout?.RearShift??0f);
             PrepareFor(current-targetDelta,"move to the new body"); // Rear anchor/tender shift, not length delta.
             PrepareFor(current,"return to stock if the change fails"); // Existing conversion failure policy restores stock.
             PrepareFor(0f,"stay put");

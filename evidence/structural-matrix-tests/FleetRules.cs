@@ -627,7 +627,7 @@ internal static class FleetRules
         if (L.Id == 50)
         {   // James, 22 Nov 2026: Little Boy trucks are the 6-8-6's two-axle bogie frames over both axle pairs.
             var lb = Method("ApplyLittleBoyGeometry").Groups["b"].Value;
-            var trucks = Method("ApplyArticulatedFourWheelTrucks", "float trailingZ").Groups["b"].Value;
+            var trucks = Method("ApplyArticulatedFourWheelTrucks", "float trailingZ, float leadAdvance = 0f").Groups["b"].Value;
             if (!lb.Contains("ApplyArticulatedFourWheelTrucks(mallet.TrailingZ)") ||
                 !trucks.Contains("AddLittleBoyTruckFrame(frontBogie, firstFrontAxle, secondFrontAxle)") ||
                 !trucks.Contains("AddLittleBoyTruckFrame(rearBogie, secondRearAxle, thirdRearAxle)"))

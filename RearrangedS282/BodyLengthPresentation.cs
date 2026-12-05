@@ -33,6 +33,15 @@ namespace RearrangedS282
                         owner.Shape(car,filter,layout,name);
                     }
 #if B99_TURBINE_TRIAL
+                    if (WheelArrangement.IsFatFellow(layout.Arrangement))
+                    {
+                        foreach (string name in lod == 0
+                            ? new[] { "s282a_pilot_frame", "s282a_pilot_tubes" } : new[] { "s282a_pilot" })
+                        {
+                            var filter = root.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == name);
+                            owner.Shape(car, filter, layout, name);
+                        }
+                    }
                     if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
                     {
                         string name = lod == 0 ? "s282a_pilot_frame" : "s282a_pilot";
@@ -98,6 +107,22 @@ namespace RearrangedS282
                     Move(car,root.Find(name),layout.RearShift);
                 Move(car,root.Find("s282a_whistle"),layout.WhistleSectionShift);
 #if B99_TURBINE_TRIAL
+                if (WheelArrangement.IsFatFellow(layout.Arrangement))
+                {
+                    // ResetBody has now placed the native fittings. Carry them
+                    // forward with the boiler and rear end of the footplate.
+                    foreach (string name in new[] { "s282a_steps_l", "s282a_steps_r", "s282a_handrail_f",
+                        "s282a_front_boiler_support", "s282a_air_pump", "s282a_stack", "s282a_air_tank_l",
+                        "s282a_air_tank_r", "s282a_air_pump_input_pipe", "s282a_air_pump_output_pipe",
+                        "s282a_air_pump_to_air_tank_l_pipe", "s282a_smokebox_door", "s282a_headlight",
+                        "s282a_lubricator", "s282a_lubricator_support" })
+                        Move(car, root.Find(name), layout.BodyAdvance);
+                    foreach (var part in root.Cast<Transform>().Where(t => t.name.StartsWith("s282a_toolbox", StringComparison.Ordinal)))
+                        Move(car, part, layout.BodyAdvance);
+                    foreach (var part in container.Cast<Transform>().Where(t =>
+                        t.name.StartsWith("s282_locomotive_smokebox_door", StringComparison.Ordinal)))
+                        Move(car, part, layout.BodyAdvance);
+                }
                 if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
                 {
                     Move(car, root.Find("s282a_lubricator"), TurbineBodyFit.LubricatorShift);
@@ -117,6 +142,19 @@ namespace RearrangedS282
             Move(car,car.transform.Find("LocoS282A_Particles/Whistle"),layout.WhistleSectionShift);
             Move(car,car.transform.Find("LocoS282A_Particles/SteamSafetyRelease"),layout.WhistleSectionShift);
 #if B99_TURBINE_TRIAL
+            if (WheelArrangement.IsFatFellow(layout.Arrangement))
+            {
+                Move(car, car.transform.Find("LocoS282A_Headlights/FrontSide"), layout.BodyAdvance);
+                Move(car, car.transform.Find("LocoS282A_Particles/SteamSmoke"), layout.BodyAdvance);
+                Move(car, car.transform.Find("LocoS282A_Body/Static_LOD0/s282_gauge_lubricator_glass"), layout.BodyAdvance);
+                foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
+                {
+                    var plate = car.transform.Find(name);
+                    if (plate == null) continue;
+                    float z = car.transform.InverseTransformPoint(plate.position).z;
+                    Move(car, plate, layout.MapZ(z) - z);
+                }
+            }
             if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
             {
                 Move(car, car.transform.Find("LocoS282A_Body/Static_LOD0/s282_gauge_lubricator_glass"),

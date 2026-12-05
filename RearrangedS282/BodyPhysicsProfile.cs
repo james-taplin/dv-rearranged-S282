@@ -36,7 +36,8 @@ namespace RearrangedS282
         // this far forward with wheelset spacing and driver scale unchanged, and the cab following the engines (Delta).
         internal const float ArticulatedZeroCylinderForwardM = .50f, ArticulatedZeroDriverForwardM = .25f;
 #if B99_TURBINE_TRIAL
-        internal const float FatFellowEngineBackM = 1.40f;
+        internal const float FatFellowBodyAdvanceM = 1.40f;
+        internal const float FatFellowPilotAdvanceM = 2.10f;
         internal const float FatFellowBodyDeltaM = 6.422f;
 #endif
         private static readonly float[] deltas = {
@@ -70,10 +71,19 @@ namespace RearrangedS282
         }
         internal static float VolumeRatio(int id,float stockDiameter,float stockLength)
         {float d=Diameter(id,stockDiameter)/stockDiameter;return d*d*(stockLength+Delta(id))/stockLength;}
-        // James, 22 Nov 2026: the 0-x-x pilot, steps and front coupling stay at the stock
-        // position (the legacy .47 m setback put the steps inside the advanced cylinders).
-        // The offset remains part of the body-recipe layout; every arrangement now uses 0.
-        internal static float PilotOffset(int id) => 0f;
+        // Physical pilot movement is independent of boiler stretch and rear anchoring.
+        internal static float PilotOffset(int id) =>
+#if B99_TURBINE_TRIAL
+            WheelArrangement.IsFatFellow(id) ? FatFellowPilotAdvanceM : 0f;
+#else
+            0f;
+#endif
+        internal static float BodyAdvance(int id) =>
+#if B99_TURBINE_TRIAL
+            WheelArrangement.IsFatFellow(id) ? FatFellowBodyAdvanceM : 0f;
+#else
+            0f;
+#endif
         // The seven conventional 0-x-x had a physical body through their pilot setback;
         // keep them eligible so their saved recipes still restore (the 0-8-4's Delta is 0).
         internal static bool NeedsBody(int id) => Delta(id)!=0f || PilotOffset(id)!=0f || WheelArrangement.IsZeroLeadingConventional(id);

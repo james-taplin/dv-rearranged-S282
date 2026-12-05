@@ -78,11 +78,11 @@ def donor_shell(body):
     return candidates[0]
 
 
-def stretch(geometry, delta, growth=0):
+def stretch(geometry, delta, growth=0, advance=0):
     spans = [(a, b, factor * delta / BODY_DELTA) for a, b, factor in extension_spans()]
 
     def position(x, y, z):
-        fitted_z = z - delta + sum(max(0.0, min(z, b) - a) * factor for a, b, factor in spans)
+        fitted_z = z + advance - delta + sum(max(0.0, min(z, b) - a) * factor for a, b, factor in spans)
         x, y, _ = grow_shell(x, y, z, growth)
         return Vector((x, y, fitted_z))
 
@@ -193,13 +193,14 @@ def make_cab(cab, delta, window_shift, group, paint, trim):
 def fat_layout(parts):
     source = Path(__file__).resolve().parents[1] / 'RearrangedS282'
     profile = (source / 'BodyPhysicsProfile.cs').read_text()
-    engine_back = float(re.search(r'FatFellowEngineBackM = ([\d.]+)f', profile).group(1))
+    body_advance = float(re.search(r'FatFellowBodyAdvanceM = ([\d.]+)f', profile).group(1))
+    pilot_advance = float(re.search(r'FatFellowPilotAdvanceM = ([\d.]+)f', profile).group(1))
     runtime_delta = float(re.search(r'FatFellowBodyDeltaM = ([\d.]+)f', profile).group(1))
     big_mallet = (source / 'WheelRearranger.BigMallet.cs').read_text()
     scale = float(re.search(r'SimpleSimonDriverScale = ([\d.]+)f', big_mallet).group(1))
     radius = DRIVER_Y * scale
     cylinder_front = max(p[2] for p in parts['s282a_cylinder_l'][0])
-    front_offset = cylinder_front * (1 - scale) - engine_back
+    front_offset = cylinder_front * (1 - scale)
     donor = DRIVER_CENTRES
     front = tuple(front_offset + scale * z for z in donor)
     rear_face = front[-1] - radius - .10
@@ -208,19 +209,21 @@ def fat_layout(parts):
     pin = (front[-1] + rear_face) * .5
     trailing = rear[-1] - radius - .355 - .41
     cab_front = trailing - .50
-    assert abs(runtime_delta - (.84021 - cab_front)) < .002
-    print(f'Fat Fellow car Z in metres, front to rear. Leading 10.750, 9.450; '
+    leading = (10.75 + pilot_advance, 9.45 + pilot_advance)
+    assert abs(runtime_delta - (.84021 + body_advance - cab_front)) < .002
+    print(f'Fat Fellow car Z in metres, front to rear. Leading {leading}; '
           f'front {front}; hinge {pin:.3f}; rear {rear}; trailing {trailing:.3f}, {trailing - 1:.3f}.')
-    print(f'Fat Fellow cab front {cab_front:.3f}; body delta {runtime_delta:.3f}; couplers {13.56 + runtime_delta:.3f}.')
+    coupler_distance = 13.56 + runtime_delta - body_advance + pilot_advance
+    print(f'Fat Fellow cab front {cab_front:.3f}; boiler stretch {runtime_delta:.3f}; couplers {coupler_distance:.3f}.')
     angles = tuple(map(math.radians, (-6, -3, 0, 3, 6)))
     lead_pivot = 8.0
-    rear_limit = min(lead_pivot + (9.45 - .38 - lead_pivot) * math.cos(yaw) - .82 * abs(math.sin(yaw))
+    rear_limit = min(lead_pivot + (leading[-1] - .38 - lead_pivot) * math.cos(yaw) - .82 * abs(math.sin(yaw))
                      for yaw in angles)
     cylinder_limit = max(pin + (z * scale + front_offset - pin) * math.cos(yaw) - x * math.sin(yaw)
                          for side in ('l', 'r') for x, y, z in parts['s282a_cylinder_' + side][0]
                          for yaw in angles)
     print(f'Fat Fellow sampled lead wheel and cylinder longitudinal margin: {rear_limit - cylinder_limit:.3f} m.')
-    return radius, front, rear, pin, trailing, runtime_delta, (front_offset, rear_offset)
+    return radius, front, rear, pin, leading, trailing, runtime_delta, body_advance, pilot_advance, (front_offset, rear_offset)
 
 
 def wheel_envelope(name, z, radius, group, steel):
@@ -229,23 +232,36 @@ def wheel_envelope(name, z, radius, group, steel):
                  [(side * .70, radius), (side * .82, radius)], steel, group, sides=48)
 
 
-def add_sand_dome(parts, delta, growth, group, paint):
+def add_sand_dome(parts, delta, growth, group, paint, advance=0):
     station = 7.1785125
     delta_z = -delta + sum(max(0.0, min(station, b) - a) * factor * delta / BODY_DELTA
                            for a, b, factor in extension_spans())
     v, f = parts['s282a_sand_dome']
-    mesh('Sand dome fit datum', [(x, y + growth, z + delta_z) for x, y, z in v], f, paint, group)
+    mesh('Sand dome fit datum', [(x, y + growth, z + delta_z + advance) for x, y, z in v], f, paint, group)
 
 
 def make_fat_fellow(parts, door, group, paint, steel, trim):
-    radius, front, rear, pin, trailing, delta, offsets = fat_layout(parts)
-    mesh('Widened S282 boiler', *stretch(donor_shell(parts['s282a_body']), delta, RADIAL_GROWTH), paint, group)
-    mesh('Native smokebox door datum', *door, steel, group)
-    mesh('Extended running boards', *stretch(parts['s282a_running_boards'], delta), steel, group)
-    add_sand_dome(parts, delta, RADIAL_GROWTH, group, paint)
+    radius, front, rear, pin, leading, trailing, delta, advance, pilot_advance, offsets = fat_layout(parts)
+    mesh('Widened S282 boiler', *stretch(donor_shell(parts['s282a_body']), delta, RADIAL_GROWTH, advance), paint, group)
+    v, f = door
+    mesh('Native smokebox door datum', [(x, y, z + advance) for x, y, z in v], f, steel, group)
+    mesh('Extended running boards', *stretch(parts['s282a_running_boards'], delta, advance=advance), steel, group)
+    add_sand_dome(parts, delta, RADIAL_GROWTH, group, paint, advance)
+    pilot_rear, pilot_front = 10.70, 11.35
+    extension = pilot_advance - advance
+    for name in ('s282a_pilot_frame', 's282a_pilot_tubes'):
+        def pilot_position(x, y, z):
+            progress = min(1, max(0, (z - pilot_rear) / (pilot_front - pilot_rear)))
+            return Vector((x, y, z + advance + progress * extension))
+
+        points, faces = [], []
+        for polygon in transform_faces(*parts[name], [(pilot_rear, pilot_front, 0)], pilot_position):
+            faces.append(tuple(range(len(points), len(points) + len(polygon))))
+            points.extend(polygon)
+        mesh(name, points, faces, steel, group)
     v, f = parts['s282a_stack']
-    mesh('Native stack fit datum', [(x, y + RADIAL_GROWTH, z) for x, y, z in v], f, paint, group)
-    make_cab(parts['s282a_cab'], delta, WINDOW_SHIFT, group, paint, trim)
+    mesh('Native stack fit datum', [(x, y + RADIAL_GROWTH, z + advance) for x, y, z in v], f, paint, group)
+    make_cab(parts['s282a_cab'], delta - advance, WINDOW_SHIFT, group, paint, trim)
     for label, bank, offset in zip(('Front engine', 'Rear engine'), (front, rear), offsets):
         for index, z in enumerate(bank, 1):
             vertices, faces = read_obj(BUILD / 'native' / f's282_wheels_driving_{index}.obj')
@@ -263,9 +279,9 @@ def make_fat_fellow(parts, door, group, paint, steel, trim):
             block(f'{label} coupling rod line {side:+}', sorted((side * .82, side * .87)),
                   (radius - .065, radius + .065), (bank[-1], bank[0]), trim, group)
     revolved('Articulation datum', (0, 0, pin), 1, [(1.10, .21), (1.64, .21)], trim, group)
-    for z in (10.75, 9.45, trailing, trailing - 1):
+    for z in (*leading, trailing, trailing - 1):
         wheel_envelope('Carrying wheel envelope', z, .36, group, steel)
-    for z in ((10.75 + 9.45) * .5, trailing - .50):
+    for z in (sum(leading) * .5, trailing - .50):
         block('Two-axle truck frame envelope', (-.68, .68), (.58, .86), (z - .83, z + .83), steel, group)
 
 
@@ -338,7 +354,7 @@ def main():
         render(group, args.output / f'{name}.png', (9, 0, 3.04), (-1.56, 0, 3.04), 3.65, (860, 420))
     for group, name in ((baseline_turbine, 'turbine-stock'), (candidate_turbine, 'turbine-wider')):
         render(group, args.output / f'{name}.png', (16, -21, 8), (3.6, 0, 2.65), 14.8, (1180, 420))
-    render(fat, args.output / 'fat-fellow.png', (2.0, -28, 3.6), (2.0, 0, 1.9), 21, (1460, 440))
+    render(fat, args.output / 'fat-fellow.png', (3.8, -28, 3.6), (3.8, 0, 1.9), 23, (1460, 440))
     for group in scene.collection.children:
         group.hide_render = group != fat
         group.hide_viewport = group != fat

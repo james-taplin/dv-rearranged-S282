@@ -52,13 +52,15 @@ drivers, with Little Boy's four-wheel leading and trailing trucks. The
 physical body recipe is required. Random spawning and powered tenders are
 outside this arrangement's first pass.
 
-The source sets both engines back 1.40 m from Simple Simon so the lead truck
-and front cylinders have more clearance than in the first study. This puts
-the hinge at car Z 2.552 m and the cab face midway between the trailing
-axles. The body extends 6.422 m for a 19.982 m inter-coupler length. The
-offline longitudinal bounds have about 74 mm separation over independently
-sampled yaw poses through ±6°. Full track, motion and pipe clearance await
-runtime testing. The cab-window move is still a study.
+The front cylinder face is back at the native car Z of 10.220 m. Both driver
+banks, the body and trailing truck advance 1.40 m from the first runtime
+layout. The hinge is at Z 3.952 m, and the cab face is still midway between
+the trailing axles. The front buffers, coupling and lead truck advance
+2.10 m, estimated from the marked screenshot. The pilot footplate gains
+0.70 m between the steps and the buffer beam. The native rail pivots are
+retained. The 6.422 m boiler stretch and the new offsets give a 20.682 m
+inter-coupler length. Offline checks used the existing LOD0/LOD1 geometry
+exports. Build and game testing are pending. The cab-window move is still a study.
 
 The shared wide shell applies to the split render and the body contact
 meshes. Articulated presentation keeps the split render through the far-cull

@@ -5,19 +5,29 @@ using UnityEngine;
 namespace RearrangedS282
 {
     // Metres in the native car frame, measured from B99 LocoS282A and LMS 1.1.9.
-    // Front end stays fixed. Extended barrels retain a rigid sand-dome opening.
+    // Extended barrels retain a rigid sand-dome opening.
     internal sealed class BodyLengthLayout
     {
         internal const float RearCut=BoilerStretch.RearCut, FrontCut=BoilerStretch.FrontCut, SandCentre=BoilerStretch.SandCentre;
         internal readonly int Arrangement;
         internal readonly float Delta;
         internal float PilotOffset => BodyPhysicsProfile.PilotOffset(Arrangement);
+        internal float BodyAdvance => BodyPhysicsProfile.BodyAdvance(Arrangement);
+        internal BodySectionMap PilotStretch { get; }
         internal BodySectionMap Map => new BodySectionMap(RearCut,FrontCut,Delta);
         // The boiler seam is held rigid in both directions (BoilerStretch).
         internal BodySectionMap[] StretchMaps { get; }
-        internal float RearShift => -Delta;
+        internal float RearShift => BodyAdvance - Delta;
+        internal float MapBodyZ(float z)
+        {
+            foreach (var map in StretchMaps) z = map.MapZ(z);
+            return z + RearShift;
+        }
         internal float MapZ(float z)
-        {foreach(var map in StretchMaps)z=map.MapZ(z);return z-Delta;}
+        {
+            z = MapBodyZ(z);
+            return PilotStretch?.MapZ(z) ?? z;
+        }
         internal float SandShift => MapZ(SandCentre)-SandCentre;
         // The whistle and safety valves share the rigid span ahead of the rear cuts.
         internal const float WhistleCentre = 4.49f;
@@ -32,6 +42,9 @@ namespace RearrangedS282
             Arrangement = arrangement;
             Delta = delta;
             StretchMaps = BoilerStretch.Maps(delta);
+            // Stretch the measured footplate up to the rear of the buffer beam.
+            if (PilotOffset != BodyAdvance)
+                PilotStretch = new BodySectionMap(10.70f + BodyAdvance, 11.35f + BodyAdvance, PilotOffset - BodyAdvance);
         }
 
         internal static Transform Resolve(Transform root,string path)

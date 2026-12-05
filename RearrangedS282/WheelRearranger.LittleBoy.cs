@@ -26,10 +26,13 @@ namespace RearrangedS282
             ApplyArticulatedFourWheelTrucks(mallet.TrailingZ);
         }
 
-        private void ApplyArticulatedFourWheelTrucks(float trailingZ)
+        private void ApplyArticulatedFourWheelTrucks(float trailingZ, float leadAdvance = 0f)
         {
             ShowFourLeadingWheels();
             ShowFourTrailingWheelsFor10Coupled();
+            Vector3 leadShift = Vector3.forward * leadAdvance;
+            firstFrontAxle.localPosition += leadShift;
+            secondFrontAxle.localPosition += leadShift;
 
             // Put the leading trailing axle at the measured Mallet clearance,
             // while retaining the working four-wheel truck's axle spacing and
@@ -44,8 +47,7 @@ namespace RearrangedS282
 
             // James, 22 Nov 2026: the lead and trailing trucks become the 6-8-6's proper two-axle
             // bogies: the native tender bogie frame, scaled to each axle pair's wheelbase and wheel
-            // radius and centred between them, in place of the pony-style supports. Axle positions,
-            // wheel size and the physical bogies are unchanged. Frames are owned like the Easy
+            // radius and centred between them, in place of the pony-style supports. Frames are owned like the Easy
             // Rider's (removed by SuspendEasyRiderGeometry on every switch).
             foreach (var support in new[] { firstFrontAxleSupport, firstFrontAxleSupportLOD, secondFrontAxleSupport,
                 secondFrontAxleSupportLOD, secondRearAxleSupport })

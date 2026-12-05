@@ -68,16 +68,24 @@ namespace RearrangedS282
                     if(box==null)throw new InvalidOperationException("Measured native collision box is missing: "+path);
                     var center=box.center;var size=box.size;
                     var local=box.transform.worldToLocalMatrix*root.localToWorldMatrix;
-                    if(name=="cabin")center-=local.MultiplyVector(Vector3.forward*delta);
+                    if(name=="cabin")center+=local.MultiplyVector(Vector3.forward*layout.RearShift);
                     if(name=="body")
                     {
                         var shift=local.MultiplyVector(Vector3.forward*delta);
                         if(Mathf.Abs(shift.x)+Mathf.Abs(shift.y)>.0001f)throw new InvalidOperationException("Native body box axis changed.");
-                        center-=shift*.5f;size.z+=shift.z;
+                        center+=local.MultiplyVector(Vector3.forward*layout.BodyAdvance)-shift*.5f;
+                        size.z+=shift.z;
+                    }
+                    if(name=="front" && layout.PilotStretch!=null)
+                    {
+                        var extension=local.MultiplyVector(Vector3.forward*layout.PilotStretch.DeltaM);
+                        if(Mathf.Abs(extension.x)+Mathf.Abs(extension.y)>.0001f)throw new InvalidOperationException("Native front box axis changed.");
+                        center+=local.MultiplyVector(Vector3.forward*layout.BodyAdvance)+extension*.5f;
+                        size.z+=extension.z;
                     }
                     boxes.Add(new BodyLengthBox(path,box.center,box.size,center,size));
                 }
-                var recipe=new BodyLengthRecipe("s282-b99-rear-"+id,id,1,template,delta,front.localPosition,rear.localPosition,
+                var recipe=new BodyLengthRecipe("s282-b99-rear-"+id,id,1,template,-layout.RearShift,front.localPosition,rear.localPosition,
                     boxes.ToArray(),car=>BodyLengthPresentation.RequireComplete(car,id));
                 recipe.Layout=layout;measured.Add(recipe);
             }

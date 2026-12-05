@@ -108,12 +108,12 @@ namespace RearrangedS282
                             (TurbineBodyFit.IsSupersededRearRigging(bounds) || TurbineBodyFit.IsOrphanedFrontLinkage(bounds)))
                             continue;
 #endif
-                        if(FixedChassis(bounds))shift=0f;
+                        if(FixedChassis(bounds))shift=layout.BodyAdvance;
                         else if(bounds.min.z>6.3f&&bounds.max.z<8.1f&&bounds.min.y>3f)shift=layout.SandShift;
                         else if(bounds.min.z>5.2f&&bounds.max.z<5.56f&&bounds.min.y>3.4f)shift=layout.BellShift;
                         else if(bounds.min.z>6.45f&&bounds.max.z<7.9f&&bounds.min.y>1.5f&&bounds.max.y<3.07f)shift=layout.SandShift;
-                        else if(bounds.min.z>6.9f&&bounds.max.z<9f&&bounds.min.y>1.6f&&bounds.max.y<2.21f)shift=0f;
-                        else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
+                        else if(bounds.min.z>6.9f&&bounds.max.z<9f&&bounds.min.y>1.6f&&bounds.max.y<2.21f)shift=layout.BodyAdvance;
+                        else if(bounds.size.z<.25f)shift=layout.MapBodyZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
 #if B99_TURBINE_TRIAL
                         if (wideBoiler && WideBoilerBarrel.IsShell(bounds))
@@ -229,6 +229,12 @@ namespace RearrangedS282
                     }
                 }
                 var result=Merge(pieces,source.subMeshCount);owned.Add(result);
+                if (layout.PilotStretch != null && result.bounds.max.z > layout.PilotStretch.RearZ)
+                {
+                    using var sections = BodySectionResizer.Create(result, layout.PilotStretch, false);
+                    result = Merge(sections.Sections.ToList(), source.subMeshCount);
+                    owned.Add(result);
+                }
                 Transform(result,toCar.inverse);result.name="Rearranged body "+layout.Arrangement+" "+part;
                 owned.Remove(result);return result;
 

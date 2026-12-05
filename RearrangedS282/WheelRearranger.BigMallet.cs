@@ -80,8 +80,7 @@ namespace RearrangedS282
                 case WheelArrangementType.s2882Simple: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true, Name = "2-8-8-2 Simple Simon" };
 #if B99_TURBINE_TRIAL
                 case WheelArrangementType.s4884FatFellow:
-                    return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true,
-                        FrontExtra = -BodyPhysicsProfile.FatFellowEngineBackM, Name = "4-8-8-4 Fat Fellow" };
+                    return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true, Name = "4-8-8-4 Fat Fellow" };
 #endif
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
@@ -156,6 +155,17 @@ namespace RearrangedS282
             return layout;
         }
 
+        private void MoveFatFellowPilot(float advance)
+        {
+            // The body recipe has already reshaped the pilot and frame. Use
+            // LMS's native mover for the buffers and later-spawned connections.
+            var parts = new[] { "s282a_pilot", "s282a_frame_left", "s282a_frame_right", "s282a_frame_box_front" }
+                .Select(name => RequireArticulatedPart(splitLoco, name)).ToArray();
+            var positions = parts.Select(part => part.localPosition).ToArray();
+            MoveArrangementPilot(new Vector2(0f, advance));
+            for (int i = 0; i < parts.Length; i++) parts[i].localPosition = positions[i];
+        }
+
         private void ApplyBigMalletGeometry(WheelArrangementType kind)
         {
             bigMallet = MeasureBigMallet(kind);
@@ -165,7 +175,11 @@ namespace RearrangedS282
             float s = bigMallet.Scale;
             ResetBody(); ResetToFourCoupled(); HideLeadingWheels(); HideTrailingWheels();
             if (WheelArrangement.IsFatFellow((int)kind))
-                ApplyArticulatedFourWheelTrucks(bigMallet.TrailingZ);
+            {
+                float advance = BodyPhysicsProfile.PilotOffset((int)kind);
+                ApplyArticulatedFourWheelTrucks(bigMallet.TrailingZ, advance);
+                MoveFatFellowPilot(advance);
+            }
             else
             {
                 if (spec.Leading)
