@@ -181,3 +181,17 @@ The optional toggle and former piston-force fallback are retired.
 James's 3.2.0.7 report passed 106 running-gear cases and 156 body conversions,
 including two selections each of arrangements 56 and 57. That run predates
 the straight risers and automatic turbine drive and sound.
+
+### Multiplayer limitation
+
+Arrangement 56 currently refuses selection in a multiplayer session, including
+on the host, and its drive runs only in single player. These guards are in the
+Turbine code. The bridge already synchronizes arrangement selection, body
+geometry, mass and boiler state for other conversions.
+
+The turbine sound reads rotor RPM, direction, exhaust flow and load from
+the local drive and plays only when that drive owns torque. Multiplayer
+would need host-authoritative drive and separate guest sound playback based
+on synchronized values. Check which values the bridge or native game already
+provides before adding any new messages. Multiplayer behavior for arrangement
+56 remains unverified.
