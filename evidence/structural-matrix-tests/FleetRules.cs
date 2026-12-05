@@ -40,9 +40,9 @@ internal static class FleetRules
     internal const float TrailingGap = .40f, MaxCabGap = .35f, BogieLag = .25f, StraddleClear = .15f, SingleAxleUnderCab = .30f;
 
     static string src;
-    static Match Method(string name)
+    static Match Method(string name, string parameters = "")
     {
-        var head = Regex.Match(src, "void " + name + @"\(\)\s*\{");
+        var head = Regex.Match(src, "void " + name + @"\(" + Regex.Escape(parameters) + @"\)\s*\{");
         if (!head.Success) throw new Exception("Fleet model cannot find " + name);
         int depth = 1, i = head.Index + head.Length;
         for (; i < src.Length && depth > 0; i++) { if (src[i] == '{') depth++; else if (src[i] == '}') depth--; }
@@ -627,7 +627,10 @@ internal static class FleetRules
         if (L.Id == 50)
         {   // James, 22 Nov 2026: Little Boy trucks are the 6-8-6's two-axle bogie frames over both axle pairs.
             var lb = Method("ApplyLittleBoyGeometry").Groups["b"].Value;
-            if (!lb.Contains("AddLittleBoyTruckFrame(frontBogie, firstFrontAxle, secondFrontAxle)") || !lb.Contains("AddLittleBoyTruckFrame(rearBogie, secondRearAxle, thirdRearAxle)"))
+            var trucks = Method("ApplyArticulatedFourWheelTrucks", "float trailingZ").Groups["b"].Value;
+            if (!lb.Contains("ApplyArticulatedFourWheelTrucks(mallet.TrailingZ)") ||
+                !trucks.Contains("AddLittleBoyTruckFrame(frontBogie, firstFrontAxle, secondFrontAxle)") ||
+                !trucks.Contains("AddLittleBoyTruckFrame(rearBogie, secondRearAxle, thirdRearAxle)"))
                 faults.Add("Little Boy lead and trailing trucks must use the two-axle bogie frames");
         }
         if (WheelArrangement.IsZeroLeadingConventional(L.Id) && L.Id != 27 || L.Id >= 24 && L.Id <= 26)
