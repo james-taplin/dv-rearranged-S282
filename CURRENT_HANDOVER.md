@@ -1,3 +1,16 @@
+## 5 December 2026: 3.2.0.11 tender swap fix installed (3.2.x-indev; committed and installed; not pushed or published)
+
+James's tender swaps on 3.2.0.10 were refused with `Object reference not set to an instance of an object` (10 -> 54, 50, 44 and others).
+- Cause: S282T Short/Long 1.0.1 had no `CarLightsOptimizerProxy`. The native `HeadlightsMainController.Init` calls `GetComponentInParent<CarLightsOptimizer>().Initialize()` without a null check, so `TrainCar.Awake` stopped part-way when `TenderReplacement.Apply` spawned the tender ("initializeCoro wasn't finished"). `StopMovement` then threw on the half-built car. The same failure is expected when these packs are spawned from the Car Spawner.
+- Builder: `ExtendedTenderBuild.cs` adds `CarLightsOptimizerProxy` on `[headlights]` (lamp glass as headLightGlass), asserts it in `AssertPrefab`, and sets pack version 1.0.2.
+- Packs re-exported with Unity 2019.4.40f1 (batch `TenderRadioExport.Run`) in a fresh copy of the project, `build/tender-1.0.2/unity`, from the existing `build/tender-radio/input`. A UnityPy read confirms both bundles now carry the proxy on `[headlights]` with one glass; 1.0.1 had none.
+- `TenderReplacement.Apply` now checks the spawned car finished setting up (rigidbody, couplers, simulation, two bogies with rigidbodies). If not, it deletes the car and refuses before the old tender is uncoupled.
+- Offline: core and bridge build with 0 warnings. RadioSettings, Multiplayer, StructuralMatrix, SpawnOwnership, RandomLifecycle, BodyLength and BodyRestore pass. The offline tender probe in `build/tender-radio` was not rerun and could not catch this (it does not run TrainCar.Awake).
+
+Packaged in `build/release-3.2.0.11-tender-fix` (48 files, SHA256 C9453F3B...) with a copy on the Desktop. Installed with the game closed: main mod Info.json and both DLLs plus both tender packs' Info.json and ccl_bundle replaced (3.2.0.10 copies in `install-backup-3.2.0.10`). Settings.xml was preserved. Receipt: `install-receipt.json`. The 3.2.0.10 ZIP is the rollback.
+
+Pending in game: Regular -> Short -> Venti -> Regular swaps, the rear lamp on both tenders, spawning both from the Car Spawner, and the full structural run.
+
 ## 5 December 2026: 3.2.0.10 Fat Fellow fix installed (3.2.x-indev 025524c1; committed and installed; not pushed or published)
 
 James's 3.2.0.9 structural run failed at body case 56 -> 57: `An unmeasured rotated body box crosses a length cut: ClimbingTrigger`. All 106 running-gear cases and the first 95 body changes passed, and the suite stopped there.

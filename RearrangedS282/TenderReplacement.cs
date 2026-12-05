@@ -128,6 +128,16 @@ namespace RearrangedS282
             newTender = spawner.SpawnCar(prefab.gameObject, pose.Track,
                 pose.Position + forward * bounds.center.z, forward, oldTender.playerSpawnedCar);
             if (newTender == null) throw new InvalidOperationException("The game did not spawn the selected tender.");
+            if (!FinishedSetup(newTender))
+            {
+                // A car whose TrainCar.Awake stopped part-way (S282T 1.0.1 had no lights
+                // optimizer) has no usable rigidbody or bogies. Remove it and refuse.
+                var failed = newTender;
+                newTender = null;
+                try { spawner.DeleteCar(failed); }
+                catch (Exception e) { Main.Logger?.Warning("Removing the unfinished replacement tender: " + e.Message); }
+                throw new InvalidOperationException("The game did not finish setting up the selected tender. Install the current S282T Short and S282T Long packs.");
+            }
             newTender.frontCoupler.preventAutoCouple = true;
             var freeEnd = newTender.rearCoupler;
             freeEnd.preventAutoCouple = true;
@@ -192,6 +202,17 @@ namespace RearrangedS282
             tenderFront.state = tenderChain;
             locoRear.IsCockOpen = locoCock;
             tenderFront.IsCockOpen = tenderCock;
+        }
+
+        private static bool FinishedSetup(TrainCar car)
+        {
+            try
+            {
+                var bogies = car.Bogies;
+                return car.rb != null && car.frontCoupler != null && car.rearCoupler != null && car.SimController != null &&
+                       bogies != null && bogies.Length >= 2 && bogies.All(b => b != null && b.rb != null);
+            }
+            catch (Exception) { return false; }
         }
 
         private void TransferResource(ResourceContainerType type)

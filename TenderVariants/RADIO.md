@@ -30,7 +30,7 @@ spawning retain their usual native tender lifecycle.
 The integration candidate includes the main mod and both CCL packs in
 separate mod directories. The main mod requires Custom Car Loader. The packs
 also work independently through the native spawner. The Short and Long pack
-manifests are version 1.0.1. The authoring sources remain under
+manifests are version 1.0.2 (1.0.1 lacked the CarLightsOptimizerProxy the native headlights need at spawn). The authoring sources remain under
 [Extended](Extended/README.md) and [Shortened](Shortened/README.md).
 
 ## Derail Valley acceptance

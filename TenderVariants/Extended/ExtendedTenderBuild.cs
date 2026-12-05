@@ -72,7 +72,7 @@ public static class ExtendedTenderBuild
         var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{id}_cartype.asset");
         var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{id}_livery.asset");
         var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{id}_pack.asset");
-        pack.Version = "1.0.1";
+        pack.Version = "1.0.2";
         EditorUtility.SetDirty(pack);
         type.wheelRadius = geometry.radius;
         type.mass = geometry.shortened ? 22000f : 31000f;
@@ -293,6 +293,11 @@ public static class ExtendedTenderBuild
         Set(controller, "headlightControlFrontId", "headlightsControlFront.EXT_IN");
         Set(controller, "headlightControlRearId", "headlightsControlRear.EXT_IN");
         Set(controller, "powerFuseId", "fusebox.ELECTRONICS_MAIN");
+        // HeadlightsMainController.Init calls GetComponentInParent<CarLightsOptimizer>().Initialize()
+        // without a null check; CCL only creates one from this proxy. Without it the spawned tender
+        // stops in TrainCar.Awake (1.0.1, James's 3.2.0.10 tender swaps).
+        var optimizer = AddProxy(lights, "Headlights.CarLightsOptimizerProxy");
+        SetList(optimizer, "headLightGlass", lens.gameObject);
 
         var lamp = Child(lights.transform, "Rear lamp", position);
         lamp.localRotation = Quaternion.Euler(3, 180, 0);
@@ -337,6 +342,10 @@ public static class ExtendedTenderBuild
 
     private static void AssertPrefab(GameObject root, Geometry spec)
     {
+        var proxies = typeof(CustomCarType).Assembly;
+        var headlights = root.GetComponentInChildren(proxies.GetType("CCL.Types.Proxies.Headlights.HeadlightsMainControllerProxy", true), true);
+        if (headlights == null || headlights.GetComponentInParent(proxies.GetType("CCL.Types.Proxies.Headlights.CarLightsOptimizerProxy", true)) == null)
+            throw new InvalidOperationException("The tender headlights need a CarLightsOptimizerProxy on or above their controller.");
         foreach (string name in new[] { "BogieF", "BogieR" })
         {
             var axles = root.transform.Find(name + "/bogie_car").Cast<Transform>()
