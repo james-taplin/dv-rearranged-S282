@@ -111,7 +111,7 @@ namespace RearrangedS282
                     }
                     bool optionsEnabled = GUI.enabled;
                     GUI.enabled = optionsEnabled && !MultiplayerSync.IsClient;
-                    DrawPoweredTenderSettings();
+                    DrawTenderSettings();
                     DrawTrailingTruckSettings();
                     DrawTrailingBogieFrameSettings();
                     DrawThreeCylinderSettings();
@@ -213,7 +213,7 @@ namespace RearrangedS282
 		}
 
 #if B99_ALL_STANDARD
-        private static bool showPoweredTenderSettings;
+        private static bool showTenderSettings;
         private static bool showTrailingTruckSettings;
         private static void DrawTrailingTruckSettings()
         {
@@ -262,19 +262,30 @@ namespace RearrangedS282
                 if(!selected&&previous)settings.threeCylinderArrangements=settings.threeCylinderArrangements.Where(x=>x!=id).ToArray();
             }
         }
-        private static void DrawPoweredTenderSettings()
+        private static readonly string[] TenderLabels = { "Powered tender", "Short", "Regular", "Venti" };
+
+        private static void DrawTenderSettings()
         {
-            showPoweredTenderSettings = GUILayout.Toggle(showPoweredTenderSettings, "Powered tender — arrangement options (test)");
-            if (!showPoweredTenderSettings) return;
-            GUILayout.Label("Checked layouts use the Erie powered S282 tender. Applies on spawn/reload or REAPPLY above. Stop and close the regulator first.\nThree-engine locomotive triplexes, Drivers not found and the giant prototype are excluded. Uncheck Erie here to test its locomotive without the tender engine.");
-            settings.poweredTenderArrangements ??= new[] { 43 };
+            showTenderSettings = GUILayout.Toggle(showTenderSettings, "Tender — arrangement options");
+            if (!showTenderSettings) return;
+            GUILayout.Label("Choose a tender for each arrangement. Apply or reapply with the wheel-arranger radio while stopped on clear track. Short and Venti use the CCL tenders.");
+            GUILayout.Label("Powered tender is available where the locomotive has an engine slot for it. Swapping vehicles is available in single player.");
             for (int id = 0; id < WheelArrangement.SupportedCount; id++)
             {
-                if (!PoweredTenderPolicy.Supports(id)) continue;
-                bool previous = settings.PoweredTenderEnabled(id);
-                bool selected = GUILayout.Toggle(previous, WheelArrangement.WheelArrangementNames[id] + " — powered tender");
-                if (selected && !previous) settings.poweredTenderArrangements = settings.poweredTenderArrangements.Append(id).ToArray();
-                if (!selected && previous) settings.poweredTenderArrangements = settings.poweredTenderArrangements.Where(x => x != id).ToArray();
+                if (!WheelArrangement.IsSupportedId(id)) continue;
+                var previous = settings.TenderFor(id);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(WheelArrangement.WheelArrangementNames[id], GUILayout.MinWidth(260));
+                for (int i = 0; i < TenderLabels.Length; i++)
+                {
+                    var choice = (Settings.TenderChoice)i;
+                    bool enabled = GUI.enabled;
+                    GUI.enabled = enabled && (choice != Settings.TenderChoice.Powered || PoweredTenderPolicy.Supports(id));
+                    bool selected = GUILayout.Toggle(previous == choice, TenderLabels[i], GUILayout.Width(120));
+                    GUI.enabled = enabled;
+                    if (selected && previous != choice) settings.SetTender(id, choice);
+                }
+                GUILayout.EndHorizontal();
             }
         }
 #endif

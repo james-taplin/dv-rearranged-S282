@@ -9,7 +9,8 @@
   "HomePage": "https://www.nexusmods.com/derailvalley/mods/1777",
   "Requirements": [
     "LocoMeshSplitter",
-    "DVCarChanger"
+    "DVCarChanger",
+    "DVCustomCarLoader"
   ],
   "LoadAfter": [
     "Gauge",

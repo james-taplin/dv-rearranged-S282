@@ -186,6 +186,13 @@ static class Program
                 Check(Core.settings.PoweredTenderEnabled(id)==PoweredTenderPolicy.Supports(id),"Host powered-tender options follow supported policy for catalogue ID "+id);
             Check(Core.settings.PoweredTenderEnabled(48),"Retained Express supports the optional powered tender");
             Check(Core.settings.PoweredTenderEnabled(49)&&!Core.settings.PoweredTenderEnabled(50),"Express Pacific permits an optional powered tender; Little Boy uses its normal unpowered tender");
+            foreach (int id in Enumerable.Range(0, WheelArrangement.SupportedCount).Where(WheelArrangement.IsSupportedId))
+            {
+                var options=GUILayout.TenderOptions.Where(x=>x.Row==WheelArrangement.WheelArrangementNames[id]).ToArray();
+                Check(options.Any(x=>x.Option=="Short"&&x.Enabled)&&options.Any(x=>x.Option=="Regular"&&x.Enabled)&&
+                      options.Any(x=>x.Option=="Venti"&&x.Enabled),"All three unpowered tender choices enabled for "+id);
+                Check(options.Any(x=>x.Option=="Powered tender"&&x.Enabled==PoweredTenderPolicy.Supports(id)),"Powered tender follows engine availability for "+id);
+            }
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
                 Check(Core.settings.ThreeCylinderEnabled(id)==ThreeCylinderPolicy.Supports(id),"Three-cylinder GUI choices follow fitted policy for catalogue ID "+id);
         }

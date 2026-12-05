@@ -120,7 +120,7 @@ namespace RearrangedS282
         }
 
         private static bool IsS282Tender(TrainCar car) =>
-            car != null && CarTypes.IsTender(car.carLivery) && car.carType == TrainCarType.Tender;
+            car != null && car.carLivery?.id == BodyLengthTender.RegularLivery && car.carType == TrainCarType.Tender;
 
         // Called every physics tick from FixedUpdate.
         private void TickTenderEngine(TrainCar car)

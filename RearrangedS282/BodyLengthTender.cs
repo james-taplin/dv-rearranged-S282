@@ -42,13 +42,18 @@ namespace RearrangedS282
             "/"+(b.traveller?.pointSet?.span??double.NaN).ToString("F2")+" m";
         private static string PathOf(Transform t)
         {var parts=new List<string>();for(int i=0;t!=null&&i<5;i++,t=t.parent)parts.Insert(0,t.name);return string.Join("/",parts);}
+        internal const string RegularLivery = "LocoS282B";
+        internal const string ShortLivery = "RearrangedS282_ShortenedTender";
+        internal const string LongLivery = "RearrangedS282_ExtendedTender";
+        private static bool IsSupportedTender(TrainCar car) =>
+            car?.carLivery?.id is RegularLivery or ShortLivery or LongLivery;
         // James, 4 Dec 2026 (3.1.2): random spawns now take the manual body conversion. A spawned S282
         // stands in a siding with only its tender; this is the constructor's attachment, hose and rest
         // test without building the scope, so the spawn can wait for the native coupling to settle.
         internal static string SpawnReadiness(TrainCar loco)
         {
             var near=loco?.rearCoupler?.coupledTo;var tender=near?.train;
-            if(tender==null||tender.carLivery?.id!="LocoS282B"||near!=tender.frontCoupler)return "no S282 tender attached behind the locomotive";
+            if(!IsSupportedTender(tender)||near!=tender.frontCoupler)return "no S282 tender attached behind the locomotive";
             var far=tender.rearCoupler;
             if(far==null||far.IsCoupled()||far.rigidCJ!=null||far.IsJointAdaptationActive||far.hoseAndCock?.IsHoseConnected==true||
                 loco.rearCoupler.IsJointAdaptationActive||near.IsJointAdaptationActive)return "the tender's rear end is coupled or the coupling is still settling";
@@ -75,8 +80,8 @@ namespace RearrangedS282
         private BodyLengthTender(TrainCar locomotive,float targetDelta)
         {
             loco=locomotive;near=loco.rearCoupler?.coupledTo;tender=near?.train;
-            if(tender==null||tender.carLivery?.id!="LocoS282B"||near!=tender.frontCoupler)
-                throw new InvalidOperationException("Attach the normal S282 tender behind the locomotive before converting body length.");
+            if(!IsSupportedTender(tender)||near!=tender.frontCoupler)
+                throw new InvalidOperationException("Attach an S282 tender behind the locomotive before converting body length.");
             RequireConnections();
             hose=loco.rearCoupler.hoseAndCock?.IsHoseConnected==true;
             if(!hose||near.hoseAndCock?.IsHoseConnected!=true)
@@ -201,14 +206,17 @@ namespace RearrangedS282
             plans.Add(shift,plan);
         }
         private void CheckSpace(Plan plan)
+            => CheckClearance(loco,tender,tender.Bounds,plan.Position,plan.Rotation,plan.Shift);
+
+        internal static void CheckClearance(TrainCar loco, TrainCar tender, Bounds bounds,
+                                            Vector3 position, Quaternion rotation, float shift)
         {
-            var bounds=tender.Bounds;
             // Keep the rail bed/wheels below the body out of the solid-volume
             // query; check the complete upper body, buffers and swept sides.
             float minY=Mathf.Max(.5f,bounds.min.y);float maxY=bounds.max.y;
             var center=new Vector3(bounds.center.x,(minY+maxY)*.5f,bounds.center.z);
             var half=new Vector3(bounds.extents.x+.10f,(maxY-minY)*.5f,bounds.extents.z+.15f);
-            foreach(var collider in Physics.OverlapBox(plan.Position+plan.Rotation*center,half,plan.Rotation,~0,QueryTriggerInteraction.Ignore))
+            foreach(var collider in Physics.OverlapBox(position+rotation*center,half,rotation,~0,QueryTriggerInteraction.Ignore))
             {
                 if((tender.interior!=null&&collider.transform.IsChildOf(tender.interior))||
                     (loco.interior!=null&&collider.transform.IsChildOf(loco.interior)))continue;
@@ -216,9 +224,17 @@ namespace RearrangedS282
                 if(owner==loco||owner==tender||collider is TerrainCollider)continue;
                 throw new InvalidOperationException("Clear the space around and behind the tender before converting body length. (blocked by "+
                     PathOf(collider.transform)+", layer "+LayerMask.LayerToName(collider.gameObject.layer)+", "+collider.GetType().Name+
-                    ", car "+(owner!=null?owner.ID:"none")+", at tender move "+plan.Shift.ToString("F2")+" m)");
+                    ", car "+(owner!=null?owner.ID:"none")+", at tender move "+shift.ToString("F2")+" m)");
             }
         }
+        internal (Vector3 Position, Quaternion Rotation, float Shift) PlannedTenderPose(float targetDelta)
+        {
+            float shift=-(loco.GetComponent<BodyLengthRestoration>()?.Layout?.RearShift??0f)-targetDelta;
+            var plan=plans[shift];
+            return (plan.Position,plan.Rotation,plan.Shift);
+        }
+
+        internal void RestoreRearAnchorForRecoupling() => loco.RearCouplerAnchor.localPosition=originalRear;
         internal void Commit()
         {
             RequireConnections();float shift=loco.RearCouplerAnchor.localPosition.z-originalRear.z;

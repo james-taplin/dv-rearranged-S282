@@ -96,7 +96,7 @@ namespace RearrangedS282
         internal Settings UsedSettings;
         internal string LastConventionalError;
         internal int BodyTransactions;
-        internal bool TrySwitchBodyLength(int id){BodyTransactions++;return TrySwitchStage2(id);} // Distinct manual body-transaction boundary.
+        internal bool TrySwitchRadioArrangement(int id){BodyTransactions++;return TrySwitchStage2(id);} // Distinct manual body-transaction boundary.
         internal bool TrySwitchStage2(int id)
         {
             Attempts++;

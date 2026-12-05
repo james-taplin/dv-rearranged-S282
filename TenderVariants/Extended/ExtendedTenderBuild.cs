@@ -23,7 +23,7 @@ public static class ExtendedTenderBuild
         public bool shortened;
         public float front, rear, frontTruck, rearTruck, radius, pitch, waterTarget;
         public string Id => shortened ? "RearrangedS282_ShortenedTender" : "RearrangedS282_ExtendedTender";
-        public string Name => shortened ? "S282 Shortened Tender" : "S282 Extended Tender";
+        public string Name => shortened ? "S282T Short" : "S282T Long";
         public string Generated => shortened ? "Assets/ShortenedTenderGeometry" : "Assets/ExtendedTenderGeometry";
         public int AxlesPerBogie => shortened ? 1 : 3;
         public float WaterCapacity => shortened ? 30000f : 36000f;
@@ -72,6 +72,8 @@ public static class ExtendedTenderBuild
         var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{id}_cartype.asset");
         var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{id}_livery.asset");
         var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{id}_pack.asset");
+        pack.Version = "1.0.1";
+        EditorUtility.SetDirty(pack);
         type.wheelRadius = geometry.radius;
         type.mass = geometry.shortened ? 22000f : 31000f;
         livery.FrontBogie = livery.RearBogie = BogieType.Custom;

@@ -79,9 +79,10 @@ namespace RearrangedS282
                     if(name=="front" && layout.PilotStretch!=null)
                     {
                         var extension=local.MultiplyVector(Vector3.forward*layout.PilotStretch.DeltaM);
-                        if(Mathf.Abs(extension.x)+Mathf.Abs(extension.y)>.0001f)throw new InvalidOperationException("Native front box axis changed.");
+                        // The stock front box is pitched. Enclose the straight
+                        // chassis extension in the existing box's local axes.
                         center+=local.MultiplyVector(Vector3.forward*layout.BodyAdvance)+extension*.5f;
-                        size.z+=extension.z;
+                        size+=new Vector3(Mathf.Abs(extension.x),Mathf.Abs(extension.y),Mathf.Abs(extension.z));
                     }
                     boxes.Add(new BodyLengthBox(path,box.center,box.size,center,size));
                 }

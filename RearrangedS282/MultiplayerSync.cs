@@ -361,7 +361,7 @@ namespace RearrangedS282
                 return true;
             }
             if (IsHost) return TryHostRequest(car.CarGUID, id, RevisionFor(car.CarGUID), out reason);
-            bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchBodyLength(id);
+            bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchRadioArrangement(id);
             if (result) ConventionalSpawn.RecordApplied(car, id);
             else reason = car.GetComponent<WheelRearranger>()?.LastConventionalError ?? "Stop, repair and close the regulator; let driving force and wheel slip settle first.";
             return result;
@@ -378,7 +378,7 @@ namespace RearrangedS282
             var car = Cars().FirstOrDefault(c => ValidCar(c) && string.Equals(c.CarGUID, guid, StringComparison.Ordinal));
             if (car == null) { reason = "The host cannot find that S282."; return false; }
             if (!S282Target.CanModify(car)) { reason = "Complete native restoration and servicing before changing this S282."; return false; }
-            bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchBodyLength(id);
+            bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchRadioArrangement(id);
             if (result) ConventionalSpawn.RecordApplied(car, id);
             else reason = car.GetComponent<WheelRearranger>()?.LastConventionalError ?? "The host refused the change: stop, repair and close the regulator; let driving force and wheel slip settle first.";
             Status = result ? "Applied " + car.ID + ": " + WheelArrangement.WheelArrangementNames[id] : reason;

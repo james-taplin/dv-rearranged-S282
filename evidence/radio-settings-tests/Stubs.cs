@@ -87,14 +87,21 @@ namespace UnityEngine
     public static class Debug {public static void LogError(string s){} }
     public static class Application {public static event Action quitting;}
     public static class GUI {public static bool enabled=true;}
+    public sealed class GUILayoutOption {}
     public static class GUILayout
     {
         public static readonly List<string> Labels=new(),Buttons=new();public static readonly HashSet<string> Clicks=new();
+        public static readonly List<(string Row,string Option,bool Enabled)> TenderOptions=new();
+        private static string row;
         public static bool ToggleValue;
         public static void Label(string value)=>Labels.Add(value);public static void Space(float value){}
         public static bool Button(string value){Buttons.Add(value);return Clicks.Remove(value);}
         public static bool Toggle(bool value,string label)=>GUI.enabled?ToggleValue:value;
-        public static void Clear(){Labels.Clear();Buttons.Clear();Clicks.Clear();ToggleValue=false;}
+        public static bool Toggle(bool value,string label,GUILayoutOption width){TenderOptions.Add((row,label,GUI.enabled));return GUI.enabled&&(label=="Powered tender"&&ToggleValue)||value;}
+        public static void BeginHorizontal(){} public static void EndHorizontal(){row=null;}
+        public static GUILayoutOption MinWidth(float width)=>new();public static GUILayoutOption Width(float width)=>new();
+        public static void Label(string value,GUILayoutOption width){row=value;Labels.Add(value);}
+        public static void Clear(){Labels.Clear();Buttons.Clear();Clicks.Clear();TenderOptions.Clear();ToggleValue=false;}
     }
 }
 namespace UnityModManagerNet
@@ -161,6 +168,9 @@ namespace RearrangedS282
     {
         internal readonly List<bool> DrawEnabled=new();
         public int[] poweredTenderArrangements=new[]{43}; internal bool PoweredTenderEnabled(int id)=>poweredTenderArrangements.Contains(id);
+        internal enum TenderChoice { Powered, Short, Regular, Venti }
+        internal TenderChoice TenderFor(int id)=>PoweredTenderEnabled(id)?TenderChoice.Powered:TenderChoice.Regular;
+        internal void SetTender(int id,TenderChoice choice){if(choice==TenderChoice.Powered)poweredTenderArrangements=poweredTenderArrangements.Append(id).ToArray();}
         public int[] removedTrailingTruckArrangements=Array.Empty<int>();internal bool RemoveTrailingTruck(int id)=>removedTrailingTruckArrangements.Contains(id);
         public int[] trailingBogieFrameArrangements=Array.Empty<int>();internal bool TrailingBogieFrame(int id)=>TrailingBogieFrameOptions.Supports(id)&&trailingBogieFrameArrangements.Contains(id);
         public int[] threeCylinderArrangements=Array.Empty<int>();internal bool ThreeCylinderEnabled(int id)=>ThreeCylinderPolicy.Supports(id)&&threeCylinderArrangements!=null&&threeCylinderArrangements.Contains(id);

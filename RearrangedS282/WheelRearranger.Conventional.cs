@@ -125,7 +125,7 @@ namespace RearrangedS282
             catch (InvalidOperationException ex) { LastConventionalError = ConversionErrorMessage(ex); return false; }
             if(!BodyLengthRestoration.BeforeArrangement(loco,id,out var bodyReason))
             {conventionalFault=true;LastConventionalError=bodyReason;return false;}
-            bool wantsTender = ArrangementSettings != null && ArrangementSettings.PoweredTenderEnabled(id);
+            bool wantsTender = restorePoweredTender ?? (ArrangementSettings?.PoweredTenderEnabled(id) == true);
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
             if (Stage2RuntimeChecks.Running && structuralTenderOverride.HasValue) wantsTender = structuralTenderOverride.Value;
 #endif

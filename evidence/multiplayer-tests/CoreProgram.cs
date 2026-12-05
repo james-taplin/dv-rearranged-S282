@@ -404,6 +404,24 @@ static class Program
         Check(typeof(Settings).GetField("bigEndOiling")==null,"Removed oilcup toggle cannot be persisted or shown by UMM");
         var legacyOilSettings=JsonConvert.DeserializeObject<Settings>("{\"bigEndOiling\":false}");
         Check(!JsonConvert.SerializeObject(legacyOilSettings).Contains("bigEndOiling"),"Legacy false oilcup preference is discarded");
+        var tenderSettings = new Settings();
+        int triplex = (int)WheelArrangementType.s22222, stockTender = (int)WheelArrangementType.s282, erie = 43;
+        Check(tenderSettings.TenderFor(erie)==Settings.TenderChoice.Powered,"Legacy powered tender default remains readable");
+        tenderSettings.SetTender(triplex,Settings.TenderChoice.Short);
+        tenderSettings.SetTender(stockTender,Settings.TenderChoice.Venti);
+        tenderSettings.SetTender(erie,Settings.TenderChoice.Venti);
+        var tenderXml = new System.Xml.Serialization.XmlSerializer(typeof(Settings));
+        using (var memory = new MemoryStream())
+        {
+            tenderXml.Serialize(memory,tenderSettings);
+            memory.Position=0;
+            tenderSettings=(Settings)tenderXml.Deserialize(memory);
+        }
+        Check(tenderSettings.TenderFor(triplex)==Settings.TenderChoice.Short&&tenderSettings.TenderFor(stockTender)==Settings.TenderChoice.Venti,
+            "Unpowered tender choices for triplex and stock persist independently");
+        Check(tenderSettings.TenderFor(erie)==Settings.TenderChoice.Venti&&!tenderSettings.PoweredTenderEnabled(erie),"Venti replaces a legacy powered choice");
+        tenderSettings.SetTender(triplex,Settings.TenderChoice.Regular);
+        Check(tenderSettings.TenderFor(triplex)==Settings.TenderChoice.Regular&&!tenderSettings.shortTenderArrangements.Contains(triplex),"Regular clears the previous tender choice");
         if(args.Length>1){if(args[1]=="stock")NativeStockDiscovery();else if(args[1]=="wreck-timeout")ExplodedLateJoin();else if(args[1]=="wreck-ready")ReadyExplodedLateJoin();else throw new ArgumentException("Unknown isolated case");return 0;}
         AbsentAndDisabledFallback();OfflineAndHandshake();HostPolicyAndProfiles();ExistingOfflineProfile();HostStockRollback();NativeStockDiscovery();ExplodedLateJoin();ReadyExplodedLateJoin();ClientRevisionsAndSettings();LateSpawnAndFailures();InvalidStates();NewCatalogueAndFuturePreferences();AppendedArrangementReplication();OptionalFailureRecoveryAndTargets();EpochCompactionAndReordering();ReadinessTimeout();RuntimeAssetIdentity();NativeDeletionLifecycle();
         OwnedRestorationAuthority();TruckSettingsWithoutFleetReapply();PhysicalReplicaGate();

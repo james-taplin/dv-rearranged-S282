@@ -92,6 +92,19 @@ public static partial class BodyRecipeProbe
     {
         var harmony=new Harmony("s282.body.tender.fixture");
         harmony.Patch(typeof(TrainCar).GetMethod("ForceOptimizationState",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
+        var fat = Call("BodyLengthRecipe","Native",57);
+        var pilot = ((IEnumerable)fat.GetType().GetField("Boxes",F).GetValue(fat)).Cast<object>()
+            .Single(b => (string)b.GetType().GetField("Path",F).GetValue(b) == "[colliders]/[collision]/front");
+        var box = template.transform.Find("[colliders]/[collision]/front").GetComponent<BoxCollider>();
+        var toBox = box.transform.worldToLocalMatrix * template.transform.localToWorldMatrix;
+        Vector3 deltaBox = toBox.MultiplyVector(Vector3.forward * .70f);
+        var actualCenter = (Vector3)pilot.GetType().GetField("Center",F).GetValue(pilot);
+        var actualSize = (Vector3)pilot.GetType().GetField("Size",F).GetValue(pilot);
+        Check(Mathf.Abs(deltaBox.y)>.001f,"Fat Fellow test uses the pitched stock front box");
+        Check((actualCenter-box.center-toBox.MultiplyVector(Vector3.forward*1.75f)).magnitude<.0001f,
+            "Fat Fellow box is centered along the stretched pilot");
+        Check((actualSize-box.size-new Vector3(Mathf.Abs(deltaBox.x),Mathf.Abs(deltaBox.y),Mathf.Abs(deltaBox.z))).magnitude<.0001f,
+            "Fat Fellow box encloses the extension in its pitched local axes");
         var track=Track();
         foreach(bool strengthened in new[]{false,true})
         foreach(int id in new[]{36,0,34,10,39,46})
@@ -144,6 +157,26 @@ public static partial class BodyRecipeProbe
             b.hoseAndCock.connectedTo=loco.frontCoupler.hoseAndCock;Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Wrong air hose partner refuses");b.hoseAndCock.connectedTo=a.hoseAndCock;
             var obstruction=new GameObject("[tender swept-space obstruction]");obstruction.transform.position=new Vector3(0,2,root.z-delta);obstruction.AddComponent<BoxCollider>().size=new Vector3(1,2,1);Physics.SyncTransforms();
             Refused(()=>Call("BodyLengthTender","Begin",loco,delta),"Occupied tender movement space refuses before mutation");UnityEngine.Object.DestroyImmediate(obstruction);
+            if(id==10&&!strengthened)
+            {
+                foreach(string variant in new[]{"RearrangedS282_ShortenedTender","RearrangedS282_ExtendedTender"})
+                {
+                    tender.carLivery.id=variant;
+                    using((IDisposable)Call("BodyLengthTender","Begin",loco,0f)){}
+                    Check(Call("BodyLengthTender","SpawnReadiness",loco)==null,"Native attached relocation allows "+variant);
+                }
+                tender.carLivery.id="LocoS282B";
+                var behind=new GameObject("[obstruction past the regular tender]");
+                behind.transform.position=root+new Vector3(0,2,-5.9f);
+                behind.AddComponent<BoxCollider>().size=Vector3.one*.3f;
+                Physics.SyncTransforms();
+                using((IDisposable)Call("BodyLengthTender","Begin",loco,0f)){}
+                var candidate=tender.Bounds;
+                candidate.SetMinMax(candidate.min-Vector3.forward*1.23f,candidate.max);
+                Refused(()=>Call("BodyLengthTender","CheckClearance",loco,tender,candidate,root,Quaternion.identity,0f),
+                    "Obstacle that clears the regular tender still blocks the long replacement");
+                UnityEngine.Object.DestroyImmediate(behind);
+            }
             a.coupledTo=b.coupledTo=null;a.hoseAndCock.connectedTo=b.hoseAndCock.connectedTo=null;
             UnityEngine.Object.DestroyImmediate(joint);UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);UnityEngine.Object.Destroy(tender.gameObject);
             yield return null;

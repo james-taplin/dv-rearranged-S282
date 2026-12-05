@@ -9,13 +9,20 @@ namespace RearrangedS282
     internal partial class WheelRearranger
     {
         private bool requestBodyLength;
+        private bool? restorePoweredTender;
         private BodyLengthLayout BodyLayout => loco?.GetComponent<BodyLengthRestoration>()?.Layout;
-        internal bool TrySwitchBodyLength(int id)
+        internal bool TrySwitchBodyLength(int id) => ApplyBodyLength(id, false);
+        internal bool TrySwitchRadioArrangement(int id) => ApplyBodyLength(id, true);
+
+        private bool ApplyBodyLength(int id, bool selectTender)
         {
             requestBodyLength=true;
             BodyLengthTender tender=null;
+            TenderReplacement replacement=null;
             BodyBoilerPhysics.Change physics=null;
             int previous=(int)currentWA;
+            bool previousPoweredTender=PoweredTenderSelected;
+            bool switched=false;
             bool hadBody=GetComponent<BodyLengthRestoration>()?.Committed==true;
             bool hadMass=GetComponent<BodyMassPhysics>()?.Enabled==true;
             try
@@ -31,15 +38,21 @@ namespace RearrangedS282
                     (car.frontCoupler.IsCoupled()||car.frontCoupler.rigidCJ!=null||car.frontCoupler.hoseAndCock?.IsHoseConnected==true))
                     throw new InvalidOperationException("Keep the locomotive's front coupling free when changing to or from a layout with its pilot moved.");
                 physics=BodyBoilerPhysics.Prepare(car,id);
-                var recipe=BodyLengthLayout.ForManual(id);tender=BodyLengthTender.Begin(car,recipe?.DeltaM??0f);
+                var recipe=BodyLengthLayout.ForManual(id);
+                float delta=recipe?.DeltaM??0f;
+                tender=BodyLengthTender.Begin(car,delta);
+                if(selectTender)
+                    replacement=TenderReplacement.Prepare(car,Main.settings?.TenderFor(id)??Settings.TenderChoice.Regular,tender,delta);
                 BodyMassPhysics.For(car).Enable();
-                bool applied=TrySwitchStage2(id);
-                if(!applied)throw new InvalidOperationException(string.IsNullOrWhiteSpace(LastConventionalError)?"Arrangement "+id+" could not be applied; inspect the preceding conversion exception.":LastConventionalError);
+                switched=TrySwitchStage2(id);
+                if(!switched)throw new InvalidOperationException(string.IsNullOrWhiteSpace(LastConventionalError)?"Arrangement "+id+" could not be applied; inspect the preceding conversion exception.":LastConventionalError);
                 physics?.Apply();
-                tender?.Commit();
+                tender.Commit();
+                replacement?.Apply();
                 MultiplayerSync.OnApplied(car,id);
                 MultiplayerSync.PhysicalCommitted(car);
-                return applied;
+                replacement?.Complete();
+                return true;
             }
             catch(Exception ex)
             {
@@ -47,11 +60,15 @@ namespace RearrangedS282
                 // exception even when cleanup itself fails.
                 var failures=new List<Exception>{ex};
                 void Rollback(Action action){try{action();}catch(Exception failure){failures.Add(failure);}}
+                Rollback(()=>replacement?.RemoveReplacement());
                 Rollback(()=>physics?.Rollback());Rollback(()=>tender?.Rollback());
+                Rollback(()=>replacement?.RestoreConnection(tender));
                 Rollback(()=>GetComponent<BodyMassPhysics>()?.SetEnabled(hadMass));
-                if(tender!=null&&((int)currentWA!=previous||(GetComponent<BodyLengthRestoration>()?.Committed==true)!=hadBody))
+                if(tender!=null&&((int)currentWA!=previous||(GetComponent<BodyLengthRestoration>()?.Committed==true)!=hadBody||
+                    switched&&replacement!=null))
                 {
                     requestBodyLength=hadBody;
+                    restorePoweredTender=previousPoweredTender;
                     Rollback(()=>{if(!TrySwitchStage2(previous))throw new InvalidOperationException("Original body/arrangement restoration failed: "+LastConventionalError);});
                 }
                 Exception failure=failures.Count==1?ex:new AggregateException("Body conversion and rollback failed; reload before further conversion.",failures);
@@ -59,7 +76,7 @@ namespace RearrangedS282
                 LastConventionalError=ConversionErrorMessage(failure);
                 Main.Logger.LogException("Attached-tender body conversion "+previous+" -> "+id+" refused",failure);return false;
             }
-            finally{tender?.Dispose();requestBodyLength=false;}
+            finally{tender?.Dispose();requestBodyLength=false;restorePoweredTender=null;}
         }
         // The cab's move on a lengthened/shortened boiler, for the reach rod's cab end (HiddenLinkages).
         partial void ReadCabShift(ref float shift) { shift = BodyLayout?.RearShift ?? 0f; }

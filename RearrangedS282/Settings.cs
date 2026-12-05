@@ -139,13 +139,34 @@ namespace RearrangedS282
 		[System.Xml.Serialization.XmlIgnore]
 		public List<WheelArrangementType> RandomWAs = new();
 #if B99_ALL_STANDARD
+		internal enum TenderChoice { Powered, Short, Regular, Venti }
 		public int[] poweredTenderArrangements = new[] { 43 };
+		public int[] shortTenderArrangements = Array.Empty<int>();
+		public int[] longTenderArrangements = Array.Empty<int>();
 		public int[] removedTrailingTruckArrangements = Array.Empty<int>();
 		internal bool RemoveTrailingTruck(int id) => TruckOptions.Supports(id) && removedTrailingTruckArrangements != null && removedTrailingTruckArrangements.Contains(id);
 		// x-x-4 arrangements whose four-wheel trailing truck takes the Little Boy / Easy Rider two-axle bogie frame.
 		public int[] trailingBogieFrameArrangements = Array.Empty<int>();
 		internal bool TrailingBogieFrame(int id) => TrailingBogieFrameOptions.Supports(id) && trailingBogieFrameArrangements != null && trailingBogieFrameArrangements.Contains(id);
 		internal bool PoweredTenderEnabled(int id) => PoweredTenderPolicy.Supports(id) && poweredTenderArrangements != null && poweredTenderArrangements.Contains(id);
+		internal TenderChoice TenderFor(int id) => PoweredTenderEnabled(id) ? TenderChoice.Powered :
+			shortTenderArrangements?.Contains(id) == true ? TenderChoice.Short :
+			longTenderArrangements?.Contains(id) == true ? TenderChoice.Venti : TenderChoice.Regular;
+
+		internal void SetTender(int id, TenderChoice choice)
+		{
+			if (!WheelArrangement.IsSupportedId(id) || choice == TenderChoice.Powered && !PoweredTenderPolicy.Supports(id))
+				throw new ArgumentOutOfRangeException(nameof(choice));
+			poweredTenderArrangements = Select(poweredTenderArrangements, TenderChoice.Powered);
+			shortTenderArrangements = Select(shortTenderArrangements, TenderChoice.Short);
+			longTenderArrangements = Select(longTenderArrangements, TenderChoice.Venti);
+
+			int[] Select(int[] current, TenderChoice option)
+			{
+				var others = (current ?? Array.Empty<int>()).Where(x => x != id);
+				return (choice == option ? others.Append(id) : others).ToArray();
+			}
+		}
 		// Three cylinders, 120-degree cranks, inside motion and Gresley conjugated gear (WheelRearranger.ThreeCylinder).
 		public int[] threeCylinderArrangements = Array.Empty<int>();
 		internal bool ThreeCylinderEnabled(int id) => ThreeCylinderPolicy.Supports(id) && threeCylinderArrangements != null && threeCylinderArrangements.Contains(id);
