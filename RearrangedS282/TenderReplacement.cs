@@ -131,7 +131,7 @@ namespace RearrangedS282
             if (!FinishedSetup(newTender))
             {
                 // A car whose TrainCar.Awake stopped part-way (S282T 1.0.1 had no lights
-                // optimizer) has no usable rigidbody or bogies. Remove it and refuse.
+                // optimizer) never reaches its customization and plate setup. Remove it and refuse.
                 var failed = newTender;
                 newTender = null;
                 try { spawner.DeleteCar(failed); }
@@ -150,7 +150,10 @@ namespace RearrangedS282
             newTender.rb.rotation = pose.Rotation;
             newTender.FrontBogie.SetTrack(pose.Track, pose.Front, pose.Direction);
             newTender.RearBogie.SetTrack(pose.Track, pose.Rear, pose.Direction);
-            newTender.StopMovement();
+            // Bogie rigidbodies are only created in Bogie.Start on the next frame, so
+            // TrainCar.StopMovement would throw here. The fresh car body starts at rest.
+            newTender.rb.velocity = Vector3.zero;
+            newTender.rb.angularVelocity = Vector3.zero;
             Physics.SyncTransforms();
 
             TransferResource(ResourceContainerType.WATER);
@@ -208,9 +211,12 @@ namespace RearrangedS282
         {
             try
             {
+                // TrainCar.Awake assigns Customization right after SimController.Initialize,
+                // where a broken CCL setup stops it. Bogie rigidbodies come later (Bogie.Start).
                 var bogies = car.Bogies;
                 return car.rb != null && car.frontCoupler != null && car.rearCoupler != null && car.SimController != null &&
-                       bogies != null && bogies.Length >= 2 && bogies.All(b => b != null && b.rb != null);
+                       car.Customization != null && car.CarDamage != null &&
+                       bogies != null && bogies.Length >= 2 && bogies.All(b => b != null);
             }
             catch (Exception) { return false; }
         }

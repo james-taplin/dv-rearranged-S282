@@ -1,0 +1,57 @@
+Rearranged S282 B99 Fork 3.2.0.9 - commits on the 3.2 line not in 3.1.2
+
+a8c9b794 Bump version identity to 3.2.0
+d1085891 Checkpoint: articulated steam pipework rework (3.2.0, unaccepted)
+b6a90e89 Articulated pipework: Little Boy saddle over the bracket, 2-10-10-2 HP fork under the firebox brackets; results documented
+de7d6484 Articulated pipework clipping pass; articulated-only structural test
+eb799364 Checkpoint S282 6-8-6 turbine ledger and drive fit model
+3eed920a Checkpoint: open the native frame box for articulated steam pipework (3.2.0, unaccepted)
+2aa26a36 Fit the turbine leading truck around native S282 parts
+de8f8661 Frame-box opening: cut behind every pipe in the box; model the cut's end face
+62fad3ef Fit the turbine trailing truck around native S282 parts
+5516345a Fit the S282 turbine steam feeds and exhaust
+de0c373b Fit the S282 turbine front frame and smokebox saddle
+ca7a4730 Fit the extended S282 turbine body and open frame
+faf17477 Fit S282 turbine oil service and retain stock air equipment
+6de5f11f Checkpoint the experimental 6-8-6 turbine drive
+b350470e Checkpoint: route compound HP exhaust arms through the pedestal frame openings (3.2.0, unaccepted)
+11cea6de Finish the turbine coupling motion source checkpoint
+646f414f Fit the turbine pilot and cab draft crossmember
+f2b5d8d9 Fit turbine contacts, distant meshes and native finish
+bea1f2ef Enclose the turbine firebox and support the rear boiler
+8fb5ff03 Start turbine exterior ledger and fit right reservoir mounts
+edf3b1b5 Fit the turbine live-steam runs beneath the boards
+49b603b6 Fit the turbine front header branches and reservoir connections
+59539eb3 Integrate the turbine underboard steam and raised reservoir fit
+2a78458a Fit the turbine grille, access steps and sheet-steel pilot
+cb971987 Detail the turbine trucks and narrow the native rod webs
+664f02c5 Finish the turbine ashpan and fit the low exhaust hood
+76095e4b Refit the round turbine hood and right-side services
+9ceb5d17 Find the turbine pilot frame where LOD0 nests it under the pilot
+7c9d7da3 Seat turbine bogie hardware and clean up chassis pipework
+c2d9438b ZCouplers compatibility: only require the coupling-direction axis to be limited
+74089279 Checkpoint: give random spawns the layout's body change (3.2.x, not game-tested)
+c83ff1de Align turbine chassis supports with the driving axles
+20dc61b5 Remove the turbine pilot toolbox and hinged lid
+7923a31c Enlarge the turbine grille housing and seat it on the pilot
+ca1cc88e Relieve the turbine rear frame around the driver springs
+e7f8a7b6 Seat the turbine saddle against the smokebox
+f5d55fd3 Plan arrangement 56 turbine drive and sound
+45e64464 Remodel the turbine steam manifold and right-side services
+95b9e251 Blend tubular turbine inlets into the steam manifold
+00f0232e Meter steam and drive torque for the arrangement 56 trial
+bf557ced Replace arrangement 56 piston chuffs with turbine audio
+1ef36a63 Raise the left reservoir and fit a full-bore reverse steam pipe
+f4aa87b6 Fit a triangular casting to the left turbine inlet
+dc9e1309 Close the gap above the left turbine cover
+e0d32b32 Carry both steam pipes into the smokebox at full bore
+3849c1c6 Prototype outboard cab windows and wider S282 boiler
+163da9db Apply the wider boiler profile to Turbine and Fat Fellow
+dc2f4d3d Add the 4-8-8-4 Fat Fellow to the 3.2.x trial
+f24ced72 Route both turbine steam pipes straight up into the smokebox
+a73021d5 Integrate the S2 Turbine Conversion into the normal 3.2 build
+0f5a48ed Document the S2 Turbine multiplayer limitation
+38435f36 Move the Fat Fellow pilot and running gear forward
+f60bdf43 Add the standalone CCL S282 extended tender
+fb8ec374 Add the standalone CCL S282 shortened tender
+326d2185 Wire S282 tender choices into radio reapply

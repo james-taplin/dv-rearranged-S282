@@ -1,3 +1,14 @@
+## 5 December 2026: 3.2.0.12 tender spawn fix installed (3.2.x-indev; committed and installed; not pushed or published)
+
+On 3.2.0.11 the 1.0.2 tenders spawned without the headlight exception, but the radio refused: `The game did not finish setting up the selected tender` (33 -> 34, 33 -> 35).
+- Cause: `Bogie.rb` is only created in `Bogie.Start` (`SetupPhysics`), on the frame after `CarSpawner.SpawnCar`. The 3.2.0.11 guard required bogie rigidbodies, and the original `TrainCar.StopMovement` call (which sets every bogie's `rb.velocity`) would throw for the same reason on any freshly spawned tender.
+- Fix: `TenderReplacement.Apply` zeroes only the car rigidbody. `FinishedSetup` checks the car rigidbody, couplers, SimController, CarDamage, two bogies and `Customization`, which `TrainCar.Awake` sets straight after `SimController.Initialize` (where 1.0.1 stopped). Nothing after `Apply` in `ApplyBodyLength` touches the new tender's bogie rigidbodies.
+- Offline: builds with 0 warnings; RadioSettings, Multiplayer, StructuralMatrix, SpawnOwnership, RandomLifecycle, BodyLength and BodyRestore pass. None of them runs the native spawn path.
+
+Packaged in `build/release-3.2.0.12-tender-spawn-fix` (48 files, SHA256 CFFF1C8C...) with a copy on the Desktop. Installed with the game closed: main mod Info.json and both DLLs replaced (3.2.0.11 copies in `install-backup-3.2.0.11`); the tender packs stay 1.0.2. Settings.xml was preserved. Receipt: `install-receipt.json`.
+
+Pending in game: Regular -> Short -> Venti -> Regular swaps (including a coupled train behind the tender, water/coal transfer and save/reload), the rear lamp, Car Spawner spawns, and the full structural run.
+
 ## 5 December 2026: 3.2.0.11 tender swap fix installed (3.2.x-indev; committed and installed; not pushed or published)
 
 James's tender swaps on 3.2.0.10 were refused with `Object reference not set to an instance of an object` (10 -> 54, 50, 44 and others).
