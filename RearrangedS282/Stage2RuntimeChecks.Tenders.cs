@@ -157,8 +157,9 @@ namespace RearrangedS282
                             if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
                             if((int)runner.currentWA!=id)throw new InvalidOperationException("The arrangement is "+(int)runner.currentWA+" after the tender sweep conversion.");
                             row["after"]=CaptureTenderVehicle(subject);ValidateTenderVehicle(choice,(JObject)row["before"],(JObject)row["after"]);
-                            row["tenderReadiness"]=BodyLengthTender.ReadinessError(subject);
-                            if(row["tenderReadiness"].Type!=JTokenType.Null)throw new InvalidOperationException("Tender has not come to rest: "+(string)row["tenderReadiness"]);
+                            // Newtonsoft stores a null string as a String-typed JValue, so test the string itself.
+                            var tenderReadiness=BodyLengthTender.ReadinessError(subject);row["tenderReadiness"]=tenderReadiness;
+                            if(tenderReadiness!=null)throw new InvalidOperationException("Tender has not come to rest: "+tenderReadiness);
                             row["bodyPhysics"]=runner.CaptureBodyPhysics();ValidateBodyPhysics(id,(JObject)row["bodyPhysics"]);
                             row["presentation"]=CapturePresentation(subject,runner,id);
                             ValidatePresentation(id,choice==Settings.TenderChoice.Powered,(JObject)row["presentation"]);

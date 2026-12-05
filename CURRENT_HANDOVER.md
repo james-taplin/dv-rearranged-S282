@@ -1,3 +1,11 @@
+## 5 December 2026: tender sweep rest-check fix; 3.2.0.15 installed (3.2.x-indev; committed, packaged and installed; not pushed or published)
+
+James's structural run on 3.2.0.13 failed in the tender sweep at its first change (arrangement 10 to Short), with "Tender has not come to rest: " and no reason after it. All body conversions passed, and the swap itself was good: the Short tender was attached, front-coupled with its hose connected, its bogies were ready, it held 5000 coal, and it was not derailed. The fault was in the test. It stored `BodyLengthTender.ReadinessError` in the report and then tested `Type != JTokenType.Null`. Newtonsoft keeps a null string as a String-typed JValue, so that check could never pass. `RunTenderSweep` now tests the string itself (`Stage2RuntimeChecks.Tenders.cs`). No other code uses this pattern.
+
+Noted, unchanged: after the sweep the restored Regular tender held 5000 of 10000 coal, carried over from the Short tender. The sweep restores the layout and tender choice, not their contents.
+
+3.2.0.15 also carries the 3.2.0.14 split, so the sweep now runs from the RUN TENDER SWEEP TEST button and writes `stage2-runtime-checks-tenders.json`. The full structural test no longer includes it. Packaged in `build/release-3.2.0.15-tender-sweep-check` (48 files, SHA256 1FD87527...) with a copy on the Desktop. Installed with the game closed: Info.json and both DLLs were replaced, with the 3.2.0.13 copies in `install-backup-3.2.0.13`. The DLL hashes match, Settings.xml was preserved and the tender packs stay at 1.0.2. Receipt: `install-receipt.json`. The new button and the fix have not yet been run in game.
+
 ## 5 December 2026: tender sweep split into its own test; 3.2.0.14 staged (3.2.x-indev; committed and packaged; not installed, pushed or published)
 
 The tender sweep added in 3.2.0.13 no longer runs inside the full structural test. `Stage2RuntimeChecks.BeginTenderSweep` runs it alone (`RunTenderSuite` in `Stage2RuntimeChecks.Tenders.cs`) and writes `stage2-runtime-checks-tenders.json`. The UMM settings show a RUN TENDER SWEEP TEST button under the articulated-body button. `RunAll` and `RunBodySuite` are back to their 3.2.0.12 pass and status logic.
