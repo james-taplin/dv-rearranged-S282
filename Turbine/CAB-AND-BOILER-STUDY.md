@@ -82,5 +82,19 @@ blender --background --factory-startup --python-exit-code 1 --python Turbine/stu
 
 The output contains an editable local Blender study and five matched or
 orthographic previews. The source checkpoints contain the shared profile,
-generator and measurements. Compilation, packaging, installation and gameplay
-testing are pending.
+generator and measurements.
+
+## 3.2.0.6 trial installed · 5 December 2026
+
+Built commit `dc2f4d3d` on `3.2.x-indev` with Stage 3 and the turbine trial
+flag. Both DLLs compiled with zero warnings and errors. The current Blender
+source exported 28 mesh batches across all six owner/LOD pairs. The verified
+ZIP and install receipt are in `build/release-3.2.0.6-fat-fellow-trial`.
+Five installed files match the ZIP and `Settings.xml` was preserved.
+The existing Desktop 3.2.0.5 trial ZIP matches the replaced files and is the
+rollback source. Nothing was pushed or published.
+
+James owns the gameplay check. On Fat Fellow, verify all axle groups,
+boiler fill and pressure after conversion, curves, save/reload and the stock
+return. On the Turbine, enable the drive and sound setting and reapply the
+arrangement. The raised reservoirs and smokebox collars still need a fit pass.

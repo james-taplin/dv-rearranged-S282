@@ -38,3 +38,7 @@ One spatial gearbox source plays the forward or reverse loop, and a second plays
 The next trial build must include the turbine flag and matching mesh. Rebuild and installation are on hold. The drive and sound remain unverified in Derail Valley.
 
 Offline verification parsed the changed C# with the turbine, standard Stage 3 and Stage 2 symbols. A stubbed engine and port fixture executed the turbine tick and checked mass balance, intake limiting, steam draw at stall, drivetrain health, rolling reversal, the reverse governor, starvation and release to native control. The audio sample generator passed finite sample, peak and loop-seam checks. These checks did not compile the mod against the installed game or exercise Unity playback.
+
+## Installed 3.2.0.5 test • 4 December 2026
+
+James heard and saw distinct chuffs and could not hear the turbine whine. The player log confirms that 3.2.0.5 loaded and the S282 switched to arrangement 56. The installed DLL includes the new drive and audio, but the settings saved at the end of the session have `turbineDriveAndSound` set to false. In that mode the old force cap runs with native piston audio and blast-pipe effects. The supplied trial instructions omitted the second activation step. For the enabled test, open **Show arrangement and random-spawn settings** in Unity Mod Manager, turn on **6-8-6 turbine drive and sound**, and reapply arrangement 56 while stationary with the regulator closed. The enabled-mode audio and exhaust still await James's check.

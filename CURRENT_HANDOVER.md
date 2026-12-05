@@ -1,3 +1,33 @@
+## 5 December 2026: 3.2.0.9 Tender Selection installed for testing (3.2.x-indev 326d2185; committed docs; installed; not pushed or published)
+
+The 3.2.0.9 ZIP was built from `326d2185` (tender choices wired into radio reapply) with the Stage 3 build, and left in `outputs/` without a handover entry or receipt. Review on 5 December:
+- Both DLLs are IL-identical to a clean rebuild of `326d2185` (8,440 core and 218 bridge members). Every other main-mod file matched the installed 3.2.0.8.
+- The S282T Long and S282T Short packs (1.0.1) come from `build/tender-radio/ccl`, built with the committed `TenderVariants/Extended/ExtendedTenderBuild.cs`. Their layout matches the other installed CCL cars.
+- The builder's checks in `build/tender-radio` passed: multiplayer 229/219, radio settings 727, tender probe 5,146. On a clean checkout StructuralMatrix (5,992), CatalogueContinuity (449), RandomLifecycle (1,566) and SpawnOwnership (102) also pass.
+- The main mod's Info.json now requires DVCustomCarLoader. The DLL does not reference it; the requirement is by design (TenderVariants/RADIO.md) and is listed as a known issue.
+
+Docs fixed: new `release-copy/3.2.0.9/` (README, CHANGELOG with a 3.2.0.9 section ahead of 3.1.2, ARRANGEMENTS with IDs 56 and 57 and the tender choice, UMM_OPTIONS with the tender, S2 Turbine and Fat Fellow sections, COMMITS_SINCE_3.1.2, CREDITS, THIRD_PARTY_NOTICES).
+Repackaged in `build/release-3.2.0.9-tender-selection`: `docs/3.2.0.9` and `README-3.2.0.9.txt` replace the 3.1.0 docs, and the display name is back to REARRANGED S282 B99 FORK 3.2.0.9. DLLs and tender packs are unchanged. ZIP SHA256 76131F5A..., 48 files; CHECKSUMS.txt is alongside, with a copy on the Desktop. The original `outputs/` ZIP is left as it was.
+Installed with the game closed: 48 files across RearrangedS282 and the two new tender folders. Only Info.json and both DLLs were overwritten (3.2.0.8 copies in `install-backup-3.2.0.8`). Settings.xml was preserved. Receipt: `install-receipt.json`. The 3.2.0.8 ZIP is the rollback.
+
+James's in-game checks are pending: a full structural run, Regular to Short to Venti to Regular tender swaps (see TenderVariants/RADIO.md), the S2 Turbine drive and sound, and the Fat Fellow.
+
+## 5 December 2026: 3.2.0.8 installed with the S2 Turbine Conversion
+
+Built commit `a73021d5` on `3.2.x-indev` in ordinary Stage 3. The radio shows
+“6-8-6 S2 Turbine Conversion” for ID 56. It binds turbine drive and sound on
+conversion, including when the former toggle was off. The installation
+contains the straight 330 mm risers from `f24ced72` and replaces
+`TURBINE-TRIAL.txt` with `S2-TURBINE.txt`. Settings were preserved.
+
+The 3.2.0.7 game report passed 106 running-gear cases and 156 body changes,
+including two transitions onto each of IDs 56 and 57, and restored stock.
+For 3.2.0.8 both DLLs compiled cleanly. The executable inspection confirmed
+both radio IDs, the automatic drive and audio binding, and removal of the
+old toggle and force fallback. The offline matrix and radio fixtures passed.
+The ZIP and install receipt are under `build/release-3.2.0.8-s2-turbine`.
+James's test of the new drive, audio and straight risers is pending.
+
 ## 5 December 2026: 3.1.2 carry-forward merged into 3.2.x-indev
 
 3.2.0.6 was built at `dc2f4d3d`, the turbine development line, while the
@@ -14,6 +44,26 @@ brake release, 4-6-0 and Singles work, reservoir rolls, 4-4-4-4 trailing frame,
 4-0-4 powered tender, derail A/B switch, ZCouplers constraint compatibility
 and random-spawn physical-body path. Fat Fellow retains ID 57 and its wider
 boiler capacity and mass profile.
+
+Installed 3.2.0.7 from merge `1fbbc58c`. Both Stage 3 trial DLLs built with
+zero warnings and errors. The audited .6 Turbine mesh is byte-identical to the
+.7 package entry because the mesh authoring inputs did not change. Settings
+were preserved. The ZIP and install receipt are under
+`build/release-3.2.0.7-integrated-trial`. The existing .6 ZIP is the rollback
+source.
+
+Offline checks passed: StructuralMatrix (5,992 checks, 106 non-trial cases),
+StepClearance (10 layouts, 57 mm on both 0-8-2 and 0-8-4),
+CatalogueContinuity (449), RadioSettings (615), RandomLifecycle (1,566)
+and SpawnOwnership (102). StructuralMatrix initially looked for the native
+bogie calls inside Little Boy's old wrapper rather than the shared helper.
+The fixture correction followed the existing call and retained both axle-pair
+assertions. Runtime acceptance awaits James's full structural rerun, including
+55 → 56 and the first Fat Fellow body conversion.
+
+## 3 December 2026 • Arrangement 56 drive and long-rigid derail investigation
+
+[B99 integration points, calibration and James's A/B runs](Turbine/B99-drive-and-derail-trials.md). The proposed turbine uses the existing engine torque, boiler-demand and exhaust contracts. The long-rigid experiment weights lateral stress only at B99's accumulation gate and increment. Each has its own off switch. The current game-folder manifest is 3.1.1 and the installed core lacks the turbine type. The earlier 3.2.0.1 trial archive remains available. This investigation changed documentation only. Rebuild is on hold and gameplay acceptance awaits James.
 
 ## 4 December 2026: turbine work to dc9e1309 merged; 3.2.0.5 Turbine Trial installed (branch 3.2.x-indev-from-3.1.2; committed and installed; not pushed or published)
 
