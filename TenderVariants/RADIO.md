@@ -22,15 +22,20 @@ multiplayer arrangement path.
 
 The arrangement preference uses the existing UMM settings. The actual tender
 is a normal saved vehicle and retains its native coupling on reload. Radio
-selection handles replacement. Automatic arrangement restoration and random
-spawning retain their usual native tender lifecycle.
+selection handles replacement. When an S282 couples to a Short or Venti tender,
+the tender takes the locomotive's exterior theme. This also covers automatic
+coupling after spawning and loading. With Skin Manager installed, custom
+themes use the stock tender textures from the same theme when available. A
+loco-only theme uses its base tender paint.
 
 ## Packages
 
 The integration candidate includes the main mod and both CCL packs in
 separate mod directories. The main mod requires Custom Car Loader. The packs
 also work independently through the native spawner. The Short and Long pack
-manifests are version 1.0.2 (1.0.1 lacked the CarLightsOptimizerProxy the native headlights need at spawn). The authoring sources remain under
+manifests are version 1.0.3. Both packs use the native S282 handbrake placement
+and bogie material. The Short pack uses CCL's custom buffer positions to seat
+the original rear heads and hook plate on the shortened body. The authoring sources remain under
 [Extended](Extended/README.md) and [Shortened](Shortened/README.md).
 
 ## Derail Valley acceptance

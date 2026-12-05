@@ -171,6 +171,8 @@ namespace RearrangedS282
             loco.rearCoupler.Uncouple(playAudio: false);
             oldDisconnected = !loco.rearCoupler.IsCoupled();
             Couple(newTender);
+            if (newTender.carLivery.id == BodyLengthTender.RegularLivery)
+                TenderPaint.Match(loco, newTender);
         }
 
         internal void Complete()

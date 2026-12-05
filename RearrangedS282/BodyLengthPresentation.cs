@@ -41,6 +41,8 @@ namespace RearrangedS282
                             var filter = root.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == name);
                             owner.Shape(car, filter, layout, name);
                         }
+                        const string saddle = "s282a_front_boiler_support";
+                        owner.Shape(car, root.Find(saddle).GetComponent<MeshFilter>(), layout, saddle);
                     }
                     if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
                     {
@@ -112,7 +114,7 @@ namespace RearrangedS282
                     // ResetBody has now placed the native fittings. Carry them
                     // forward with the boiler and rear end of the footplate.
                     foreach (string name in new[] { "s282a_steps_l", "s282a_steps_r", "s282a_handrail_f",
-                        "s282a_front_boiler_support", "s282a_air_pump", "s282a_stack", "s282a_air_tank_l",
+                        "s282a_air_pump", "s282a_stack", "s282a_air_tank_l",
                         "s282a_air_tank_r", "s282a_air_pump_input_pipe", "s282a_air_pump_output_pipe",
                         "s282a_air_pump_to_air_tank_l_pipe", "s282a_smokebox_door", "s282a_headlight",
                         "s282a_lubricator", "s282a_lubricator_support" })

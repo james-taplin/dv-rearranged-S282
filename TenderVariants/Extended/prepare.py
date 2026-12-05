@@ -18,6 +18,7 @@ RADIUS = .44
 SHORTENING = 2.01
 SHORT_CUT = (-3.18, -1.17)
 SHORT_RADIUS = .45
+BOGIE_MATERIAL = 398
 
 
 def xyz(value):
@@ -117,6 +118,31 @@ def write_mesh(path, vertices, sections):
             stream.write(np.asarray(section, dtype='<i4').tobytes())
 
 
+def bogie_uv(vertices, sections, radius=None):
+    # The custom frames have no source UVs. Project each face into the
+    # stock bogie atlas's painted beam strip. Wheel faces use its large
+    # wheel disc and the rolling surfaces use the stock steel strip.
+    triangles = vertices[np.asarray(sections[0]).reshape(-1, 3)].copy()
+    points = triangles[:, :, :3]
+    normals = np.abs(np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0]))
+    side = (normals[:, 0] >= normals[:, 2])[:, None]
+    horizontal = np.where(side, points[:, :, 2], points[:, :, 0])
+    uv = triangles[:, :, 6:8]
+    if radius is None:
+        top = (normals[:, 1] > np.maximum(normals[:, 0], normals[:, 2]))[:, None]
+        vertical = np.where(top, .5 + points[:, :, 0] * .4, points[:, :, 1])
+        uv[:, :, 0] = .42 + .11 * np.clip(horizontal, -2.5, 2.5)
+        uv[:, :, 1] = .148 + .020 * np.clip(vertical, 0, 1)
+    else:
+        wheel_face = (normals[:, 0] >= np.maximum(normals[:, 1], normals[:, 2]))[:, None]
+        uv[:, :, 0] = np.where(wheel_face, .785 + .123 * points[:, :, 2] / radius,
+                               .48 + .28 * points[:, :, 0])
+        uv[:, :, 1] = np.where(wheel_face, .826 + .123 * points[:, :, 1] / radius,
+                               .642 + .008 * horizontal / radius)
+    result = triangles.reshape(-1, 8)
+    return result, [np.arange(len(result))]
+
+
 def truck_batches(path):
     with path.open('rb') as stream:
         magic, count = struct.unpack('<ii', stream.read(8))
@@ -178,12 +204,22 @@ def main():
     tree = {path: (t, pose) for path, t, pose in parts(root, np.linalg.inv(matrix(root)))}
     meshes, materials = [], {}
 
-    def save(vertices, sections, name, group, lod, ids, color=None):
+    def add_material(pointer):
+        if pointer.m_PathID in materials:
+            return
+        record = dict(id=pointer.m_PathID)
+        for key, tex in pointer.read().m_SavedProperties.m_TexEnvs:
+            if key in ('_MainTex', '_MetallicGlossMap') and tex.m_Texture.m_PathID:
+                texture = tex.m_Texture.read()
+                file = f'{texture.m_Name}.png'
+                texture.image.save(out / file)
+                record['main' if key == '_MainTex' else 'metal'] = file
+        materials[pointer.m_PathID] = record
+
+    def save(vertices, sections, name, group, lod, ids):
         file = f'part-{len(meshes)}.bin'
         write_mesh(out / file, vertices, sections)
-        meshes.append(dict(file=file, name=name, group=group, lod=lod, materials=ids,
-                           red=color[0] if color else 0, green=color[1] if color else 0,
-                           blue=color[2] if color else 0))
+        meshes.append(dict(file=file, name=name, group=group, lod=lod, materials=ids))
 
     for path, (t, pose) in tree.items():
         body = path.startswith('/LocoS282B_Body/LOD')
@@ -204,19 +240,10 @@ def main():
         vertices, sections = native_mesh(mesh, pose, operation, args.shortened)
         renderer = component(t, 'MeshRenderer').read()
         ids = [p.m_PathID for p in renderer.m_Materials]
-        save(vertices, sections, name, 'preview' if buffer or chain else 'body', lod, ids)
+        group = 'buffer' if buffer and args.shortened else 'preview' if buffer or chain else 'body'
+        save(vertices, sections, t.m_GameObject.read().m_Name if group == 'buffer' else name, group, lod, ids)
         for pointer in renderer.m_Materials:
-            if pointer.m_PathID in materials:
-                continue
-            mat = pointer.read()
-            record = dict(id=pointer.m_PathID)
-            for key, tex in mat.m_SavedProperties.m_TexEnvs:
-                if key in ('_MainTex', '_MetallicGlossMap') and tex.m_Texture.m_PathID:
-                    texture = tex.m_Texture.read()
-                    file = f'{texture.m_Name}.png'
-                    texture.image.save(out / file)
-                    record['main' if key == '_MainTex' else 'metal'] = file
-            materials[pointer.m_PathID] = record
+            add_material(pointer)
 
     collision_boxes = []
     for kind in ('collision', 'walkable', 'items', 'camera dampening'):
@@ -237,21 +264,42 @@ def main():
                 size[2] += extension
                 collision_boxes.append(dict(name=kind, center=center.tolist(), size=size.tolist()))
 
+    stock_bogie = tree['/BogieF/bogie_car/bogie2/bogie2_LOD0'][0]
+    bogie_material, = component(stock_bogie, 'MeshRenderer').read().m_Materials
+    assert bogie_material.m_PathID == BOGIE_MATERIAL and bogie_material.read().m_Name == 'bogie2'
+    add_material(bogie_material)
     if args.shortened:
         vertices, faces = single_axle_hangers()
-        save(vertices, [faces], 'Single axle suspension', 'truck', -1, [], (.14, .15, .16))
+        vertices, sections = bogie_uv(vertices, [faces])
+        save(vertices, sections, 'Single axle suspension', 'truck', -1, [BOGIE_MATERIAL])
     else:
-        for lod, color, vertices, faces in truck_batches(args.trial):
-            save(vertices, [faces], 'Turbine trailing truck frame', 'truck', lod, [], color)
+        for lod, _, vertices, faces in truck_batches(args.trial):
+            vertices, sections = bogie_uv(vertices, [faces])
+            save(vertices, sections, 'Turbine trailing truck frame', 'truck', lod, [BOGIE_MATERIAL])
     radius = SHORT_RADIUS if args.shortened else RADIUS
     for lod, ident in enumerate((5080, 3415)):
         mesh = source.objects[ident].read()
         scale = np.diag((1, radius/.575, radius/.575, 1))
         vertices, sections = native_mesh(mesh, scale, None)
-        save(vertices, sections, mesh.m_Name, 'wheel', lod, [])
+        vertices, sections = bogie_uv(vertices, sections, radius)
+        save(vertices, sections, mesh.m_Name, 'wheel', lod, [BOGIE_MATERIAL])
 
     def anchor(path):
         return tree[path][1][:3, 3].tolist()
+
+    controls = next(o.read() for o in source.objects.values() if o.type.name == 'GameObject'
+                    and o.read().m_Name == 'LocoS282B_ExternalInteractables')
+    control_root = next(p.component.read() for p in controls.m_Component
+                        if p.component.deref().type.name == 'Transform')
+    control_children = {c.read().m_GameObject.read().m_Name: c.read() for c in control_root.m_Children}
+
+    def control_pose(name):
+        transform = control_children[name]
+        position = xyz(transform.m_LocalPosition)
+        if position[2] < (SHORT_CUT[0] if args.shortened else SLICE_REAR):
+            position[2] -= extension
+        return dict(position=position.tolist(),
+                    rotation=[getattr(transform.m_LocalRotation, axis) for axis in 'xyzw'])
 
     anchors = {p: anchor(p) for p in ('/[coupler front]', '/[coupler rear]', '/[buffers]',
                                      '/LocoS282B_Headlights/RearSide/LightHigh', '/BogieF', '/BogieR')}
@@ -261,6 +309,10 @@ def main():
         rear=anchors['/[coupler rear]'][2]-extension, frontTruck=front_truck, rearTruck=rear_truck,
         radius=radius, pitch=0 if args.shortened else PITCH, meshes=meshes, materials=list(materials.values()),
         lamp=list(np.array(anchors['/LocoS282B_Headlights/RearSide/LightHigh'])-[0,0,extension]),
+        handbrake=control_pose('HandbrakeEU3-TenderOverride'),
+        brakeRelease=control_pose('BrakeCylinderRelease'),
+        leftBufferAnchor=xyz(tree['/[buffers]/BuffersAndChainRig/buffer anchor left'][0].m_LocalPosition).tolist(),
+        rightBufferAnchor=xyz(tree['/[buffers]/BuffersAndChainRig/buffer anchor right'][0].m_LocalPosition).tolist(),
         waterTarget=-6.384 + (SHORTENING if args.shortened else 0),
         collisionBoxes=collision_boxes,
     ), indent=2))

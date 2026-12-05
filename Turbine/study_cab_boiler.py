@@ -200,7 +200,8 @@ def fat_layout(parts):
     scale = float(re.search(r'SimpleSimonDriverScale = ([\d.]+)f', big_mallet).group(1))
     radius = DRIVER_Y * scale
     cylinder_front = max(p[2] for p in parts['s282a_cylinder_l'][0])
-    front_offset = cylinder_front * (1 - scale)
+    engine_advance = float(re.search(r'FatFellowEngineAdvanceM = ([\d.]+)f', profile).group(1))
+    front_offset = cylinder_front * (1 - scale) + engine_advance
     donor = DRIVER_CENTRES
     front = tuple(front_offset + scale * z for z in donor)
     rear_face = front[-1] - radius - .10

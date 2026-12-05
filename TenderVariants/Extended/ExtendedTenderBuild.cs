@@ -29,6 +29,8 @@ public static class ExtendedTenderBuild
         public float WaterCapacity => shortened ? 30000f : 36000f;
         public float CoalCapacity => shortened ? 5000f : 10000f;
         public float[] lamp;
+        public float[] leftBufferAnchor, rightBufferAnchor;
+        public ControlPose handbrake, brakeRelease;
         public Part[] meshes;
         public Surface[] materials;
         public CollisionBox[] collisionBoxes;
@@ -39,11 +41,14 @@ public static class ExtendedTenderBuild
         public string file, name, group;
         public int lod;
         public int[] materials;
-        public float red, green, blue;
     }
 
+    [Serializable] private class ControlPose { public float[] position, rotation; }
     [Serializable] private class Surface { public int id; public string main, metal; }
     [Serializable] private class CollisionBox { public string name; public float[] center, size; }
+    private static readonly Dictionary<int, string> NativeMaterials = new Dictionary<int, string> {
+        { 382, "LocoS282A_Interior" }, { 389, "LocoS282B_Body" }, { 398, "bogie2" }, { 408, "headlights" }
+    };
 
     public static void Run()
     {
@@ -72,43 +77,32 @@ public static class ExtendedTenderBuild
         var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{id}_cartype.asset");
         var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{id}_livery.asset");
         var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{id}_pack.asset");
-        pack.Version = "1.0.2";
+        pack.Version = "1.0.3";
         EditorUtility.SetDirty(pack);
         type.wheelRadius = geometry.radius;
         type.mass = geometry.shortened ? 22000f : 31000f;
         livery.FrontBogie = livery.RearBogie = BogieType.Custom;
         livery.HideFrontCoupler = true;
+        if (geometry.shortened) livery.BufferType = BufferType.Custom;
 
         string template = $"{folder}/{id}_template.prefab";
         var root = PrefabUtility.LoadPrefabContents(template);
         Dictionary<Part, Mesh> meshes;
         try
         {
-            var nativeNames = new Dictionary<int, string> {
-                { 382, "LocoS282A_Interior" }, { 389, "LocoS282B_Body" }, { 408, "headlights" }
-            };
             var placeholder = SaveMaterial(generated, "Native tender material placeholder", new Color(.19f, .18f, .17f), 0);
             meshes = geometry.meshes.Where(p => p.group != "preview").ToDictionary(p => p, p => ReadMesh(input, p, generated));
-            var frames = geometry.meshes.Where(p => p.group == "truck").ToDictionary(p => p,
-                p => SaveMaterial(generated, "Running gear " + p.file, new Color(p.red, p.green, p.blue), .45f));
-            var wheel = SaveMaterial(generated, "Wheel steel", new Color(.21f, .21f, .20f), .62f);
             var model = root.transform.Find("Model");
             Clear(model);
             var bodyParts = new Dictionary<Part, MeshRenderer>();
             foreach (var p in meshes.Keys.Where(p => p.group == "body"))
             {
-                var renderer = Draw(model, p.name, meshes[p], p.materials.Select(_ => placeholder).ToArray());
-                var grabber = renderer.gameObject.AddComponent<MaterialGrabberRenderer>();
-                grabber.RenderersToAffect = new Renderer[] { renderer };
-                grabber.Replacements = p.materials.Select((materialId, i) => new MaterialGrabberRenderer.IndexToName {
-                    RendererIndex = i, ReplacementName = nativeNames[materialId]
-                }).ToArray();
-                grabber.OnValidate();
+                var renderer = DrawNative(model, p.name, p, meshes[p], placeholder);
                 bodyParts.Add(p, renderer);
             }
             SetLods(model.gameObject, bodyParts.Select(p => (p.Key.lod, (Renderer)p.Value)), .48f, .18f, .075f, .025f);
-            BuildTruck(root.transform.Find("BogieF"), geometry.frontTruck, geometry, meshes, frames, wheel);
-            BuildTruck(root.transform.Find("BogieR"), geometry.rearTruck, geometry, meshes, frames, wheel);
+            BuildTruck(root.transform.Find("BogieF"), geometry.frontTruck, geometry, meshes, placeholder);
+            BuildTruck(root.transform.Find("BogieR"), geometry.rearTruck, geometry, meshes, placeholder);
             ConfigureColliders(root.transform, geometry, meshes);
 
             // CCL places its actual S282B coupling components .249 m outside
@@ -117,6 +111,22 @@ public static class ExtendedTenderBuild
             var rearRig = root.transform.Find("[coupler_rig_rear]");
             frontRig.localPosition = new Vector3(0, 1.05f, geometry.front - .249f);
             rearRig.localPosition = new Vector3(0, 1.05f, geometry.rear + .249f);
+            if (geometry.shortened)
+            {
+                // CCL's default branch does not recognize the S282B's plain
+                // HookPlate and positions the heads using a generic offset.
+                // Its custom branch moves the plate and installs our shifted
+                // stock heads on its moving buffers, replacing the donor heads.
+                Clear(rearRig);
+                var rig = Child(rearRig, "BuffersAndChainRig", Vector3.zero);
+                Child(rig, "buffer anchor left", Vec(geometry.leftBufferAnchor));
+                Child(rig, "buffer anchor right", Vec(geometry.rightBufferAnchor));
+                foreach (var part in meshes.Where(p => p.Key.group == "buffer"))
+                {
+                    var head = DrawNative(rearRig, part.Key.name, part.Key, part.Value, placeholder);
+                    head.transform.SetPositionAndRotation(root.transform.position, root.transform.rotation);
+                }
+            }
             var shadow = root.transform.Find("AOShadow");
             shadow.localPosition = new Vector3(0, shadow.localPosition.y, (geometry.front + geometry.rear) * .5f);
             shadow.localScale = new Vector3(3.2f, shadow.localScale.y, geometry.front - geometry.rear + 1);
@@ -168,6 +178,13 @@ public static class ExtendedTenderBuild
         var preview = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         var body = geometry.meshes.Where(p => p.group == "body").ToDictionary(p => p,
             p => preview.transform.Find("Model/" + p.name).GetComponent<MeshRenderer>());
+        foreach (var renderer in preview.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var mesh = renderer.GetComponent<MeshFilter>()?.sharedMesh;
+            var part = geometry.meshes.FirstOrDefault(p => (p.group == "truck" || p.group == "wheel") &&
+                mesh == AssetDatabase.LoadAssetAtPath<Mesh>($"{geometry.Generated}/{p.file}.asset"));
+            if (part != null) body.Add(new Part { materials = part.materials }, renderer);
+        }
         var fittings = geometry.meshes.Where(p => p.group == "preview")
             .ToDictionary(p => p, p => ReadMesh(input, p));
         Preview(preview, geometry, input, output, fittings,
@@ -175,7 +192,7 @@ public static class ExtendedTenderBuild
     }
 
     private static void BuildTruck(Transform truck, float z, Geometry spec, Dictionary<Part, Mesh> meshes,
-                                   Dictionary<Part, Material> frames, Material wheel)
+                                   Material placeholder)
     {
         truck.localPosition = new Vector3(0, 0, z);
         var carrier = truck.Find("bogie_car");
@@ -193,8 +210,8 @@ public static class ExtendedTenderBuild
         foreach (Transform child in carrier.Cast<Transform>().Where(t => t != contact && !axles.Contains(t)).ToArray())
             Object.DestroyImmediate(child.gameObject);
         var renderers = new List<(int, Renderer)>();
-        foreach (var part in frames)
-            renderers.Add((part.Key.lod, Draw(carrier, part.Key.name, meshes[part.Key], new[] { part.Value })));
+        foreach (var part in meshes.Where(p => p.Key.group == "truck"))
+            renderers.Add((part.Key.lod, DrawNative(carrier, part.Key.name, part.Key, part.Value, placeholder)));
         for (int i = 0; i < axles.Count; i++)
         {
             var axle = axles[i];
@@ -204,9 +221,21 @@ public static class ExtendedTenderBuild
             axle.localScale = Vector3.one;
             Clear(axle);
             foreach (var p in meshes.Keys.Where(p => p.group == "wheel"))
-                renderers.Add((p.lod, Draw(axle, "Spoked wheelset " + p.lod, meshes[p], new[] { wheel })));
+                renderers.Add((p.lod, DrawNative(axle, "Spoked wheelset " + p.lod, p, meshes[p], placeholder)));
         }
         SetLods(carrier.gameObject, renderers, .32f, .025f);
+    }
+
+    private static MeshRenderer DrawNative(Transform parent, string name, Part part, Mesh mesh, Material placeholder)
+    {
+        var renderer = Draw(parent, name, mesh, part.materials.Select(_ => placeholder).ToArray());
+        var grabber = renderer.gameObject.AddComponent<MaterialGrabberRenderer>();
+        grabber.RenderersToAffect = new Renderer[] { renderer };
+        grabber.Replacements = part.materials.Select((id, index) => new MaterialGrabberRenderer.IndexToName {
+            RendererIndex = index, ReplacementName = NativeMaterials[id]
+        }).ToArray();
+        grabber.OnValidate();
+        return renderer;
     }
 
     private static void ConfigureColliders(Transform root, Geometry spec, Dictionary<Part, Mesh> meshes)
@@ -265,6 +294,11 @@ public static class ExtendedTenderBuild
         var root = PrefabUtility.LoadPrefabContents(path);
         try
         {
+            foreach (Transform marker in root.transform.Cast<Transform>()
+                .Where(t => t.name.StartsWith("[brake ", StringComparison.Ordinal)).ToArray())
+                Object.DestroyImmediate(marker.gameObject);
+            PlaceControl("[brake s282]", spec.handbrake);
+            PlaceControl("[brake release]", spec.brakeRelease);
             float waterTarget = spec.waterTarget == 0 ? -6.384f : spec.waterTarget;
             AddResource("Water target", new Vector3(0, 2.87f, waterTarget), new Vector3(1.60f, .05f, .55f), 20);
             AddResource("Coal target", new Vector3(0, 2.28f, spec.shortened ? -1.60f : -2.65f),
@@ -276,6 +310,13 @@ public static class ExtendedTenderBuild
             PrefabUtility.SaveAsPrefabAsset(root, path);
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
+
+        void PlaceControl(string name, ControlPose pose)
+        {
+            var marker = Child(root.transform, name, Vec(pose.position));
+            var r = pose.rotation;
+            marker.localRotation = new Quaternion(r[0], r[1], r[2], r[3]);
+        }
 
         void AddResource(string name, Vector3 position, Vector3 size, int type)
         {

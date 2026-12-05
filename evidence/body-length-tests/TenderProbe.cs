@@ -97,11 +97,11 @@ public static partial class BodyRecipeProbe
             .Single(b => (string)b.GetType().GetField("Path",F).GetValue(b) == "[colliders]/[collision]/front");
         var box = template.transform.Find("[colliders]/[collision]/front").GetComponent<BoxCollider>();
         var toBox = box.transform.worldToLocalMatrix * template.transform.localToWorldMatrix;
-        Vector3 deltaBox = toBox.MultiplyVector(Vector3.forward * .70f);
+        Vector3 deltaBox = toBox.MultiplyVector(Vector3.forward * .35f);
         var actualCenter = (Vector3)pilot.GetType().GetField("Center",F).GetValue(pilot);
         var actualSize = (Vector3)pilot.GetType().GetField("Size",F).GetValue(pilot);
         Check(Mathf.Abs(deltaBox.y)>.001f,"Fat Fellow test uses the pitched stock front box");
-        Check((actualCenter-box.center-toBox.MultiplyVector(Vector3.forward*1.75f)).magnitude<.0001f,
+        Check((actualCenter-box.center-toBox.MultiplyVector(Vector3.forward*1.925f)).magnitude<.0001f,
             "Fat Fellow box is centered along the stretched pilot");
         Check((actualSize-box.size-new Vector3(Mathf.Abs(deltaBox.x),Mathf.Abs(deltaBox.y),Mathf.Abs(deltaBox.z))).magnitude<.0001f,
             "Fat Fellow box encloses the extension in its pitched local axes");

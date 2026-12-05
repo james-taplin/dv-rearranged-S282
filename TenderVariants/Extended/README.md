@@ -14,6 +14,10 @@ Z -8.423 m to Z -9.653 m. Both bogies use the S2 Turbine's trailing truck
 frame and 880 mm spoked wheelsets at 1.30 m spacing. Their pivots are at
 Z -1.76 and -7.44 m.
 
+The 1.0.3 export uses the stock handbrake and brake-release positions.
+The truck and spoked wheelset UVs use the stock tender's `bogie2` atlas,
+which CCL resolves against the installed game materials.
+
 Water capacity is 36,000 L, an increase of 6,000 L over the stock 30,000 L.
 This uses an estimated 4.88 m² net water section over the 1.23 m addition,
 allowing for the structure and headspace. The CCL S282 tender simulation

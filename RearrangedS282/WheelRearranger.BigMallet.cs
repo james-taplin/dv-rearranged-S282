@@ -80,7 +80,8 @@ namespace RearrangedS282
                 case WheelArrangementType.s2882Simple: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true, Name = "2-8-8-2 Simple Simon" };
 #if B99_TURBINE_TRIAL
                 case WheelArrangementType.s4884FatFellow:
-                    return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true, Name = "4-8-8-4 Fat Fellow" };
+                    return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true,
+                        FrontExtra = BodyPhysicsProfile.FatFellowEngineAdvanceM, Name = "4-8-8-4 Fat Fellow" };
 #endif
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }

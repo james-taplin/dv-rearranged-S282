@@ -9,6 +9,11 @@ car Z -3.18 m and -1.17 m. The original rear section, steps, ladder,
 lamp, buffer and coupling move forward together. The front coupling
 stays at -0.005 m and the rear coupling moves to -6.413 m.
 
+In 1.0.3, CCL mounts the stock rear buffer heads on the shortened rig and
+relocates the hook plate. The handbrake keeps the stock front-pillar pose.
+The low brake-release lever moves forward with the rear section. The axle
+boxes and wheelsets use the stock tender's `bogie2` atlas.
+
 One S282 spoked trailing wheelset sits at each end at Z -1.05 m and
 -4.95 m, a 3.90 m wheelbase. The wheelsets have a 450 mm tread radius
 and compact axleboxes and leaf springs. The stock 575 mm radius

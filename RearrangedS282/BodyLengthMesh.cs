@@ -72,6 +72,22 @@ namespace RearrangedS282
                 int coarseStacks = 0;
                 int widenedShells = 0;
                 islands |= turbinePilot;
+                if (WheelArrangement.IsFatFellow(layout.Arrangement) && part == "s282a_front_boiler_support")
+                {
+                    // The native plate sits ahead of the cylinders and stops
+                    // short of their inner faces. Fit that plate to the cylinder
+                    // bay and the wider boiler using its drawn bounds in each LOD.
+                    var saddle = new IslandReader(input).Extract(new HashSet<int>(input.triangles));
+                    owned.Add(saddle);
+                    var from = saddle.bounds.center;
+                    var station = new Vector3(0f, from.y + .04f, layout.BodyAdvance + 8.67f);
+                    var fit = Matrix4x4.Translate(station) * Matrix4x4.Scale(new Vector3(1.50f, 1f, .35f / saddle.bounds.size.z))
+                        * Matrix4x4.Translate(-from);
+                    Transform(saddle, toCar.inverse * fit);
+                    saddle.name = "Rearranged Fat Fellow smokebox support";
+                    owned.Remove(saddle);
+                    return saddle;
+                }
                 if (turbineBody && (part == "s282a_air_tank_r" || part == "s282a_air_tank_l" || part == "s282a_stack"))
                 {
                     // Split LODs can share unused body vertices. Use the drawn
