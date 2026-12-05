@@ -66,6 +66,7 @@ namespace RearrangedS282
 		s422 = 54,
 		s2882Simple = 55,
 		s686Turbine = 56,
+		s4884FatFellow = 57,
 		/*s2680,
 		s4664*/
 	}
@@ -97,10 +98,16 @@ namespace RearrangedS282
 			id == (int)WheelArrangementType.s08880 || id == (int)WheelArrangementType.s2680 || id == (int)WheelArrangementType.s28882 ||
 			id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s210102 || id == (int)WheelArrangementType.s24440 ||
 			id == (int)WheelArrangementType.s4664LittleBoy || id == (int)WheelArrangementType.s0660 ||
-			id == (int)WheelArrangementType.s2882Simple;
+			id == (int)WheelArrangementType.s2882Simple || IsFatFellow(id);
+		internal static bool IsFatFellow(int id) =>
+#if B99_TURBINE_TRIAL
+			id == (int)WheelArrangementType.s4884FatFellow;
+#else
+			false;
+#endif
 		public static bool IsSupportedId(int id) => IsConventionalId(id) || IsArticulatedId(id) || id == (int)WheelArrangementType.s404;
 #if B99_TURBINE_TRIAL
-		public const int SupportedCount = 57;
+		public const int SupportedCount = 58;
 #else
 		public const int SupportedCount = 56;
 #endif
@@ -203,6 +210,7 @@ namespace RearrangedS282
 			"2-8-8-2 Simple Simon",
 #if B99_TURBINE_TRIAL
 			"6-8-6 Turbine (experimental)",
+			"4-8-8-4 Fat Fellow",
 #endif
 			/*"2-6-8-0",
 			"4-6-6-4 Challenger"*/
@@ -268,6 +276,7 @@ namespace RearrangedS282
 			4,//"2-8-8-2 Simple Simon",
 #if B99_TURBINE_TRIAL
 			12,//"6-8-6 Turbine (experimental)",
+			8,//"4-8-8-4 Fat Fellow",
 #endif
 		};
 	}

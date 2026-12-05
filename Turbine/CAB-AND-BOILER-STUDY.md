@@ -46,19 +46,28 @@ and verified the unchanged rear join and the full 75 mm radial increase.
 
 ## 4-8-8-4 Fat Fellow
 
-The concept combines Simple Simon's two four-coupled engines and nominal
-1.20 m drivers with Little Boy's two two-axle carrying trucks and 1.20 m
-engine setback. The Fat Fellow authoring model reads the same wide-boiler
-profile as the Turbine. Its cab aperture is still the study proposal.
-Fat Fellow retains a conventional stack and omits the turbine fittings.
-The carrying wheels, frame rails and rods are layout envelopes. Fat Fellow
-has no runtime arrangement ID.
+ID 57 is selectable via the rearranger radio in the 3.2.x trial source. It
+uses Simple Simon's two four-coupled simple engines and nominal 1.20 m
+drivers, with Little Boy's four-wheel leading and trailing trucks. The
+physical body recipe is required. Random spawning and powered tenders are
+outside this arrangement's first pass.
 
-The sketch puts the hinge at car Z 2.752 m and the cab face midway between
-the trailing axles. That gives a provisional 6.222 m extension and 19.782 m
-inter-coupler length. The conservative ±6° leading-truck bound reaches
-10 mm past the front cylinder face. A swept mesh fit is needed to establish
-clearance before the wheel and cab positions are fixed.
+The source sets both engines back 1.40 m from Simple Simon so the lead truck
+and front cylinders have more clearance than in the first study. This puts
+the hinge at car Z 2.552 m and the cab face midway between the trailing
+axles. The body extends 6.422 m for a 19.982 m inter-coupler length. The
+offline longitudinal bounds have about 74 mm separation over independently
+sampled yaw poses through ±6°. Full track, motion and pipe clearance await
+runtime testing. The cab-window move is still a study.
+
+The shared wide shell applies to the split render and the body contact
+meshes. Articulated presentation keeps the split render through the far-cull
+threshold. The native boiler and mass profiles use 1.85 m diameter and
+15.222 m length, giving about 34,780 L of modeled volume (29,368 L with the
+same length and stock diameter). The extra diameter adds about 2,394 kg of
+dry boiler steel in the existing mass formula. The native vessel also
+accounts for the larger water and steam inventory at the same fill fraction.
+This calculation does not establish sustained evaporation under load.
 
 ## Reproduce
 

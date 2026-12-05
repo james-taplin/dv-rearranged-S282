@@ -191,13 +191,16 @@ def make_cab(cab, delta, window_shift, group, paint, trim):
 
 
 def fat_layout(parts):
-    # Simple Simon's 4+4 engine fit with Little Boy's 1.20 m setback and trucks.
-    scale = .8426
+    source = Path(__file__).resolve().parents[1] / 'RearrangedS282'
+    profile = (source / 'BodyPhysicsProfile.cs').read_text()
+    engine_back = float(re.search(r'FatFellowEngineBackM = ([\d.]+)f', profile).group(1))
+    runtime_delta = float(re.search(r'FatFellowBodyDeltaM = ([\d.]+)f', profile).group(1))
+    big_mallet = (source / 'WheelRearranger.BigMallet.cs').read_text()
+    scale = float(re.search(r'SimpleSimonDriverScale = ([\d.]+)f', big_mallet).group(1))
     radius = DRIVER_Y * scale
     cylinder_front = max(p[2] for p in parts['s282a_cylinder_l'][0])
-    front_offset = cylinder_front * (1 - scale) - 1.20
-    d2, d3 = DRIVER_CENTRES[1:3]
-    donor = (2 * d2 - d3, *DRIVER_CENTRES[1:])
+    front_offset = cylinder_front * (1 - scale) - engine_back
+    donor = DRIVER_CENTRES
     front = tuple(front_offset + scale * z for z in donor)
     rear_face = front[-1] - radius - .10
     rear_offset = rear_face - scale * cylinder_front
@@ -205,15 +208,19 @@ def fat_layout(parts):
     pin = (front[-1] + rear_face) * .5
     trailing = rear[-1] - radius - .355 - .41
     cab_front = trailing - .50
-    delta = .84021 - cab_front
+    assert abs(runtime_delta - (.84021 - cab_front)) < .002
     print(f'Fat Fellow car Z in metres, front to rear. Leading 10.750, 9.450; '
           f'front {front}; hinge {pin:.3f}; rear {rear}; trailing {trailing:.3f}, {trailing - 1:.3f}.')
-    print(f'Fat Fellow cab front {cab_front:.3f}; body delta {delta:.3f}; couplers {13.56 + delta:.3f}.')
-    yaw = math.radians(6)
-    rear_limit = 10.10 - (10.10 - 9.45 + .36) * math.cos(yaw) - .82 * math.sin(yaw)
-    print(f'Fat Fellow lead truck conservative 6 degree rear bound minus cylinder face: '
-          f'{rear_limit - (cylinder_front - 1.20):.3f} m.')
-    return radius, front, rear, pin, trailing, delta, (front_offset, rear_offset)
+    print(f'Fat Fellow cab front {cab_front:.3f}; body delta {runtime_delta:.3f}; couplers {13.56 + runtime_delta:.3f}.')
+    angles = tuple(map(math.radians, (-6, -3, 0, 3, 6)))
+    lead_pivot = 8.0
+    rear_limit = min(lead_pivot + (9.45 - .38 - lead_pivot) * math.cos(yaw) - .82 * abs(math.sin(yaw))
+                     for yaw in angles)
+    cylinder_limit = max(pin + (z * scale + front_offset - pin) * math.cos(yaw) - x * math.sin(yaw)
+                         for side in ('l', 'r') for x, y, z in parts['s282a_cylinder_' + side][0]
+                         for yaw in angles)
+    print(f'Fat Fellow sampled lead wheel and cylinder longitudinal margin: {rear_limit - cylinder_limit:.3f} m.')
+    return radius, front, rear, pin, trailing, runtime_delta, (front_offset, rear_offset)
 
 
 def wheel_envelope(name, z, radius, group, steel):

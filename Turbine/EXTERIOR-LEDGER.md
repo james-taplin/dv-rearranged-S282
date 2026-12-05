@@ -153,6 +153,7 @@ Both 330 mm steam risers now continue through the native smokebox shell at full 
 
 The 3.2.x [fit for the Turbine and 4-8-8-4 Fat Fellow](CAB-AND-BOILER-STUDY.md)
 now uses a shared 150 mm wider boiler profile in the arrangement 56 source
-and the Fat Fellow concept. The 100 mm outboard cab windows remain an offline
+and the Fat Fellow runtime arrangement (ID 57). Fat Fellow also uses the
+wider diameter in its native boiler and mass profile. The 100 mm outboard cab windows remain an offline
 study. The turbine reservoirs and smokebox collars still need refitting.
 James requested holding the build at this source checkpoint.

@@ -57,7 +57,9 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
                     // The trial reuses the corrected native LOD2 silhouette at
                     // the last transition. The fused LOD3 includes stock cylinders.
-                    if (lod == 3 && layout.Arrangement == (int)WheelArrangementType.s686Turbine) continue;
+                    // Articulated presentation uses the split body through its far-cull threshold.
+                    if (lod == 3 && (layout.Arrangement == (int)WheelArrangementType.s686Turbine ||
+                        WheelArrangement.IsFatFellow(layout.Arrangement))) continue;
 #endif
                     string name="s282_locomotive_body_LOD"+lod;
                     var filter=body.Find("Static_LOD"+lod+"/"+name)?.GetComponent<MeshFilter>();

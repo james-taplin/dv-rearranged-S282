@@ -554,7 +554,7 @@ namespace RearrangedS282
             var results = new JArray();
             var cases = StructuralCases().Where(c => InRun(c.Id) && (!ArticulatedOnly || c.Id != 10)
 #if B99_TURBINE_TRIAL
-                && c.Id != (int)WheelArrangementType.s686Turbine // The body suite covers the physical-only conversion.
+                && c.Id != (int)WheelArrangementType.s686Turbine && !WheelArrangement.IsFatFellow(c.Id)
 #endif
                 ).ToArray();
             var tenderPreferences = Main.settings?.poweredTenderArrangements?.ToArray() ?? Array.Empty<int>();

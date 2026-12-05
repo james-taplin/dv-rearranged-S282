@@ -400,6 +400,9 @@ namespace RearrangedS282
                 case WheelArrangementType.s08880:
                 case WheelArrangementType.s0660:
                 case WheelArrangementType.s2882Simple:
+#if B99_TURBINE_TRIAL
+                case WheelArrangementType.s4884FatFellow:
+#endif
                 case WheelArrangementType.s2680:
                 case WheelArrangementType.s28882:
                 case WheelArrangementType.s2660:

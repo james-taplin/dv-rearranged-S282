@@ -23,6 +23,11 @@ namespace RearrangedS282
         private void ApplyLittleBoyGeometry()
         {
             ApplyMalletGeometry(LittleBoyEngineBackM, LittleBoyDriverScale);
+            ApplyArticulatedFourWheelTrucks(mallet.TrailingZ);
+        }
+
+        private void ApplyArticulatedFourWheelTrucks(float trailingZ)
+        {
             ShowFourLeadingWheels();
             ShowFourTrailingWheelsFor10Coupled();
 
@@ -30,7 +35,7 @@ namespace RearrangedS282
             // while retaining the working four-wheel truck's axle spacing and
             // moving its native support with the entire truck.
             float target = rearBogie.InverseTransformPoint(
-                MalletBody.TransformPoint(new Vector3(0f, 0f, mallet.TrailingZ))).z;
+                MalletBody.TransformPoint(new Vector3(0f, 0f, trailingZ))).z;
             float shift = target - secondRearAxle.localPosition.z;
             Vector3 delta = Vector3.forward * shift;
             secondRearAxle.localPosition += delta;

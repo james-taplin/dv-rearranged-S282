@@ -18,6 +18,10 @@ namespace RearrangedS282
         internal const float MogulDriversBackM = .04f, PrairieDriversBackM = .04f;
         // The 0-8-8-0 and 0-6-6-0 move their engines this far back from the front cylinders (which stay) for the same gap.
         internal const float AngusDriversBackM = .225f, TrucklessMalletDriversBackM = .25f;
+#if B99_TURBINE_TRIAL
+        internal const float FatFellowEngineBackM = 1.40f;
+        internal const float FatFellowBodyDeltaM = 6.422f;
+#endif
         private static readonly float[] deltas = {
             // 18 Nov 2026 fleet rules (James): set from evidence/structural-matrix-tests
             // FleetRules.cs. Keep previously saved recipes eligible in NeedsBody.
@@ -28,6 +32,7 @@ namespace RearrangedS282
             4.278f, // 55: 2-8-8-2 Simple Simon, cab front at the front of the trailing wheel (as the 2-10-10-2)
 #if B99_TURBINE_TRIAL
             2.40f, // 56: 6-8-6 Turbine
+            FatFellowBodyDeltaM, // 57: cab face centred over the rear carrying truck
 #endif
         };
         internal static float Delta(int id)
@@ -38,6 +43,9 @@ namespace RearrangedS282
         }
         internal static float Diameter(int id,float stockDiameter)
         {
+#if B99_TURBINE_TRIAL
+            if(WheelArrangement.IsFatFellow(id))return stockDiameter+2f*WideBoilerBarrel.RadialGrowth;
+#endif
 #if B99_STIRLING_SINGLE
             if(WheelArrangement.IsSingleDriver(id))return 2f*StirlingLayout.BoilerRadius;
 #endif

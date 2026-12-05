@@ -58,9 +58,10 @@ namespace RearrangedS282
         internal const float ErieLeadForwardM = .07f;
         private static bool UsesFixedDriverScale(WheelArrangementType kind) =>
             kind == WheelArrangementType.s08880 || kind == WheelArrangementType.s0660 || kind == WheelArrangementType.s210102 || kind == WheelArrangementType.s2680 ||
-            kind == WheelArrangementType.s2882Simple;
+            kind == WheelArrangementType.s2882Simple || WheelArrangement.IsFatFellow((int)kind);
         private static float FixedDriverScale(WheelArrangementType kind) =>
-            kind == WheelArrangementType.s210102 ? TenTenDriverScale : kind == WheelArrangementType.s2882Simple ? SimpleSimonDriverScale
+            kind == WheelArrangementType.s210102 ? TenTenDriverScale :
+            kind == WheelArrangementType.s2882Simple || WheelArrangement.IsFatFellow((int)kind) ? SimpleSimonDriverScale
             : kind == WheelArrangementType.s2680 ? GreatNorthernDriverScale
             : kind == WheelArrangementType.s0660 ? AngusDriverScale * TrucklessMalletDriverSizeFactor
             : kind == WheelArrangementType.s08880 ? AngusDriverScale : BigMalletDriverScale;
@@ -77,6 +78,11 @@ namespace RearrangedS282
                     FrontCylinderSetback = -SixSixFrontCylinderAdvanceM, LeadForward = SixSixLeadForwardM, Name = "2-6-6-0" };
                 case WheelArrangementType.s210102: return new MalletSpec { Front = 5, Rear = 5, Leading = true, Trailing = true, Name = "2-10-10-2" };
                 case WheelArrangementType.s2882Simple: return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true, Name = "2-8-8-2 Simple Simon" };
+#if B99_TURBINE_TRIAL
+                case WheelArrangementType.s4884FatFellow:
+                    return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true,
+                        FrontExtra = -BodyPhysicsProfile.FatFellowEngineBackM, Name = "4-8-8-4 Fat Fellow" };
+#endif
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
@@ -106,7 +112,7 @@ namespace RearrangedS282
 
         internal static bool IsBigMallet(int id) => id == (int)WheelArrangementType.s08880 || id == (int)WheelArrangementType.s2680 ||
             id == (int)WheelArrangementType.s2660 || id == (int)WheelArrangementType.s0660 || id == (int)WheelArrangementType.s210102 ||
-            id == (int)WheelArrangementType.s2882Simple;
+            id == (int)WheelArrangementType.s2882Simple || WheelArrangement.IsFatFellow(id);
 
         // Extra powered axles in use by the current layout (for the powered list).
         private IEnumerable<Transform> BigMalletExtraAxles() => bigMalletFrontAxles.Concat(bigMalletRearAxles).Where(t => t != null);
@@ -158,20 +164,25 @@ namespace RearrangedS282
             EnsureBigMalletAssets(bigMallet);
             float s = bigMallet.Scale;
             ResetBody(); ResetToFourCoupled(); HideLeadingWheels(); HideTrailingWheels();
-            if (spec.Leading)
+            if (WheelArrangement.IsFatFellow((int)kind))
+                ApplyArticulatedFourWheelTrucks(bigMallet.TrailingZ);
+            else
             {
-                ShowTwoLeadingWheels();
-                if (spec.LeadForward != 0f)
-                    foreach (var part in new[] { firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD })
-                        part.localPosition += Vector3.forward * spec.LeadForward;
-            }
-            if (spec.Trailing)
-            {
-                ShowTwoTrailingWheelsFor12Coupled();
-                float trailingLocal = rearBogie.InverseTransformPoint(MalletBody.TransformPoint(new Vector3(0f, 0f, bigMallet.TrailingZ))).z;
-                float trailingShift = trailingLocal - secondRearAxle.localPosition.z;
-                secondRearAxle.localPosition += Vector3.forward * trailingShift;
-                secondRearAxleSupport.localPosition += Vector3.forward * trailingShift;
+                if (spec.Leading)
+                {
+                    ShowTwoLeadingWheels();
+                    if (spec.LeadForward != 0f)
+                        foreach (var part in new[] { firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD })
+                            part.localPosition += Vector3.forward * spec.LeadForward;
+                }
+                if (spec.Trailing)
+                {
+                    ShowTwoTrailingWheelsFor12Coupled();
+                    float trailingLocal = rearBogie.InverseTransformPoint(MalletBody.TransformPoint(new Vector3(0f, 0f, bigMallet.TrailingZ))).z;
+                    float trailingShift = trailingLocal - secondRearAxle.localPosition.z;
+                    secondRearAxle.localPosition += Vector3.forward * trailingShift;
+                    secondRearAxleSupport.localPosition += Vector3.forward * trailingShift;
+                }
             }
             setWheelRadius(.712f * s);
 

@@ -98,6 +98,11 @@ namespace RearrangedS282
                 return false;
             }
 #endif
+            if (WheelArrangement.IsFatFellow(id) && !requestBodyLength && BodyLayout?.Arrangement != id)
+            {
+                LastConventionalError = "Fat Fellow requires its extended body. Select it with the rearranger radio.";
+                return false;
+            }
             var sim = loco?.SimController;
             if (!ConventionalRunningGearReady(remote))
             {
