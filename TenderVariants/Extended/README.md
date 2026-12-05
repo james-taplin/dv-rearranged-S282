@@ -1,0 +1,51 @@
+# S282 Extended Tender
+
+This is the first independently spawnable S282 tender variant. The CCL pack
+and its single canonical variant use the stable ID
+`RearrangedS282_ExtendedTender`. The pack requires `DVCustomCarLoader` and
+uses the standard Car Spawner.
+
+The marked red region corresponds to 1.23 m in the stock orthographic view.
+The rear panel strip is inserted behind the existing tank. The rear sheet,
+ladder, steps, buffer stems and lamp move with the back of the tank. CCL's
+S282B rear buffer and coupler hardware follows the relocated rig. The front
+coupler anchor remains approximately Z -0.005 m and the rear moves from
+Z -8.423 m to Z -9.653 m. Both bogies use the S2 Turbine's trailing truck
+frame and 880 mm spoked wheelsets at 1.30 m spacing. Their pivots are at
+Z -1.76 and -7.44 m.
+
+Water capacity is 36,000 L, an increase of 6,000 L over the stock 30,000 L.
+This uses an estimated 4.88 m² net water section over the 1.23 m addition,
+allowing for the structure and headspace. The CCL S282 tender simulation
+keeps the 10,000 kg coal capacity and uses the stock coupled resource
+broadcasts. The wizard's native rolling gear still supplies the rail
+followers and axle rotation through CCL's custom bogie setup.
+
+## Local authoring and export
+
+1. Use an isolated Unity 2019.4.40f1 project with CCL Car Creator 3.1.9, the
+   built-in renderer and linear color space.
+2. Run `prepare.py` with an installed Derail Valley `resources.assets`, the
+   S2 Turbine `trial.mesh` from the normal Stage 3 mod, and an output directory
+   outside the Unity project's Assets folder. Python needs UnityPy and NumPy.
+3. Put `ExtendedTenderBuild.cs` under the project's `Assets/Editor` folder.
+   Set `S282_TENDER_INPUT` to the directory from step 2 and
+   `S282_TENDER_OUTPUT` to a fresh export directory. Run Unity in batch mode with
+   `-executeMethod ExtendedTenderBuild.Run`. With graphics enabled it also
+   writes `side.png`.
+4. The CCL mod folder needs the exported `Info.json` and `ccl_bundle`.
+   Extracted native textures are local preview inputs. The bundle requests
+   the installed materials by name through CCL.
+
+Derail Valley acceptance is James's. Check separate spawning, coupling and
+brake behavior with the intended S282, six-axle rotation through points and
+curves, the rear light, and filling, drawing and saving water at 36,000 L.
+
+## Offline verification
+
+Unity exported the CCL bundle. A separate read of the exported bundle
+confirmed the single variant, six axles, 36,000 L maximum and initial water,
+the S282 water and coal broadcast tags, and the rear lamp control port.
+The side render includes the relocated stock buffer pads and chain for
+placement reference. The CCL importer creates those live parts from the
+S282B rig at spawn.

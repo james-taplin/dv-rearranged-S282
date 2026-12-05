@@ -1,0 +1,227 @@
+"""Prepare private authoring inputs from the installed S282 and S2 trial mesh."""
+
+import argparse
+import json
+import struct
+from pathlib import Path
+
+import numpy as np
+import UnityPy
+from UnityPy.helpers.MeshHelper import MeshHandler
+
+EXTENSION = 1.23
+SLICE_REAR = -7.36
+SLICE_FRONT = SLICE_REAR + EXTENSION
+TRUCKS = (-1.76, -7.44)
+PITCH = 1.30
+RADIUS = .44
+
+
+def xyz(value):
+    return np.array((value.x, value.y, value.z))
+
+
+def matrix(transform):
+    x, y, z, w = (getattr(transform.m_LocalRotation, k) for k in 'xyzw')
+    rotation = np.array([
+        (1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)),
+        (2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)),
+        (2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)),
+    ])
+    result = np.eye(4)
+    result[:3, :3] = rotation @ np.diag(xyz(transform.m_LocalScale))
+    result[:3, 3] = xyz(transform.m_LocalPosition)
+    return result
+
+
+def parts(transform, parent, path=''):
+    name = transform.m_GameObject.read().m_Name
+    here = parent @ matrix(transform)
+    yield path, transform, here
+    for child in transform.m_Children:
+        child = child.read()
+        yield from parts(child, here, path + '/' + child.m_GameObject.read().m_Name)
+
+
+def component(transform, kind):
+    return next((p.component.deref() for p in transform.m_GameObject.read().m_Component
+                 if p.component.deref().type.name == kind), None)
+
+
+def clip(poly, plane, direction):
+    result = []
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        da, db = (a[2] - plane) * direction, (b[2] - plane) * direction
+        if da >= 0:
+            result.append(a)
+        if (da < 0 < db) or (db < 0 < da):
+            v = a + (b-a) * (da / (da-db))
+            v[2] = plane
+            result.append(v)
+    return result
+
+
+def splice(vertices, sections):
+    # Three pieces share the same cross section at both seams. All vertex
+    # attributes are interpolated at the cuts so the donor panel keeps its UVs.
+    new_vertices, new_sections = [], []
+    for triangles in sections:
+        indices = []
+        for triangle in triangles:
+            original = list(vertices[list(triangle)])
+            forward = clip(original, SLICE_REAR, 1)
+            rear = clip(original, SLICE_REAR, -1)
+            insert = clip(forward, SLICE_FRONT, -1)
+            for polygon, shift in ((forward, 0), (rear, EXTENSION), (insert, EXTENSION)):
+                for j in range(1, len(polygon)-1):
+                    tri = np.array((polygon[0], polygon[j], polygon[j+1]))
+                    if np.linalg.norm(np.cross(tri[1,:3]-tri[0,:3], tri[2,:3]-tri[0,:3])) < 1e-10:
+                        continue
+                    tri[:, 2] -= shift
+                    indices.extend(range(len(new_vertices), len(new_vertices)+3))
+                    new_vertices.extend(tri)
+        new_sections.append(indices)
+    return np.array(new_vertices), new_sections
+
+
+def native_mesh(mesh, pose, operation):
+    handler = MeshHandler(mesh)
+    handler.process()
+    pos = np.array(handler.m_Vertices)[:, :3] @ pose[:3, :3].T + pose[:3, 3]
+    normals = np.array(handler.m_Normals)[:, :3] @ np.linalg.inv(pose[:3, :3]) if handler.m_Normals else np.zeros_like(pos)
+    uv = np.array(handler.m_UV0)[:, :2] if handler.m_UV0 else np.zeros((len(pos), 2))
+    vertices = np.column_stack((pos, normals, uv))
+    sections = handler.get_triangles()
+    if operation == 'tank':
+        return splice(vertices, sections)
+    if operation == 'rear':
+        vertices[:, 2] -= EXTENSION
+    return vertices, [np.array(triangles).reshape(-1) for triangles in sections]
+
+
+def write_mesh(path, vertices, sections):
+    assert len(vertices) >= 3 and all(len(s) % 3 == 0 for s in sections)
+    with path.open('wb') as stream:
+        stream.write(struct.pack('<ii', len(vertices), len(sections)))
+        stream.write(np.asarray(vertices, dtype='<f4').tobytes())
+        for section in sections:
+            stream.write(struct.pack('<i', len(section)))
+            stream.write(np.asarray(section, dtype='<i4').tobytes())
+
+
+def truck_batches(path):
+    with path.open('rb') as stream:
+        magic, count = struct.unpack('<ii', stream.read(8))
+        assert magic == 0x32543253
+        for _ in range(count):
+            owner, lod, painted, r, g, b, size, indices = struct.unpack('<iiifffii', stream.read(32))
+            pos = np.frombuffer(stream.read(size * 12), '<f4').reshape(-1, 3)
+            faces = np.frombuffer(stream.read(indices * 4), '<i4')
+            if owner == 2:
+                yield lod, (r, g, b), np.column_stack((pos, np.zeros((size, 5)))), faces
+        assert not stream.read(1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('resources', type=Path)
+    parser.add_argument('trial', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    out = args.output
+    out.mkdir(parents=True, exist_ok=True)
+    source = next(iter(UnityPy.load(str(args.resources)).files.values()))
+    stock = next(o.read() for o in source.objects.values()
+                 if o.type.name == 'GameObject' and o.read().m_Name == 'LocoS282B')
+    root = next(p.component.read() for p in stock.m_Component if p.component.deref().type.name == 'Transform')
+    tree = {path: (t, pose) for path, t, pose in parts(root, np.linalg.inv(matrix(root)))}
+    meshes, materials = [], {}
+
+    def save(vertices, sections, name, group, lod, ids, color=None):
+        file = f'part-{len(meshes)}.bin'
+        write_mesh(out / file, vertices, sections)
+        meshes.append(dict(file=file, name=name, group=group, lod=lod, materials=ids,
+                           red=color[0] if color else 0, green=color[1] if color else 0,
+                           blue=color[2] if color else 0))
+
+    for path, (t, pose) in tree.items():
+        body = path.startswith('/LocoS282B_Body/LOD')
+        lamp = path.endswith('/ext headlights_glass_R')
+        buffer = path in ('/[buffers]/Buffer_RL', '/[buffers]/Buffer_RR')
+        chain = path.startswith('/[buffers]/BuffersAndChainRig/ChainCoupler/')
+        if not body and not lamp and not buffer and not chain:
+            continue
+        filt = component(t, 'MeshFilter')
+        if not filt:
+            continue
+        mesh = filt.read().m_Mesh.read()
+        name = mesh.m_Name
+        lod = int(path.split('/')[2][-1]) if body else -1
+        operation = 'tank' if body and name.split('_LOD')[0] == 's282_tender' else 'rear' if lamp or buffer or chain or 'buffer_stems' in name else None
+        if body and lod >= 2:  # These native shells combine the rear hardware with the tank.
+            operation = 'tank'
+        vertices, sections = native_mesh(mesh, pose, operation)
+        renderer = component(t, 'MeshRenderer').read()
+        ids = [p.m_PathID for p in renderer.m_Materials]
+        save(vertices, sections, name, 'preview' if buffer or chain else 'body', lod, ids)
+        for pointer in renderer.m_Materials:
+            if pointer.m_PathID in materials:
+                continue
+            mat = pointer.read()
+            record = dict(id=pointer.m_PathID)
+            for key, tex in mat.m_SavedProperties.m_TexEnvs:
+                if key in ('_MainTex', '_MetallicGlossMap') and tex.m_Texture.m_PathID:
+                    texture = tex.m_Texture.read()
+                    file = f'{texture.m_Name}.png'
+                    texture.image.save(out / file)
+                    record['main' if key == '_MainTex' else 'metal'] = file
+            materials[pointer.m_PathID] = record
+
+    collision_boxes = []
+    for kind in ('collision', 'walkable', 'items', 'camera dampening'):
+        for path, (t, pose) in tree.items():
+            if not path.startswith('/[colliders]/[' + kind + ']/'):
+                continue
+            filt = component(t, 'MeshCollider')
+            if filt:
+                mesh = filt.read().m_Mesh.read()
+                vertices, sections = native_mesh(mesh, pose, 'tank')
+                save(vertices, sections, kind, 'contact', 0, [])
+            box = component(t, 'BoxCollider')
+            if box:
+                obj = box.read()
+                center = pose[:3, :3] @ xyz(obj.m_Center) + pose[:3, 3]
+                size = np.abs(pose[:3, :3]) @ xyz(obj.m_Size)
+                center[2] -= EXTENSION / 2
+                size[2] += EXTENSION
+                collision_boxes.append(dict(name=kind, center=center.tolist(), size=size.tolist()))
+
+    for lod, color, vertices, faces in truck_batches(args.trial):
+        save(vertices, [faces], 'Turbine trailing truck frame', 'truck', lod, [], color)
+    # Keep the turbine's 880 mm spoked wheelsets. The game rotates the mesh
+    # around the native axle pivot; it does not rotate the truck frame.
+    for lod, ident in enumerate((5080, 3415)):
+        mesh = source.objects[ident].read()
+        scale = np.diag((1, RADIUS/.575, RADIUS/.575, 1))
+        vertices, sections = native_mesh(mesh, scale, None)
+        save(vertices, sections, mesh.m_Name, 'wheel', lod, [])
+    assert len([m for m in meshes if m['group'] == 'truck']) >= 2
+
+    def anchor(path):
+        return tree[path][1][:3, 3].tolist()
+
+    anchors = {p: anchor(p) for p in ('/[coupler front]', '/[coupler rear]', '/[buffers]',
+                                     '/LocoS282B_Headlights/RearSide/LightHigh', '/BogieF', '/BogieR')}
+    (out / 'geometry.json').write_text(json.dumps(dict(
+        extension=EXTENSION, front=anchors['/[coupler front]'][2],
+        rear=anchors['/[coupler rear]'][2]-EXTENSION, frontTruck=TRUCKS[0], rearTruck=TRUCKS[1],
+        radius=RADIUS, pitch=PITCH, meshes=meshes, materials=list(materials.values()),
+        lamp=list(np.array(anchors['/LocoS282B_Headlights/RearSide/LightHigh'])-[0,0,EXTENSION]),
+        collisionBoxes=collision_boxes,
+    ), indent=2))
+    print(anchors)
+    print(f'{len(meshes)} meshes, {len(materials)} materials')
+
+
+if __name__ == '__main__':
+    main()
