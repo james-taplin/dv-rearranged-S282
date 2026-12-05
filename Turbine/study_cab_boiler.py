@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -21,15 +22,26 @@ from build_reservoir_mounts import fit_tank, mount
 
 
 WINDOW_SHIFT = .100
-RADIAL_GROWTH = .075
-BOILER_AXIS_Y = 2.607
-REAR_JOIN_Z, FULL_RADIUS_Z = .950, 2.680
 WINDOW_RIM = (
     (.89728, 2.56013), (.97235, 2.44332), (1.07490, 2.40056),
     (1.17745, 2.44332), (1.25253, 2.56013), (1.28001, 2.71971),
     (1.25253, 2.87928), (1.17745, 2.99610), (1.07490, 3.03885),
     (.97235, 2.99610), (.89728, 2.87928), (.86980, 2.71971),
 )
+
+
+def wide_boiler_profile():
+    source = (Path(__file__).resolve().parents[1] / 'RearrangedS282' / 'WideBoilerBarrel.cs').read_text()
+    constants = {name: float(value) for name, value in
+                 re.findall(r'internal const float (\w+) = ([\d.]+)f;', source)}
+    stations = re.search(r'TaperStations\s*=\s*\{([^}]+)\}', source).group(1).split(',')
+    taper = tuple(constants[name] if name in constants else float(name.removesuffix('f'))
+                  for name in map(str.strip, stations))
+    return constants['AxisY'], constants['RadialGrowth'], taper
+
+
+BOILER_AXIS_Y, RADIAL_GROWTH, TAPER_STATIONS = wide_boiler_profile()
+REAR_JOIN_Z, FULL_RADIUS_Z = TAPER_STATIONS[0], TAPER_STATIONS[-1]
 
 
 def load_lod(directory, lod):
@@ -76,7 +88,7 @@ def stretch(geometry, delta, growth=0):
 
     if growth:
         # Add rings through the rear taper even where the donor has long spans.
-        spans += [(z, z, 0) for z in (REAR_JOIN_Z, 1.30, 1.65, 2, 2.35, FULL_RADIUS_Z)]
+        spans += [(z, z, 0) for z in TAPER_STATIONS]
     points, faces = [], []
     for polygon in transform_faces(*geometry, spans, position):
         faces.append(tuple(range(len(points), len(points) + len(polygon))))

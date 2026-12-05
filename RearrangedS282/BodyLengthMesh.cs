@@ -65,8 +65,11 @@ namespace RearrangedS282
                 bool turbinePilot = turbineBody && (part == "s282a_pilot_frame" || part == "s282a_pilot");
                 bool turbineCoarse = turbineBody && part == "s282_locomotive_body_LOD2";
                 bool turbineComposite = turbineCoarse || turbineBody && part.Contains("collider");
+                bool turbineBoiler = turbineBody && (part == "s282a_body" || turbineCoarse ||
+                    part == "s282_body_player_collider" || part == "s282_body_item_collider");
                 int relievedRibs = 0;
                 int coarseStacks = 0;
+                int widenedShells = 0;
                 islands |= turbinePilot;
                 if (turbineBody && (part == "s282a_air_tank_r" || part == "s282a_air_tank_l" || part == "s282a_stack"))
                 {
@@ -112,6 +115,13 @@ namespace RearrangedS282
                         else if(bounds.size.z<.25f)shift=layout.MapZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
 #if B99_TURBINE_TRIAL
+                        if (turbineBoiler && WideBoilerBarrel.IsShell(bounds))
+                        {
+                            section = ArticulatedFrameClipper.SubdivideAtZ(section, WideBoilerBarrel.TaperStations);
+                            owned.Add(section);
+                            WideBoilerBarrel.Widen(section);
+                            widenedShells++;
+                        }
                         if (turbineCoarse && TurbineBodyFit.IsCoarseStack(bounds))
                         {
                             SeatTurbineStackHood(section);
@@ -192,6 +202,8 @@ namespace RearrangedS282
                         throw new InvalidOperationException("Expected two measured native ribs behind the turbine pilot.");
                     if (turbineCoarse && coarseStacks != 1)
                         throw new InvalidOperationException("Expected one measured native stack in the turbine coarse body.");
+                    if (turbineBoiler && widenedShells != 1)
+                        throw new InvalidOperationException("Expected one measured native boiler shell in " + part + ".");
 #endif
                 }
                 else

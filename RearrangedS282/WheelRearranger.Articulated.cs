@@ -791,6 +791,30 @@ namespace RearrangedS282
         }
 
 #if B99_TURBINE_TRIAL
+        internal static Mesh SubdivideAtZ(Mesh source, IReadOnlyList<float> stations)
+        {
+            // Keep both sides, cutting before the radial deformation so long
+            // native triangles follow the taper with matching UVs at the seams.
+            return Rewrite(source, (triangle, emit) =>
+            {
+                IReadOnlyList<Vertex> polygon = triangle;
+                foreach (float z in stations)
+                {
+                    bool behind = false, ahead = false;
+                    foreach (var v in polygon)
+                    {
+                        behind |= v.position.z < z;
+                        ahead |= v.position.z > z;
+                    }
+                    if (!behind || !ahead) continue;
+                    var plane = Vector3.forward * z;
+                    emit(ClipPolygon(polygon, plane, Vector3.back));
+                    polygon = ClipPolygon(polygon, plane, Vector3.forward);
+                }
+                emit(polygon);
+            }, " boiler taper stations");
+        }
+
         internal static Mesh OpenBoardRisers(Mesh source, IReadOnlyList<Bounds> openings)
         {
             return Rewrite(source, (triangle, emit) => Cut(triangle, 0, emit), " turbine riser openings");

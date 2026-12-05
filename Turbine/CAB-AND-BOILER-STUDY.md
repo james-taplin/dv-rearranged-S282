@@ -20,10 +20,15 @@ late-loading `BodyLengthCab` are the integration points for an accepted fit.
 
 ## 6-8-6 Turbine boiler
 
-The mock-up uses **75 mm of radial growth** on the main boiler and smokebox.
+The shared source profile uses **75 mm of radial growth** on the main boiler and smokebox.
 The radius blends back to native through car Z 2.680–0.950 m to keep the
 firebox/cab seam seated. The existing 2.40 m longitudinal stretch supplies the
-body length. The mock-up measures exterior geometry only.
+body length. Arrangement 56 now applies this profile in its existing mesh
+conversion to the two split bodies, fused LOD2, and the player/item body
+contact meshes. The save recipe and boiler simulation diameter are unchanged.
+James requested holding the build after committing the shape.
+The offline export check found one matching shell in each of the five inputs
+and verified the unchanged rear join and the full 75 mm radial increase.
 
 - The new shell intersects both raised reservoir barrels and their retaining
   bands in both split LODs. Moving the tank assemblies 50 mm outboard clears
@@ -43,9 +48,11 @@ body length. The mock-up measures exterior geometry only.
 
 The concept combines Simple Simon's two four-coupled engines and nominal
 1.20 m drivers with Little Boy's two two-axle carrying trucks and 1.20 m
-engine setback. Both concepts use the same trial cab aperture and profile.
+engine setback. The Fat Fellow authoring model reads the same wide-boiler
+profile as the Turbine. Its cab aperture is still the study proposal.
 Fat Fellow retains a conventional stack and omits the turbine fittings.
-The carrying wheels, frame rails and rods are layout envelopes.
+The carrying wheels, frame rails and rods are layout envelopes. Fat Fellow
+has no runtime arrangement ID.
 
 The sketch puts the hinge at car Z 2.752 m and the cab face midway between
 the trailing axles. That gives a provisional 6.222 m extension and 19.782 m
@@ -63,6 +70,6 @@ blender --background --factory-startup --python-exit-code 1 --python Turbine/stu
 ```
 
 The output contains an editable local Blender study and five matched or
-orthographic previews. The source checkpoint contains the generator and
-measurements. Runtime integration, packaging, installation and gameplay
+orthographic previews. The source checkpoints contain the shared profile,
+generator and measurements. Compilation, packaging, installation and gameplay
 testing are pending.

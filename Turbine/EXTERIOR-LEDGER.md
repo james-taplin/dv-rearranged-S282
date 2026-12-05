@@ -151,4 +151,8 @@ Both 330 mm steam risers now continue through the native smokebox shell at full 
 
 ## Cab windows and wider boiler study
 
-The 3.2.x [offline fit for the Turbine and 4-8-8-4 Fat Fellow](CAB-AND-BOILER-STUDY.md) measures a 100 mm outboard cab-window move and a 150 mm increase in boiler diameter. The turbine reservoirs and smokebox collars need refitting before the wider shell is integrated.
+The 3.2.x [fit for the Turbine and 4-8-8-4 Fat Fellow](CAB-AND-BOILER-STUDY.md)
+now uses a shared 150 mm wider boiler profile in the arrangement 56 source
+and the Fat Fellow concept. The 100 mm outboard cab windows remain an offline
+study. The turbine reservoirs and smokebox collars still need refitting.
+James requested holding the build at this source checkpoint.
