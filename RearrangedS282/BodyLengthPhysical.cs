@@ -244,10 +244,15 @@ namespace RearrangedS282
                         if(Mathf.Abs(front-rear)>.00001f)
                         {
                             var axis=fromCar.MultiplyVector(Vector3.forward*(front-rear));
-                            if(Mathf.Abs(axis.x)+Mathf.Abs(axis.y)>.0001f)throw new InvalidOperationException("An unmeasured rotated body box crosses a length cut: "+box.name);
-                            size.z+=axis.z;
+                            float ax=Mathf.Abs(axis.x),ay=Mathf.Abs(axis.y),az=Mathf.Abs(axis.z);
+                            if(ax+ay<=.0001f)size.z+=axis.z;
+                            // A box turned a quarter turn (the native front-step ClimbingTriggers,
+                            // car Z 10.705..11.345) runs along the car on its own X or Y axis.
+                            else if(ay+az<=.0001f)size.x+=Mathf.Sign(front-rear)*ax;
+                            else if(ax+az<=.0001f)size.y+=Mathf.Sign(front-rear)*ay;
+                            else throw new InvalidOperationException("An unmeasured rotated body box crosses a length cut: "+box.name);
                         }
-                        if(size.z<=.001f)throw new InvalidOperationException("Body contact box collapsed: "+box.name);
+                        if(size.x<=.001f||size.y<=.001f||size.z<=.001f)throw new InvalidOperationException("Body contact box collapsed: "+box.name);
                         Plan(box.transform,()=>box.center,v=>box.center=v,center,BodyLengthRecipe.Near);
                         Plan(box.transform,()=>box.size,v=>box.size=v,size,BodyLengthRecipe.Near);
                     }
