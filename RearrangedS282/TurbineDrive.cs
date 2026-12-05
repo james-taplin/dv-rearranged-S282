@@ -1,4 +1,5 @@
 #if B99_TURBINE_TRIAL
+using System;
 using DV.Simulation.Cars;
 using LocoSim.Implementations;
 using UnityEngine;
@@ -29,21 +30,41 @@ namespace RearrangedS282
         private float admission;
         private int direction;
         private bool ownsTorque;
-        internal TurbineAudio Audio;
+        internal TurbineAudio Audio { get; private set; }
         internal bool ReverseEngaged => direction < 0;
         internal float RotorRpm { get; private set; }
         internal float ExhaustKgPerSecond { get; private set; }
         internal float Load { get; private set; }
 
-        internal TurbineDrive(TrainCar car, DrivingForce force, CompoundMainEngine engine)
+        private TurbineDrive(TrainCar car, DrivingForce force, CompoundMainEngine engine)
         {
             this.car = car;
             this.force = force;
             this.engine = engine;
         }
 
+        internal static TurbineDrive Bind(TrainCar car, DrivingForce force, ReciprocatingSteamEngine engine)
+        {
+            if (!(engine is CompoundMainEngine main) || force == null)
+                throw new InvalidOperationException("The native S282 turbine simulation is unavailable.");
+            var drive = new TurbineDrive(car, force, main);
+            main.Turbine = drive;
+            try
+            {
+                drive.Audio = TurbineAudio.Create(car, drive, main.chuffEventReadOut.id);
+                ArticulatedEffects.StopTurbineChuffs(car, drive.Audio);
+                main.chuffFrequencyReadOut.Value = 0f;
+                return drive;
+            }
+            catch
+            {
+                drive.Release();
+                throw;
+            }
+        }
+
         internal bool CanDrive => engine.Turbine == this && car != null && force != null &&
-            Audio != null && MultiplayerSync.IsSimulationAuthority && !MultiplayerSync.InSession;
+            MultiplayerSync.IsSimulationAuthority && !MultiplayerSync.InSession;
         internal bool OwnsTorque => ownsTorque && CanDrive;
 
         internal void Tick(float delta)
@@ -132,13 +153,27 @@ namespace RearrangedS282
             engine.Turbine = null;
             if (Audio != null) Audio.Release();
             Audio = null;
+            // The boiler still consumes the last recorded intake on its next tick.
+            StopTorque();
+        }
+
+        internal void SuspendOutput()
+        {
+            StopTorque();
+            if (!MultiplayerSync.IsSimulationAuthority) return;
+            engine.intakeFlowReadOut.Value = 0f;
+            engine.intakeFlowNormalizedReadOut.Value = 0f;
+        }
+
+        private void StopTorque()
+        {
             if (ownsTorque && MultiplayerSync.IsSimulationAuthority)
             {
                 engine.torqueOut.Value = 0f;
                 engine.torqueVelocity = 0f;
                 engine.exhaustFlowReadOut.Value = 0f;
-                // The boiler still consumes the last recorded intake on its next tick.
             }
+            admission = 0f;
             ownsTorque = false;
         }
     }

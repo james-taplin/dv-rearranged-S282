@@ -94,7 +94,7 @@ namespace RearrangedS282
             if (id == (int)WheelArrangementType.s686Turbine &&
                 (MultiplayerSync.InSession || (!requestBodyLength && BodyLayout?.Arrangement != id)))
             {
-                LastConventionalError = "The 6-8-6 turbine trial requires a single-player physical body conversion.";
+                LastConventionalError = "The 6-8-6 S2 Turbine Conversion requires a single-player physical body conversion.";
                 return false;
             }
 #endif
@@ -206,7 +206,7 @@ namespace RearrangedS282
                     SuspendSteamConnections();
                     SuspendEasyRiderGeometry();
 #if B99_TURBINE_TRIAL
-                    SuspendTurbineTrial();
+                    SuspendTurbine();
 #endif
                     SuspendConnectingRodSpacing();
                     RestoreCylinderCasings();
@@ -248,7 +248,7 @@ namespace RearrangedS282
                         {
                             ApplyLegacyGeometry(id);
 #if B99_TURBINE_TRIAL
-                            if (id == (int)WheelArrangementType.s686Turbine) ApplyTurbineTrial();
+                            if (id == (int)WheelArrangementType.s686Turbine) ApplyTurbine();
 #endif
                             if (EasyRiderBogiePlacement.IsSelected(id)) ApplyEasyRiderGeometry();
 #if B99_STIRLING_SINGLE
@@ -384,7 +384,8 @@ namespace RearrangedS282
                         !ArticulatedEffects.IsOwnedPresentation(r.transform)));
                 BodyLengthPresentation.RefreshGadgetContacts(loco);
 #if B99_TURBINE_TRIAL
-                if (currentWA == WheelArrangementType.s686Turbine) turbineForce?.BindDrive(MainSteamEngine());
+                if (currentWA == WheelArrangementType.s686Turbine)
+                    turbineDrive = TurbineDrive.Bind(loco, sim.drivingForce, MainSteamEngine());
 #endif
 #if B99_DIAGNOSTICS
                 LogStage2State("arrangement applied");
@@ -446,7 +447,7 @@ namespace RearrangedS282
             EasyRiderBogiePlacement.Prepare(loco, false)?.Invoke();
             SuspendEasyRiderGeometry();
 #if B99_TURBINE_TRIAL
-            SuspendTurbineTrial();
+            SuspendTurbine();
 #endif
             loco.GetComponent<BodyMassPhysics>()?.RestoreStock();
             BodyLengthPresentation.Suspend(loco);
@@ -520,7 +521,7 @@ namespace RearrangedS282
             SuspendSteamConnections();
             SuspendEasyRiderGeometry();
 #if B99_TURBINE_TRIAL
-            SuspendTurbineTrial();
+            SuspendTurbine();
 #endif
             DisposeConnectingRodSpacing();
             DisposeDriverLayouts();

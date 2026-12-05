@@ -170,3 +170,14 @@ Offline Blender checks confirmed the pipe and collar joints, board aperture
 fit, and clearance from the raised reservoirs and air fittings at both
 export detail levels. The trial exporter verified 28 batches and 276,630
 triangles. The installed mod awaits a new trial build.
+
+## S2 Turbine Conversion
+
+Arrangement 56 is included in the normal Stage 3 build and appears as
+“6-8-6 S2 Turbine Conversion” on the radio. The single-player physical
+conversion binds turbine drive, gearbox sound and exhaust sound automatically.
+The optional toggle and former piston-force fallback are retired.
+
+James's 3.2.0.7 report passed 106 running-gear cases and 156 body conversions,
+including two selections each of arrangements 56 and 57. That run predates
+the straight risers and automatic turbine drive and sound.

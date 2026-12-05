@@ -209,7 +209,7 @@ namespace RearrangedS282
 			"4-2-2 Stirling Single",
 			"2-8-8-2 Simple Simon",
 #if B99_TURBINE_TRIAL
-			"6-8-6 Turbine (experimental)",
+			"6-8-6 S2 Turbine Conversion",
 			"4-8-8-4 Fat Fellow",
 #endif
 			/*"2-6-8-0",
@@ -275,7 +275,7 @@ namespace RearrangedS282
 			6,//"4-2-2 Stirling Single",
 			4,//"2-8-8-2 Simple Simon",
 #if B99_TURBINE_TRIAL
-			12,//"6-8-6 Turbine (experimental)",
+			12,//"6-8-6 S2 Turbine Conversion",
 			8,//"4-8-8-4 Fat Fellow",
 #endif
 		};

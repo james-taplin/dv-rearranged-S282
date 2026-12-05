@@ -31,12 +31,9 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
             if (Turbine != null)
             {
-                if (Turbine.CanDrive)
-                {
-                    if (delta > 0f) Turbine.Tick(delta);
-                    return;
-                }
-                Turbine.Release();
+                if (!Turbine.CanDrive) Turbine.SuspendOutput();
+                else if (delta > 0f) Turbine.Tick(delta);
+                return;
             }
 #endif
             if(!Circuit.Active){base.Tick(delta);return;}

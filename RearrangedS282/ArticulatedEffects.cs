@@ -718,7 +718,8 @@ namespace RearrangedS282
                 var slot = Chuffs.GetValue(__instance, _ => new ChuffBinding { Controller = __instance });
                 slot.Car = car; slot.Flow = simFlow; slot.Ready = true;
 #if B99_TURBINE_TRIAL
-                var turbine = car?.SimController?.drivingForce?.GetComponent<TurbineTrialForce>()?.ActiveAudio;
+                var main = car?.GetComponent<ArticulatedSimulation>()?.MainEngine as CompoundMainEngine;
+                var turbine = main?.Turbine?.Audio;
                 if (turbine != null && ReferenceEquals(simFlow, car.SimController.simFlow))
                     Safe(() => turbine.StopNativeChuffs(__instance));
 #endif

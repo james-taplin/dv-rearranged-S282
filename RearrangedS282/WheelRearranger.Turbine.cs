@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using DV.Simulation.Cars;
 using DV.Wheels;
-using HarmonyLib;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -16,7 +15,7 @@ namespace RearrangedS282
         private const float TurbinePinShoulderX = .921f;
         private const float TurbinePinEndX = 1.01269f;
         private Transform[] turbineFront, turbineRear;
-        private TurbineTrialForce turbineForce;
+        private TurbineDrive turbineDrive;
         private readonly List<Object> turbineObjects = new List<Object>();
         private readonly List<GameObject> turbineRoots = new List<GameObject>();
         private readonly List<(MeshFilter Filter, Mesh Original)> turbineRods =
@@ -29,7 +28,7 @@ namespace RearrangedS282
         private ExplosionModelHandler turbineExplosion;
         private ThreeCylinderFrontSteps.Result turbineToolboxLids;
 
-        private void ApplyTurbineTrial()
+        private void ApplyTurbine()
         {
             var move = transform.TransformVector(Vector3.back * TurbineBodyFit.DriverSetback);
             foreach (var drive in new[] { driveL, driveR }) drive.position += move;
@@ -45,9 +44,6 @@ namespace RearrangedS282
 
             PlaceTurbineTrucks();
             LoadTurbineMeshes();
-            turbineForce = loco.SimController.drivingForce.gameObject.GetComponent<TurbineTrialForce>() ??
-                loco.SimController.drivingForce.gameObject.AddComponent<TurbineTrialForce>();
-            turbineForce.Car = loco;
         }
 
         private void ApplyTurbineMotion()
@@ -175,7 +171,7 @@ namespace RearrangedS282
             var housing = BodyLengthLayout.Resolve(transform, "[colliders]/[bogies]");
             var capsules = housing != null ? housing.GetComponents<CapsuleCollider>()
                 .OrderBy(c => transform.InverseTransformPoint(c.transform.TransformPoint(c.center)).z).ToArray() : Array.Empty<CapsuleCollider>();
-            if (capsules.Length != 2) throw new InvalidOperationException("Native turbine-trial bogie capsules are unavailable.");
+            if (capsules.Length != 2) throw new InvalidOperationException("Native S2 Turbine bogie capsules are unavailable.");
             PlaceInspectionCapsule(capsules[0], -.68f, .44f);
             PlaceInspectionCapsule(capsules[1], 9.51f, .375f);
         }
@@ -217,7 +213,7 @@ namespace RearrangedS282
         {
             string path = Path.Combine(Main.ModPath, "assets", "Turbine", "trial.mesh");
             var shader = Shader.Find("Standard");
-            if (shader == null) throw new InvalidOperationException("The turbine trial's Standard material is unavailable.");
+            if (shader == null) throw new InvalidOperationException("The S2 Turbine's Standard material is unavailable.");
             var body = transform.Find("LocoS282A_Body");
             turbinePaintSource = body.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == "s282a_dry_pipe_l");
             turbinePaintMaterial = turbinePaintSource?.sharedMaterial;
@@ -250,7 +246,7 @@ namespace RearrangedS282
                     indices[i] = reader.ReadInt32();
                     if (indices[i] < 0 || indices[i] >= size) throw new InvalidDataException("Invalid turbine mesh index.");
                 }
-                var geometry = new Mesh { name = "S282 turbine trial geometry", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                var geometry = new Mesh { name = "S282 S2 Turbine geometry", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 turbineObjects.Add(geometry);
                 geometry.vertices = vertices;
                 geometry.triangles = indices;
@@ -263,7 +259,7 @@ namespace RearrangedS282
                     geometry.uv = uv;
                     geometry.RecalculateTangents();
                 }
-                var root = new GameObject("[S282 turbine trial] " + part);
+                var root = new GameObject("[S282 S2 Turbine] " + part);
                 root.layer = turbinePaintSource.gameObject.layer;
                 turbineRoots.Add(root);
                 root.transform.SetParent(owner == 1 ? frontBogie : owner == 2 ? rearBogie : transform, false);
@@ -346,11 +342,12 @@ namespace RearrangedS282
             explosionMaterials?.UpdateRecoveryMaterials(turbinePaint);
         }
 
-        private void SuspendTurbineTrial()
+        private void SuspendTurbine()
         {
             turbineToolboxLids?.Restore();
             turbineToolboxLids = null;
-            if (turbineForce != null) turbineForce.Unbind();
+            turbineDrive?.Release();
+            turbineDrive = null;
             turbineFront = turbineRear = null;
             // The body is bound last and must release the wheel renderers first.
             for (int i = turbineLods.Count - 1; i >= 0; i--)
@@ -381,84 +378,5 @@ namespace RearrangedS282
         }
     }
 
-    // Retain native steam demand and brakes. Apply the trial force envelope
-    // before the game's own slip, slide and adhesion limits and bogie forces.
-    internal sealed class TurbineTrialForce : MonoBehaviour
-    {
-        internal TrainCar Car;
-        private TurbineDrive drive;
-        internal TurbineAudio ActiveAudio => drive?.CanDrive == true ? drive.Audio : null;
-
-        internal void BindDrive(LocoSim.Implementations.ReciprocatingSteamEngine engine)
-        {
-            drive?.Release();
-            drive = null;
-            if (!Main.settings.turbineDriveAndSound || MultiplayerSync.InSession) return;
-            if (!(engine is CompoundMainEngine main))
-            {
-                Main.Logger.Warning("Arrangement 56 turbine engine is unavailable. Using the original force trial.");
-                return;
-            }
-            try
-            {
-                drive = new TurbineDrive(Car, GetComponent<DrivingForce>(), main);
-                drive.Audio = TurbineAudio.Create(Car, drive, main.chuffEventReadOut.id);
-                main.Turbine = drive;
-                ArticulatedEffects.StopTurbineChuffs(Car, drive.Audio);
-            }
-            catch (Exception ex)
-            {
-                drive?.Release();
-                drive = null;
-                Main.Logger.LogException("Turbine sound setup failed. Using the original arrangement 56 trial", ex);
-            }
-        }
-
-        internal void Unbind()
-        {
-            OnDisable();
-            Car = null;
-        }
-
-        private void OnDisable()
-        {
-            drive?.Release();
-            drive = null;
-        }
-
-        internal static float Limit(float native, float speed)
-        {
-            float velocity = Math.Abs(speed);
-            float limit = native < 0 ? Math.Min(125000f, 650000f / Math.Max(velocity, 1f)) :
-                Math.Min(180000f, 2400000f / Math.Max(velocity, 1f));
-            if (native < 0 && speed < 0f) limit *= Math.Max(0f, Math.Min(1f, (12f - velocity) / 2f));
-            return native < 0 ? -Math.Min(-native, limit) : Math.Min(native, limit);
-        }
-
-        private static float LimitSelected(float force, DrivingForce component)
-        {
-            var trial = component.GetComponent<TurbineTrialForce>();
-            return trial?.Car == null || trial.drive?.OwnsTorque == true ? force :
-                Limit(force, trial.Car.GetForwardSpeed());
-        }
-
-        internal static void Register(Harmony harmony) => harmony.CreateClassProcessor(typeof(ForcePatch)).Patch();
-
-        [HarmonyPatch(typeof(DrivingForce), "FixedUpdate")]
-        private static class ForcePatch
-        {
-            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-            {
-                var code = instructions.ToList();
-                var field = AccessTools.Field(typeof(DrivingForce), nameof(DrivingForce.generatedForce));
-                int index = code.FindIndex(i => i.StoresField(field));
-                if (index < 0 || code.Skip(index + 1).Any(i => i.StoresField(field)))
-                    throw new InvalidOperationException("Unexpected native DrivingForce force assignment.");
-                code.Insert(index, new CodeInstruction(System.Reflection.Emit.OpCodes.Ldarg_0));
-                code.Insert(index + 1, CodeInstruction.Call(typeof(TurbineTrialForce), nameof(LimitSelected)));
-                return code;
-            }
-        }
-    }
 }
 #endif

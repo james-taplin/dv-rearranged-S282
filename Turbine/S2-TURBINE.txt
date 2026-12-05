@@ -1,0 +1,9 @@
+REARRANGED S282 B99 — 6-8-6 S2 TURBINE CONVERSION
+
+In single player, select 6-8-6 S2 Turbine Conversion in Wheel Rearranger on
+the comms radio. Use a stationary, serviced S282 on clear, level track with
+the regulator closed. Keep the tender's rear coupling free.
+
+The conversion automatically uses the turbine steam drive and sound set.
+Close the regulator and stop before selecting ahead or reverse. Braking
+and adhesion use the native S282 systems.

@@ -46,9 +46,6 @@ namespace RearrangedS282
 			try
 			{
 				var stage2Harmony = new Harmony(modEntry.Info.Id);
-#if B99_TURBINE_TRIAL
-				TurbineTrialForce.Register(stage2Harmony);
-#endif
 #if B99_ALL_STANDARD
 				settings = Settings.Load<Settings>(modEntry);
 				if (settings.MigrateSpawnPool()) settings.Save(modEntry);
