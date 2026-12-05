@@ -1,3 +1,14 @@
+## 5 December 2026: 3.2.0.10 Fat Fellow fix installed (3.2.x-indev 025524c1; committed and installed; not pushed or published)
+
+James's 3.2.0.9 structural run failed at body case 56 -> 57: `An unmeasured rotated body box crosses a length cut: ClimbingTrigger`. All 106 running-gear cases and the first 95 body changes passed, and the suite stopped there.
+- Cause: since `38435f36` the Fat Fellow stretches car Z 10.70..11.35 (pilot footplate), the exact span of the native front-step ClimbingTriggers (`[walkable]/Ladders/Ladder (2)` and `(3)`). They are turned 90 degrees, so the car's forward axis is their local X, and BodyLengthPhysical only stretched local Z.
+- Fix (`025524c1`): stretch whichever local axis is aligned with car forward. Other rotations still refuse; Z-aligned boxes are unchanged.
+- Offline: StructuralMatrix, BodyLength, BodyRestore (1,946 on the new core, `-AllowOtherVersion`), RadioSettings, Multiplayer, SpawnOwnership, RandomLifecycle and CatalogueContinuity pass. No offline check runs this box path on the native colliders.
+
+Packaged in `build/release-3.2.0.10-fat-fellow-fix`: the 3.2.0.9 package with the new DLLs, Info.json 3.2.0.10, `docs/3.2.0.10` and `README-3.2.0.10.txt` (48 files, SHA256 59DCAE9D...). A copy is on the Desktop. Installed with the game closed: only Info.json and both DLLs were overwritten (3.2.0.9 copies in `install-backup-3.2.0.9`). Settings.xml was preserved. Receipt: `install-receipt.json`. The 3.2.0.9 ZIP is the rollback.
+
+A full structural run is pending (including 56 -> 57 and the rest of the body suite), along with the tender swaps, S2 Turbine drive and sound, and the Fat Fellow in game.
+
 ## 5 December 2026: 3.2.0.9 Tender Selection installed for testing (3.2.x-indev 326d2185; committed docs; installed; not pushed or published)
 
 The 3.2.0.9 ZIP was built from `326d2185` (tender choices wired into radio reapply) with the Stage 3 build, and left in `outputs/` without a handover entry or receipt. Review on 5 December:
