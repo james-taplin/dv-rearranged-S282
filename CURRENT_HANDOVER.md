@@ -1,3 +1,11 @@
+## 5 December 2026: tender sweep split into its own test; 3.2.0.14 staged (3.2.x-indev; committed and packaged; not installed, pushed or published)
+
+The tender sweep added in 3.2.0.13 no longer runs inside the full structural test. `Stage2RuntimeChecks.BeginTenderSweep` runs it alone (`RunTenderSuite` in `Stage2RuntimeChecks.Tenders.cs`) and writes `stage2-runtime-checks-tenders.json`. The UMM settings show a RUN TENDER SWEEP TEST button under the articulated-body button. `RunAll` and `RunBodySuite` are back to their 3.2.0.12 pass and status logic.
+
+Validators: RadioSettings (730 checks, including the new button), StructuralReadiness (309; harness given the `TenderSweepOnly` flag and a `RunTenderSuite` stub), Multiplayer, StructuralMatrix, SpawnOwnership, RandomLifecycle, BodyLength, CatalogueContinuity and BodyRestore pass. BodyTransitionChecks, ReviewRepairs and TriplexTenderIntegration still fail for the earlier reasons recorded in this handover.
+
+Packaged in `build/release-3.2.0.14-tender-sweep-button` (48 files, SHA256 041544277F...) with a copy on the Desktop. **Not installed**: 3.2.0.13 is still the installed build. The new button has not been run in game.
+
 ## 5 December 2026: structural tender sweep; 3.2.0.13 installed (3.2.x-indev; committed and installed; not pushed or published)
 
 James asked for the structural test to sweep every tender option per arrangement alongside the powered tender. The running-gear matrix keeps a stock body, and tender swaps only happen on the radio body path, so the sweep is a new stage after the body suite (`Stage2RuntimeChecks.Tenders.cs`).

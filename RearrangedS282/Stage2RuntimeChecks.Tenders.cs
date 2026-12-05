@@ -13,8 +13,10 @@ namespace RearrangedS282
     // Tender sweep (James, 5 Dec 2026): every arrangement through every tender
     // choice on the radio's body path, as a player applies them: Short, Venti,
     // Powered where the arrangement supports it, then Regular. Swaps replace the
-    // tender vehicle, so this runs after the body suite and restores the starting
-    // arrangement and tender choice at the end (the tender car gets a new ID).
+    // tender vehicle. It has its own settings button and report
+    // (stage2-runtime-checks-tenders.json), apart from the full structural test,
+    // and restores the starting arrangement and tender choice at the end (the
+    // tender car gets a new ID).
     internal static partial class Stage2RuntimeChecks
     {
         internal static Settings.TenderChoice[] TenderSweepChoices(int id)
@@ -84,12 +86,23 @@ namespace RearrangedS282
             }
         }
 
-        internal static string TenderSweepStatus(JObject report)
+        internal static string TenderSweepCount(JObject report)
         {
             var sweep=report["tenderSweep"] as JObject;
-            if(sweep==null)return "";
-            int done=(sweep["changes"] as JArray)?.Count(r=>(bool?)r["passed"]==true)??0;
-            return " Tender sweep: "+done+"/"+(int?)sweep["expectedChanges"]+((bool?)sweep["verified"]==true?" passed.":" failed.");
+            int done=(sweep?["changes"] as JArray)?.Count(r=>(bool?)r["passed"]==true)??0;
+            return done+"/"+((int?)sweep?["expectedChanges"]??0);
+        }
+
+        private static IEnumerator RunTenderSuite(WheelRearranger runner,TrainCar subject,TrainCar control)
+        {
+            var report=new JObject{["version"]=Main.RunningVersion,["mode"]="tender sweep",["subject"]=subject.ID,["control"]=control.ID,["passed"]=false};
+            yield return RunTenderSweep(runner,subject,control,report);
+            report["passed"]=(bool?)report["aborted"]!=true&&(bool?)report["tenderSweep"]?["verified"]==true;
+            WriteReport(report);
+            Running=false;
+            Status=((bool)report["passed"]?"Tender sweep passed":(bool?)report["aborted"]==true?"Tender sweep stopped: "+(string)report["error"]:
+                "Tender sweep failed; see stage2-runtime-checks-tenders.json and the game log")+" ("+TenderSweepCount(report)+" changes).";
+            Main.Logger.Log(Status);
         }
 
         private static IEnumerator RunTenderSweep(WheelRearranger runner,TrainCar subject,TrainCar control,JObject report)

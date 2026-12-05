@@ -189,7 +189,7 @@ namespace RearrangedS282
         internal static readonly List<(TrainCar car,int id)> Records=new();
         internal static void RecordApplied(TrainCar car,int id)=>Records.Add((car,id));internal static void RegisterPatches(HarmonyLib.Harmony h){}
     }
-    internal static class Stage2RuntimeChecks{internal static bool Running;internal static string Status="fixture";internal static int Starts;internal static void Begin(){Starts++;Running=true;}internal static int ArticulatedStarts;internal static void BeginFull()=>Begin();internal static void BeginArticulatedOnly(){ArticulatedStarts++;Running=true;}}
+    internal static class Stage2RuntimeChecks{internal static bool Running;internal static string Status="fixture";internal static int Starts;internal static void Begin(){Starts++;Running=true;}internal static int ArticulatedStarts;internal static void BeginFull()=>Begin();internal static void BeginArticulatedOnly(){ArticulatedStarts++;Running=true;}internal static int TenderSweepStarts;internal static void BeginTenderSweep(){TenderSweepStarts++;Running=true;}}
     internal static class PowerDiagnostics
     {
         internal static bool Recording;internal static string Status="fixture",Latest,LastPath;internal static int Starts,Stops;

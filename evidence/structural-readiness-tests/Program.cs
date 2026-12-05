@@ -38,6 +38,7 @@ namespace RearrangedS282 {
   internal static bool Running;internal static string Status;
   internal static IEnumerator Wait(WheelRearranger runner)=>WaitForConversionReady(runner);
   private static IEnumerator RunBodySuite(WheelRearranger runner,TrainCar subject,TrainCar control)=>RunAll(runner,subject,control);
+  private static IEnumerator RunTenderSuite(WheelRearranger runner,TrainCar subject,TrainCar control)=>RunAll(runner,subject,control);
   private static IEnumerator RunAll(WheelRearranger runner,TrainCar subject,TrainCar control){Program.Subject=subject;Program.Control=control;yield return null;}
  }
 }

@@ -97,8 +97,9 @@ namespace RearrangedS282
         }
 
         // The settings buttons choose the scope; Begin itself is unchanged.
-        internal static void BeginFull() { if (Running) return; ArticulatedOnly = false; Begin(); }
-        internal static void BeginArticulatedOnly() { if (Running) return; ArticulatedOnly = true; Begin(); }
+        internal static void BeginFull() { if (Running) return; ArticulatedOnly = false; TenderSweepOnly = false; Begin(); }
+        internal static void BeginArticulatedOnly() { if (Running) return; ArticulatedOnly = true; TenderSweepOnly = false; Begin(); }
+        internal static void BeginTenderSweep() { if (Running) return; ArticulatedOnly = false; TenderSweepOnly = true; Begin(); }
         internal static void Begin()
         {
             if (Running) return;
@@ -141,7 +142,8 @@ namespace RearrangedS282
             Running = true;
             Status = "Test running on " + subject.ID + " (control " + control.ID + "). Stay near both; close the mod manager so the native simulation can tick.";
 #if B99_ALL_STANDARD
-            if(subject.GetComponent<BodyMassPhysics>()?.Enabled==true)StartRun(runner,RunBodySuite(runner,subject,control));
+            if(TenderSweepOnly)StartRun(runner,RunTenderSuite(runner,subject,control));
+            else if(subject.GetComponent<BodyMassPhysics>()?.Enabled==true)StartRun(runner,RunBodySuite(runner,subject,control));
             else StartRun(runner,RunAll(runner, subject, control));
 #else
             StartRun(runner,Run(runner, subject, control));
@@ -199,7 +201,10 @@ namespace RearrangedS282
         // Offline validators extract StructuralCases/BodyTransitionCases as
         // written, so the restriction is applied where the runs consume them.
         internal static bool InRun(int id) => !ArticulatedOnly || id == 10 || WheelArrangement.IsArticulatedId(id);
-        internal static string ReportFileName => ArticulatedOnly ? "stage2-runtime-checks-articulated.json" : "stage2-runtime-checks.json";
+        // Tender sweep only: its own button and report, separate from the full and articulated runs.
+        internal static bool TenderSweepOnly;
+        internal static string ReportFileName => TenderSweepOnly ? "stage2-runtime-checks-tenders.json" :
+            ArticulatedOnly ? "stage2-runtime-checks-articulated.json" : "stage2-runtime-checks.json";
         internal static (int Id, bool Tender)[] StructuralCases() => Enumerable.Range(0, WheelArrangement.SupportedCount)
             .SelectMany(id => PoweredTenderPolicy.Supports(id) ? new[] { (id, false), (id, true) } : new[] { (id, false) }).ToArray();
 
@@ -370,12 +375,11 @@ namespace RearrangedS282
             var report=new JObject{["version"]=Main.RunningVersion,["mode"]="repeated manual body conversions",["articulatedOnly"]=ArticulatedOnly,["suiteSelectionReason"]="Subject already has body/mass selection enabled",
                 ["subject"]=subject.ID,["control"]=control.ID,["passed"]=false};
             yield return RunBodyChanges(runner,subject,control,report);
-            if((bool?)report["manualBodyConversionVerified"]==true)yield return RunTenderSweep(runner,subject,control,report);
             if((bool?)report["manualBodyConversionVerified"]==true)yield return RunDynamoOn(runner,subject,control,report);
-            report["passed"]=(bool?)report["manualBodyConversionVerified"]==true&&(bool?)report["tenderSweep"]?["verified"]==true;
+            report["passed"]=(bool?)report["manualBodyConversionVerified"]==true;
             WriteReport(report);
-            Running=false;Status=(bool)report["passed"]?"Repeated body-length, boiler, tender sweep and structural checks passed; see report.":"Repeated body conversion or tender sweep checks failed; see report.";
-            Status+=TenderSweepStatus(report)+DynamoOnStatus(report);
+            Running=false;Status=(bool)report["passed"]?"Repeated body-length, boiler, tender and structural checks passed; see report.":"Repeated body conversion checks failed; see report.";
+            Status+=DynamoOnStatus(report);
             Main.Logger.Log(Status);
         }
 
@@ -790,16 +794,15 @@ namespace RearrangedS282
             if(CanRunBodySuite(report))
             {
                 yield return RunBodyChanges(runner,subject,control,report);
-                if((bool?)report["manualBodyConversionVerified"]==true)yield return RunTenderSweep(runner,subject,control,report);
                 if((bool?)report["manualBodyConversionVerified"]==true)yield return RunDynamoOn(runner,subject,control,report);
             }
-            report["passed"]=(bool?)report["passed"]==true&&(bool?)report["manualBodyConversionVerified"]==true&&(bool?)report["tenderSweep"]?["verified"]==true;
+            report["passed"]=(bool?)report["passed"]==true&&(bool?)report["manualBodyConversionVerified"]==true;
             report["limitations"] = "Running-gear matrix plus repeated manual body conversions when preparation succeeds. Stationary only; driving, loaded pull, slip onset, audio, particles, rotation and distant/unload behaviour need manual testing.";
             WriteReport(report);
             Running = false;
-            Status = (bool)report["passed"] ? "All " + cases.Length + " stationary running-gear cases, repeated Erie, manual body conversions and the tender sweep passed. See stage2-runtime-checks.json."
+            Status = (bool)report["passed"] ? "All " + cases.Length + " stationary running-gear cases, repeated Erie and manual body conversions passed. See stage2-runtime-checks.json."
                 : (bool?)report["aborted"] == true ? "Structural test stopped: " + (string)report["error"] : "Structural checks failed. See stage2-runtime-checks.json and the game log.";
-            Status += TenderSweepStatus(report) + DynamoOnStatus(report);
+            Status += DynamoOnStatus(report);
             Main.Logger.Log(Status);
         }
 #endif

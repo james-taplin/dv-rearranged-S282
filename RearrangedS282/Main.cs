@@ -153,6 +153,12 @@ namespace RearrangedS282
 #endif
 						&& GUILayout.Button("RUN STRUCTURAL TEST — articulated layouts only (writes stage2-runtime-checks-articulated.json)"))
 						Stage2RuntimeChecks.BeginArticulatedOnly();
+					if (!Stage2RuntimeChecks.Running && !MultiplayerSync.InSession
+#if B99_DIAGNOSTICS
+						&& !PowerDiagnostics.Recording
+#endif
+						&& GUILayout.Button("RUN TENDER SWEEP TEST — every tender on every layout (writes stage2-runtime-checks-tenders.json)"))
+						Stage2RuntimeChecks.BeginTenderSweep();
 #endif
 #endif
 #if B99_ALL_STANDARD
