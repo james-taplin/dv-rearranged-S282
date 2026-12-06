@@ -3,6 +3,9 @@ REARRANGED S282 B99 FORK 3.2.0
 
 Changes since 3.2.0.17
 
+- ZCouplers 2.4.2: keeps hook pivots and gadget snap points aligned when a
+  body changes length or returns to stock. Tender swaps preserve the
+  coupled state used by ZCouplers.
 - Fat Fellow: moves the leading bogie 300 mm aft and fits the visible
   smokebox door and headlight to the widened boiler in both split LODs.
 

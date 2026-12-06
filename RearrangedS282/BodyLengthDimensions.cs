@@ -76,6 +76,8 @@ namespace RearrangedS282
             if (edit == null || rollback == null) throw new ArgumentNullException("Geometry edit and rollback are required.");
             RequireUncoupled(); // Refuse before the first transform/collider edit.
             float previousLength = logic.length;
+            var previousFront = car.FrontCouplerAnchor.position;
+            var previousRear = car.RearCouplerAnchor.position;
             float previousCache = (float)DistanceCache.GetValue(car);
             var previousBounds = (Bounds)BoundsCache.GetValue(car);
             bool previousChanged = Changed;
@@ -93,6 +95,11 @@ namespace RearrangedS282
                     throw new AggregateException("Body-length edit and its rollback both failed.", failure, restoreFailure);
                 }
                 throw;
+            }
+            finally
+            {
+                ZCouplersCompatibility.AnchorMoved(car.frontCoupler, previousFront);
+                ZCouplersCompatibility.AnchorMoved(car.rearCoupler, previousRear);
             }
         }
 

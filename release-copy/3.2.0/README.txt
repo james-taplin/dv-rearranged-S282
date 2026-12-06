@@ -40,6 +40,8 @@ New in 3.2.0 (release candidate)
 The Fat Fellow's leading bogie sits 300 mm farther back than in 3.2.0.17.
 The smokebox door fits the widened shell, and the headlight housing,
 lens, and beam move together. In-game verification of this fit is pending.
+With ZCouplers 2.4.2, hook and gadget positions follow body changes, and
+tender swaps retain the knuckle coupling state. In-game verification is pending.
 
 New in 3.2.0.17 (test build)
 

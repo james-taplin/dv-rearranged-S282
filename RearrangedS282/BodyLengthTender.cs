@@ -234,7 +234,13 @@ namespace RearrangedS282
             return (plan.Position,plan.Rotation,plan.Shift);
         }
 
-        internal void RestoreRearAnchorForRecoupling() => loco.RearCouplerAnchor.localPosition=originalRear;
+        internal void RestoreRearAnchorForRecoupling()
+        {
+            var anchor = loco.RearCouplerAnchor;
+            var previous = anchor.position;
+            anchor.localPosition = originalRear;
+            ZCouplersCompatibility.AnchorMoved(loco.rearCoupler, previous);
+        }
         internal void Commit()
         {
             RequireConnections();float shift=loco.RearCouplerAnchor.localPosition.z-originalRear.z;

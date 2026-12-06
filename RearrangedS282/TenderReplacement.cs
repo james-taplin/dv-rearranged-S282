@@ -203,8 +203,11 @@ namespace RearrangedS282
             if (first.CoupleTo(second, playAudio: false) == null ||
                 locoRear.coupledTo != tenderFront || locoRear.GetAirHoseConnectedTo() != tenderFront)
                 throw new InvalidOperationException("Native coupling or brake hose failed to connect the tender.");
-            locoRear.state = locoChain;
-            tenderFront.state = tenderChain;
+            if (!ZCouplersCompatibility.FinishTenderCoupling(locoRear, tenderFront))
+            {
+                locoRear.state = locoChain;
+                tenderFront.state = tenderChain;
+            }
             locoRear.IsCockOpen = locoCock;
             tenderFront.IsCockOpen = tenderCock;
         }

@@ -130,6 +130,7 @@ public static partial class BodyRecipeProbe
         harmony.Patch(typeof(TrainCar).GetMethod("ForceOptimizationState",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
         var fat = Call("BodyLengthRecipe","Native",57);
         CheckFatFellowSmokebox(template,Get(fat,"Layout"));
+        CheckZCouplersAnchors(template);
         var pilot = ((IEnumerable)fat.GetType().GetField("Boxes",F).GetValue(fat)).Cast<object>()
             .Single(b => (string)b.GetType().GetField("Path",F).GetValue(b) == "[colliders]/[collision]/front");
         var box = template.transform.Find("[colliders]/[collision]/front").GetComponent<BoxCollider>();
@@ -220,6 +221,66 @@ public static partial class BodyRecipeProbe
         }
         UnityEngine.Object.Destroy(track.gameObject);
         var curves=RunCurveDriftCases(template);while(curves.MoveNext())yield return curves.Current;
+    }
+
+    static void CheckZCouplersAnchors(GameObject template)
+    {
+        var path = Environment.GetEnvironmentVariable("S282_TEST_ZCOUPLERS_ASSEMBLY");
+        if (string.IsNullOrEmpty(path)) return;
+        var assembly = Assembly.LoadFrom(path);
+        var followerType = assembly.GetType("DvMod.ZCouplers.Visuals.GadgetAnchorFollower", true);
+        var car = Rig(template);
+        car.interior.rotation = Quaternion.Euler(0, 35, 0);
+        foreach (var coupler in car.couplers)
+        {
+            string end = coupler.isFrontCoupler ? "front" : "rear";
+            var pivot = Child(car.interior, "ZCouplers pivot " + end);
+            var visual = coupler.visualCoupler ?? coupler.gameObject.AddComponent<VisualCouplerInit>();
+            coupler.visualCoupler = visual;
+            var snap = Child(car.interior, "fixture snap " + end);
+            var snapField = typeof(VisualCouplerInit).GetField("couplerSnapPoint", F);
+            snapField.SetValue(visual, snap.gameObject.AddComponent(snapField.FieldType));
+            var follower = snap.gameObject.AddComponent(followerType);
+            var baseline = new Vector3(.2f, .5f, -.1f);
+            Set(follower, "interior", car.interior);
+            Set(follower, "vanillaLocalPosition", baseline);
+            Set(follower, "atVanillaPose", coupler.isFrontCoupler);
+            var old = coupler.transform.position;
+            coupler.transform.position += Vector3.forward * (coupler.isFrontCoupler ? 2.55f : -5f);
+            Call("ZCouplersCompatibility", "AnchorMoved", coupler, old);
+            Check(Vector3.Distance(pivot.position, coupler.transform.TransformPoint(0f, -.067f, -1f)) < .001f,
+                "ZCouplers " + end + " pivot follows the real coupler");
+            var expected = baseline + car.interior.InverseTransformVector(coupler.transform.position - old);
+            Check(Vector3.Distance((Vector3)Get(follower, "vanillaLocalPosition"), expected) < .001f,
+                "ZCouplers " + end + " snap fallback follows in interior space");
+            if (coupler.isFrontCoupler)
+                Check(Vector3.Distance(snap.localPosition, expected) < .001f, "ZCouplers vanilla snap moved immediately");
+            else
+                Check(snap.localPosition == Vector3.zero, "ZCouplers live knuckle snap retained for LateUpdate");
+            var moved = coupler.transform.position;
+            coupler.transform.position = old;
+            Call("ZCouplersCompatibility", "AnchorMoved", coupler, moved);
+            Check(Vector3.Distance((Vector3)Get(follower, "vanillaLocalPosition"), baseline) < .001f,
+                "ZCouplers " + end + " fallback returns to stock");
+            Check(Vector3.Distance(pivot.position, coupler.transform.TransformPoint(0f, -.067f, -1f)) < .001f,
+                "ZCouplers " + end + " pivot returns to stock");
+        }
+        Check(!(bool)Call("ZCouplersCompatibility", "FinishTenderCoupling", car.rearCoupler, car.frontCoupler),
+            "Loaded ZCouplers assembly alone preserves native tender state handling");
+        var patch = assembly.GetType("DvMod.ZCouplers.Patches.CouplerPatches+CreateJointsPatch", true);
+        var target = typeof(Coupler).GetMethod("CreateJoints", F);
+        var harmony = new Harmony("s282.zcouplers.fixture");
+        harmony.Patch(target, prefix:new HarmonyMethod(patch.GetMethod("Prefix", F)));
+        try
+        {
+            Check((bool)Call("ZCouplersCompatibility", "FinishTenderCoupling", car.rearCoupler, car.frontCoupler),
+                "Active ZCouplers state API is used for a tender swap");
+            Check(car.couplers.All(c => c.state == ChainCouplerInteraction.State.Attached_Tight),
+                "ZCouplers tender coupling closes both ends");
+        }
+        finally { harmony.Unpatch(target, HarmonyPatchType.Prefix, harmony.Id); }
+        UnityEngine.Object.DestroyImmediate(car.interior.gameObject);
+        UnityEngine.Object.DestroyImmediate(car.gameObject);
     }
     // Track straight ahead of zc, then an arc of the given radius behind it.
     // zc=5.6 is the loco centre of mass, so the whole pair is on the curve.
