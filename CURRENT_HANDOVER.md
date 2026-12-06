@@ -1,7 +1,12 @@
 ## 6 December 2026 · Fat Fellow fit from James's marked side view
 
-Source checkpoint on `3.2.x-indev`. The installed build remains 3.2.0.16.
-Relative to that build, the screenshot fit moves the first driver rim and
+Source commit `115a5495` on `3.2.x-indev`. Packaged and installed as 3.2.0.17
+with the game closed. Both release DLLs built without warnings. The installed
+manifest and DLL hashes match the package, and the settings hash was preserved.
+The tender packs are 1.0.3. The existing 3.2.0.16 ZIP is the verified rollback.
+The ZIP and receipt are under `build/release-3.2.0.17-fat-fellow-fit`.
+
+Relative to 3.2.0.16, the screenshot fit moves the first driver rim and
 both driver banks 0.28 m forward, and the front cylinders 0.68 m forward.
 The body and trailing truck follow the drivers. The native smokebox support
 follows the cylinders, and the existing Walschaerts retarget shifts the
