@@ -1,3 +1,26 @@
+## 6 December 2026 · 3.2.0 RC updated for ZCouplers 2.4.2
+
+Built and installed source commit `64cd7b9d` on `3.2.x-indev` as 3.2.0.
+ZCouplers' existing hook pivots and cached vanilla snap positions now
+follow S282 anchor edits and restoration. A radio tender swap uses the
+active ZCouplers state API after successful coupling and preserves its
+both-ends-tight convention. The native save-load ordering and joint
+placement remain the authority for seating. The ZCouplers front-coupler
+visibility option is respected.
+
+The fixture used James's ZCouplers 2.4.2 DLL (SHA256 beginning 299A3FE9).
+It passed 5,174 checks, including front and rear pivot/follower moves
+and reversal, inactive API fallback, and active tender state handling.
+The native BodyRestore fixture without ZCouplers passed 1,946 checks.
+Both Stage 3 release builds compiled cleanly.
+
+The 48-file ZIP and install receipt are in `build/release-3.2.0-rc-zcouplers`.
+The manifest and both DLLs were installed with the game closed and their
+hashes verified. Settings were preserved. The preceding 3.2.0 RC ZIP is
+the verified rollback. ZCouplers was used as an offline reference.
+Awaiting James's gameplay check with ZCouplers enabled, including apply,
+return to stock, a tender swap and save/reload. Local only.
+
 ## 6 December 2026 · 3.2.0 release candidate installed
 
 Built source commit `4347e18e` as version 3.2.0 on `3.2.x-indev`. The
