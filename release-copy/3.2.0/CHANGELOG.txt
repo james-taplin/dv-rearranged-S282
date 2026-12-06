@@ -3,6 +3,9 @@ REARRANGED S282 B99 FORK 3.2.0
 
 Changes since 3.2.0.17
 
+- Short and Venti tender packs 1.0.5 restore the stock hinged water hatch
+  and coal and water load displays, fitted to each tender. The Long tender
+  now has a single stock hatch opening.
 - Short and Venti tender packs 1.0.4 remove the floating template buffer
   stems and keep retired stock collider boxes out of the walkable areas.
 - ZCouplers 2.4.2: keeps hook pivots and gadget snap points aligned when a

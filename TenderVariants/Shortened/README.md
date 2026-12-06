@@ -24,7 +24,9 @@ The provisional empty mass is 22 t.
 
 The tender keeps 30,000 L of usable water and starts with that amount.
 Coal capacity and initial load are 5,000 kg, half the stock figure.
-The water fill receiver moves forward with the rear tank deck.
+The stock hatch, water mesh and water fill receiver move forward with
+the rear tank deck. The five stock coal meshes fit the shortened
+bunker and follow the tender's coal level.
 The coal receiver fits within the shortened bunker. The CCL S282
 tender simulation retains the stock coupled resource broadcasts.
 

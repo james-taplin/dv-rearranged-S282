@@ -33,8 +33,9 @@ loco-only theme uses its base tender paint.
 The integration candidate includes the main mod and both CCL packs in
 separate mod directories. The main mod requires Custom Car Loader. The packs
 also work independently through the native spawner. The Short and Long pack
-manifests from the current authoring source are version 1.0.4. Both packs use the native S282 handbrake placement
-and bogie material. The Short pack uses CCL's custom buffer positions to seat
+manifests from the current authoring source are version 1.0.5. Both packs use
+the native S282 handbrake placement, bogie material, hinged water hatch and
+coal and water load displays. The Short pack uses CCL's custom buffer positions to seat
 the original rear heads and hook plate on the shortened body. The exporter
 removes Car Creator's placeholder buffer stems and uses the resized B99
 player and item contact meshes without the retired primitive boxes.

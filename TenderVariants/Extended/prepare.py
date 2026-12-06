@@ -10,8 +10,10 @@ import UnityPy
 from UnityPy.helpers.MeshHelper import MeshHandler
 
 EXTENSION = 1.23
-SLICE_REAR = -7.36
-SLICE_FRONT = SLICE_REAR + EXTENSION
+# Stretch a clear deck strip ahead of the stock hatch (Z -6.70..-6.06)
+# and behind the coal load (ends at Z -4.92).
+SLICE_REAR = -5.85
+SLICE_FRONT = -5.25
 TRUCKS = (-1.76, -7.44)
 PITCH = 1.30
 RADIUS = .44
@@ -68,6 +70,7 @@ def clip(poly, plane, direction):
 def splice(vertices, sections, shortened):
     # Interpolate all vertex attributes at the cuts to keep the stock UVs.
     new_vertices, new_sections = [], []
+    slope = 1 + EXTENSION / (SLICE_FRONT - SLICE_REAR)
     for triangles in sections:
         indices = []
         for triangle in triangles:
@@ -77,10 +80,15 @@ def splice(vertices, sections, shortened):
                 forward = clip(original, SHORT_CUT[1], 1)
                 pieces = ((forward, 0), (rear, -SHORTENING))
             else:
-                forward = clip(original, SLICE_REAR, 1)
+                forward = clip(original, SLICE_FRONT, 1)
                 rear = clip(original, SLICE_REAR, -1)
-                insert = clip(forward, SLICE_FRONT, -1)
-                pieces = ((forward, 0), (rear, EXTENSION), (insert, EXTENSION))
+                strip = clip(clip(original, SLICE_REAR, 1), SLICE_FRONT, -1)
+                # Clip can return references to original vertices.
+                strip = [v.copy() for v in strip]
+                for v in strip:
+                    v[2] = SLICE_FRONT + (v[2] - SLICE_FRONT) * slope
+                    v[5] /= slope
+                pieces = ((forward, 0), (rear, EXTENSION), (strip, 0))
             for polygon, shift in pieces:
                 for j in range(1, len(polygon)-1):
                     tri = np.array((polygon[0], polygon[j], polygon[j+1]))
@@ -298,6 +306,56 @@ def main():
     control_root = next(p.component.read() for p in controls.m_Component
                         if p.component.deref().type.name == 'Transform')
     control_children = {c.read().m_GameObject.read().m_Name: c.read() for c in control_root.m_Children}
+    external = {path: (t, pose) for path, t, pose in parts(control_root, np.linalg.inv(matrix(control_root)))}
+    hatch_path = '/TenderShaft/C_TenderShaft'
+    hatch_transform, hatch_pose = external[hatch_path]
+    water_path = '/Coal&Water/I_TenderWater/tender_water_scaler'
+    _, water_pose = external[water_path]
+    water_origin = water_pose[:3, 3].copy()
+    water_origin[2] -= extension
+
+    def external_mesh(path, name, group, pose, lod=0):
+        transform = external[path][0]
+        mesh = component(transform, 'MeshFilter').read().m_Mesh.read()
+        vertices, sections = native_mesh(mesh, pose, None)
+        materials = component(transform, 'MeshRenderer').read().m_Materials
+        save(vertices, sections, name, group, lod, [p.m_PathID for p in materials])
+        for p in materials:
+            add_material(p)
+
+    for stage in range(1, 6):
+        path = f'/Coal&Water/I_TenderCoal/coal{stage}'
+        pose = external[path][1].copy()
+        if args.shortened:
+            # Contract the native five pile meshes between the unchanged
+            # shovel end and the shortened rear of the bunker.
+            face, rear = -.455, -4.9183
+            ratio = 1 - SHORTENING / (face - rear)
+            fit = np.diag((1, 1, ratio, 1))
+            fit[2, 3] = face * (1 - ratio)
+            pose = fit @ pose
+        external_mesh(path, f'coal{stage}', 'coal', pose, stage)
+
+    # The donor scaler is collapsed at rest. Export the actual water mesh
+    # in scaler space and let the native indicator control its Y scale.
+    water_model = external[water_path + '/tender_water'][0]
+    water_fit = matrix(water_model)
+    if not args.shortened:
+        water_fit[2, 2] *= (2.55 + EXTENSION) / 2.55
+        water_origin[2] += EXTENSION / 2
+    external_mesh(water_path + '/tender_water', 'tender_water', 'water', water_fit)
+    for lod, path in enumerate((hatch_path + '/model', hatch_path + '/model/s282_tender_shaft_LOD1')):
+        external_mesh(path, 'Water hatch LOD' + str(lod), 'hatch', np.linalg.inv(hatch_pose) @ external[path][1], lod)
+
+    def hatch_box(path):
+        transform = external[path][0]
+        box = component(transform, 'BoxCollider').read()
+        return dict(name=path.rsplit('/', 1)[1], position=xyz(transform.m_LocalPosition).tolist(),
+                    rotation=[getattr(transform.m_LocalRotation, axis) for axis in 'xyzw'],
+                    center=xyz(box.m_Center).tolist(), size=xyz(box.m_Size).tolist())
+
+    hatch_position = hatch_pose[:3, 3].copy()
+    hatch_position[2] -= extension
 
     def control_pose(name):
         transform = control_children[name]
@@ -319,7 +377,12 @@ def main():
         brakeRelease=control_pose('BrakeCylinderRelease'),
         leftBufferAnchor=xyz(tree['/[buffers]/BuffersAndChainRig/buffer anchor left'][0].m_LocalPosition).tolist(),
         rightBufferAnchor=xyz(tree['/[buffers]/BuffersAndChainRig/buffer anchor right'][0].m_LocalPosition).tolist(),
-        waterTarget=-6.384 + (SHORTENING if args.shortened else 0),
+        waterTarget=-6.384 - extension, waterOrigin=water_origin.tolist(),
+        hatchPosition=hatch_position.tolist(),
+        hatchRotation=[getattr(hatch_transform.m_LocalRotation, axis) for axis in 'xyzw'],
+        hatchBoxes=[hatch_box(path) for path in external if path.startswith(hatch_path + '/colliders/')
+                    and component(external[path][0], 'BoxCollider')],
+        hatchBlocker=hatch_box(hatch_path + '/WaterRefillBlocker'),
         collisionBoxes=collision_boxes,
     ), indent=2))
     print(anchors)

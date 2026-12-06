@@ -6,8 +6,9 @@ and its single canonical variant use the stable ID
 uses the standard Car Spawner.
 
 The marked red region corresponds to 1.23 m in the stock orthographic view.
-The rear panel strip is inserted behind the existing tank. The rear sheet,
-ladder, steps, buffer stems and lamp move with the back of the tank. CCL's
+The deck strip between the coal bunker and the water hatch is stretched.
+The stock hatch and its opening move together with the aft deck. The rear
+sheet, ladder, steps, buffer stems and lamp move with the back of the tank. CCL's
 S282B rear buffer and coupler hardware follows the relocated rig. The front
 coupler anchor remains approximately Z -0.005 m and the rear moves from
 Z -8.423 m to Z -9.653 m. Both bogies use the S2 Turbine's trailing truck
@@ -24,6 +25,11 @@ allowing for the structure and headspace. The CCL S282 tender simulation
 keeps the 10,000 kg coal capacity and uses the stock coupled resource
 broadcasts. The wizard's native rolling gear still supplies the rail
 followers and axle rotation through CCL's custom bogie setup.
+
+Both 1.0.5 variants reuse the stock hinged water hatch, five coal load
+meshes and water mesh. The Short coal meshes fit the shortened bunker,
+and the Long water mesh spans the extended tank. The stock indicator
+types read the tender's own resource levels.
 
 ## Local authoring and export
 

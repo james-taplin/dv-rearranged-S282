@@ -1,3 +1,23 @@
+## 6 December 2026 · Native tender hatch and load displays
+
+The 1.0.5 authoring source on `3.2.x-indev` restores the B99 tender's
+hinged water hatch, five coal load meshes and water surface to Short and
+Long. These live in the stock external-interactables prefab, separate
+from the tank shell and resource simulation. The Long export stretches
+a clear deck section ahead of the hatch. The aft deck, hatch and water
+receiver move together, leaving one opening. Short fits the coal mesh
+stages to its bunker, and Long extends the water surface along the tank.
+The display controllers read the live coal and water ports. Refill
+targets and the hatch blocker retain the stock laser-target layer.
+
+Unity 2019.4.40f1 and UnityPy evidence is under
+`build/tender-1.0.5-offline`. The checks cover serialized hatch placement,
+hinge and interaction references, the Long deck at the former opening,
+and the native material, UV and resource-port bindings on both variants.
+The current RC still has the installed 1.0.3 bundles. James's gameplay
+check is pending for hatch opening and refill, and for coal and water
+appearance at full, partial and empty levels on both tenders.
+
 ## 6 December 2026 · Tender contact geometry and floating stems
 
 Source-only change on `3.2.x-indev` for tender packs 1.0.4. The installed
