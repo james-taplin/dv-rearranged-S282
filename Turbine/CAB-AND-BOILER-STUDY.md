@@ -61,9 +61,10 @@ both split LODs. The front buffers, coupling and lead truck move 0.45 m
 forward to retain clearance. The pilot footplate gains 0.52 m over stock.
 The cab face remains midway between the trailing axles, and the 6.422 m
 boiler stretch gives a 20.502 m inter-coupler length. The measured LOD0/LOD1
-geometry leaves at least 0.12 m of longitudinal lead-wheel clearance at
-0°, ±3°, ±6° and ±8° yaw. Gameplay checking is pending. The cab-window
-move is still a study.
+geometry for 3.2.0.17 left at least 0.12 m of longitudinal lead-wheel
+clearance at 0°, ±3°, ±6° and ±8° yaw. The later 0.30 m setback of the
+leading bogie reduces that margin. The resulting curve clearance awaits
+gameplay checking. The cab-window move is still a study.
 
 The shared wide shell applies to the split render and the body contact
 meshes. Articulated presentation keeps the split render through the far-cull

@@ -1,3 +1,11 @@
+## 6 December 2026 · Fat Fellow leading bogie setback
+
+Source-only checkpoint. The Fat Fellow's two leading axles and their frame
+move aft 0.30 m relative to 3.2.0.17, estimated from the white arrow against
+the 1.30 m axle spacing in James's screenshot. The pilot retains its 2.55 m
+advance. The smaller cylinder-to-wheel gap awaits gameplay verification on
+curves.
+
 ## 6 December 2026 · Fat Fellow fit from James's marked side view
 
 Source commit `115a5495` on `3.2.x-indev`. Packaged and installed as 3.2.0.17

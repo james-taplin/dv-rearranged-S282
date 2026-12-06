@@ -23,6 +23,7 @@ namespace RearrangedS282
     internal partial class WheelRearranger
     {
         private const float TenCoupledFifthCaliperZ = -3.08f;   // as Show10Drivers
+        private const float FatFellowLeadingBogieSetbackM = .30f;
 
         private sealed class MalletSpec
         {
@@ -180,7 +181,7 @@ namespace RearrangedS282
             if (WheelArrangement.IsFatFellow((int)kind))
             {
                 float advance = BodyPhysicsProfile.PilotOffset((int)kind);
-                ApplyArticulatedFourWheelTrucks(bigMallet.TrailingZ, advance);
+                ApplyArticulatedFourWheelTrucks(bigMallet.TrailingZ, advance - FatFellowLeadingBogieSetbackM);
                 MoveFatFellowPilot(advance);
             }
             else

@@ -212,7 +212,8 @@ def fat_layout(parts):
     pin = (front[-1] + rear_face) * .5
     trailing = rear[-1] - radius - .355 - .41
     cab_front = trailing - .50
-    leading = (10.75 + pilot_advance, 9.45 + pilot_advance)
+    lead_setback = float(re.search(r'FatFellowLeadingBogieSetbackM = ([.\d]+)f', big_mallet).group(1))
+    leading = (10.75 + pilot_advance - lead_setback, 9.45 + pilot_advance - lead_setback)
     assert abs(runtime_delta - (.84021 + body_advance - cab_front)) < .002
     print(f'Fat Fellow car Z in metres, front to rear. Leading {leading}; '
           f'front {front}; hinge {pin:.3f}; rear {rear}; trailing {trailing:.3f}, {trailing - 1:.3f}.')
