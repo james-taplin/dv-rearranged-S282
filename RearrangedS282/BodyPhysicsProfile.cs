@@ -36,9 +36,12 @@ namespace RearrangedS282
         // this far forward with wheelset spacing and driver scale unchanged, and the cab following the engines (Delta).
         internal const float ArticulatedZeroCylinderForwardM = .50f, ArticulatedZeroDriverForwardM = .25f;
 #if B99_TURBINE_TRIAL
-        internal const float FatFellowEngineAdvanceM = .35f;
-        internal const float FatFellowBodyAdvanceM = 1.75f;
-        internal const float FatFellowPilotAdvanceM = 2.10f;
+        // 6 December side-view marks: driver rim +.28 m and casing +.68 m
+        // from 3.2.0.16. Carry the body with the engines and make room at the truck.
+        internal const float FatFellowEngineAdvanceM = .63f;
+        internal const float FatFellowCylinderLeadM = .40f;
+        internal const float FatFellowBodyAdvanceM = 2.03f;
+        internal const float FatFellowPilotAdvanceM = 2.55f;
         internal const float FatFellowBodyDeltaM = 6.422f;
 #endif
         private static readonly float[] deltas = {

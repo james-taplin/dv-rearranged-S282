@@ -81,7 +81,8 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
                 case WheelArrangementType.s4884FatFellow:
                     return new MalletSpec { Front = 4, Rear = 4, Leading = true, Trailing = true,
-                        FrontExtra = BodyPhysicsProfile.FatFellowEngineAdvanceM, Name = "4-8-8-4 Fat Fellow" };
+                        FrontExtra = BodyPhysicsProfile.FatFellowEngineAdvanceM,
+                        FrontCylinderSetback = -BodyPhysicsProfile.FatFellowCylinderLeadM, Name = "4-8-8-4 Fat Fellow" };
 #endif
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
@@ -91,7 +92,7 @@ namespace RearrangedS282
         {
             internal WheelArrangementType Kind;
             internal MalletSpec Spec;
-            internal float Scale, FrontOffset, RearOffset, FrontLastDriver, RearCylinderFront, RearLastDriver, Radius, PinZ, FirstDriverShift, TrailingZ;
+            internal float Scale, FrontOffset, RearOffset, FrontCylinderFront, FrontLastDriver, RearCylinderFront, RearLastDriver, Radius, PinZ, FirstDriverShift, TrailingZ;
             internal Matrix4x4 Front => EngineMap(FrontOffset, Scale);
             internal Matrix4x4 Rear => EngineMap(RearOffset, Scale);
             // Front engine cylinder side (cylinders, guides, cocks, cylinder colliders and outlets).
@@ -147,6 +148,7 @@ namespace RearrangedS282
             // James, 23 Nov 2026: with the front cylinders drawn back for the steps, the engines (front drivers, rear engine,
             // pin, trailing truck) move back DriversBack so the front tyre keeps the native .089 m to the casing; the cab follows (Delta).
             layout.FrontOffset = front - s * cylinderFront - spec.DriversBack;
+            layout.FrontCylinderFront = front - spec.FrontCylinderSetback;
             layout.FrontLastDriver = layout.FrontOffset + s * frontLast;
             layout.RearCylinderFront = layout.FrontLastDriver - layout.Radius - MalletEngineGap;
             layout.RearOffset = layout.RearCylinderFront - s * cylinderFront;
@@ -266,7 +268,7 @@ namespace RearrangedS282
                     DriveRetarget.Bind(drive, (spec.DriversBack - spec.FrontCylinderSetback) / s, DriveRetarget.NativeWalschaertsRole, transform);
             Main.Logger.Log($"Articulated S282 {spec.Name}: scale {s:0.000}, {2f * bigMallet.Radius:0.00} m drivers; " +
                 $"engines at {bigMallet.FrontOffset:0.00}/{bigMallet.RearOffset:0.00}, pin {bigMallet.PinZ:0.00}, " +
-                $"front cylinders {bigMallet.FrontOffset + spec.DriversBack - spec.FrontCylinderSetback + s * MeasureNativeCylinderFront():0.00}, rear cylinders {bigMallet.RearCylinderFront:0.00}, last driver {bigMallet.RearLastDriver:0.00}" +
+                $"front cylinders {bigMallet.FrontCylinderFront:0.00}, rear cylinders {bigMallet.RearCylinderFront:0.00}, last driver {bigMallet.RearLastDriver:0.00}" +
                 (spec.Trailing ? $", trailing axle {bigMallet.TrailingZ:0.00}" : "") + " (body z).");
         }
 

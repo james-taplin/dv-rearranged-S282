@@ -1,3 +1,28 @@
+## 6 December 2026 · Fat Fellow fit from James's marked side view
+
+Source checkpoint on `3.2.x-indev`. The installed build remains 3.2.0.16.
+Relative to that build, the screenshot fit moves the first driver rim and
+both driver banks 0.28 m forward, and the front cylinders 0.68 m forward.
+The body and trailing truck follow the drivers. The native smokebox support
+follows the cylinders, and the existing Walschaerts retarget shifts the
+cylinder-side motion and stretches the connecting links by the relative
+offset. The wheel diameters and coupled pitch are retained. The lead truck
+and pilot advance 0.45 m for clearance. The geometry sample on both split
+LODs found at least 0.12 m longitudinal clearance from the rear lead wheel
+at 0°, ±3°, ±6° and ±8° yaw.
+
+Installed 3.2.0.16 evidence from the 6 December session: full structural
+passed 106 running-gear cases and 156 body changes, and the tender sweep
+passed 224/224 and restored the starting choice. The standalone articulated
+report is still 3.2.0.1. The log and previous session both contain native
+`TrainsOptimizer.FindCloseStationaryCarAndForceStateViaCoupler` null
+references and Skin Manager shop-theme errors. Their causes remain open.
+
+Stage 3 candidate compilation, StructuralMatrix, StructuralReadiness,
+the native tender fixture and the connecting-rod fixture passed. Offline
+evidence is under `build/fat-fellow-marked-fit`. The revised visual fit
+and its complete motion cycle await gameplay verification.
+
 ## 5 December 2026 · S282 tender and Fat Fellow fixes in 3.2.0.16
 
 Source commit `91f82ed6` on `3.2.x-indev`. Source version remains 3.2.0.

@@ -202,6 +202,8 @@ def fat_layout(parts):
     cylinder_front = max(p[2] for p in parts['s282a_cylinder_l'][0])
     engine_advance = float(re.search(r'FatFellowEngineAdvanceM = ([\d.]+)f', profile).group(1))
     front_offset = cylinder_front * (1 - scale) + engine_advance
+    cylinder_lead = float(re.search(r'FatFellowCylinderLeadM = ([\d.]+)f', profile).group(1))
+    front_cylinder_offset = front_offset + cylinder_lead
     donor = DRIVER_CENTRES
     front = tuple(front_offset + scale * z for z in donor)
     rear_face = front[-1] - radius - .10
@@ -216,15 +218,15 @@ def fat_layout(parts):
           f'front {front}; hinge {pin:.3f}; rear {rear}; trailing {trailing:.3f}, {trailing - 1:.3f}.')
     coupler_distance = 13.56 + runtime_delta - body_advance + pilot_advance
     print(f'Fat Fellow cab front {cab_front:.3f}; boiler stretch {runtime_delta:.3f}; couplers {coupler_distance:.3f}.')
-    angles = tuple(map(math.radians, (-6, -3, 0, 3, 6)))
+    angles = tuple(map(math.radians, (-8, -6, -3, 0, 3, 6, 8)))
     lead_pivot = 8.0
     rear_limit = min(lead_pivot + (leading[-1] - .38 - lead_pivot) * math.cos(yaw) - .82 * abs(math.sin(yaw))
                      for yaw in angles)
-    cylinder_limit = max(pin + (z * scale + front_offset - pin) * math.cos(yaw) - x * math.sin(yaw)
+    cylinder_limit = max(pin + (z * scale + front_cylinder_offset - pin) * math.cos(yaw) - x * math.sin(yaw)
                          for side in ('l', 'r') for x, y, z in parts['s282a_cylinder_' + side][0]
                          for yaw in angles)
     print(f'Fat Fellow sampled lead wheel and cylinder longitudinal margin: {rear_limit - cylinder_limit:.3f} m.')
-    return radius, front, rear, pin, leading, trailing, runtime_delta, body_advance, pilot_advance, (front_offset, rear_offset)
+    return radius, front, rear, pin, leading, trailing, runtime_delta, body_advance, pilot_advance, (front_cylinder_offset, rear_offset)
 
 
 def wheel_envelope(name, z, radius, group, steel):

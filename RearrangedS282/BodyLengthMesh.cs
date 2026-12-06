@@ -80,7 +80,8 @@ namespace RearrangedS282
                     var saddle = new IslandReader(input).Extract(new HashSet<int>(input.triangles));
                     owned.Add(saddle);
                     var from = saddle.bounds.center;
-                    var station = new Vector3(0f, from.y + .04f, layout.BodyAdvance + 8.67f);
+                    var station = new Vector3(0f, from.y + .04f,
+                        layout.BodyAdvance + 8.67f + BodyPhysicsProfile.FatFellowCylinderLeadM);
                     var fit = Matrix4x4.Translate(station) * Matrix4x4.Scale(new Vector3(1.50f, 1f, .35f / saddle.bounds.size.z))
                         * Matrix4x4.Translate(-from);
                     Transform(saddle, toCar.inverse * fit);
