@@ -72,6 +72,14 @@ namespace RearrangedS282
                 int coarseStacks = 0;
                 int widenedShells = 0;
                 islands |= turbinePilot;
+                if (WheelArrangement.IsFatFellow(layout.Arrangement) && part == "s282a_smokebox_door")
+                {
+                    WideBoilerBarrel.Widen(input);
+                    Transform(input, toCar.inverse);
+                    input.name = "Rearranged Fat Fellow smokebox door";
+                    owned.Remove(input);
+                    return input;
+                }
                 if (WheelArrangement.IsFatFellow(layout.Arrangement) && part == "s282a_front_boiler_support")
                 {
                     // The native plate sits ahead of the cylinders and stops

@@ -1,3 +1,19 @@
+## 6 December 2026 · Fat Fellow smokebox door and headlight
+
+Source-only checkpoint. LocoMeshSplitter hides the stock door and creates
+the visible door and headlight housing in a separate sibling assembly at
+both split LODs. The Fat Fellow moved the hidden door and the live
+headlight optics while leaving the visible assembly at its stock station.
+The Turbine keeps the native front station and did not show this separation.
+The Fat Fellow now moves the visible assembly with the shell, widens its
+door to the barrel radius, and raises the intact headlight housing and
+optics together by 75 mm. The native stock pose and mesh return on restore.
+
+Stage 3 built cleanly. The native Unity fixture passed 5,161 checks,
+including both door LODs, the optics offset, and stock restoration using
+the installed splitter version. Evidence is in `build/fat-fellow-smokebox`.
+The assembled appearance and lighting await James's in-game check.
+
 ## 6 December 2026 · Fat Fellow leading bogie setback
 
 Source-only checkpoint. The Fat Fellow's two leading axles and their frame

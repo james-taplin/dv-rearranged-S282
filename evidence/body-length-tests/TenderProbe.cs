@@ -88,11 +88,48 @@ public static partial class BodyRecipeProbe
         UnityEngine.Object.DestroyImmediate(car.gameObject);
         UnityEngine.Object.DestroyImmediate(track.gameObject);
     }
+    static void CheckFatFellowSmokebox(GameObject template, object layout)
+    {
+        var car=Rig(template);
+        var owner=car.gameObject.AddComponent(T("BodyLengthPresentation"));
+        Set(owner,"arrangement",57);
+        var front=car.transform.Find("LocoS282A_Headlights/FrontSide");
+        var lightStart=front.localPosition;
+        var assemblies=new[]{0,1}.Select(lod=>car.transform.Find("LocoS282A_Body/Static_LOD"+lod)
+            .Cast<Transform>().Single(t=>t.name.StartsWith("s282a_split_smokebox_door",StringComparison.Ordinal))).ToArray();
+        var filters=assemblies.Select(a=>a.Find("s282a_smokebox_door").GetComponent<MeshFilter>()).ToArray();
+        var originals=filters.Select(f=>f.sharedMesh).ToArray();
+        var nativeWidths=filters.Select(f=>UsedBounds(f.sharedMesh,f.transform,car.transform).size.x).ToArray();
+        var lampStarts=assemblies.Select(a=>a.Find("s282a_headlight").localPosition).ToArray();
+        Call(owner.GetType(),"Finish",owner,car,layout);
+        Near(front.localPosition.y-lightStart.y,.075f,"Fat Fellow optics rise with lamp");
+        Near(front.localPosition.z-lightStart.z,2.03f,"Fat Fellow optics follow smokebox");
+        for(int i=0;i<assemblies.Length;i++)
+        {
+            Near(assemblies[i].localPosition.z-4.88f,2.03f,"Visible LMS smokebox follows shell");
+            Near(assemblies[i].Find("s282a_headlight").localPosition.y-lampStarts[i].y,.075f,"Lamp housing rises with optics");
+            Check(filters[i].sharedMesh!=originals[i],"Smokebox door uses an owned widened mesh");
+            Check(UsedBounds(filters[i].sharedMesh,filters[i].transform,car.transform).size.x>nativeWidths[i]+.14f,
+                "Visible door covers the widened shell");
+        }
+        Call("BodyLengthPresentation","Suspend",car);
+        Check(front.localPosition==lightStart,"Stock optics restored");
+        for(int i=0;i<assemblies.Length;i++)
+        {
+            Near(assemblies[i].localPosition.z,4.88f,"Stock door station restored");
+            Check(filters[i].sharedMesh==originals[i] && assemblies[i].Find("s282a_headlight").localPosition==lampStarts[i],
+                "Stock door mesh and lamp housing restored");
+        }
+        UnityEngine.Object.DestroyImmediate(car.interior.gameObject);
+        UnityEngine.Object.DestroyImmediate(car.gameObject);
+    }
+
     static IEnumerator RunTenderCases(GameObject template)
     {
         var harmony=new Harmony("s282.body.tender.fixture");
         harmony.Patch(typeof(TrainCar).GetMethod("ForceOptimizationState",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
         var fat = Call("BodyLengthRecipe","Native",57);
+        CheckFatFellowSmokebox(template,Get(fat,"Layout"));
         var pilot = ((IEnumerable)fat.GetType().GetField("Boxes",F).GetValue(fat)).Cast<object>()
             .Single(b => (string)b.GetType().GetField("Path",F).GetValue(b) == "[colliders]/[collision]/front");
         var box = template.transform.Find("[colliders]/[collision]/front").GetComponent<BoxCollider>();

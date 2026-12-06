@@ -82,12 +82,19 @@ public static partial class BodyRecipeProbe
             }
             collider.enabled=(bool)c["enabled"];
         }
+        var doorSplitter=lms.GetType("LocoMeshSplitter.MeshSplitters.S282A.S282ASmokeboxDoorMeshSplitter",true);
+        doorSplitter.GetMethod("Init",F).Invoke(null,null);
         foreach(int lod in new[]{0,1})
         {
             var splitter=lms.GetType("LocoMeshSplitter.MeshSplitters.S282A.S282ALOD"+lod+"MeshSplitter",true);
             var source=(GameObject)splitter.GetProperty("SplitLocoBodyLOD"+lod,F).GetValue(null);
             var clone=UnityEngine.Object.Instantiate(source,go.transform.Find("LocoS282A_Body/Static_LOD"+lod));
             clone.name="s282a_split_body(Clone)";clone.transform.localPosition=Vector3.forward*(lod==0?4.88f:4.885f);clone.SetActive(true);
+            var doorSource=(GameObject)doorSplitter.GetProperty("SplitSmokeboxDoorBodyLOD"+lod,F).GetValue(null);
+            var door=UnityEngine.Object.Instantiate(doorSource,clone.transform.parent);
+            door.transform.localPosition=Vector3.forward*4.88f;
+            door.SetActive(true);
+            clone.transform.parent.Find(lod==0?"s282_locomotive_smokebox_door":"s282_locomotive_smokebox_door_LOD1").gameObject.SetActive(false);
         }
         return go;
     }

@@ -98,6 +98,19 @@ namespace RearrangedS282
             var original=part.localPosition;restore.Add(()=>{if(part!=null)part.localPosition=original;});
             part.position+=car.transform.TransformVector(delta);
         }
+#if B99_TURBINE_TRIAL
+        private void FitFatFellowSmokebox(TrainCar car, Transform level, BodyLengthLayout layout)
+        {
+            // LMS hides the original door and adds the visible assembly beside
+            // the split body. Its housing is a separate child of that assembly.
+            var front = level.Cast<Transform>().Single(t =>
+                t.name.StartsWith("s282a_split_smokebox_door", StringComparison.Ordinal));
+            const string door = "s282a_smokebox_door";
+            Shape(car, front.Find(door).GetComponent<MeshFilter>(), layout, door);
+            Move(car, front, layout.BodyAdvance);
+            Move(car, front.Find("s282a_headlight"), Vector3.up * WideBoilerBarrel.RadialGrowth);
+        }
+#endif
         internal void Finish(TrainCar car,BodyLengthLayout layout)
         {
             if(arrangement!=layout.Arrangement)throw new InvalidOperationException("Body recipe changed during conversion.");
@@ -116,14 +129,12 @@ namespace RearrangedS282
                     foreach (string name in new[] { "s282a_steps_l", "s282a_steps_r", "s282a_handrail_f",
                         "s282a_air_pump", "s282a_stack", "s282a_air_tank_l",
                         "s282a_air_tank_r", "s282a_air_pump_input_pipe", "s282a_air_pump_output_pipe",
-                        "s282a_air_pump_to_air_tank_l_pipe", "s282a_smokebox_door", "s282a_headlight",
+                        "s282a_air_pump_to_air_tank_l_pipe",
                         "s282a_lubricator", "s282a_lubricator_support" })
                         Move(car, root.Find(name), layout.BodyAdvance);
                     foreach (var part in root.Cast<Transform>().Where(t => t.name.StartsWith("s282a_toolbox", StringComparison.Ordinal)))
                         Move(car, part, layout.BodyAdvance);
-                    foreach (var part in container.Cast<Transform>().Where(t =>
-                        t.name.StartsWith("s282_locomotive_smokebox_door", StringComparison.Ordinal)))
-                        Move(car, part, layout.BodyAdvance);
+                    FitFatFellowSmokebox(car, container, layout);
                 }
                 if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
                 {
@@ -146,7 +157,8 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
             if (WheelArrangement.IsFatFellow(layout.Arrangement))
             {
-                Move(car, car.transform.Find("LocoS282A_Headlights/FrontSide"), layout.BodyAdvance);
+                Move(car, car.transform.Find("LocoS282A_Headlights/FrontSide"),
+                    new Vector3(0f, WideBoilerBarrel.RadialGrowth, layout.BodyAdvance));
                 Move(car, car.transform.Find("LocoS282A_Particles/SteamSmoke"), layout.BodyAdvance);
                 Move(car, car.transform.Find("LocoS282A_Body/Static_LOD0/s282_gauge_lubricator_glass"), layout.BodyAdvance);
                 foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
