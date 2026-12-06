@@ -1,3 +1,16 @@
+## 6 December 2026 · 3.2.0 release candidate installed
+
+Built source commit `4347e18e` as version 3.2.0 on `3.2.x-indev`. The
+candidate includes the 300 mm leading bogie setback and the Fat Fellow
+smokebox door and headlight fixes. Both Stage 3 DLLs compiled cleanly.
+Verified the 48-file ZIP and installed the manifest and both DLLs with
+Derail Valley closed. The installed hashes match and settings were
+preserved. Tender packs remain at 1.0.3.
+
+The ZIP, checksum and install receipt are under `build/release-3.2.0-rc`.
+The verified 3.2.0.17 ZIP is the rollback. The candidate is local and
+awaits James's in-game check of the Fat Fellow front and curve clearance.
+
 ## 6 December 2026 · Fat Fellow smokebox door and headlight
 
 Source-only checkpoint. LocoMeshSplitter hides the stock door and creates
