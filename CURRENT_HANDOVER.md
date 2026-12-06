@@ -1,3 +1,21 @@
+## 6 December 2026 · One 3.2.0 line; 9ef7b7bd installed
+
+`3.2.x-indev` already contained every commit from `3.2.x-indev-from-3.1.2`
+(the 3.1.2 carry-forward, the 9ceb5d17 pilot lookup fix, the c2d9438b
+ZCouplers tender-joint check and the 74089279 spawn body change). That
+branch was only behind it, and is now fast-forwarded to the same commit, so
+the two names point at one line. Use `3.2.x-indev`.
+
+Built from 9ef7b7bd in a detached worktree (core and bridge, Stage 3,
+Version 3.2.0, 0 warnings and errors) and installed with the game closed:
+both DLLs, TENDER-SELECTION.txt and the Short and Long tender packs 1.0.5,
+replacing the 3.2.0 RC's 1.0.3 packs. Hashes match the stage and Settings.xml
+is unchanged. The 1.0.5 bundles are the 22:54 offline export from the main
+checkout, one minute before this source was committed; they were not
+re-exported. The replaced files are in
+`build/release-3.2.0-tenders-1.0.5/install-backup` of the worktree
+`rearranged-s282-3.2-9ef7b7bd` (local). Not game-tested; local only.
+
 ## 6 December 2026 · Native tender hatch and load displays
 
 The 1.0.5 authoring source on `3.2.x-indev` restores the B99 tender's
