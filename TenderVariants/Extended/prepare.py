@@ -247,8 +247,14 @@ def main():
 
     collision_boxes = []
     for kind in ('collision', 'walkable', 'items', 'camera dampening'):
+        prefix = '/[colliders]/[' + kind + ']/'
         for path, (t, pose) in tree.items():
-            if not path.startswith('/[colliders]/[' + kind + ']/'):
+            if not path.startswith(prefix):
+                continue
+            # Stock B99 uses the player and item meshes. Its retired boxes
+            # must stay retired, and ladder triggers are not solid walkable
+            # surfaces when exported without their native ladder controller.
+            if path[len(prefix):].startswith(('[old]/', 'Ladders/')):
                 continue
             filt = component(t, 'MeshCollider')
             if filt:

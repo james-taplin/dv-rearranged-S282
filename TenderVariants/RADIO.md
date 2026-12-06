@@ -33,9 +33,12 @@ loco-only theme uses its base tender paint.
 The integration candidate includes the main mod and both CCL packs in
 separate mod directories. The main mod requires Custom Car Loader. The packs
 also work independently through the native spawner. The Short and Long pack
-manifests are version 1.0.3. Both packs use the native S282 handbrake placement
+manifests from the current authoring source are version 1.0.4. Both packs use the native S282 handbrake placement
 and bogie material. The Short pack uses CCL's custom buffer positions to seat
-the original rear heads and hook plate on the shortened body. The authoring sources remain under
+the original rear heads and hook plate on the shortened body. The exporter
+removes Car Creator's placeholder buffer stems and uses the resized B99
+player and item contact meshes without the retired primitive boxes.
+The authoring sources remain under
 [Extended](Extended/README.md) and [Shortened](Shortened/README.md).
 
 ## Derail Valley acceptance

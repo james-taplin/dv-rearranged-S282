@@ -1,3 +1,30 @@
+## 6 December 2026 · Tender contact geometry and floating stems
+
+Source-only change on `3.2.x-indev` for tender packs 1.0.4. The installed
+1.0.3 bundles from the current 3.2.0 RC still contain Car Creator's four
+`[BufferStems]/Cylinder` placeholders at car Z ±8.642 m. The rear pair
+is well behind the Short tender. The real stock stems are already
+exported with the moved body in LOD0 and LOD1. The builder now removes the
+placeholder group from both packs.
+
+The stock tender uses its player and item contact meshes. The extractor
+also copied the retired `[old]` boxes and ladder trigger boxes into active
+solid colliders, and applied the full cut to each box. The installed Short
+has 37 boxes with negative depth, including a full-width walkable box
+centred ahead of the front coupling. The exporter now retains the resized
+native contact meshes and the body and camera boxes, excludes retired
+boxes and unbound ladder triggers, and refuses non-positive box sizes.
+
+Unity 2019.4.40f1 exported both variants for offline inspection. UnityPy
+confirmed that the placeholder cylinders and walkable/item boxes are gone,
+the two native buffer-stem LODs remain, and the Short player/item meshes
+match the measured stock meshes after the cut. Evidence is under
+`build/tender-1.0.4-offline`.
+
+The fix awaits James's in-game check of the locomotive-to-Short passage
+and rear buffers. The tender packs have no new release or installation
+from this checkpoint.
+
 ## 6 December 2026 · 3.2.0 RC updated for ZCouplers 2.4.2
 
 Built and installed source commit `64cd7b9d` on `3.2.x-indev` as 3.2.0.

@@ -77,7 +77,7 @@ public static class ExtendedTenderBuild
         var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{id}_cartype.asset");
         var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{id}_livery.asset");
         var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{id}_pack.asset");
-        pack.Version = "1.0.3";
+        pack.Version = "1.0.4";
         EditorUtility.SetDirty(pack);
         type.wheelRadius = geometry.radius;
         type.mass = geometry.shortened ? 22000f : 31000f;
@@ -94,6 +94,10 @@ public static class ExtendedTenderBuild
             meshes = geometry.meshes.Where(p => p.group != "preview").ToDictionary(p => p, p => ReadMesh(input, p, generated));
             var model = root.transform.Find("Model");
             Clear(model);
+            // Car Creator adds stock-length cylinders here. Both bodies
+            // already include the positioned native rear stems in their LODs.
+            var placeholderStems = root.transform.Find("[BufferStems]");
+            if (placeholderStems != null) Object.DestroyImmediate(placeholderStems.gameObject);
             var bodyParts = new Dictionary<Part, MeshRenderer>();
             foreach (var p in meshes.Keys.Where(p => p.group == "body"))
             {
@@ -243,7 +247,12 @@ public static class ExtendedTenderBuild
         var groups = root.Find("[colliders]");
         foreach (Transform group in groups) Clear(group);
         foreach (var box in spec.collisionBoxes)
-            Child(groups.Find($"[{box.name}]"), box.name, Vec(box.center)).gameObject.AddComponent<BoxCollider>().size = Vec(box.size);
+        {
+            var size = Vec(box.size);
+            if (!(size.x > 0f && size.y > 0f && size.z > 0f))
+                throw new InvalidOperationException($"Non-positive {box.name} box size: {size}.");
+            Child(groups.Find($"[{box.name}]"), box.name, Vec(box.center)).gameObject.AddComponent<BoxCollider>().size = size;
+        }
         foreach (var part in meshes.Where(p => p.Key.group == "contact"))
             Child(groups.Find($"[{part.Key.name}]"), part.Key.name, Vector3.zero).gameObject
                 .AddComponent<MeshCollider>().sharedMesh = part.Value;

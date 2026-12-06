@@ -3,6 +3,8 @@ REARRANGED S282 B99 FORK 3.2.0
 
 Changes since 3.2.0.17
 
+- Short and Venti tender packs 1.0.4 remove the floating template buffer
+  stems and keep retired stock collider boxes out of the walkable areas.
 - ZCouplers 2.4.2: keeps hook pivots and gadget snap points aligned when a
   body changes length or returns to stock. Tender swaps preserve the
   coupled state used by ZCouplers.
