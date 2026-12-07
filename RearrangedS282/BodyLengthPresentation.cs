@@ -109,6 +109,25 @@ namespace RearrangedS282
             Shape(car, front.Find(door).GetComponent<MeshFilter>(), layout, door);
             Move(car, front, layout.BodyAdvance);
             Move(car, front.Find("s282a_headlight"), Vector3.up * WideBoilerBarrel.RadialGrowth);
+            FitLampKitFront(car, level, front, layout);
+        }
+
+        // S282ExtraLamps (via DVCarChanger) adds the lower lamp housings and the door
+        // nuts as separate renderers at the stock smokebox station (z 4.881, measured
+        // from its bundle, 7 Dec 2026). Only the lit objects under FrontSide follow
+        // the shell, so the housings were left behind. Carry them with the optics
+        // (forward and up) and the nuts with the door (forward).
+        private void FitLampKitFront(TrainCar car, Transform level, Transform door, BodyLengthLayout layout)
+        {
+            // One LOD container per call, so no part is moved twice.
+            foreach (var part in level.GetComponentsInChildren<Transform>(true).ToArray())
+            {
+                if (part == door || part.IsChildOf(door)) continue;
+                bool lamp = part.name == "s282_bottom_lights" || part.name == "s282_bottom_lights_LOD1";
+                if (!lamp && !part.name.StartsWith("s282_locomotive_smokebox_door_nuts", StringComparison.Ordinal)) continue;
+                if (part.GetComponent<Renderer>() == null) continue;
+                Move(car, part, new Vector3(0f, lamp ? WideBoilerBarrel.RadialGrowth : 0f, layout.BodyAdvance));
+            }
         }
 #endif
         internal void Finish(TrainCar car,BodyLengthLayout layout)

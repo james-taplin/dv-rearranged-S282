@@ -5,6 +5,12 @@ The tender sweep run on 6 Dec stopped at change 10/224: arrangement 2, Short to 
 - `RunTenderSweep` waits up to 15 s realtime for the coupling to settle after each swap.
 Diagnosis inferred, not reproduced. Validators StructuralReadiness, BodyLength, RadioSettings and StructuralMatrix pass. Built Stage 3, Version 3.2.0 (0 warnings). Installed both DLLs with the game closed (core 5B3A2BC7...); previous DLLs in `build/tender-settle/install-backup`; settings unchanged. Rerun RUN TENDER SWEEP TEST.
 
+## 7 December 2026 · Fat Fellow lower lamp housings (3.2.x-indev; committed only; not installed, pushed or published)
+
+The lower front lamps on the Fat Fellow showed lit meshes moved forward and up with the shell while their metal housings stayed at the stock station. S282ExtraLamps (via DVCarChanger) adds the housings as separate renderers, `s282_bottom_lights` and `s282_bottom_lights_LOD1`, at the stock smokebox station (z 4.881, read from its `change_bundle`), plus `s282_locomotive_smokebox_door_nuts`. `Finish` only moved the `FrontSide` lit objects and the LMS door assembly. `FitLampKitFront` now carries the housings forward with the smokebox and up 75 mm with the optics, and the nuts forward with the door; it runs once per LOD container, and Suspend restores them.
+
+Stage 3 built cleanly. The native tender-scope fixture (`Validate.BodyRecipes.ps1 -TenderOnly`, candidate core) passed 5,173 checks, 12 of them new for the kit parts moved and restored (synthetic parts at the kit's station; the real kit is not loaded in that fixture). Not installed. Not seen in game: check the lower lamps with S282ExtraLamps selected, at LOD0 and LOD1. The nuts keep the stock door radius (not widened); a gap or buried nuts would be a separate fix.
+
 ## 7 December 2026 · Dome gap and turbine materials; installed (3.2.x-indev; committed and installed; not pushed or published)
 
 Dome gap on the Fat Fellow and Turbine: the sand and steam domes share 58 base vertices with the boiler shell's footprint (native LOD0 check), but only the shell took the 75 mm radial growth, leaving up to a 75 mm ring gap at each base. `BodyLengthMesh.Resize` now widens the separate `s282a_sand_dome` part and the dome islands above the shell (the islands the sand shift already selects) with the same `WideBoilerBarrel.Widen`. After identical widening the shared base vertices coincide (0 mismatches). The neck islands under the shell are left alone: their vertices cross the boiler axis.

@@ -101,7 +101,25 @@ public static partial class BodyRecipeProbe
         var originals=filters.Select(f=>f.sharedMesh).ToArray();
         var nativeWidths=filters.Select(f=>UsedBounds(f.sharedMesh,f.transform,car.transform).size.x).ToArray();
         var lampStarts=assemblies.Select(a=>a.Find("s282a_headlight").localPosition).ToArray();
+        // S282ExtraLamps adds separate housing and nut renderers at the stock station.
+        var kit=new List<Transform>();
+        foreach(int lod in new[]{0,1})
+        {
+            var level=car.transform.Find("LocoS282A_Body/Static_LOD"+lod);
+            foreach(string name in lod==0?new[]{"s282_bottom_lights","s282_locomotive_smokebox_door_nuts"}
+                :new[]{"s282_bottom_lights_LOD1","s282_locomotive_smokebox_door_nuts"})
+            {
+                var part=new GameObject(name);part.AddComponent<MeshRenderer>();
+                part.transform.SetParent(level,false);part.transform.localPosition=new Vector3(0f,0f,4.881f);
+                kit.Add(part.transform);
+            }
+        }
         Call(owner.GetType(),"Finish",owner,car,layout);
+        foreach(var part in kit)
+        {
+            Near(part.localPosition.z-4.881f,2.03f,"Lamp kit part follows smokebox: "+part.name);
+            Near(part.localPosition.y,part.name.StartsWith("s282_bottom_lights")?.075f:0f,"Lamp kit part height: "+part.name);
+        }
         Near(front.localPosition.y-lightStart.y,.075f,"Fat Fellow optics rise with lamp");
         Near(front.localPosition.z-lightStart.z,2.03f,"Fat Fellow optics follow smokebox");
         for(int i=0;i<assemblies.Length;i++)
@@ -114,6 +132,7 @@ public static partial class BodyRecipeProbe
         }
         Call("BodyLengthPresentation","Suspend",car);
         Check(front.localPosition==lightStart,"Stock optics restored");
+        foreach(var part in kit)Near(part.localPosition.z,4.881f,"Lamp kit part restored: "+part.name);
         for(int i=0;i<assemblies.Length;i++)
         {
             Near(assemblies[i].localPosition.z,4.88f,"Stock door station restored");
