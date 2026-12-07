@@ -156,6 +156,14 @@ namespace RearrangedS282
                             WideBoilerBarrel.Widen(section);
                             widenedShells++;
                         }
+                        if (wideBoiler && WideBoilerBarrel.IsSidePipework(bounds))
+                        {
+                            // The side pipe and its clamps sit on the barrel surface: grow them with it,
+                            // cut at the taper stations so the long pipe follows the taper smoothly.
+                            section = ArticulatedFrameClipper.SubdivideAtZ(section, WideBoilerBarrel.TaperStations);
+                            owned.Add(section);
+                            WideBoilerBarrel.Widen(section);
+                        }
                         if (wideBoiler && !FixedChassis(bounds) && bounds.min.z > 6.3f && bounds.max.z < 8.1f && bounds.min.y > 3f)
                         {
                             // Dome islands above the shell (the same test that shifts them with the sand dome)

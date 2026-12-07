@@ -21,6 +21,17 @@ namespace RearrangedS282
             b.min.y > 1.73f && b.min.y < 1.78f && b.max.y > 3.43f && b.max.y < 4.15f &&
             b.min.z > .81f && b.min.z < .86f && b.max.z > 10.54f && b.max.z < 10.60f;
 
+        // The pipe run along each side of the barrel (native z .81..7.38, y 1.96..2.53, x .66..95)
+        // and its clamps/end fittings (y 2.43..2.57, x .77..95). They touch the shell surface, so they
+        // take the shell's growth or the widened barrel swallows them. Stanchions, rails and the
+        // low skirt (y below 1.9 or x beyond .97) keep their own positions.
+        internal static bool IsSidePipework(Bounds b) =>
+            b.min.x * b.max.x > 0f && b.min.y > 1.90f && b.max.y < 2.62f &&
+            b.min.z > .80f && b.max.z < 8.0f &&
+            Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) > .58f &&
+            Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) > .80f &&
+            Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) < .97f;
+
         internal static void Widen(Mesh mesh)
         {
             var positions = mesh.vertices;
