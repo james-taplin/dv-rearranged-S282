@@ -22,8 +22,10 @@ namespace RearrangedS282
 
         // James, 7 Dec 2026: the multiplex layouts take the same raised tanks, clearing
         // the space under the boards so the articulated steam runs can come inboard.
-        internal static bool RaisesReservoirs(int id) => IsHighSpeed(id) ||
-            WheelArrangement.IsArticulatedId(id) && !WheelArrangement.IsFatFellow(id);
+        // Fat Fellow included (James, 7 Dec 2026): on its 75 mm wider barrel (r ~.711 about y2.607)
+        // the raised, rolled tank (axis ~(.935, 2.325), r .225) still clears by ~4 cm; only the
+        // stand-offs reach ~8 cm into the barrel, as intended.
+        internal static bool RaisesReservoirs(int id) => IsHighSpeed(id) || WheelArrangement.IsArticulatedId(id);
 
         private void RaiseReservoirsOntoBoard()
         {

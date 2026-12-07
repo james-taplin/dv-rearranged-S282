@@ -1,3 +1,14 @@
+## 7 December 2026 · Fat Fellow joins the raised tanks and inboard steam run; installed (3.2.x-indev; committed and installed; not pushed or published)
+
+a09519cd had excluded the Fat Fellow (wide boiler) from `RaisesReservoirs`, so its tanks, lubricator and steam pipes looked unchanged. Fit check from constants (not a mesh render):
+- Widened barrel: r about 0.711. Derived from the native stand-off ends at x 0.57, y 2.325 on the axis y 2.607, plus the 0.075 growth.
+- Raised, rolled tank: axis (0.935, 2.325), r 0.225. Axis distance 0.976 against 0.936 combined, so about 4 cm clear.
+- Only the stand-offs reach about 8 cm into the barrel; the tank stays inside the board edge.
+
+The Fat Fellow is now included, which also gives it `BoardClear`: fixed run at 1.0 and lubricator on the board.
+
+The pipework lab has no Fat Fellow case, so its run is unvalidated offline. StructuralMatrix, BodyLength and ArticulatedPipework (other layouts) pass. Built 0 warnings. Installed the core DLL with the game closed (5CC93575...); previous core in `build/fatfellow-board/install-backup`; settings unchanged. Check in game: tank and barrel contact, the lubricator against the wider barrel, and pipe clearance.
+
 ## 7 December 2026 · Merged 3.2.x-indev-from-3.1.2; d4d3942f installed (3.2.x-indev; committed and installed; not pushed or published)
 
 Merged `refs/heads/3.2.x-indev-from-3.1.2` into `3.2.x-indev` as `d4d3942f`, bringing in:
