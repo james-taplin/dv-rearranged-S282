@@ -146,6 +146,8 @@ namespace RearrangedS282
             skipWheelArrangementChange = true;
             try
             {
+                // The joined air lines sit on top of every other body change: take them off first.
+                SuspendAirLines();
 #if B99_STIRLING_SINGLE
                 // Release the overlay before the body owner restores/destroys
                 // its shortened meshes or prepared geometry rewrites bindings.
@@ -394,6 +396,7 @@ namespace RearrangedS282
 #endif
                         !ArticulatedEffects.IsOwnedPresentation(r.transform)));
                 BodyLengthPresentation.RefreshGadgetContacts(loco);
+                ApplyAirLines();
 #if B99_TURBINE_TRIAL
                 if (currentWA == WheelArrangementType.s686Turbine)
                     turbineDrive = TurbineDrive.Bind(loco, sim.drivingForce, MainSteamEngine());
@@ -451,6 +454,7 @@ namespace RearrangedS282
 
         private void RestoreConventionalStock(float? quarteringCycle = null)
         {
+            SuspendAirLines();
             SuspendThreeCylinder();
 #if B99_STIRLING_SINGLE
             SuspendStirlingPresentation();
@@ -521,6 +525,7 @@ namespace RearrangedS282
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
             Stage2RuntimeChecks.Cancel(this);
 #endif
+            SuspendAirLines();
             SuspendFranklinDriverPins();
             MultiplayerSync.Forget(GetComponent<TrainCar>());
             LongRigidDerail.Clear(GetComponent<TrainCar>());

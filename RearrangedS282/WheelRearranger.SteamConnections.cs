@@ -179,7 +179,12 @@ namespace RearrangedS282
 
         private void RefreshSteamConnectionsForTender()
         {
-            if (!steamSuspended && currentWA == WheelArrangementType.s28882) ApplySteamConnections((int)currentWA);
+            if (steamSuspended || currentWA != WheelArrangementType.s28882) return;
+            // The frame cut and the joined air lines both own s282a_body: unwind and redo in order.
+            bool joined = airLines != null;
+            SuspendAirLines();
+            ApplySteamConnections((int)currentWA);
+            if (joined) ApplyAirLines();
         }
 
         private void RestoreSteamSources()
