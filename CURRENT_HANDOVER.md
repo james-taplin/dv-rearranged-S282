@@ -1,3 +1,13 @@
+## 7 December 2026 · Dome gap and turbine materials; installed (3.2.x-indev; committed and installed; not pushed or published)
+
+Dome gap on the Fat Fellow and Turbine: the sand and steam domes share 58 base vertices with the boiler shell's footprint (native LOD0 check), but only the shell took the 75 mm radial growth, leaving up to a 75 mm ring gap at each base. `BodyLengthMesh.Resize` now widens the separate `s282a_sand_dome` part and the dome islands above the shell (the islands the sand shift already selects) with the same `WideBoilerBarrel.Widen`. After identical widening the shared base vertices coincide (0 mismatches). The neck islands under the shell are left alone: their vertices cross the boiler axis.
+
+Turbine materials: every turbine batch in trial.mesh that was not flagged painted got a new Unity Standard material with a flat, teal-tinted colour (the greenish default look). `LoadTurbineMeshes` now puts every batch on the native paint material (`s282a_dry_pipe_l`) with the native finish UVs. No re-export; the colour field in the file is ignored. Machined and copper parts therefore all read as charcoal.
+
+Built Stage 3, Version 3.2.0 (0 warnings, 0 errors) and installed with the game closed: both DLLs only (core 982E4E5B...); settings unchanged; the previous DLLs are in `build/domes-mat/install-backup`.
+
+Verified offline: the installed core contains both changes; the dome geometry check above. The native body-recipe fixture cannot verify this: it already fails before this change with `Approved fleet delta 6: -1.82 / -1.57` (same with the previous installed core), so its approved deltas are stale for 3.2. Not seen in game: check both domes on the Fat Fellow and Turbine at LOD0 and LOD1, and the turbine's colours against the rest of the loco.
+
 ## 6 December 2026 · One 3.2.0 line; 9ef7b7bd installed
 
 `3.2.x-indev` already contained every commit from `3.2.x-indev-from-3.1.2`

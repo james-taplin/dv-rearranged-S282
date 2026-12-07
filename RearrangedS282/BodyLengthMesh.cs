@@ -148,6 +148,12 @@ namespace RearrangedS282
                             WideBoilerBarrel.Widen(section);
                             widenedShells++;
                         }
+                        if (wideBoiler && !FixedChassis(bounds) && bounds.min.z > 6.3f && bounds.max.z < 8.1f && bounds.min.y > 3f)
+                        {
+                            // Dome islands above the shell (the same test that shifts them with the sand dome)
+                            // take the shell's growth so their bases stay seated in its footprint.
+                            WideBoilerBarrel.Widen(section);
+                        }
                         if (turbineCoarse && TurbineBodyFit.IsCoarseStack(bounds))
                         {
                             SeatTurbineStackHood(section);
@@ -234,6 +240,13 @@ namespace RearrangedS282
                 }
                 else
                 {
+#if B99_TURBINE_TRIAL
+                    // The sand and steam domes share their footprint vertices with the boiler shell, so they
+                    // take the shell's radial growth; left at native size they open a ring gap at each base.
+                    if (part == "s282a_sand_dome" &&
+                        (turbineBody || WheelArrangement.IsFatFellow(layout.Arrangement)))
+                        WideBoilerBarrel.Widen(input);
+#endif
                     float? shift=part=="s282a_sand_dome"?(float?)layout.SandShift:
                         part=="s282a_bell"?layout.BellShift:null;
                     // Lengthened: the air line follows the same slices as the

@@ -212,8 +212,6 @@ namespace RearrangedS282
         private void LoadTurbineMeshes()
         {
             string path = Path.Combine(Main.ModPath, "assets", "Turbine", "trial.mesh");
-            var shader = Shader.Find("Standard");
-            if (shader == null) throw new InvalidOperationException("The S2 Turbine's Standard material is unavailable.");
             var body = transform.Find("LocoS282A_Body");
             turbinePaintSource = body.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == "s282a_dry_pipe_l");
             turbinePaintMaterial = turbinePaintSource?.sharedMaterial;
@@ -222,7 +220,6 @@ namespace RearrangedS282
             var detail = new List<Renderer>();
             var coarse = new List<Renderer>();
             var batches = new HashSet<(int Owner, int Level)>();
-            var bareMetal = new Dictionary<Color, Material>();
             using var reader = new BinaryReader(File.OpenRead(path));
             if (reader.ReadInt32() != 0x32543253) throw new InvalidDataException("Export the two-level turbine geometry for this build.");
             int count = reader.ReadInt32();
@@ -234,7 +231,9 @@ namespace RearrangedS282
                 if (owner < 0 || owner > 2 || level < 0 || level > 1 || paint < 0 || paint > 1)
                     throw new InvalidDataException("Invalid turbine geometry owner, LOD or finish.");
                 batches.Add((owner, level));
-                var color = new Color(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                // The exported finish colour is unused: every batch takes the native paint material and
+                // finish UVs, so no part falls back to a default Unity material.
+                reader.ReadSingle(); reader.ReadSingle(); reader.ReadSingle();
                 int size = reader.ReadInt32(), indexCount = reader.ReadInt32();
                 if (size < 3 || size > 500000 || indexCount < 3 || indexCount > 1500000 || indexCount % 3 != 0)
                     throw new InvalidDataException("Invalid turbine geometry dimensions.");
@@ -252,7 +251,6 @@ namespace RearrangedS282
                 geometry.triangles = indices;
                 geometry.RecalculateNormals();
                 geometry.RecalculateBounds();
-                if (paint == 1)
                 {
                     var uv = vertices.Select(v => new Vector2(v.z + v.x * .33f, v.y + v.x * .37f)).ToArray();
                     SteamPipePresentation.MapFinishUV(uv);
@@ -270,22 +268,8 @@ namespace RearrangedS282
                 renderer.lightProbeUsage = turbinePaintSource.lightProbeUsage;
                 renderer.reflectionProbeUsage = turbinePaintSource.reflectionProbeUsage;
                 renderer.probeAnchor = turbinePaintSource.probeAnchor;
-                if (paint == 1)
-                {
-                    renderer.sharedMaterial = turbinePaintMaterial;
-                    turbinePaint.Add(renderer);
-                }
-                else
-                {
-                    if (!bareMetal.TryGetValue(color, out var material))
-                    {
-                        material = new Material(shader) { color = color };
-                        material.SetFloat("_Metallic", .45f);
-                        turbineObjects.Add(material);
-                        bareMetal.Add(color, material);
-                    }
-                    renderer.sharedMaterial = material;
-                }
+                renderer.sharedMaterial = turbinePaintMaterial;
+                turbinePaint.Add(renderer);
                 (level == 0 ? detail : coarse).Add(renderer);
             }
             if (batches.Count != 6 || reader.BaseStream.Position != reader.BaseStream.Length)
