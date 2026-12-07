@@ -64,6 +64,7 @@ namespace RearrangedS282
 				DeltaTrailingTruckCompatibility.Register(stage2Harmony);
                 CruzBodyCompatibility.Register(stage2Harmony);
 				ConventionalSpawn.RegisterPatches(stage2Harmony);
+				stage2Harmony.CreateClassProcessor(typeof(TenderPlates)).Patch();
 				MultiplayerSync.Initialize();
 				modEntry.OnUpdate = (entry, delta) => {
 					MultiplayerSync.Tick();

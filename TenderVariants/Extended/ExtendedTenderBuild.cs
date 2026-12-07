@@ -146,7 +146,7 @@ public static class ExtendedTenderBuild
             {
                 var plate = root.transform.Find("[car plate anchor" + side + "]");
                 Clear(plate);
-                plate.localPosition = new Vector3(side == 1 ? 1.53f : -1.53f, 1.88f, geometry.shortened ? -3.0f : -4.7f);
+                plate.localPosition = new Vector3(side == 1 ? 1.51f : -1.51f, 1.507f, geometry.shortened ? -3.271f : -6.511f);
                 plate.localRotation = Quaternion.Euler(0, side == 1 ? 0 : 180, 0);
             }
 
