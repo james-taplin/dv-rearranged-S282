@@ -1,3 +1,10 @@
+## 7 December 2026 · Frame box fix and sub-session commits merged; 386a7add installed (3.2.x-indev; committed and installed; not pushed or published)
+
+- 6b67fec1: every Fat Fellow conversion logged "native frame box was not found to open for the articulated pipework". `ThreeCylinderBodyCut` matched the box front at the stock z 10.505 ±0.2, and the Fat Fellow carries its front end forward. It now keeps the x/y match and only bounds the front from below. Inferred cause; not seen in game.
+- 386a7add merges `3.2.x-indev-from-3.1.2`: 8166e4bb, 7ac986ed, 4c99e946 (Turbine brake links, exhaust ducts, truck covers), e31b03f8 (multiplex boiler supports), 2bbe1477 (single-driver triplex guide plates), a1713863 (air lines to the moved reservoirs), 30b8679a (4-4-4-4 rear manifold). The only conflict was this handover; both sides were kept.
+
+Built Stage 3, Version 3.2.0, both DLLs 0 warnings. ArticulatedPipework, PipeClearance, SteamPipes, StructuralMatrix, BodyLength, RadioSettings and StructuralReadiness pass. Installed both DLLs with the game closed (core EF82EC96..., bridge 0D923122...); previous DLLs in `build/merge-386a7add/install-backup`; Settings.xml unchanged. Not packaged. Check in game: the Fat Fellow log has no frame box warning and its frame box opens cleanly, plus the seven merged commits.
+
 ## 7 December 2026 · Fat Fellow joins the raised tanks and inboard steam run; installed (3.2.x-indev; committed and installed; not pushed or published)
 
 a09519cd had excluded the Fat Fellow (wide boiler) from `RaisesReservoirs`, so its tanks, lubricator and steam pipes looked unchanged. Fit check from constants (not a mesh render):
