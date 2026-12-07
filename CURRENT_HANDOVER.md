@@ -1,3 +1,7 @@
+## 7 December 2026 · 4-4-4-4 rear steam manifold shortened onto its casings (3.2.x-indev; committed only; not installed, pushed or published)
+
+James's screenshot: the pipe over the rear cylinders was too long and its front branch hung off the casing. The 4-4-4-4 shortens those casings' noses by .12 m but kept the full-length manifold; it is now shortened by the same amount in its straight middle (`SteamPipeShape.ShortenManifold`), and the feed pipe meets the moved inlet. Other layouts unchanged. From the mesh measurements the front flange now ends level with the casing nose. Stage 3 built (`build/manifold/RearrangedS282.dll`); not seen in game.
+
 ## 7 December 2026 · Air lines joined to moved air reservoirs (3.2.x-indev; committed only; not installed, pushed or published)
 
 James: every arrangement that moves an air tank had a broken air line. After each conversion `AirLineJoiner` now measures, per side and per detail level, where the line ends and where the tank end is, and draws a plain tube with rounded 90 degree bends between them (`AirLineRoute`). The cab-side line is cut short of its old S bend; the pump lines are kept whole and the tube leaves their tank-end stub. Where a tank sits on the running board the upright goes straight through the board, as agreed. Ends within 4 cm are left alone, so stock is unchanged. It is taken off before every arrangement change and adds no contacts. Only the tank ends are handled, not the pump ends.

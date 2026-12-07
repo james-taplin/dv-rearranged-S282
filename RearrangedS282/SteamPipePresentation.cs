@@ -49,6 +49,7 @@ namespace RearrangedS282
             internal TrainCar Car;
             internal Matrix4x4 Previous;
             internal Transform Manifold;
+            internal float NoseShortening; // casing nose drawn back, native metres
         }
         private sealed class Duct
         {
@@ -99,7 +100,7 @@ namespace RearrangedS282
             internal Transform Barrel, Sleeve;
         }
         internal const float MinimumVisualScale = .8f;
-        private static Mesh manifoldAsset, transferAsset;
+        private static Mesh manifoldAsset, compactManifoldAsset, transferAsset;
         private static SteamDuctMesh.Template ductTemplate;
         private readonly List<Mesh> owned = new List<Mesh>();
         private readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
@@ -163,6 +164,15 @@ namespace RearrangedS282
         internal IEnumerable<(Cylinder Cylinder, ArticulatedSteamRoute.Owner Owner)> ChestOwners => chestOwners.Select(p => (p.Key, p.Value));
         internal IEnumerable<Renderer> Renderers => renderers;
         internal static Mesh ManifoldAsset => manifoldAsset != null ? manifoldAsset : manifoldAsset = Load("steam_manifold.obj");
+        private static Mesh CompactManifold(float by)
+        {
+            if (compactManifoldAsset != null) return compactManifoldAsset;
+            var mesh = Object.Instantiate(ManifoldAsset);
+            var vertices = mesh.vertices;
+            for (int i = 0; i < vertices.Length; i++) vertices[i] = SteamPipeShape.ShortenManifold(vertices[i], by);
+            mesh.vertices = vertices; mesh.RecalculateBounds();
+            return compactManifoldAsset = mesh;
+        }
         internal static Mesh TransferAsset => transferAsset != null ? transferAsset : transferAsset = Load("steam_transfer.obj");
         private static SteamDuctMesh.Template Template => ductTemplate ?? (ductTemplate = new SteamDuctMesh.Template(TransferAsset.vertices, TransferAsset.triangles, TransferAsset.uv));
         private static Mesh Load(string filename)
@@ -613,13 +623,13 @@ namespace RearrangedS282
                 var rotation = Quaternion.LookRotation(forward, up);
                 float s = Math.Max(MinimumVisualScale, cylinder.Scale);
                 var scale = new Vector3(side * s, s, s);
-                var manifold = Visual("original rear intake manifold", ManifoldAsset, native.Single(n => n.Side == side), frames[rear.Owner].Visual);
+                var manifold = Visual("original rear intake manifold", cylinder.NoseShortening > 0f ? CompactManifold(cylinder.NoseShortening) : ManifoldAsset, native.Single(n => n.Side == side), frames[rear.Owner].Visual);
                 manifold.localRotation = rotation; manifold.localScale = scale;
                 manifold.localPosition = rear.Top - rotation * Vector3.Scale(SteamPipeShape.NativeManifoldLower, scale);
                 var seat = manifold.localPosition + manifold.localRotation * Vector3.Scale(SteamPipeShape.NativeManifoldLower, scale);
                 seatGap = Math.Max(seatGap, (seat - rear.Top).magnitude);
                 rear.HasManifold = true; rear.ManifoldForward = forward;
-                rear.ManifoldInlet = manifold.localPosition + manifold.localRotation * Vector3.Scale(SteamPipeShape.NativeManifoldInlet, scale);
+                rear.ManifoldInlet = manifold.localPosition + manifold.localRotation * Vector3.Scale(SteamPipeShape.ShortenManifold(SteamPipeShape.NativeManifoldInlet, cylinder.NoseShortening), scale);
                 cylinder.Manifold = manifold;
             }
 

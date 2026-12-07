@@ -93,6 +93,7 @@ namespace RearrangedS282
             return new SteamPipePresentation.Cylinder { Part = filter.transform, Socket = local,
                 Forward = template.MeshFromNative.MultiplyVector(Vector3.forward), Up = up,
                 Scale = Mathf.Clamp(filter.transform.TransformVector(up).magnitude, .55f, 1f), Side = side, Car = car,
+                NoseShortening = casingMeshes.Any(m => m.Filter == filter && m.FranklinRearNose) ? CylinderCasingShape.FranklinRearNoseShorteningM : 0f,
                 CasingVertices = current, CasingTriangles = filter.sharedMesh.isReadable ? filter.sharedMesh.triangles : template.Readable.triangles };
         }
 
