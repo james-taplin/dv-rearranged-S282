@@ -1,3 +1,20 @@
+## 7 December 2026 · Merged 3.2.x-indev-from-3.1.2; d4d3942f installed (3.2.x-indev; committed and installed; not pushed or published)
+
+Merged `refs/heads/3.2.x-indev-from-3.1.2` into `3.2.x-indev` as `d4d3942f`, bringing in:
+- 0cf98e1f: firebox-side skirt;
+- 9122c30a: side pipework widens with the barrel;
+- fa8d114d: Turbine LOD1 springs.
+
+The only conflict was this handover; both sides' entries were kept.
+
+Since the previous install (81bc5b97, core E7144AE9) the installed build adds those three plus:
+- 8a223aed: Cruz add-ons follow the body; 29c35a83 reverted;
+- a09519cd: multiplex tanks and lubricator on the boards; steam run inboard.
+
+Built Stage 3, Version 3.2.0 (0 warnings, 0 errors). Validators ArticulatedPipework, StructuralMatrix, BodyLength, RadioSettings and StructuralReadiness pass.
+
+Installed both DLLs with the game closed (core A06C5331...). Previous DLLs are in `build/merge-d4d3942f/install-backup`. Settings are unchanged; tender packs unchanged. Not packaged. None of these five changes has been seen in game.
+
 ## 7 December 2026 · Multiplex air tanks and lubricator on the running boards; steam run inboard (3.2.x-indev; committed only; not installed, pushed or published)
 
 James wanted the articulated live-steam pipework further inboard.
