@@ -1,3 +1,9 @@
+## 7 December 2026 · Turbine brake links hung from the open frame rails (3.2.x-indev; committed only; not installed, pushed or published)
+
+James's side view identified the pieces: the triangular brake links ahead of each driver (`s282a_caliper_*`), not the spring parts. Their top pin (car y .55) was carried by the stock boxed frame; the Turbine's open rails start at y 1.013. `HangTurbineBrakeLinks` adds a tapered plate (|x| .54..63, y .545..1.085) to each of the 16 brake meshes at that pin, restored with the other Turbine meshes on conversion away. The pin matches the link apex on all 16 in the LMS exports, and the installed trial.mesh has the rail underside at 1.013..1.027 over every pin with nothing in the column below. Built Stage 3 (0 warnings); no Turbine runtime test, not seen in game.
+
+Wheel spacing: James asked to leave it. For the record, `s282_wheels_driving_1` is the LEAD axle (z 8.0) and `_4` the rear (z 3.2), so the earlier "lead axle set back" entry moved the rear axle's wheels, brake gear, spring and sparks by 0.146 m, while the rods and body/contact islands were changed at the front. Unchanged here.
+
 ## 7 December 2026 · Turbine LOD1 spring leaves and hangers follow the drivers (3.2.x-indev; committed only; not installed, pushed or published)
 
 James reported unfinished-looking pieces under the Turbine frame, on the meshes the brakes and sanders attach to at each driver. In the native LOD1 body each driver's spring pack is baked from four islands. `IsInboardDriverSuspension` moved the cheeks (36 v, x .30..35) and seats (24 v, y .63..0.97) back with the drivers, but not the leaf (42 v, x .366..582, y 1.239..1.541, z-length 1.417) or its two end hangers (36 v, y 1.341..1.611, z .12), so those stayed at the stock axle stations. Both now match and take the 1.0 m setback, plus the lead-axle shift on the fourth. Measured from the LMS LOD1 export; the contact-frame fixture passes (5,562) but does not run the Turbine path.

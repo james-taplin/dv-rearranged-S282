@@ -39,6 +39,7 @@ namespace RearrangedS282
             ApplyTurbineLeadAxle();
             ApplyTurbineMotion();
             ShapeTurbineCouplingRods();
+            HangTurbineBrakeLinks();
 
             var drivers = new[] { driveAxle1, driveAxle2, driveAxle3, driveAxle4 };
             var wheels = new[] { firstRightDriveWheel, secondRightDriveWheel, thirdRightDriveWheel, fourthRightDriveWheel };
@@ -199,6 +200,102 @@ namespace RearrangedS282
                     turbineRods.Add((filter, original));
                     filter.sharedMesh = copy;
                 }
+        }
+
+        // The native brake links end at their top pin (car y .55), where the stock boxed frame carried them.
+        // The Turbine's open rails start at y 1.01, so continue each link's apex up to the rail: a tapered
+        // plate at |x| .54..63 that laps the rail's side face (outer .55..59) and the inner link (.60..70).
+        // Added to the brake mesh itself, so it follows that assembly's position, detail level and damage.
+        private void HangTurbineBrakeLinks()
+        {
+            int hung = 0, found = 0;
+            foreach (var part in prairieDriverFittings.Select(f => f.Transform))
+            {
+                if (part == null || !part.name.StartsWith("s282a_caliper_", StringComparison.Ordinal)) continue;
+                found++;
+                var filter = part.GetComponent<MeshFilter>();
+                var original = filter != null ? filter.sharedMesh : null;
+                if (original == null) continue;
+                var copy = original.isReadable ? Instantiate(original) : MeshFinder.Instance.ReadableRetargetMesh(original);
+                turbineObjects.Add(copy);
+                if (!AddBrakeHanger(copy, transform.worldToLocalMatrix * part.localToWorldMatrix)) continue;
+                copy.name = "S282 turbine hung brake link " + original.name;
+                turbineRods.Add((filter, original));
+                filter.sharedMesh = copy;
+                hung++;
+            }
+            if (hung != found || hung == 0)
+                Main.Logger.Warning("Turbine brake hangers fitted to " + hung + " of " + found + " brake assemblies.");
+        }
+
+        private static bool AddBrakeHanger(Mesh mesh, Matrix4x4 toCar)
+        {
+            var vertices = mesh.vertices;
+            var triangles = mesh.GetTriangles(0);
+            float pinMin = float.MaxValue, pinMax = float.MinValue, linkTop = float.MinValue, side = 0f;
+            int sample = -1;
+            foreach (int i in mesh.triangles)
+            {
+                var p = toCar.MultiplyPoint3x4(vertices[i]);
+                float x = Mathf.Abs(p.x);
+                if (x > .74f && p.y > .50f && p.y < .62f)
+                {
+                    pinMin = Mathf.Min(pinMin, p.z);
+                    pinMax = Mathf.Max(pinMax, p.z);
+                    side = Mathf.Sign(p.x);
+                }
+                // Take the hanger's paint from the top of the link it continues.
+                if (x > .59f && x < .71f && p.y > linkTop) { linkTop = p.y; sample = i; }
+            }
+            if (pinMax < pinMin || sample < 0) return false;
+
+            float z = (pinMin + pinMax) * .5f;
+            var fromCar = toCar.inverse;
+            var corners = new Vector3[8];
+            for (int i = 0; i < 8; i++)
+            {
+                bool top = (i & 2) != 0;
+                corners[i] = fromCar.MultiplyPoint3x4(new Vector3(side * ((i & 1) != 0 ? .630f : .540f),
+                    top ? 1.085f : .545f, z + ((i & 4) != 0 ? 1f : -1f) * (top ? .065f : .045f)));
+            }
+            var centre = corners.Aggregate(Vector3.zero, (sum, c) => sum + c) / 8f;
+            int[][] faces = { new[] { 0, 1, 3, 2 }, new[] { 4, 6, 7, 5 }, new[] { 0, 2, 6, 4 },
+                new[] { 1, 5, 7, 3 }, new[] { 0, 4, 5, 1 }, new[] { 2, 3, 7, 6 } };
+            var added = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var indices = new List<int>(triangles);
+            foreach (var face in faces)
+            {
+                var q = face.Select(i => corners[i]).ToArray();
+                var normal = Vector3.Cross(q[1] - q[0], q[2] - q[0]).normalized;
+                if (Vector3.Dot(normal, (q[0] + q[2]) * .5f - centre) < 0f)
+                {
+                    Array.Reverse(q);
+                    normal = -normal;
+                }
+                int start = vertices.Length + added.Count;
+                added.AddRange(q);
+                for (int i = 0; i < 4; i++) normals.Add(normal);
+                indices.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+            }
+
+            // Read every channel before the vertex count changes.
+            var oldNormals = mesh.normals;
+            var tangents = mesh.tangents;
+            var uv = mesh.uv;
+            var uv2 = mesh.uv2;
+            var colours = mesh.colors32;
+            int count = vertices.Length;
+            T[] Extend<T>(T[] channel) => channel.Concat(Enumerable.Repeat(channel[sample], added.Count)).ToArray();
+            mesh.vertices = vertices.Concat(added).ToArray();
+            if (oldNormals.Length == count) mesh.normals = oldNormals.Concat(normals).ToArray();
+            if (tangents.Length == count) mesh.tangents = Extend(tangents);
+            if (uv.Length == count) mesh.uv = Extend(uv);
+            if (uv2.Length == count) mesh.uv2 = Extend(uv2);
+            if (colours.Length == count) mesh.colors32 = Extend(colours);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateBounds();
+            return true;
         }
 
         internal static float TurbineRodWebY(float y, float z)
