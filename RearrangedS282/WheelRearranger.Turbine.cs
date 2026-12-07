@@ -156,7 +156,9 @@ namespace RearrangedS282
                 Math.Abs(z + 3.10f) < .113f || Math.Abs(z + 1.55f) < .113f ||
                 Math.Abs(z) < .113f || Math.Abs(z - 1.70f) < .113f)
                 return y;
-            return y * .61f;
+            // 7 Dec 2026 (James): thicker, to match the reference photo, where the web is about half the boss
+            // height (native .5). Was .61, which read as spindly; .90 keeps a visible waist (.45).
+            return y * .90f;
         }
 
         private void PlaceTurbineTrucks()
