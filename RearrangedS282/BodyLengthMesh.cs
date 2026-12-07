@@ -156,6 +156,14 @@ namespace RearrangedS282
                             WideBoilerBarrel.Widen(section);
                             widenedShells++;
                         }
+                        if (wideBoiler && WideBoilerBarrel.IsSidePipework(bounds))
+                        {
+                            // The side pipe and its clamps sit on the barrel surface: grow them with it,
+                            // cut at the taper stations so the long pipe follows the taper smoothly.
+                            section = ArticulatedFrameClipper.SubdivideAtZ(section, WideBoilerBarrel.TaperStations);
+                            owned.Add(section);
+                            WideBoilerBarrel.Widen(section);
+                        }
                         if (wideBoiler && !FixedChassis(bounds) && bounds.min.z > 6.3f && bounds.max.z < 8.1f && bounds.min.y > 3f)
                         {
                             // Dome islands above the shell (the same test that shifts them with the sand dome)
@@ -329,7 +337,11 @@ namespace RearrangedS282
         private static bool RearUnderframe(Bounds b) =>
             b.max.z<2.40f&&b.max.y<1.71f&&b.min.y<1.40f&&b.min.x*b.max.x>0f&&
                 Mathf.Max(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))<.85f&&
-                Mathf.Min(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))>.18f&&b.size.z<2.5f;
+                Mathf.Min(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))>.18f&&b.size.z<2.5f ||
+            // The stepped firebox-side skirt is one piece spanning both sides (native z .82..2.30,
+            // y 1.28..1.50). It stays native, so the stretch strips never smear its steps.
+            b.max.z<2.40f&&b.min.z>.5f&&b.min.y>1.20f&&b.max.y<1.60f&&b.min.x<-.5f&&b.max.x>.5f&&
+                Mathf.Max(-b.min.x,b.max.x)<.85f;
 
         private static bool FixedChassis(Bounds b) =>
             b.max.y<1.71f&&b.min.y<1.40f&&b.min.z>2.40f ||

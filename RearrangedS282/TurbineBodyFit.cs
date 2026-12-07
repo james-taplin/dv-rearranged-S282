@@ -118,7 +118,15 @@ namespace RearrangedS282
                 b.min.y > .508f && b.min.y < .512f && b.max.y > 1.631f && b.max.y < 1.636f;
             bool spring = inner > .374f && inner < .378f && outer > .612f && outer < .616f &&
                 b.min.y > .624f && b.min.y < .628f && b.max.y > .969f && b.max.y < .974f;
-            return linkedWeb || lowerSeat || cheek || spring;
+            // The same baked LOD1 spring packs: the leaf and its two end hangers were left at the stock
+            // axle stations while their cheeks and seats moved with the drivers.
+            bool leaf = inner > .364f && inner < .368f && outer > .580f && outer < .584f &&
+                b.min.y > 1.237f && b.min.y < 1.241f && b.max.y > 1.539f && b.max.y < 1.543f &&
+                b.size.z > 1.41f && b.size.z < 1.425f;
+            bool hanger = inner > .299f && inner < .303f && outer > .665f && outer < .669f &&
+                b.min.y > 1.339f && b.min.y < 1.343f && b.max.y > 1.609f && b.max.y < 1.617f &&
+                b.size.z > .119f && b.size.z < .122f;
+            return linkedWeb || lowerSeat || cheek || spring || leaf || hanger;
         }
 
         internal static bool IsFrontStep(Bounds b)

@@ -43,6 +43,19 @@ Limits:
 - Turbine front geometry differs from stock, so Cruz pilot and smokebox parts may still sit wrongly there.
 
 Build: Stage 3, 0 warnings. Validators BodyLength, StructuralReadiness, StructuralMatrix and BodyRestore pass. BodyRecipes native probe still fails, as before. Not installed or seen in game.
+## 7 December 2026 · Turbine LOD1 spring leaves and hangers follow the drivers (3.2.x-indev; committed only; not installed, pushed or published)
+
+James reported unfinished-looking pieces under the Turbine frame, on the meshes the brakes and sanders attach to at each driver. In the native LOD1 body each driver's spring pack is baked from four islands. `IsInboardDriverSuspension` moved the cheeks (36 v, x .30..35) and seats (24 v, y .63..0.97) back with the drivers, but not the leaf (42 v, x .366..582, y 1.239..1.541, z-length 1.417) or its two end hangers (36 v, y 1.341..1.611, z .12), so those stayed at the stock axle stations. Both now match and take the 1.0 m setback, plus the lead-axle shift on the fourth. Measured from the LMS LOD1 export; the contact-frame fixture passes (5,562) but does not run the Turbine path.
+
+Not confirmed as the cause of the circled pieces: I could not identify them from the screenshots alone. If they are unchanged in game, send a wider side shot with the frame; a centred hanger (native z 6.69..7.64, y .25..1.20, x +-.33) is the next suspect. Not seen in game.
+
+## 7 December 2026 · Side pipework grows with the widened boiler (3.2.x-indev; committed only; not installed, pushed or published)
+
+On Fat Fellow and Turbine the barrel gains .075 m radius from z .95 to 2.68, but only the shell and domes were widened, so the side pipe (native island z .81..7.38, y 1.96..2.53, x .66..95) and its clamps were swallowed from the taper onward. `WideBoilerBarrel.IsSidePipework` picks the pipe and clamps (stanchions, handrails and the low skirt are excluded); they are cut at the taper stations and widened with the shell, in every part the shell is widened in. Contact-frame fixture passes (5,562); not seen in game. Check the pipe along the full barrel on both locos and its clamps, and that handrails still meet their stanchions.
+
+## 7 December 2026 · Firebox-side skirt held native on every length change (3.2.x-indev; committed only; not installed, pushed or published)
+
+The stepped firebox-side skirt (native z .82..2.30, y 1.28..1.50) is one island spanning both sides (x -.82..+.82). The earlier rear-underframe test needed each island on one side of centre, so it missed this one and stretch strip 1 (z 2.16..2.30) smeared its steps. `RearUnderframe` now also accepts that centred skirt, so it rides rigidly with the cab on every stretch and squash (Turbine excluded, as before). The boiler slices are unchanged. The bare frame piece beneath it (native z .59..3.28) still stretches across the strips, so it spans the gap to the engine frame. Contact-frame fixture passes (5,562); not seen in game. Check the step line between skirt and frame on Fat Fellow, and a squashed layout.
 
 ## 7 December 2026 · Turbine lead axle set back so all four driver gaps are equal (3.2.x-indev; committed only; not installed, pushed or published)
 
