@@ -1,3 +1,7 @@
+## 7 December 2026 · 6dfbd155 tender info boards merged; installed (3.2.x-indev; committed and installed; not pushed or published)
+
+Merged 6dfbd155 (5a569979; handover conflict, both sides kept) and stubbed `TenderPlates` in the radio settings fixture (5e26c654). Core built from 5e26c654, Stage 3, 3.2.0, 0 warnings; StructuralMatrix, BodyLength, RadioSettings and StructuralReadiness pass. Installed the core DLL only with the game closed (F061F614...); previous core in `build/merge-6dfbd155/install-backup`; Settings.xml unchanged; bridge and tender packs unchanged. Not seen in game.
+
 ## 7 December 2026 · Frame box fix and sub-session commits merged; 386a7add installed (3.2.x-indev; committed and installed; not pushed or published)
 
 - 6b67fec1: every Fat Fellow conversion logged "native frame box was not found to open for the articulated pipework". `ThreeCylinderBodyCut` matched the box front at the stock z 10.505 ±0.2, and the Fat Fellow carries its front end forward. It now keeps the x/y match and only bounds the front from below. Inferred cause; not seen in game.
