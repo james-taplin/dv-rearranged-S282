@@ -105,10 +105,12 @@ namespace RearrangedS282
                 min[r] = min.TryGetValue(r, out var lo) ? Vector3.Min(lo, car[i]) : car[i];
                 max[r] = max.TryGetValue(r, out var hi) ? Vector3.Max(hi, car[i]) : car[i];
             }
+            // The box front may sit ahead of its stock station: the Fat Fellow carries its front end forward
+            // (pilot and running gear advanced), so only a lower bound on the front is safe; x/y fix the island.
             var boxes = min.Keys.Where(r =>
                 Mathf.Abs(min[r].x + BoxHalfWidth) < Tolerance && Mathf.Abs(max[r].x - BoxHalfWidth) < Tolerance &&
                 Mathf.Abs(min[r].y - BoxBottom) < Tolerance && Mathf.Abs(max[r].y - BoxTop) < Tolerance &&
-                Mathf.Abs(max[r].z - BoxFront) < .2f && min[r].z < cutZ - .5f).ToList();
+                max[r].z > BoxFront - .2f && min[r].z < cutZ - .5f).ToList();
             if (boxes.Count != 1 || !(cutZ < max[boxes[0]].z - .05f)) return null;
             int box = boxes[0];
             int sub = Array.FindIndex(triangles, t => t.Length > 0 && Find(t[0]) == box);
