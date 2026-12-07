@@ -1,3 +1,11 @@
+## 7 December 2026 · Rear under-boiler gaps on stretched bodies (3.2.x-indev; committed only; not installed, pushed or published)
+
+Cause (inferred from the native body mesh run through the Fat Fellow layout; not seen in game): `FixedChassis` clause 2 has no lower z limit, so it also caught 28 LOD0 and 12 LOD1 rear under-boiler islands (ash-pan plates and flaps, frame rails, brackets; native z -0.05..1.39, every one wholly behind the first driver at 2.48). Those took the engine-side `BodyAdvance` move (+2.03 on the Fat Fellow) while the cab, firebox and ash-pan casing took `RearShift` (-4.39), so the firebox underside lost its plates and the firebox glow showed through. The same split applied to every length change; the gap equals the change.
+
+Fix: `RearUnderframe` (same bounds as clause 2 but wholly behind z 2.40) now moves each such island rigidly by `MapBodyZ(centre) - centre`, so it follows the cab and the ash pan when the body is stretched or squashed, and is never itself stretched. The Turbine is excluded: it authors its own rear frame and ash pan. Wheel-side parts (z >= 2.48) are unchanged.
+
+Built Stage 3 (0 warnings, 0 errors). Contact-frame native fixture passes 5,562 checks (real native meshes); BodyLength and StructuralMatrix pass but are synthetic. The native physics fixture still stops on the stale `Approved fleet delta 6` before any mesh check. Open: ash-pan clearance over the Fat Fellow's rear truck, LOD2 and collider meshes (same code path, not inspected), and every arrangement's look in game.
+
 ## 7 December 2026 · Tender sweep waits for the coupling to settle; installed (3.2.x-indev; committed and installed; not pushed or published)
 
 The tender sweep run on 6 Dec stopped at change 10/224: arrangement 2, Short to Venti, refused with "Keep the locomotive and tender attached, with the tender's rear end disconnected and clear." The recorded state before the swap was clean (attached, coupled, hose connected, rear free, bogies ready). The one unreported condition was native `Coupler.IsJointAdaptationActive` on the freshly coupled loco/tender joint. `RequireConnections` folded it into the generic message.

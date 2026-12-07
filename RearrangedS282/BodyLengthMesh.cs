@@ -120,6 +120,13 @@ namespace RearrangedS282
                     foreach(var group in Islands(input))
                     {
                         var bounds=group.Item2;float? shift=null;
+                        // Rear under-boiler structure (ash-pan plates, frame rails, brackets; native z -0.05..1.39,
+                        // every piece wholly behind the first driver) belongs to the firebox. It travels rigidly with
+                        // the cab whether the body is stretched or squashed; the Turbine authors its own rear end.
+                        bool followsRear=RearUnderframe(bounds);
+#if B99_TURBINE_TRIAL
+                        followsRear&=!turbineBody;
+#endif
 #if B99_TURBINE_TRIAL
                         if ((turbineComposite || turbineBody && part == "s282a_body") && TurbineBodyFit.IsNativeFrameBox(bounds) ||
                             turbineComposite && TurbineBodyFit.IsRetiredCompositeFitting(bounds))
@@ -133,7 +140,8 @@ namespace RearrangedS282
                             (TurbineBodyFit.IsSupersededRearRigging(bounds) || TurbineBodyFit.IsOrphanedFrontLinkage(bounds)))
                             continue;
 #endif
-                        if(FixedChassis(bounds))shift=layout.BodyAdvance;
+                        if(followsRear)shift=layout.MapBodyZ(bounds.center.z)-bounds.center.z;
+                        else if(FixedChassis(bounds))shift=layout.BodyAdvance;
                         else if(bounds.min.z>6.3f&&bounds.max.z<8.1f&&bounds.min.y>3f)shift=layout.SandShift;
                         else if(bounds.min.z>5.2f&&bounds.max.z<5.56f&&bounds.min.y>3.4f)shift=layout.BellShift;
                         else if(bounds.min.z>6.45f&&bounds.max.z<7.9f&&bounds.min.y>1.5f&&bounds.max.y<3.07f)shift=layout.SandShift;
@@ -315,6 +323,11 @@ namespace RearrangedS282
 
         // Preserve native cylinder/guide, suspension/brake and connected
         // wheel-side islands inside composite contact/body meshes.
+        private static bool RearUnderframe(Bounds b) =>
+            b.max.z<2.40f&&b.max.y<1.71f&&b.min.y<1.40f&&b.min.x*b.max.x>0f&&
+                Mathf.Max(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))<.85f&&
+                Mathf.Min(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))>.18f&&b.size.z<2.5f;
+
         private static bool FixedChassis(Bounds b) =>
             b.max.y<1.71f&&b.min.y<1.40f&&b.min.z>2.40f ||
             b.max.y<1.71f&&b.min.y<1.40f&&b.min.x*b.max.x>0f&&
