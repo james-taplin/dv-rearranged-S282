@@ -1,3 +1,7 @@
+## 7 December 2026 · Short and Long tender info boards in the stock position (3.2.x-indev; committed only; not installed, pushed or published)
+
+The boards now sit low and toward the rear, as on the stock tender. The mod moves the anchors when a Short or Long tender starts (`TenderPlates`), so the installed 1.0.5 packs need no change; the pack build source has the same numbers for the next export (not re-exported: no Unity 2019 project here). Stage 3 built (`build/plates/RearrangedS282.dll`); not seen in game.
+
 ## 7 December 2026 · 4-4-4-4 rear steam manifold shortened onto its casings (3.2.x-indev; committed only; not installed, pushed or published)
 
 James's screenshot: the pipe over the rear cylinders was too long and its front branch hung off the casing. The 4-4-4-4 shortens those casings' noses by .12 m but kept the full-length manifold; it is now shortened by the same amount in its straight middle (`SteamPipeShape.ShortenManifold`), and the feed pipe meets the moved inlet. Other layouts unchanged. From the mesh measurements the front flange now ends level with the casing nose. Stage 3 built (`build/manifold/RearrangedS282.dll`); not seen in game.
