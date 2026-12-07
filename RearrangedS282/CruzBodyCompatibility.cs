@@ -30,7 +30,8 @@ namespace RearrangedS282
             var apply=AccessTools.Method(changeType,"ApplyS282730A");
             if(configField==null||carField==null||reset==null||reapply==null||apply==null)
                 throw new InvalidOperationException("Cruz compatibility cannot find the installed Car Changer lifecycle.");
-            harmony.Patch(apply,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowApply)));
+            harmony.Patch(apply,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowApply)),
+                postfix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AfterApply)));
             var routine=AccessTools.Method(changeType,"ApplyChangeRoutine");
             if(routine==null)throw new InvalidOperationException("Car Changer apply routine is unavailable.");
             // Blocking only ApplyS282730A leaves the enclosing coroutine free
@@ -44,6 +45,27 @@ namespace RearrangedS282
         }
         private static bool AllowApply(object __instance)
         {var car=carField.GetValue(__instance) as TrainCar;return !Affected(__instance)||car==null||car.GetComponent<CruzBodyCompatibility>()?.suspended!=true;}
+        // Cruz's remaining S282 body add-ons (CruzLocoTweaks 1.2.2 change_bundle, inspected 7 Dec 2026).
+        // Each body prefab sits at the car origin with its geometry modelled at the stock stations.
+        private static readonly HashSet<string> carried=new HashSet<string>(StringComparer.Ordinal)
+            {"SmokeDeflectorWitte","SmokeDeflectorWagner","SmokeboxSeatSlant","CatEars","BunnyEars","FunnelS118","FunnelShort",
+             "PilotAlt1","PilotAlt2","PilotAlt3","SmokeboxDoorAlt1","SmokeboxDoorAlt2","SmokeboxDoorAlt3","CylinderMounts",
+             "NoFrontRailing","FrontSteps"};
+        private static string IdOf(object change)
+        {var config=configField.GetValue(change);return config==null?"":AccessTools.Field(config.GetType(),"ModificationId")?.GetValue(config) as string??"";}
+        // Body add-on parts that must follow a length-changed body.
+        internal static IEnumerable<Transform> CarriedParts(TrainCar car)
+        {
+            if(changeType==null||car==null)yield break;
+            foreach(var change in car.GetComponents(changeType))
+            {
+                if(change==null||!carried.Contains(IdOf(change)))continue;
+                if(!(AccessTools.Field(changeType,"_body").GetValue(change) is GameObject body)||body==null)continue;
+                foreach(Transform part in body.transform)yield return part;
+            }
+        }
+        private static void AfterApply(object __instance)
+        {if(carField.GetValue(__instance) is TrainCar car&&car!=null)BodyLengthPresentation.FitAddOns(car);}
         private static bool AllowRoutine(object __instance,ref IEnumerator __result)
         {if(AllowApply(__instance))return true;__result=EmptyRoutine();return false;}
         private static IEnumerator EmptyRoutine(){yield break;}

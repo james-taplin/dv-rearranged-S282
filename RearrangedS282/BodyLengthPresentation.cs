@@ -12,6 +12,8 @@ namespace RearrangedS282
         private readonly List<Mesh> owned=new List<Mesh>();
         private int arrangement=-1;
         private bool complete;
+        private BodyLengthLayout fitted;
+        private readonly HashSet<Transform> addOns=new HashSet<Transform>();
         private static readonly string[] spans={"s282a_body","s282a_running_boards","s282a_frame_left","s282a_frame_right",
             "s282a_frame_box_front","s282a_subframe_left","s282a_subframe_right","s282a_handrail_l","s282a_handrail_r",
             "s282a_sand_dome","s282a_bell","s282a_bell_air_line"};
@@ -109,25 +111,6 @@ namespace RearrangedS282
             Shape(car, front.Find(door).GetComponent<MeshFilter>(), layout, door);
             Move(car, front, layout.BodyAdvance);
             Move(car, front.Find("s282a_headlight"), Vector3.up * WideBoilerBarrel.RadialGrowth);
-            FitLampKitFront(car, level, front, layout);
-        }
-
-        // S282ExtraLamps (via DVCarChanger) adds the lower lamp housings and the door
-        // nuts as separate renderers at the stock smokebox station (z 4.881, measured
-        // from its bundle, 7 Dec 2026). Only the lit objects under FrontSide follow
-        // the shell, so the housings were left behind. Carry them with the optics
-        // (forward and up) and the nuts with the door (forward).
-        private void FitLampKitFront(TrainCar car, Transform level, Transform door, BodyLengthLayout layout)
-        {
-            // One LOD container per call, so no part is moved twice.
-            foreach (var part in level.GetComponentsInChildren<Transform>(true).ToArray())
-            {
-                if (part == door || part.IsChildOf(door)) continue;
-                bool lamp = part.name == "s282_bottom_lights" || part.name == "s282_bottom_lights_LOD1";
-                if (!lamp && !part.name.StartsWith("s282_locomotive_smokebox_door_nuts", StringComparison.Ordinal)) continue;
-                if (part.GetComponent<Renderer>() == null) continue;
-                Move(car, part, new Vector3(0f, lamp ? WideBoilerBarrel.RadialGrowth : 0f, layout.BodyAdvance));
-            }
         }
 #endif
         internal void Finish(TrainCar car,BodyLengthLayout layout)
@@ -210,8 +193,32 @@ namespace RearrangedS282
             }
 #endif
             BodyLengthCab.Refresh(car);
+            fitted=layout;CarryAddOns(car);
             foreach(var lod in car.GetComponentsInChildren<LODGroup>(true))lod.RecalculateBounds();
             complete=true;
+        }
+        // Other mods' body add-ons are modelled at the stock stations. Carry each part
+        // rigidly to where the recipe maps its centre, as the number plates are.
+        internal static void FitAddOns(TrainCar car)
+        {
+            var owner=car?.GetComponent<BodyLengthPresentation>();
+            if(owner==null||!owner.complete||owner.fitted==null)return;
+            owner.CarryAddOns(car);
+            foreach(var lod in car.GetComponentsInChildren<LODGroup>(true))lod.RecalculateBounds();
+        }
+        private void CarryAddOns(TrainCar car)
+        {
+            addOns.RemoveWhere(t=>t==null);
+            foreach(var part in CruzBodyCompatibility.CarriedParts(car).ToArray())
+            {
+                if(addOns.Contains(part))continue;
+                // Inactive renderers report empty bounds at the origin; measure only visible ones.
+                var renderers=part.GetComponentsInChildren<Renderer>().Where(r=>r.enabled).ToArray();
+                if(renderers.Length==0)continue;
+                var bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
+                float z=car.transform.InverseTransformPoint(bounds.center).z;
+                addOns.Add(part);Move(car,part,fitted.MapZ(z)-z);
+            }
         }
         internal static void RequireComplete(TrainCar car,int id)
         {var owner=car.GetComponent<BodyLengthPresentation>();if(owner==null||!owner.complete||owner.arrangement!=id)throw new InvalidOperationException("Body presentation did not finish.");}
@@ -227,7 +234,7 @@ namespace RearrangedS282
         private void Suspend()=>RestorePresentation(true);
         private void RestorePresentation(bool refreshContacts)
         {
-            for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();
+            for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();addOns.Clear();fitted=null;
             // LMS borrows the visible filters' meshes. Rebind those contacts
             // to restored sources before releasing any generated mesh.
             if(refreshContacts&&owned.Count>0)RefreshGadgetContacts(GetComponent<TrainCar>());

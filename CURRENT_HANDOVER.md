@@ -1,3 +1,18 @@
+## 7 December 2026 · Cruz Loco Tweaks add-ons follow length-changed bodies; lamp-housing fix reverted (3.2.x-indev; committed only; not built for install, installed, pushed or published)
+
+James found that the floating lower lamp housings came from Cruzer's Loco Tweaks, which was still active, not from S282ExtraLamps. This commit reverts 29c35a83 (the S282ExtraLamps housing/nut carry and its TenderProbe checks). The handover entry for 29c35a83 is kept as history.
+
+Inspected CruzLocoTweaks 1.2.2 `change_bundle` (UnityPy). It is a DVCarChanger pack of 21 S282 `LocoS282730AConfig` changes plus EuroTender (S282B) and TramEngine (DM3540). Every body prefab sits at the car origin with its geometry at the stock stations. `CruzBodyCompatibility` already suspends FireboxBelpaire/Both/Wide and SquareCabWindows on resized bodies. All the others stayed at the stock station and floated on length-changed bodies.
+
+Now `CruzBodyCompatibility.CarriedParts` lists the active `_body` children of the remaining S282A changes: smoke deflectors, smokebox seat, ears, funnels, pilots, smokebox doors (including Alt3 with custom headlights), cylinder mounts, front steps and the railing hider. `BodyLengthPresentation.CarryAddOns` moves each part rigidly to `layout.MapZ` of its visible-renderer centre, as it does for the number plates. It runs at Finish and, through a postfix on `AppliedChange.ApplyS282730A`, when Car Changer applies a change later. Suspend restores the parts.
+
+Limits:
+- Rigid move only: no Fat Fellow radial growth and no mesh warp.
+- EuroTender is untouched.
+- Turbine front geometry differs from stock, so Cruz pilot and smokebox parts may still sit wrongly there.
+
+Build: Stage 3, 0 warnings. Validators BodyLength, StructuralReadiness, StructuralMatrix and BodyRestore pass. BodyRecipes native probe still fails, as before. Not installed or seen in game.
+
 ## 7 December 2026 · Turbine lead axle set back so all four driver gaps are equal (3.2.x-indev; committed only; not installed, pushed or published)
 
 Native axle centres are 3.196, 4.7495, 6.3026 and 8.0019 (gaps 1.5535, 1.5531, 1.6993; rod bores -3.1056, -1.5528, 0, 1.6983, all measured from the native assets). `TurbineBodyFit.LeadAxleBack` = 0.146 m sets the lead axle back so every gap is 1.553 m. The rear three drivers, cab clearance and the drive roots are unchanged.
