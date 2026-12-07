@@ -210,5 +210,6 @@ namespace RearrangedS282
     internal static class ArticulatedEffects{internal static void Register(HarmonyLib.Harmony h){} }
     internal static class DeltaTrailingTruckCompatibility{internal static string Status;internal static void Register(HarmonyLib.Harmony h){} }
     internal static class CruzBodyCompatibility{internal static void Register(HarmonyLib.Harmony h){} }
+    internal static class TenderPlates{}
     internal static class CurveDiagnostics{internal static object Sample(TrainCar c)=>null;internal static object SessionInfo()=>null;}
 }
