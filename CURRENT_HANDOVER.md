@@ -1,3 +1,7 @@
+## 7 December 2026 · Turbine bogie top covers and wide pivots (3.2.x-indev; committed only; not installed, pushed or published)
+
+From James's marked screenshot, both three-axle trucks: a broad flat top plate, a sloped plate fore and aft down onto the side frames, and a 720 mm pivot drum in place of the thin-looking pin, as wide as the flat plate is long (details in `Turbine/EXTERIOR-LEDGER.md`). **Installing needs the new `trial.mesh`**: `build/turbine-bogie/trial.mesh` (8975c050, ignored; regenerate with `Turbine/export_trial.py`), which also holds the lowered exhaust ducts. Checked with Blender solidity and pose tests and before/after renders (`build/turbine-bogie/compare.png`, `compare-low.png`); not seen in game.
+
 ## 7 December 2026 · Turbine exhaust ducts lowered clear of the boiler (3.2.x-indev; committed only; not installed, pushed or published)
 
 From James's marked side view. Source `Turbine/build_steam_route.py` and its blend (details in `Turbine/EXTERIOR-LEDGER.md`). **Installing needs the new `trial.mesh`**, not a DLL: the export is at `build/turbine-pipes/trial.mesh` (ignored; regenerate with `Turbine/export_trial.py`). Before the edit, the export reproduced the installed 3.2.0 mesh byte for byte (59f1473c), so only the ducts, clamps, collector and plenum differ. Checked by Blender intersection tests and a before/after side render (`build/turbine-pipes/compare.png`); not seen in game.

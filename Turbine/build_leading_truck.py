@@ -20,6 +20,10 @@ PITCH = 1.11
 PIVOT_Z = 9.51
 AXLES = (PITCH, 0.0, -PITCH)
 PILOT_BEAM_Z = 11.23
+# 7 Dec 2026 (James): a broad top cover on both trucks. The flat plate's half length is also the
+# radius of the body's pivot drum, so the drum meets both edges where the slopes start.
+PIVOT_DRUM_RADIUS = .36
+COVER_REACH = .72  # where the sloped plates land on the side frames
 DONOR_REAR_JOURNAL_Z = -0.995
 DONOR_TENDER_AXLE_Y = 0.456
 BUILD = ROOT.parent / 'build' / 'turbine-leading-truck'
@@ -50,6 +54,7 @@ def structure(group, guides, cast, steel):
               (0.72, 0.847), (-0.21, 0.21), cast, group)
 
     pivot_bolster(group, cast, steel, 1.072, .80, .875, .235, .925)
+    top_cover(group, cast, 1.122, .878, .928, .730, .790)
     marker(guides, 'Native leading bogie pivot datum', (0, 0, 0))
     marker(guides, 'Bolster bearing face', (0, 0.925, 0))
     for label, z in (('Forward', 0.56), ('Rear', -0.56)):
@@ -77,6 +82,28 @@ def pivot_bolster(group, cast, steel, width, bottom, top, depth, rim):
              [(bottom-.024, .174), (bottom-.004, .214), (top-.012, .214),
               (top+.008, .190), (rim-.012, .180), (rim, .174),
               (rim, .134), (bottom-.024, .134)], steel, group, sides=40, bore=True)
+
+
+def top_cover(group, cast, width, bottom, top, seat_bottom, seat_top):
+    """Flat plate across the bolster, bored for the pivot pin, with a slope down to each end."""
+    flat, bore = PIVOT_DRUM_RADIUS, .14
+    angles = sorted({math.tau*i/64 for i in range(64)} |
+                    {math.atan2(z, x) % math.tau for x in (-width, width) for z in (-flat, flat)})
+    points = []
+    for angle in angles:
+        c, s = math.cos(angle), math.sin(angle)
+        edge = min(width/max(abs(c), 1e-9), flat/max(abs(s), 1e-9))
+        for reach, y in ((bore, bottom), (edge, bottom), (edge, top), (bore, top)):
+            points.append((reach*c, y, reach*s))
+    faces = []
+    for i in range(len(angles)):
+        a, b = 4*i, 4*((i+1) % len(angles))
+        faces.extend(((a+3, b+3, b+2, a+2), (a, a+1, b+1, b), (a+1, a+2, b+2, b+1), (a, b, b+3, a+3)))
+    mesh('Bogie top cover plate', points, faces, cast, group)
+    for sign, label in ((1, 'Forward'), (-1, 'Rear')):
+        slope = [(bottom, sign*(flat-.012)), (top, sign*(flat-.012)),
+                 (seat_top, sign*COVER_REACH), (seat_bottom, sign*COVER_REACH)]
+        extrusion(f'{label} bogie cover slope', slope, -width, width, cast, group, .012)
 
 
 def read_obj(path):

@@ -10,7 +10,8 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from build_leading_truck import (block, blender_point, checked_mesh_points, collection,
-                                 extrusion, fit_native, marker, material, pivot_bolster, preview, revolved)
+                                 extrusion, fit_native, marker, material, pivot_bolster, preview, revolved,
+                                 top_cover)
 
 
 RADIUS = 0.44
@@ -36,6 +37,7 @@ def structure(group, guides, cast, steel):
         extrusion(f'{label} deep side frame', profile, *lateral, cast, group, 0.024)
         block(f'{label} bolster riser', lateral, (0.89, 1.034), (-0.26, 0.26), cast, group)
     pivot_bolster(group, cast, steel, 1.095, .980, 1.042, .255, 1.085)
+    top_cover(group, cast, 1.143, 1.038, 1.088, .885, .945)
     for z, label in ((0.65, 'Forward'), (-0.65, 'Rear')):
         block(f'{label} transverse frame tie', (-1.078, 1.078), (0.656, 0.79),
               (z - 0.063, z + 0.063), cast, group)
