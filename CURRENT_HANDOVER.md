@@ -1,3 +1,9 @@
+## 7 December 2026 · Turbine LOD1 spring leaves and hangers follow the drivers (3.2.x-indev; committed only; not installed, pushed or published)
+
+James reported unfinished-looking pieces under the Turbine frame, on the meshes the brakes and sanders attach to at each driver. In the native LOD1 body each driver's spring pack is baked from four islands. `IsInboardDriverSuspension` moved the cheeks (36 v, x .30..35) and seats (24 v, y .63..0.97) back with the drivers, but not the leaf (42 v, x .366..582, y 1.239..1.541, z-length 1.417) or its two end hangers (36 v, y 1.341..1.611, z .12), so those stayed at the stock axle stations. Both now match and take the 1.0 m setback, plus the lead-axle shift on the fourth. Measured from the LMS LOD1 export; the contact-frame fixture passes (5,562) but does not run the Turbine path.
+
+Not confirmed as the cause of the circled pieces: I could not identify them from the screenshots alone. If they are unchanged in game, send a wider side shot with the frame; a centred hanger (native z 6.69..7.64, y .25..1.20, x +-.33) is the next suspect. Not seen in game.
+
 ## 7 December 2026 · Side pipework grows with the widened boiler (3.2.x-indev; committed only; not installed, pushed or published)
 
 On Fat Fellow and Turbine the barrel gains .075 m radius from z .95 to 2.68, but only the shell and domes were widened, so the side pipe (native island z .81..7.38, y 1.96..2.53, x .66..95) and its clamps were swallowed from the taper onward. `WideBoilerBarrel.IsSidePipework` picks the pipe and clamps (stanchions, handrails and the low skirt are excluded); they are cut at the taper stations and widened with the shell, in every part the shell is widened in. Contact-frame fixture passes (5,562); not seen in game. Check the pipe along the full barrel on both locos and its clamps, and that handrails still meet their stanchions.
