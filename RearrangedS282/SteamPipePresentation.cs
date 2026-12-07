@@ -77,6 +77,10 @@ namespace RearrangedS282
         {
             internal int Id;
             internal bool Compound;
+            // Air tanks and lubricator sit on the running boards: the space beneath is clear.
+            internal bool BoardClear;
+            // Rocker lean inboard (m) where the casing clears it (tested per layout).
+            internal float RockerLeanM;
             internal Transform Front, Middle, Rear, FrontPin, MiddlePin;
             internal Func<float, float> MapZ; // body-length layout (native -> presented car z); null on the stock body
             internal float BoilerAdvance;
@@ -557,7 +561,7 @@ namespace RearrangedS282
             }
 
             float radius = .1016f * Math.Max(MinimumVisualScale, cylinders.Max(c => c.Scale));
-            var input = new ArticulatedSteamRoute.Input { Id = layout.Id, Compound = layout.Compound, Radius = radius, MapZ = layout.MapZ,
+            var input = new ArticulatedSteamRoute.Input { Id = layout.Id, Compound = layout.Compound, BoardClear = layout.BoardClear, RockerLeanM = layout.RockerLeanM, Radius = radius, MapZ = layout.MapZ,
                 FrontPin = undo[ArticulatedSteamRoute.Owner.Front].MultiplyPoint3x4(BodyFrom(layout.FrontPin).MultiplyPoint3x4(Vector3.zero)) };
             if (frames.ContainsKey(ArticulatedSteamRoute.Owner.Middle))
                 input.MiddlePin = undo[ArticulatedSteamRoute.Owner.Middle].MultiplyPoint3x4(BodyFrom(layout.MiddlePin).MultiplyPoint3x4(Vector3.zero));

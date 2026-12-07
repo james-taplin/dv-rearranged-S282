@@ -17,6 +17,16 @@ namespace RearrangedS282
         private void ApplyHighSpeedTanks(int id)
         {
             if (!IsHighSpeed(id)) return;
+            RaiseReservoirsOntoBoard();
+        }
+
+        // James, 7 Dec 2026: the multiplex layouts take the same raised tanks, clearing
+        // the space under the boards so the articulated steam runs can come inboard.
+        internal static bool RaisesReservoirs(int id) => IsHighSpeed(id) ||
+            WheelArrangement.IsArticulatedId(id) && !WheelArrangement.IsFatFellow(id);
+
+        private void RaiseReservoirsOntoBoard()
+        {
             foreach (string lod in new[] { "Static_LOD0", "Static_LOD1" })
             {
                 var container = transform.Find("LocoS282A_Body/" + lod);
@@ -40,6 +50,22 @@ namespace RearrangedS282
                 var anchor = transform.Find(name);
                 if (anchor != null) RaiseOntoRunningBoard(anchor, Mathf.Sign(transform.InverseTransformPoint(anchor.position).x));
             }
+        }
+
+        // As the raised x-4-x casing does (Show4Drivers, 22 Nov 2026): base (native y1.798)
+        // flush on the running board top (y2.224), support hidden. Drive rod, sight glass,
+        // oil lines and cab controls follow lubricator.localPosition. Keeps its x/z.
+        internal const float LubricatorBoardLiftM = .426f;
+        private void SeatLubricatorOnBoard()
+        {
+            if (lubricator == null) return;
+            var before = lubricator.localPosition;
+            if (before.y >= LubricatorBoardLiftM - .01f) return;
+            lubricator.localPosition = new Vector3(before.x, LubricatorBoardLiftM, before.z);
+            if (lubricatorSupport != null) lubricatorSupport.gameObject.SetActive(false);
+            if (lubricatorSightGlass != null) lubricatorSightGlass.localPosition += lubricator.localPosition - before;
+            if (rOilLines != null) rOilLines.localPosition = lubricator.localPosition;
+            if (fOilLines != null) fOilLines.localPosition = lubricator.localPosition;
         }
 
         private void RaiseOntoRunningBoard(Transform part, float side)

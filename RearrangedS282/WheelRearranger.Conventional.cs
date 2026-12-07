@@ -251,6 +251,9 @@ namespace RearrangedS282
                         else if (IsBigMallet(id) || id == (int)WheelArrangementType.s28882) ApplyBigMalletGeometry((WheelArrangementType)id);
                         else ApplyArticulatedGeometry(id);
                         SetOilCupRayPassThrough(true);
+#if B99_ALL_STANDARD
+                        if (RaisesReservoirs(id)) { RaiseReservoirsOntoBoard(); SeatLubricatorOnBoard(); }
+#endif
                     }
                     else
                     {

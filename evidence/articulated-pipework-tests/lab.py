@@ -37,6 +37,9 @@ for name, body in re.findall(r'private static Mesh (get\w+Mesh)\([^)]*\)\s*\{(.*
     if sel.any(): parts[name] = sel
 w = v.copy(); w[:, 0] *= -1; w[:, 2] += 4.88
 tri = w[f]
+TANK_LIFT, TANK_OUTBOARD, LUBRICATOR_LIFT = .49, .14, .426
+def raised_tank(t):
+    t = t.copy(); t[:, :, 1] += TANK_LIFT; t[:, :, 0] += np.sign(t[:, :, 0]) * TANK_OUTBOARD; return t
 moved = ['Cylinder', 'DryPipe', 'CrossheadSupport', 'LiftingArmSupport', 'Caliper', 'Suspension', 'Frame', 'Subframe',
          'ReachRodSupport', 'LubricatorSupport', 'OilLines', 'Pilot', 'Steps', 'FrontHandrail', 'Toolbox', 'CylinderCocks']
 excluded = np.zeros(len(f), bool)
@@ -45,7 +48,12 @@ for name, sel in parts.items():
 named_fixed = {}
 for name, sel in parts.items():
     if any(k in name for k in ['AirTank', 'AirPump', 'Lubricator', 'RunningBoards', 'BellAirLine']) and 'Support' not in name:
-        named_fixed[name.replace('get', '').replace('Mesh', '')] = tri[sel]
+        part = tri[sel].copy()
+        # James, 7 Dec 2026: multiplex layouts seat the tanks and lubricator on the boards
+        # (WheelRearranger.RaiseReservoirsOntoBoard / SeatLubricatorOnBoard). Pump pipes stay.
+        if 'AirTank' in name: part = raised_tank(part)
+        elif 'Lubricator' in name: part[:, :, 1] += LUBRICATOR_LIFT
+        named_fixed[name.replace('get', '').replace('Mesh', '')] = part
         excluded |= sel
 # The native frame box between the frames (s282a_body island, x +/-.517, y .852..1.946,
 # inner walls at |x| .219). The articulated pipework opens it per case as the runtime
@@ -111,7 +119,7 @@ tv = np.asarray(clearance['tanks'][0]['vertices']); tf = np.asarray(clearance['t
 tanks = tv[tf]
 if tv[:, 0].min() * tv[:, 0].max() > 0:
     mirror = tv.copy(); mirror[:, 0] *= -1; tanks = np.concatenate([tanks, mirror[tf]])
-fixed.append(('reservoirs', tanks))
+fixed.append(('reservoirs', raised_tank(tanks)))
 engine_parts = {k: tri[s] for k, s in parts.items() if any(t in k for t in ['CrossheadSupport', 'LiftingArmSupport', 'Suspension'])}
 
 def matrix(m):

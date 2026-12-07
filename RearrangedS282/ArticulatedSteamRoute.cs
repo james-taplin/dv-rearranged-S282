@@ -28,6 +28,7 @@ namespace RearrangedS282
         internal const float BallRatio = 1.42f, ReceiverRatio = 1.3f, ExhaustRatio = 1.0f;
         internal const float HousingRatio = 1.22f, HousingDepth = 1.6f;
         internal const float DefaultChestInnerX = .75f;
+        internal const float BoardClearRunX = 1.0f; // clear of the native air-pump pipes (|x| to ~.87) beneath the board
         internal const float NominalLinkM = 2.0f;
 
         internal sealed class Chest
@@ -44,8 +45,8 @@ namespace RearrangedS282
         internal sealed class Input
         {
             internal int Id;
-            internal bool Compound;
-            internal float Radius;
+            internal bool Compound, BoardClear;
+            internal float Radius, RockerLeanM;
             internal List<Chest> Chests = new List<Chest>();
             internal Vector3 FrontPin;
             internal Vector3? MiddlePin;
@@ -94,7 +95,7 @@ namespace RearrangedS282
         internal sealed class Design
         {
             internal string Family;
-            internal float FixedX, FixedY, LinkY, ReceiverY, Radius;
+            internal float FixedX, FixedY, LinkY, ReceiverY, Radius, RockerLeanM;
             internal float FrontPinZ;
             internal readonly List<Run> Runs = new List<Run>();
             internal readonly List<Casting> Castings = new List<Casting>();
@@ -178,7 +179,7 @@ namespace RearrangedS282
         {
             if (input == null || input.Chests.Count < 4) throw new ArgumentException("Articulated steam route needs at least two chests per side.");
             float r = input.Radius;
-            var design = new Design { Radius = r, FrontPinZ = input.FrontPin.z };
+            var design = new Design { Radius = r, FrontPinZ = input.FrontPin.z, RockerLeanM = input.RockerLeanM };
             var swinging = input.Chests.Where(c => c.Owner == Owner.Front || c.Owner == Owner.Middle).ToArray();
             var fixedChests = input.Chests.Where(c => c.Owner == Owner.Body || c.Owner == Owner.Rear).ToArray();
             if (swinging.Length == 0 || fixedChests.Length == 0) throw new ArgumentException("Articulated steam route needs fixed and swinging chests.");
@@ -204,6 +205,9 @@ namespace RearrangedS282
             }
             design.FixedX = Math.Max(1.13f, ReservoirOuterX + .025f + r);
             if (design.FixedY + r > LubricatorBottom - .008f) design.FixedX = Math.Max(design.FixedX, BoardEdge + r + .012f);
+            // James, 7 Dec 2026: tanks and lubricator raised onto the boards on the
+            // multiplex layouts; the whole fixed run (tees and drops too) comes inboard.
+            if (input.BoardClear) design.FixedX = BoardClearRunX;
 
             foreach (int side in new[] { -1, 1 })
             {
@@ -301,7 +305,8 @@ namespace RearrangedS282
             // Rocker stands slightly outboard (yaw tilts it inboard over the
             // chest) and trails aft, so link and rocker meet at an open angle:
             // two tubes on one ball overlap outside it once folded below ~90°.
-            var knuckle = port + up * rise + outward * .06f - forward * (.25f * rise);
+            // James, 7 Dec 2026: lean inboard where the casing allows (RockerLeanM), pulling the link in twice as far.
+            var knuckle = port + up * rise + outward * (.06f - 2f * design.RockerLeanM) - forward * (.25f * rise);
             knuckle.y = port.y + rise;
             float arm = (knuckle - port).magnitude;
             float sx = side * Math.Max(Math.Abs(knuckle.x) - .04f, design.FixedX + .20f);

@@ -145,6 +145,10 @@ namespace RearrangedS282
                 // Requested layout only: ApplySteamConnections runs before currentWA
                 // and ConfigureCompound(id) are updated for this arrangement.
                 var articulation = articulated ? new SteamPipePresentation.Articulation { Id = id, Compound = CompoundSteamCircuit.Supports(id),
+#if B99_ALL_STANDARD
+                    BoardClear = RaisesReservoirs(id),
+                    RockerLeanM = id == (int)WheelArrangementType.s2882Simple ? .06f : 0f,
+#endif
                     Front = ArticulatedFrontRoot, Middle = ArticulatedMiddleRoot, Rear = ArticulatedRearRoot,
                     FrontPin = articulatedPin, MiddlePin = ArticulatedMiddleRoot != null ? triplexMiddlePin : null,
                     MapZ = BodyLayout != null ? (Func<float, float>)BodyLayout.MapZ : null,

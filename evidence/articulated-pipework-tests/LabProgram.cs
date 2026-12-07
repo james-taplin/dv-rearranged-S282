@@ -126,7 +126,7 @@ internal static class LabProgram
                 placed.Add(new { role, side, top = new[] { position.x, position.y, position.z }, recorded = new[] { p.Socket.x, p.Socket.y, p.Socket.z } });
             }
             var go = body.Add("pipe presentation").gameObject; var actor = go.AddComponent<SteamPipePresentation>();
-            var layout = new SteamPipePresentation.Articulation { Id = id, Compound = compound, Front = front, Middle = middle, Rear = rear, FrontPin = frontPin, MiddlePin = middlePin };
+            var layout = new SteamPipePresentation.Articulation { Id = id, Compound = compound, BoardClear = true, RockerLeanM = id == 55 ? .06f : 0f, Front = front, Middle = middle, Rear = rear, FrontPin = frontPin, MiddlePin = middlePin };
             try { actor.Initialize(body, car, nodes.ToArray(), native, layout); if (actor.Error != null) throw new Exception(actor.Error); }
             catch (Exception error)
             {

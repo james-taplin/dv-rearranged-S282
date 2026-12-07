@@ -1,3 +1,34 @@
+## 7 December 2026 · Multiplex air tanks and lubricator on the running boards; steam run inboard (3.2.x-indev; committed only; not installed, pushed or published)
+
+James wanted the articulated live-steam pipework further inboard.
+
+Measured with a temporary probe in the pipework lab:
+- The fixed body run sat at |x| 1.13, outside the air tanks (outer x 1.02). On 2-4-4-2, 4-4-4-4 and 0-2-2-2-0 it sat at 1.28, past the board edge, because of the lubricator.
+- The swinging link sits at 1.56–1.59. Its knuckle is stacked outboard of the front cylinder's chest face (about 1.41).
+
+Tried and reverted, none committed:
+- tightening the link margin;
+- setting the ball into the chest face;
+- an inboard rocker lean on every layout;
+- a cranked rocker.
+All clipped the casing or broke the bends: the knuckle sits only one pipe radius above the casing top, and the arm is about 0.30 m, of which the knuckle cup takes 0.23 m.
+
+Committed:
+- `WheelRearranger.RaiseReservoirsOntoBoard`: the 22 Nov high-speed tank raise (+0.49 m up, +0.14 m out, `ReservoirRoll` legs into the boiler, plates raised on the outboard edge, pump pipes kept at native height beneath the board) now also runs on every multiplex layout (`RaisesReservoirs`: `IsArticulatedId` except Fat Fellow), after the articulated geometry.
+- `SeatLubricatorOnBoard` lifts the lubricator to y +0.426, flush on the board, as the raised x-4-x casing does. The support is hidden; the sight glass, oil lines, controls and hidden drive rod follow `lubricator.localPosition`. Keeps its x and z.
+- `SteamPipePresentation.Articulation.BoardClear` → route `Input.BoardClear`: the whole fixed run (tees and rear-chest drops included) now sits at `BoardClearRunX` = 1.0. It can't go further in: the native air-pump pipes under the board reach |x| about 0.87, and 0.85 clipped them.
+- `RockerLeanM` 0.06 on Simple Simon only. Its link goes 1.589 → 1.469 with no new findings. Little Boy took one extra worst-pose finding, so it has no lean.
+
+Lab (`evidence/articulated-pipework-tests/lab.py`) obstacles now model the raised tanks and lubricator. The ArticulatedPipework result matches the pre-change baseline on all 14 layouts: the same clear poses and worst-pose counts, and Little Boy has the same single neutral finding as before.
+
+Validators pass: ArticulatedPipework, PipeClearance, SteamPipes, ArticulatedGeometry, StructuralMatrix, BodyLength and RadioSettings. ArticulatedIntegration and SteamPipeIntegration fail before they run any checks: they read missing old build outputs (`build/runtime-trial-1.4.4/bin`).
+
+Not checked in game:
+- tank and lubricator seating on every multiplex body length (domes, handrails, steps, the board extent near the lubricator);
+- coarse LOD2/3 still show the tanks low;
+- the lubricator drive rod reaching its raised box;
+- the articulated structural test.
+
 ## 7 December 2026 · Cruz Loco Tweaks add-ons follow length-changed bodies; lamp-housing fix reverted (3.2.x-indev; committed only; not built for install, installed, pushed or published)
 
 James found that the floating lower lamp housings came from Cruzer's Loco Tweaks, which was still active, not from S282ExtraLamps. This commit reverts 29c35a83 (the S282ExtraLamps housing/nut carry and its TenderProbe checks). The handover entry for 29c35a83 is kept as history.
