@@ -22,6 +22,24 @@ namespace RearrangedS282
         internal const float PlateThickness = .025f, PlateBottom = .86f, PlateTop = 1.91f, AirPumpRearZ = 9.91f;
         internal const float PlateQuadHalfWidth = BoxHalfWidth - PlateThickness * .5f;   // plate centre line, for the fixture
 
+        // James, 7 Dec 2026: the articulated (multiplex) layouts carry the boiler on narrow
+        // trapezoid supports instead of the full-length plates, sized from their sketch on the
+        // 4-6-6-4 (a 1.3 m span): .74 m at the foot, .42 m at the head. A long span takes one per
+        // 1.6 m or so. Each stays inside its span, so it clears the pipes the span already clears.
+        internal const float SupportFoot = .74f, SupportHead = .42f, SupportBay = 1.6f;
+        internal static IEnumerable<(float Rear, float Front, float HeadInset)> Supports(float rear, float front)
+        {
+            float length = front - rear;
+            int count = Math.Max(1, (int)Math.Round(length / SupportBay));
+            float bay = length / count, foot = Math.Min(SupportFoot, bay);
+            float inset = foot * (1f - SupportHead / SupportFoot) * .5f;
+            for (int i = 0; i < count; i++)
+            {
+                float centre = rear + bay * (i + .5f);
+                yield return (centre - foot * .5f, centre + foot * .5f, inset);
+            }
+        }
+
         // James, 2 Dec 2026 (3.1.1): on the 2-12-x the whole front end is scaled down (.84), so
         // the conjugated gear runs at y1.13 and its levers (z9.90..10.29) pass straight through
         // the native air pump (s282a_air_pump, car x-.85..-.30, y1.02..1.96, z9.89..10.46).
@@ -49,7 +67,7 @@ namespace RearrangedS282
 
         // Several plate spans (rear, front) in car metres: the articulated pipework keeps the
         // plates either side of the pipes that cross them (ArticulatedSteamRoute.FrameBoxOpening).
-        internal static Result Apply(TrainCar car, float cutZ, IList<(float Rear, float Front)> plateSpans)
+        internal static Result Apply(TrainCar car, float cutZ, IList<(float Rear, float Front)> plateSpans, bool trapezoids = false)
         {
             var result = new Result();
             var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
@@ -61,7 +79,7 @@ namespace RearrangedS282
                 var filter = root != null ? root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_body") : null;
                 var original = filter != null ? filter.sharedMesh : null;
                 if (original == null) continue;
-                var copy = Cut(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, cutZ, plateSpans, out int plates);
+                var copy = Cut(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, cutZ, plateSpans, trapezoids, out int plates);
                 if (copy == null) continue;
                 filter.sharedMesh = copy;
                 result.Cut++; result.Plates += plates;
@@ -72,7 +90,7 @@ namespace RearrangedS282
             return result;
         }
 
-        private static Mesh Cut(Mesh source, Matrix4x4 toCar, float cutZ, IList<(float Rear, float Front)> plateSpans, out int plates)
+        private static Mesh Cut(Mesh source, Matrix4x4 toCar, float cutZ, IList<(float Rear, float Front)> plateSpans, bool trapezoids, out int plates)
         {
             plates = 0;
             if (!source.isReadable) return null;
@@ -136,14 +154,19 @@ namespace RearrangedS282
             for (int i = 0; i < n && sample < 0; i++)
                 if (Find(i) == box && car[i].z < cutZ - .1f && Mathf.Abs(car[i].x) > BoxHalfWidth - .01f && car[i].y < 1.6f) sample = i;
             if (sample < 0) for (int i = 0; i < n && sample < 0; i++) if (Find(i) == box) sample = i;
+            var shapes = new List<(float Rear, float Front, float HeadInset)>();
             foreach (var span in plateSpans)
             {
-                float rear = Mathf.Max(cutZ, span.Rear), front = Mathf.Min(span.Front, max[box].z);
-                if (!(front > rear + .1f)) continue;
+                float spanRear = Mathf.Max(cutZ, span.Rear), spanFront = Mathf.Min(span.Front, max[box].z);
+                if (!(spanFront > spanRear + .1f)) continue;
+                if (trapezoids) shapes.AddRange(Supports(spanRear, spanFront)); else shapes.Add((spanRear, spanFront, 0f));
+            }
+            foreach (var (rear, front, headInset) in shapes)
+            {
                 plates += 2;
                 // Normals take the inverse transpose of the mesh-to-car matrix: toCar transposed.
                 var normalToMesh = toCar.transpose;
-                foreach (var quad in PlateQuads(rear, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized))
+                foreach (var quad in PlateQuads(rear, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized, headInset))
                 {
                     var tangentDirection = toMesh.MultiplyVector(Mathf.Abs(quad.CarNormal.x) > .5f ? Vector3.forward : Vector3.right).normalized;
                     int start = list.Count;
@@ -174,7 +197,8 @@ namespace RearrangedS282
         // The two boiler support plates as quads in mesh space, each wound so Unity draws the side
         // its outward normal faces: Cross(b - a, c - a) along the mesh-space normal (Unity keeps that
         // rule under a mirrored transform). Pure, for the three-cylinder fixture.
-        internal static List<PlateQuad> PlateQuads(float cutZ, float front, Func<Vector3, Vector3> toMesh, Func<Vector3, Vector3> normalToMesh)
+        // headInset draws the top edge in from both ends (trapezoid supports); 0 is a plain plate.
+        internal static List<PlateQuad> PlateQuads(float cutZ, float front, Func<Vector3, Vector3> toMesh, Func<Vector3, Vector3> normalToMesh, float headInset = 0f)
         {
             var quads = new List<PlateQuad>();
             void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 carNormal)
@@ -185,16 +209,21 @@ namespace RearrangedS282
                 quads.Add(new PlateQuad { Points = points, Normal = normal, CarNormal = carNormal,
                     Order = flip ? new[] { 0, 2, 1, 0, 3, 2 } : new[] { 0, 1, 2, 0, 2, 3 } });
             }
+            float headRear = cutZ + headInset, headFront = front - headInset;
+            // Outward normals of the end faces, which lean with the inset.
+            float height = PlateTop - PlateBottom;
+            var forwardFace = new Vector3(0f, headInset, height).normalized;
+            var rearFace = new Vector3(0f, headInset, -height).normalized;
             foreach (float side in new[] { -1f, 1f })
             {
                 float outer = side * BoxHalfWidth, inner = side * (BoxHalfWidth - PlateThickness);
                 Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
                 // outer, inner, top, front and rear faces (the bottom stands on the frame)
-                Quad(P(outer, PlateBottom, cutZ), P(outer, PlateTop, cutZ), P(outer, PlateTop, front), P(outer, PlateBottom, front), Vector3.right * side);
-                Quad(P(inner, PlateBottom, cutZ), P(inner, PlateTop, cutZ), P(inner, PlateTop, front), P(inner, PlateBottom, front), Vector3.left * side);
-                Quad(P(inner, PlateTop, cutZ), P(outer, PlateTop, cutZ), P(outer, PlateTop, front), P(inner, PlateTop, front), Vector3.up);
-                Quad(P(inner, PlateBottom, front), P(outer, PlateBottom, front), P(outer, PlateTop, front), P(inner, PlateTop, front), Vector3.forward);
-                Quad(P(inner, PlateBottom, cutZ), P(outer, PlateBottom, cutZ), P(outer, PlateTop, cutZ), P(inner, PlateTop, cutZ), Vector3.back);
+                Quad(P(outer, PlateBottom, cutZ), P(outer, PlateTop, headRear), P(outer, PlateTop, headFront), P(outer, PlateBottom, front), Vector3.right * side);
+                Quad(P(inner, PlateBottom, cutZ), P(inner, PlateTop, headRear), P(inner, PlateTop, headFront), P(inner, PlateBottom, front), Vector3.left * side);
+                Quad(P(inner, PlateTop, headRear), P(outer, PlateTop, headRear), P(outer, PlateTop, headFront), P(inner, PlateTop, headFront), Vector3.up);
+                Quad(P(inner, PlateBottom, front), P(outer, PlateBottom, front), P(outer, PlateTop, headFront), P(inner, PlateTop, headFront), forwardFace);
+                Quad(P(inner, PlateBottom, cutZ), P(outer, PlateBottom, cutZ), P(outer, PlateTop, headRear), P(inner, PlateTop, headRear), rearFace);
             }
             return quads;
         }

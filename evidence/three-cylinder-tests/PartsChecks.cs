@@ -76,9 +76,11 @@ internal static class PartsChecks
             ("identity", p => p, p => p, n => n),
             ("mirrored", p => Mirror(p - offset), q => Mirror(q) + offset, Mirror),
             ("rotated and mirrored", p => Mirror(Unturn(p - offset)), q => Turn(Mirror(q)) + offset, n => Mirror(Unturn(n))) };
+        // Plain plates (three-cylinder) and the articulated layouts' trapezoid supports.
         foreach (var f in frames)
+        foreach (float inset in new[] { 0f, .16f })
         {
-            var quads = ThreeCylinderBodyCut.PlateQuads(8.68f, 9.88f, f.ToMesh, f.Normal);
+            var quads = ThreeCylinderBodyCut.PlateQuads(8.68f, 9.88f, f.ToMesh, f.Normal, inset);
             C(quads.Count == 10, $"Boiler support plates ({f.Name}): ten faces");
             var vertices = new List<Vector3>(); var normals = new List<Vector3>(); var triangles = new List<int>();
             foreach (var q in quads)
@@ -93,6 +95,21 @@ internal static class PartsChecks
                 C(Vector3.Dot(centre - plateCentre, q.CarNormal) > 0f, $"Boiler support plates ({f.Name}): face normal points out of its plate");
             }
             Faces(vertices, triangles, normals, $"Boiler support plates ({f.Name})");
+        }
+        // Supports stay inside their span, in order, narrow at the head: one on the 4-6-6-4's
+        // 1.3 m span, three on a Mallet's 5 m, and a sliver on the shortest.
+        foreach (var (rear, front, count) in new[] { (8.58f, 9.88f, 1), (4.43f, 9.43f, 3), (9.36f, 9.52f, 1) })
+        {
+            var supports = ThreeCylinderBodyCut.Supports(rear, front).ToList();
+            C(supports.Count == count, $"Boiler supports over {rear}..{front}: {count} expected, {supports.Count} built");
+            float previous = rear;
+            foreach (var s in supports)
+            {
+                C(s.Rear >= previous - 1e-4f && s.Front <= front + 1e-4f && s.Front - s.Rear <= ThreeCylinderBodyCut.SupportFoot + 1e-4f,
+                    $"Boiler support over {rear}..{front}: inside its span, no wider than the foot");
+                C(s.HeadInset > 0f && s.Front - s.Rear - 2f * s.HeadInset > 0f, $"Boiler support over {rear}..{front}: tapers to a head");
+                previous = s.Front;
+            }
         }
     }
 

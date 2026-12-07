@@ -171,10 +171,10 @@ namespace RearrangedS282
             float CarZ(float z) => loco.transform.InverseTransformPoint(steamBody.TransformPoint(new Vector3(0f, 1f, z))).z;
             float cutZ = CarZ(opening.CutZ);
             var plates = opening.Plates.Select(p => (CarZ(p.Rear), CarZ(p.Front))).ToList();
-            steamFrameCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plates);
+            steamFrameCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plates, trapezoids: true);
             if (steamFrameCut.Cut == 0) Main.Logger.Warning("Steam connections: the native frame box was not found to open for the articulated pipework (already opened or reshaped).");
-            else Main.Logger.Log($"Steam connections: frame box opened ahead of z{cutZ:F3} on {steamFrameCut.Cut} body LOD(s); {steamFrameCut.Plates} boiler support plate(s)" +
-                (plates.Count > 0 ? " over " + string.Join(", ", plates.Select(p => $"z{p.Item1:F2}..{p.Item2:F2}")) + "." : "."));
+            else Main.Logger.Log($"Steam connections: frame box opened ahead of z{cutZ:F3} on {steamFrameCut.Cut} body LOD(s); {steamFrameCut.Plates} trapezoid boiler support(s)" +
+                (plates.Count > 0 ? " within " + string.Join(", ", plates.Select(p => $"z{p.Item1:F2}..{p.Item2:F2}")) + "." : "."));
         }
 
         private void RefreshSteamConnectionsForTender()
