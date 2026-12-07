@@ -67,6 +67,9 @@ namespace RearrangedS282
             if(active!=null)throw new InvalidOperationException("A body-length conversion is already in progress.");
             var scope=new BodyLengthTender(loco,targetDelta);active=scope;return scope;
         }
+        // Native coupler joint adaptation runs briefly after a coupling is made (e.g. a freshly swapped tender).
+        internal static bool CouplingSettling(TrainCar loco)=>loco?.rearCoupler!=null&&
+            (loco.rearCoupler.IsJointAdaptationActive||loco.rearCoupler.coupledTo?.IsJointAdaptationActive==true);
         internal static string ReadinessError(TrainCar loco)
         {
             var tender=loco?.rearCoupler?.coupledTo?.train;
@@ -134,9 +137,10 @@ namespace RearrangedS282
         {
             var far=tender?.rearCoupler;
             if(loco==null||tender==null||near==null||loco.rearCoupler.coupledTo!=near||near.coupledTo!=loco.rearCoupler||
-                far==null||far.IsCoupled()||far.rigidCJ!=null||far.IsJointAdaptationActive||far.hoseAndCock?.IsHoseConnected==true||
-                loco.rearCoupler.IsJointAdaptationActive||near.IsJointAdaptationActive)
+                far==null||far.IsCoupled()||far.rigidCJ!=null||far.IsJointAdaptationActive||far.hoseAndCock?.IsHoseConnected==true)
                 throw new InvalidOperationException("Keep the locomotive and tender attached, with the tender's rear end disconnected and clear.");
+            if(CouplingSettling(loco))
+                throw new InvalidOperationException("The locomotive–tender coupling is still settling. Wait a few seconds and try again.");
             if(loco.rearCoupler.GetAirHoseConnectedTo()!=near||near.GetAirHoseConnectedTo()!=loco.rearCoupler)
                 throw new InvalidOperationException("Connect the air hoses directly between this locomotive and its attached tender.");
         }

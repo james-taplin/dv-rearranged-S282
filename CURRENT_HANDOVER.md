@@ -1,3 +1,10 @@
+## 7 December 2026 · Tender sweep waits for the coupling to settle; installed (3.2.x-indev; committed and installed; not pushed or published)
+
+The tender sweep run on 6 Dec stopped at change 10/224: arrangement 2, Short to Venti, refused with "Keep the locomotive and tender attached, with the tender's rear end disconnected and clear." The recorded state before the swap was clean (attached, coupled, hose connected, rear free, bogies ready). The one unreported condition was native `Coupler.IsJointAdaptationActive` on the freshly coupled loco/tender joint. `RequireConnections` folded it into the generic message.
+- `BodyLengthTender.CouplingSettling(loco)` now checks adaptation on the loco rear and tender front couplers. It is refused separately with "coupling is still settling; wait a few seconds". Adaptation on the tender's rear (far) coupler still uses the old message.
+- `RunTenderSweep` waits up to 15 s realtime for the coupling to settle after each swap.
+Diagnosis inferred, not reproduced. Validators StructuralReadiness, BodyLength, RadioSettings and StructuralMatrix pass. Built Stage 3, Version 3.2.0 (0 warnings). Installed both DLLs with the game closed (core 5B3A2BC7...); previous DLLs in `build/tender-settle/install-backup`; settings unchanged. Rerun RUN TENDER SWEEP TEST.
+
 ## 7 December 2026 · Dome gap and turbine materials; installed (3.2.x-indev; committed and installed; not pushed or published)
 
 Dome gap on the Fat Fellow and Turbine: the sand and steam domes share 58 base vertices with the boiler shell's footprint (native LOD0 check), but only the shell took the 75 mm radial growth, leaving up to a 75 mm ring gap at each base. `BodyLengthMesh.Resize` now widens the separate `s282a_sand_dome` part and the dome islands above the shell (the islands the sand shift already selects) with the same `WideBoilerBarrel.Widen`. After identical widening the shared base vertices coincide (0 mismatches). The neck islands under the shell are left alone: their vertices cross the boiler axis.

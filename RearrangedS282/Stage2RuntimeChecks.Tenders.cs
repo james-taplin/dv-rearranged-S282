@@ -150,6 +150,8 @@ namespace RearrangedS282
                         for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&
                             (!runner.BigEndCupsReady||(bool?)CaptureTenderVehicle(subject)["bogiesReady"]!=true||
                              choice==Settings.TenderChoice.Powered&&runner.TenderEffectsRoot==null);frame++)yield return null;
+                        for(float until=Time.realtimeSinceStartup+15f;BodyLengthTender.CouplingSettling(subject)&&Time.realtimeSinceStartup<until&&
+                            StructuralReadinessError(subject,control)==null;)yield return null;
                         var settled=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
                         while(settled.MoveNext())yield return settled.Current;
                         try
