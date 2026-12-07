@@ -71,6 +71,40 @@ Limits:
 - Turbine front geometry differs from stock, so Cruz pilot and smokebox parts may still sit wrongly there.
 
 Build: Stage 3, 0 warnings. Validators BodyLength, StructuralReadiness, StructuralMatrix and BodyRestore pass. BodyRecipes native probe still fails, as before. Not installed or seen in game.
+## 7 December 2026 · 4-4-4-4 rear steam manifold shortened onto its casings (3.2.x-indev; committed only; not installed, pushed or published)
+
+James's screenshot: the pipe over the rear cylinders was too long and its front branch hung off the casing. The 4-4-4-4 shortens those casings' noses by .12 m but kept the full-length manifold; it is now shortened by the same amount in its straight middle (`SteamPipeShape.ShortenManifold`), and the feed pipe meets the moved inlet. Other layouts unchanged. From the mesh measurements the front flange now ends level with the casing nose. Stage 3 built (`build/manifold/RearrangedS282.dll`); not seen in game.
+
+## 7 December 2026 · Air lines joined to moved air reservoirs (3.2.x-indev; committed only; not installed, pushed or published)
+
+James: every arrangement that moves an air tank had a broken air line. After each conversion `AirLineJoiner` now measures, per side and per detail level, where the line ends and where the tank end is, and draws a plain tube with rounded 90 degree bends between them (`AirLineRoute`). The cab-side line is cut short of its old S bend; the pump lines are kept whole and the tube leaves their tank-end stub. Where a tank sits on the running board the upright goes straight through the board, as agreed. Ends within 4 cm are left alone, so stock is unchanged. It is taken off before every arrangement change and adds no contacts. Only the tank ends are handled, not the pump ends.
+
+Stage 3 built (0 warnings; `build/airlines/RearrangedS282.dll`). `Validate.AirLines.ps1 -NativeExports <folder with lms-lod0.json and lms-lod1.json>` passed 662 checks on native vertices with high-speed, Turbine, 2-2-2, tank-back and tank-forward placements (the movers are copied into the test, not run from production). Not seen in game: finish of the new tube, routes on each arrangement, and switching between arrangements. `Validate.RendererLifetime.ps1` was already stale and now also lacks a stub for `SuspendAirLines`.
+
+## 7 December 2026 · Single-driver triplex guide plates clear of the drivers (3.2.x-indev; committed only; not installed, pushed or published)
+
+James's screenshots of the 2-2-2-2-2 and 0-2-2-2-0: each engine's rear guide plate cut into its driver (plate .35 to .44 m ahead of an axle with a .60 m radius). On all three engines of both, the guide's rear end is now drawn forward (about .32 m on the 2-2-2-2-2, .35 m on the 0-2-2-2-0; less on the 0-2-2-2-0's front engine), shortening the slide bars. The crosshead moves forward with it on a longer main rod (`SingleDriverCrossheadShorten`), otherwise it would run off the bar ends. Cylinders, drivers, valve gear and the 2-4-4-4-0 are unchanged.
+
+Calculated margins, native S282 metres: plate .087 ahead of the tyre and .006 ahead of the brake link; crosshead .047 short of the cylinder at front dead centre and .022 ahead of the plate at back dead centre (as before); piston tip .062 inside the cylinder. Cylinder faces measured from the shipped Franklin bundle. Stage 3 built (0 warnings; `build/guides/RearrangedS282.dll`); `Validate.CompactTriplex.ps1` passed with these checks, as did CompactTriplexPins, ConnectingRods and FourteenSpacing. Six other validators that touch these files stop on stale fixtures or missing private inputs, none with errors in the edited files. Not seen moving in game.
+
+## 7 December 2026 · Multiplex boiler support plates reshaped to narrow trapezoids (3.2.x-indev; committed only; not installed, pushed or published)
+
+From James's sketch on the 4-6-6-4: the articulated layouts' full-length side plates are now trapezoid supports, .74 m at the foot and .42 m at the head, one per 1.6 m or so of each plate span (`ThreeCylinderBodyCut.Supports`; `trapezoids: true` from `OpenFrameBoxForSteam`). Going by the logged spans: the 4-6-6-4 gets one each side; the Mallets and Erie three or four; the 2-4-4-2 and 0-2-2-2-0 have very short spans and get a thin one. Three-cylinder conversions keep their plain plates. Multiple supports on the long Mallet spans is my choice, not something James drew. Stage 3 built (0 warnings; `build/supports/RearrangedS282.dll`) and `Validate.ThreeCylinder.ps1` passed with new support-shape checks; not seen in game.
+
+## 7 December 2026 · Turbine bogie top covers and wide pivots (3.2.x-indev; committed only; not installed, pushed or published)
+
+From James's marked screenshot, both three-axle trucks: a broad flat top plate, a sloped plate fore and aft down onto the side frames, and a 720 mm pivot drum in place of the thin-looking pin, as wide as the flat plate is long (details in `Turbine/EXTERIOR-LEDGER.md`). **Installing needs the new `trial.mesh`**: `build/turbine-bogie/trial.mesh` (8975c050, ignored; regenerate with `Turbine/export_trial.py`), which also holds the lowered exhaust ducts. Checked with Blender solidity and pose tests and before/after renders (`build/turbine-bogie/compare.png`, `compare-low.png`); not seen in game.
+
+## 7 December 2026 · Turbine exhaust ducts lowered clear of the boiler (3.2.x-indev; committed only; not installed, pushed or published)
+
+From James's marked side view. Source `Turbine/build_steam_route.py` and its blend (details in `Turbine/EXTERIOR-LEDGER.md`). **Installing needs the new `trial.mesh`**, not a DLL: the export is at `build/turbine-pipes/trial.mesh` (ignored; regenerate with `Turbine/export_trial.py`). Before the edit, the export reproduced the installed 3.2.0 mesh byte for byte (59f1473c), so only the ducts, clamps, collector and plenum differ. Checked by Blender intersection tests and a before/after side render (`build/turbine-pipes/compare.png`); not seen in game.
+
+## 7 December 2026 · Turbine brake links hung from the open frame rails (3.2.x-indev; committed only; not installed, pushed or published)
+
+James's side view identified the pieces: the triangular brake links ahead of each driver (`s282a_caliper_*`), not the spring parts. Their top pin (car y .55) was carried by the stock boxed frame; the Turbine's open rails start at y 1.013. `HangTurbineBrakeLinks` adds a tapered plate (|x| .54..63, y .545..1.085) to each of the 16 brake meshes at that pin, restored with the other Turbine meshes on conversion away. The pin matches the link apex on all 16 in the LMS exports, and the installed trial.mesh has the rail underside at 1.013..1.027 over every pin with nothing in the column below. Built Stage 3 (0 warnings); no Turbine runtime test, not seen in game.
+
+Wheel spacing: James asked to leave it. For the record, `s282_wheels_driving_1` is the LEAD axle (z 8.0) and `_4` the rear (z 3.2), so the earlier "lead axle set back" entry moved the rear axle's wheels, brake gear, spring and sparks by 0.146 m, while the rods and body/contact islands were changed at the front. Unchanged here.
+
 ## 7 December 2026 · Turbine LOD1 spring leaves and hangers follow the drivers (3.2.x-indev; committed only; not installed, pushed or published)
 
 James reported unfinished-looking pieces under the Turbine frame, on the meshes the brakes and sanders attach to at each driver. In the native LOD1 body each driver's spring pack is baked from four islands. `IsInboardDriverSuspension` moved the cheeks (36 v, x .30..35) and seats (24 v, y .63..0.97) back with the drivers, but not the leaf (42 v, x .366..582, y 1.239..1.541, z-length 1.417) or its two end hangers (36 v, y 1.341..1.611, z .12), so those stayed at the stock axle stations. Both now match and take the 1.0 m setback, plus the lead-axle shift on the fourth. Measured from the LMS LOD1 export; the contact-frame fixture passes (5,562) but does not run the Turbine path.

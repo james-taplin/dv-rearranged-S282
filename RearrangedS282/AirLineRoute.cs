@@ -1,0 +1,311 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace RearrangedS282
+{
+    // James, 7 Dec 2026: every layout that moves an air reservoir left its air lines ending in mid air.
+    // Work out, in car metres (x right, y up, z forward), where each line now ends and where its
+    // reservoir end now is, and draw a plain tube with smooth bends between the two. Pure geometry,
+    // so evidence/air-line-tests can run it on the native vertices; AirLineJoiner applies it.
+    //
+    // Native measurements (LMS split body, both LODs): each reservoir's end nipples are on its axis
+    // (|x|.796, y1.83, rear z6.935, front z8.948). The cab-side line is one island per side of
+    // s282a_body, straight from z.83 to z6.83 at |x|.625, then an S bend out to the rear nipple. The
+    // pump lines meet the front nipples with a short stub from z8.93.
+    internal sealed class AirLineRoute
+    {
+        internal const float Joined = .04f;        // line end to nipple: native is 4..28 mm
+        internal const float Lateral = .03f;       // less sideways offset than this needs no bends
+        internal const float BendRadius = .07f;
+        internal const float Standoff = .10f;      // the upright run stands this far off the tank end
+        private const float Seat = .015f;          // the tube ends this far inside the tank
+        private const int BendSteps = 6;
+
+        // Appended vertices follow the source's own, in order: either a point cut on a source edge
+        // (A, B, T) or a tube vertex (Position, Normal, finish taken from source vertex Sample).
+        internal struct Added
+        {
+            internal bool IsTube;
+            internal int A, B, Sample;
+            internal float T;
+            internal Vector3 Position, Normal;
+        }
+
+        internal readonly List<Added> Vertices = new List<Added>();
+        internal readonly List<int>[] Faces;
+        internal readonly List<List<Vector3>> Paths = new List<List<Vector3>>();
+        internal readonly HashSet<int> TubeSubmeshes = new HashSet<int>();
+        internal bool Changed => Paths.Count > 0;
+
+        private readonly Vector3[] car;
+        private readonly int sides;
+        private readonly List<HashSet<int>> islands;
+
+        internal AirLineRoute(Vector3[] carVertices, IList<int[]> submeshes, int tubeSides)
+        {
+            car = carVertices;
+            sides = tubeSides;
+            Faces = submeshes.Select(s => new List<int>(s)).ToArray();
+            islands = Islands(carVertices, submeshes);
+        }
+
+        // Where a reservoir's end nipples are: on the axis of its shell (the largest island), at the
+        // rear and front of the whole part. The quarter roll and the Turbine's slimmer fit keep this.
+        internal static bool TankEnds(Vector3[] tank, IList<int[]> submeshes, out Vector3 rear, out Vector3 front)
+        {
+            rear = front = Vector3.zero;
+            var parts = Islands(tank, submeshes);
+            if (parts.Count == 0) return false;
+            Box(tank, parts.OrderByDescending(p => p.Count).First(), out var min, out var max);
+            Box(tank, parts.SelectMany(p => p), out var allMin, out var allMax);
+            float x = (min.x + max.x) * .5f, y = (min.y + max.y) * .5f;
+            rear = new Vector3(x, y, allMin.z);
+            front = new Vector3(x, y, allMax.z);
+            return true;
+        }
+
+        // The long cab-side line of one side, cut short of its old S bend and led into the rear nipple.
+        internal bool JoinRear(float side, Vector3 nipple)
+        {
+            HashSet<int> line = null;
+            float longest = 1f;
+            foreach (var island in islands)
+            {
+                Box(car, island, out var min, out var max);
+                if (min.x * side <= 0f || max.x * side <= 0f) continue;
+                if (Mathf.Min(Mathf.Abs(min.x), Mathf.Abs(max.x)) < .40f || Mathf.Max(Mathf.Abs(min.x), Mathf.Abs(max.x)) > .95f) continue;
+                if (min.y < 1.70f || max.y > 2.15f || min.z > nipple.z - 1f || max.z - min.z <= longest) continue;
+                longest = max.z - min.z;
+                line = island;
+            }
+            if (line == null) return false;
+            Ring(line, true, out var end, out _, out int sample);
+            // Its S bend runs sideways, so only an end on the nipple counts: one buried in the tank still
+            // goes in through the edge of the end face.
+            if ((end - nipple).magnitude <= Joined) return false;
+
+            Box(car, line, out var low, out _);
+            float cut = Mathf.Min(end.z - .15f, nipple.z - Standoff - .10f);
+            if (cut < low.z + .2f) return false;
+            if (!Cut(line, cut, out var start, out float radius, out int submesh)) return false;
+
+            var into = nipple + Vector3.forward * Seat;
+            var behind = start - Vector3.forward * .01f;
+            var path = new List<Vector3> { behind };
+            if (Sideways(start, nipple) >= Lateral)
+            {
+                float upright = nipple.z - Standoff;
+                path.Add(new Vector3(start.x, start.y, upright));
+                path.Add(new Vector3(nipple.x, nipple.y, upright));
+            }
+            path.Add(into);
+            Tube(path, radius, sample, submesh);
+            return true;
+        }
+
+        // A pump line that is its own mesh: its outermost island holds the stub into the nipple.
+        internal bool JoinFrontPart(float side, Vector3 nipple)
+        {
+            var part = islands.Where(i => i.Any(v => car[v].x * side > 0f))
+                .OrderByDescending(i => i.Max(v => car[v].x * side)).FirstOrDefault();
+            return part != null && JoinFront(part, nipple);
+        }
+
+        // The coarse LOD draws the left pump line inside s282a_body.
+        internal bool JoinFrontStub(float side, Vector3 nipple)
+        {
+            foreach (var island in islands)
+            {
+                Box(car, island, out var min, out var max);
+                if (min.x * side <= 0f || max.x * side <= 0f) continue;
+                if (Mathf.Min(Mathf.Abs(min.x), Mathf.Abs(max.x)) < .05f || Mathf.Max(Mathf.Abs(min.x), Mathf.Abs(max.x)) > .95f) continue;
+                if (max.x - min.x < .30f || max.z - min.z < .05f || max.z - min.z > .25f) continue;
+                if (min.y < 1.65f || max.y > 2.15f || Mathf.Abs((min.z + max.z) * .5f - nipple.z) > .9f) continue;
+                return JoinFront(island, nipple);
+            }
+            return false;
+        }
+
+        // The old pipe is kept whole; the new tube leaves its tank-end stub and turns into the nipple.
+        private bool JoinFront(HashSet<int> part, Vector3 nipple)
+        {
+            Ring(part, false, out var end, out float radius, out int sample);
+            // Joined already: on the nipple, or the straight stub runs on into the tank.
+            if ((end - nipple).magnitude <= Joined || end.z <= nipple.z + .01f && Sideways(end, nipple) < Lateral) return false;
+            var into = nipple - Vector3.forward * Seat;
+            var path = new List<Vector3>();
+            if (Sideways(end, nipple) < Lateral)
+            {
+                path.Add(end + Vector3.forward * .01f);
+                path.Add(into);
+            }
+            else
+            {
+                float upright = nipple.z + Standoff;
+                if (Mathf.Abs(end.z - upright) < .06f) upright = Mathf.Max(end.z, upright) + .06f;
+                path.Add(upright < end.z ? end + Vector3.forward * .01f : end);
+                path.Add(new Vector3(end.x, end.y, upright));
+                path.Add(new Vector3(nipple.x, nipple.y, upright));
+                path.Add(into);
+            }
+            int submesh = Array.FindIndex(Faces, f => f.Any(part.Contains));
+            // A hair fatter than the stub it overlaps, so the two do not flicker.
+            Tube(path, radius * 1.04f, sample, submesh);
+            return true;
+        }
+
+        private static float Sideways(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.y - b.y).magnitude;
+
+        private void Ring(HashSet<int> part, bool foremost, out Vector3 centre, out float radius, out int sample)
+        {
+            float z = foremost ? part.Max(v => car[v].z) : part.Min(v => car[v].z);
+            var ring = part.Where(v => Mathf.Abs(car[v].z - z) < .006f).ToList();
+            Box(car, ring, out var min, out var max);
+            centre = (min + max) * .5f;
+            radius = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * .5f, .012f, .024f);
+            sample = ring[0];
+        }
+
+        // Drop everything of the line forward of z = cut, splitting the triangles that cross it.
+        private bool Cut(HashSet<int> line, float cut, out Vector3 centre, out float radius, out int submesh)
+        {
+            var section = new List<Vector3>();
+            var edges = new Dictionary<(int, int), int>();
+            submesh = -1;
+            for (int s = 0; s < Faces.Length; s++)
+            {
+                var source = Faces[s];
+                var kept = new List<int>(source.Count);
+                for (int i = 0; i + 2 < source.Count; i += 3)
+                {
+                    int a = source[i], b = source[i + 1], c = source[i + 2];
+                    if (!line.Contains(a) || car[a].z <= cut && car[b].z <= cut && car[c].z <= cut)
+                    { kept.Add(a); kept.Add(b); kept.Add(c); continue; }
+                    submesh = s;
+                    var polygon = new List<int>(4);
+                    var triangle = new[] { a, b, c };
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int from = triangle[k], to = triangle[(k + 1) % 3];
+                        if (car[from].z <= cut) polygon.Add(from);
+                        if (car[from].z <= cut == car[to].z <= cut) continue;
+                        int low = Math.Min(from, to), high = Math.Max(from, to);
+                        if (!edges.TryGetValue((low, high), out int made))
+                        {
+                            float t = (cut - car[low].z) / (car[high].z - car[low].z);
+                            made = car.Length + Vertices.Count;
+                            Vertices.Add(new Added { A = low, B = high, T = t });
+                            edges.Add((low, high), made);
+                            section.Add(Vector3.Lerp(car[low], car[high], t));
+                        }
+                        polygon.Add(made);
+                    }
+                    for (int k = 2; k < polygon.Count; k++) { kept.Add(polygon[0]); kept.Add(polygon[k - 1]); kept.Add(polygon[k]); }
+                }
+                Faces[s] = kept;
+            }
+            centre = Vector3.zero;
+            radius = 0f;
+            if (section.Count < 3) return false;
+            Vector3 min = section[0], max = section[0];
+            foreach (var p in section) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+            centre = (min + max) * .5f;
+            radius = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * .5f, .012f, .024f);
+            return true;
+        }
+
+        // Round each corner of a polyline; the two end runs may be used up entirely by their bend.
+        internal static List<Vector3> Smooth(IList<Vector3> corners, float radius)
+        {
+            var path = new List<Vector3> { corners[0] };
+            for (int i = 1; i + 1 < corners.Count; i++)
+            {
+                Vector3 back = corners[i - 1] - corners[i], on = corners[i + 1] - corners[i];
+                float r = Mathf.Min(radius, back.magnitude * (i == 1 ? 1f : .5f), on.magnitude * (i + 2 == corners.Count ? 1f : .5f));
+                var enter = corners[i] + back.normalized * r;
+                var leave = corners[i] + on.normalized * r;
+                for (int k = 0; k <= BendSteps; k++)
+                {
+                    float t = k / (float)BendSteps, u = 1f - t;
+                    var p = enter * (u * u) + corners[i] * (2f * u * t) + leave * (t * t);
+                    if ((p - path[path.Count - 1]).magnitude > 1e-4f) path.Add(p);
+                }
+            }
+            if ((corners[corners.Count - 1] - path[path.Count - 1]).magnitude > 1e-4f) path.Add(corners[corners.Count - 1]);
+            return path;
+        }
+
+        // A round tube along the path. The ends are buried in the old pipe and in the tank, so open.
+        private void Tube(IList<Vector3> corners, float radius, int sample, int submesh)
+        {
+            var path = Smooth(corners, BendRadius);
+            if (path.Count < 2 || submesh < 0) return;
+            int first = car.Length + Vertices.Count;
+            var across = Vector3.zero;
+            for (int i = 0; i < path.Count; i++)
+            {
+                var along = (path[Math.Min(i + 1, path.Count - 1)] - path[Math.Max(i - 1, 0)]).normalized;
+                across -= along * Vector3.Dot(across, along);
+                if (across.sqrMagnitude < 1e-6f)
+                    across = Vector3.Cross(along, Mathf.Abs(along.y) < .9f ? Vector3.up : Vector3.right);
+                across = across.normalized;
+                var other = Vector3.Cross(along, across);
+                for (int k = 0; k < sides; k++)
+                {
+                    float angle = k * 2f * Mathf.PI / sides;
+                    var normal = across * Mathf.Cos(angle) + other * Mathf.Sin(angle);
+                    Vertices.Add(new Added { IsTube = true, Sample = sample, Position = path[i] + normal * radius, Normal = normal });
+                }
+            }
+            var faces = Faces[submesh];
+            for (int i = 0; i + 1 < path.Count; i++)
+                for (int k = 0; k < sides; k++)
+                {
+                    int a = first + i * sides + k, b = first + i * sides + (k + 1) % sides, c = a + sides, d = b + sides;
+                    faces.Add(a); faces.Add(b); faces.Add(c);
+                    faces.Add(b); faces.Add(d); faces.Add(c);
+                }
+            TubeSubmeshes.Add(submesh);
+            Paths.Add(path);
+        }
+
+        // Connected pieces: triangles joined by shared vertices or welded positions.
+        internal static List<HashSet<int>> Islands(Vector3[] vertices, IList<int[]> submeshes)
+        {
+            var parent = new int[vertices.Length];
+            for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+            void Union(int a, int b) { parent[Find(a)] = Find(b); }
+            var welded = new Dictionary<(int, int, int), int>();
+            foreach (var triangles in submeshes)
+                foreach (int i in triangles)
+                {
+                    var p = vertices[i];
+                    var key = ((int)Math.Round(p.x * 10000f), (int)Math.Round(p.y * 10000f), (int)Math.Round(p.z * 10000f));
+                    if (welded.TryGetValue(key, out int other)) Union(i, other); else welded.Add(key, i);
+                }
+            foreach (var triangles in submeshes)
+                for (int i = 0; i + 2 < triangles.Length; i += 3) { Union(triangles[i], triangles[i + 1]); Union(triangles[i], triangles[i + 2]); }
+            var groups = new Dictionary<int, HashSet<int>>();
+            foreach (var triangles in submeshes)
+                foreach (int i in triangles)
+                {
+                    int root = Find(i);
+                    if (!groups.TryGetValue(root, out var group)) groups.Add(root, group = new HashSet<int>());
+                    group.Add(i);
+                }
+            return groups.Values.ToList();
+        }
+
+        private static void Box(Vector3[] vertices, IEnumerable<int> part, out Vector3 min, out Vector3 max)
+        {
+            min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+            max = -min;
+            foreach (int i in part) { min = Vector3.Min(min, vertices[i]); max = Vector3.Max(max, vertices[i]); }
+        }
+    }
+}
+#endif

@@ -11,6 +11,11 @@ namespace RearrangedS282
         internal const float SourceFrontZ = .076200001f, SourceRearZ = -3.022599936f, CollarLength = .17f;
         internal static Vector3 NativeManifoldLower => new Vector3(-.002371f, -.352207f, -.038816f);
         internal static Vector3 NativeManifoldInlet => new Vector3(-.002371f, .003393f, .754934f);
+        // James, 7 Dec 2026: the 4-4-4-4's rear casings have a shortened nose, so the manifold's
+        // front foot hung off them. Draw everything ahead of the middle of its straight pipe back by
+        // the same amount; both feet keep their shape and the rear foot stays where it was.
+        internal static Vector3 ShortenManifold(Vector3 point, float by) =>
+            point.z > 0f ? new Vector3(point.x, point.y, point.z - by) : point;
         internal static bool CanMorphNative(float low, float high, float targetY)
             => high - low > .26f && high - targetY > .27f;
 

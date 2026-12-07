@@ -12,7 +12,7 @@ from mathutils.bvhtree import BVHTree
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from build_drive import block, blender_point, collection, extrusion, material, mesh, point_at, revolved
-from build_leading_truck import marker
+from build_leading_truck import PIVOT_DRUM_RADIUS, marker
 
 BUILD = ROOT.parent / 'build' / 'turbine-front-saddle'
 TRUCK = ROOT.parent / 'build/turbine-leading-truck/leading-truck-native-fit.blend'
@@ -81,6 +81,11 @@ def make(group, guides, cast, joint):
               (1.078, 0.126), (0.989, 0.126)], joint, group, bore=True)
     revolved('Truck pivot centring spigot', (0, 0, PIVOT), 1,
              [(0.850, 0.090), (0.873, 0.115), (1.058, 0.115), (1.073, 0.128)], joint, group)
+    # Wide visible pivot from the truck's cover plate (y .928) to the crossmember. The truck slides
+    # up into it on vertical travel, so the pose checks leave it out like the spigot.
+    revolved('Truck pivot drum', (0, 0, PIVOT), 1,
+             [(0.930, PIVOT_DRUM_RADIUS), (1.018, PIVOT_DRUM_RADIUS), (1.030, PIVOT_DRUM_RADIUS-.012)],
+             cast, group, sides=64)
     marker(guides, 'Leading-truck pivot', (0, 0, PIVOT), 0)
     marker(guides, 'Front box replacement rear boundary', (0, 1.005, 7.88), 0)
     marker(guides, 'Native pilot extension join', (0, 1.104, 10.505), 0)
@@ -132,12 +137,16 @@ def validate(group, pipes, truck):
     fixed = BVHTree.FromPolygons(fixed_points, fixed_faces)
     pipe_points, pipe_faces = surface(pipes)
     assert not fixed.overlap(BVHTree.FromPolygons(pipe_points, pipe_faces)), 'Saddle intersects the steam route'
+    drum = group.objects['Truck pivot drum']
+    group.objects.unlink(drum)
+    fixed = BVHTree.FromPolygons(*surface([group]))
+    group.objects.link(drum)
     truck_points, truck_faces = surface(truck)
     assert max(v.z for v in truck_points) > 0.9
     # Everything except the central spigot stays over the full 50 mm travel
     # envelope. The exact native ring and bolster are also checked below.
     truck_top = max(v.z for v in truck_points) + 0.05
-    lowest_fixed = min(vertex.co.z for obj in group.objects if not obj.name.endswith('spigot')
+    lowest_fixed = min(vertex.co.z for obj in group.objects if not obj.name.endswith(('spigot', 'drum'))
                        for vertex in obj.data.vertices)
     assert lowest_fixed > truck_top
     for degrees in range(-6, 7):

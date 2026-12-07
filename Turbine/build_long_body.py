@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from build_drive import (DRIVER_CENTRES, DRIVER_Y, block, blender_point, collection, extrusion,
                          material, mesh, point_at, revolved)
 from build_front_saddle import load_collections, surface, verify_meshes
-from build_leading_truck import islands, marker, read_obj
+from build_leading_truck import PIVOT_DRUM_RADIUS, islands, marker, read_obj
 from build_steam_route import DRIVER_SETBACK, rounded, tube, flange
 from build_trailing_truck import ASH_PAN_TARGET, BODY_DELTA, PIVOT_Z, TRAVEL
 
@@ -183,6 +183,10 @@ def make_structure(group, guides, openings, cast, trim):
               (1.232, 0.125), (1.147, 0.125)], trim, group, bore=True)
     revolved('Rear truck centring spigot', (0, 0, PIVOT_Z), 1,
              [(1.010, 0.092), (1.033, 0.113), (1.207, 0.113), (1.225, 0.120)], trim, group)
+    # Matches the front pivot drum: truck cover plate (y 1.088) up to the crossmember.
+    revolved('Rear truck pivot drum', (0, 0, PIVOT_Z), 1,
+             [(1.090, PIVOT_DRUM_RADIUS), (1.155, PIVOT_DRUM_RADIUS), (1.167, PIVOT_DRUM_RADIUS-.012)],
+             cast, group, sides=64)
     # The native cab sill passes over the draft crossmember. Keep its top
     # below the sill and in the existing height of the two rear drawgear ties.
     block('Aft draft crossmember', (-0.573, 0.573), (1.13, 1.24), (-3.58, -3.39), cast, group, 0.021)
@@ -310,7 +314,12 @@ def verify(group, pipes, truck, pan, boards, gearbox, saddle):
     truck_points, truck_faces = surface(truck)
     upper = max(p.z for p in truck_points) + TRAVEL
     assert upper < ASH_PAN_TARGET and upper < CAB_BOTTOM
-    # Actual aft truck pose surfaces, including the separate native pivot ring.
+    # Actual aft truck pose surfaces, including the separate native pivot ring. The truck slides up
+    # into the pivot drum on vertical travel, so leave the drum out of these poses.
+    drum = group.objects['Rear truck pivot drum']
+    group.objects.unlink(drum)
+    fixed = BVHTree.FromPolygons(*surface([group]))
+    group.objects.link(drum)
     for deg in range(-6, 7):
         a = math.radians(deg)
         for height in (-TRAVEL, -TRAVEL/2, 0, TRAVEL/2, TRAVEL):

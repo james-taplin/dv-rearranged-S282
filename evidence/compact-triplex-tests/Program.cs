@@ -16,6 +16,22 @@ internal static class Program {
   if(e<2)Check(b-v.Radius-v.CylinderFronts[e+1]>.075f,"Separate engines leave clearance");
  }
  Check(v.FrontPinZ>v.MiddlePinZ,"Native articulation pins ordered");
+ // Single-driver engines (2-2-2-2-2, 0-2-2-2-0): guide rear plate, crosshead and cylinder. Native metres from the
+ // driver axle: guide rear 7.071+.065 and plate face 7.212+.065; main rod 1.6, crank .335355, wrist pin to crosshead
+ // rear .269 / front .261 / piston tip 1.401; brake link front below the guide's lower arm .793; Franklin cylinder 8.931..10.086.
+ foreach(var single in new[]{owner.Inspect(true,false),truckless}){
+  for(int e=0;e<3;e++){
+   float shorten=single.ShortenFor(e),rod=1.6f-single.CrossheadShortenFor(e);
+   float bars=7.071f+.065f-shorten+single.GuideForwardFor(e)-main,plate=bars+.031f,face=bars+.141f;
+   Check(bars>radius+.03f,"Guide bar ends clear the driver tyre");
+   Check(plate>.793f,"Guide plate clears the brake link");
+   Check(rod-.335355f-.269f>face,"Crosshead stops ahead of the guide plate at back dead centre");
+   Check(rod+.335355f+.261f<8.931f-shorten-main,"Crosshead stops short of the cylinder at front dead centre");
+   Check(rod+.335355f+1.401f<10.086f-shorten-main,"Piston tip stays inside the cylinder");
+   Check(rod-.335355f+1.401f>8.931f-shorten-main,"Piston rod stays in the cylinder at back dead centre");
+  }
+ }
+ Check(v.GuideForwardFor(0)==0f&&v.CrossheadShortenFor(0)==v.ShortenFor(0),"Coupled compact triplex keeps its guides");
  var report=new{passed=true,checks,driverDiameterM=2*v.Radius,cylinderFronts=v.CylinderFronts,mainDrivers=v.Drivers,scale=v.Scale,limitations="Actual extracted layout calculation with managed transform math. Native fixture values reproduce earlier live radii. Does not render rods, run Unity constraints or prove all mesh clearances."};
  File.WriteAllText(args[0],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(JsonSerializer.Serialize(report));
  }
