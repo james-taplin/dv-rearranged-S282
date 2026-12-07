@@ -37,6 +37,7 @@ namespace RearrangedS282
             internal MeshRenderer ProxyRenderer;
             internal float PinLength;           // mesh-local pivot-to-far-pin distance along +z (stretch)
             internal float PivotShift;          // drive-local z move of the rod's wheel end (main rod only)
+            internal float Along;               // drive-local z move of this part (or of a rod's far end)
             internal float MeshLength;          // far pin distance the proxy mesh is built for
             internal Vector3[] NativeVertices, WorkVertices;
             internal float[] NativePins, PresentedPins;
@@ -58,7 +59,7 @@ namespace RearrangedS282
         private readonly List<(LODGroup group, LOD[] lods, Vector3 reference, float size)> lodBackups
             = new List<(LODGroup, LOD[], Vector3, float)>();
         private Transform drive;
-        private float shift, mainRodPivotShift;
+        private float shift, mainRodPivotShift, crossheadShift;
         private Matrix4x4? cylinderFrameInDrive;
         private bool precisionRods;
         private Func<Mesh, Mesh> readableSource;
@@ -66,6 +67,8 @@ namespace RearrangedS282
         internal Action<IEnumerable<Renderer>> Retire;
 
         internal float Shift => shift;
+        // The crosshead and the main rod's far end; the same as Shift unless given separately.
+        internal float CrossheadShift => crossheadShift;
         internal Matrix4x4 CylinderFrameInDrive => cylinderFrameInDrive ??
             Matrix4x4.TRS(Vector3.forward * shift, Quaternion.identity, Vector3.one);
 
@@ -98,9 +101,10 @@ namespace RearrangedS282
         // shift: drive-local metres along +z applied to the cylinder side.
         // mainRodPivotShift (drive-local metres along z, negative = rearward): moves the main rod's wheel end that far
         // along the drive, so it drives another axle than the native third; the crosshead end stays where it is.
+        // crossheadShift: the crosshead and main rod move this far instead, while the rest of the cylinder side keeps shift.
         internal static DriveRetarget Bind(Transform drive, float shift, Func<string, Role?> classify, Transform lodSearchRoot,
-            float mainRodPivotShift = 0f)
-            => BindCore(drive, shift, classify, lodSearchRoot, false, null, mainRodPivotShift);
+            float mainRodPivotShift = 0f, float? crossheadShift = null)
+            => BindCore(drive, shift, classify, lodSearchRoot, false, null, mainRodPivotShift, null, crossheadShift);
 
         // Verified native pin distances at both LODs. Existing arrangements keep
         // their original presentation path; only the new spacing trial opts in.
@@ -188,12 +192,12 @@ namespace RearrangedS282
 
         private static DriveRetarget BindCore(Transform drive, float shift, Func<string, Role?> classify,
             Transform lodSearchRoot, bool precisionRods, Func<Mesh, Mesh> readableSource, float mainRodPivotShift = 0f,
-            Matrix4x4? cylinderFrameInDrive = null)
+            Matrix4x4? cylinderFrameInDrive = null, float? crossheadShift = null)
         {
             Unbind(drive);
             if (!cylinderFrameInDrive.HasValue && Mathf.Abs(shift) < 1e-4f) return null;
             var retarget = drive.gameObject.AddComponent<DriveRetarget>();
-            retarget.drive = drive; retarget.shift = shift;
+            retarget.drive = drive; retarget.shift = shift; retarget.crossheadShift = crossheadShift ?? shift;
             retarget.cylinderFrameInDrive = cylinderFrameInDrive;
             retarget.precisionRods = precisionRods; retarget.readableSource = readableSource; retarget.mainRodPivotShift = mainRodPivotShift;
             try
@@ -244,6 +248,9 @@ namespace RearrangedS282
             // Register ownership before import/proxy work so a failed bind also
             // releases a readable mesh created by the precision path.
             entries.Add(entry);
+            string relative = RelativePath(drive, renderer.transform);
+            entry.Along = relative == "s282_mech_push_rod" || relative.StartsWith("s282_mech_push_rod/", StringComparison.Ordinal) ||
+                relative == "s282_mech_wheels_connect/s282_mech_push_rod_to_connect" ? crossheadShift : shift;
             var mesh = entry.OriginalMesh;
             if (role == Role.Stretch)
             {
@@ -284,10 +291,10 @@ namespace RearrangedS282
                     {
                         var vertices = readable.vertices;
                         float half = entry.PinLength * .5f;
-                        for (int i = 0; i < vertices.Length; i++) if (vertices[i].z > half) vertices[i].z += shift - entry.PivotShift;
+                        for (int i = 0; i < vertices.Length; i++) if (vertices[i].z > half) vertices[i].z += entry.Along - entry.PivotShift;
                         readable.vertices = vertices; readable.RecalculateBounds();
                         readable.name = mesh.name + " (retargeted)";
-                        entry.EditedMesh = readable; entry.MeshLength = entry.PinLength + shift - entry.PivotShift;
+                        entry.EditedMesh = readable; entry.MeshLength = entry.PinLength + entry.Along - entry.PivotShift;
                         if (!(entry.MeshLength > .05f)) throw new InvalidOperationException("Rod " + renderer.name + " would be too short.");
                     }
                 }
@@ -381,7 +388,6 @@ namespace RearrangedS282
         private void LateUpdate()
         {
             if (drive == null) return;
-            var worldShift = drive.TransformVector(0f, 0f, shift);
             bool fixedCylinderFrame = cylinderFrameInDrive.HasValue;
             var cylinderFromWorld = fixedCylinderFrame
                 ? drive.localToWorldMatrix * cylinderFrameInDrive.Value * drive.worldToLocalMatrix : Matrix4x4.identity;
@@ -431,7 +437,7 @@ namespace RearrangedS282
                     }
                     continue;
                 }
-                var local = e.Source.InverseTransformVector(worldShift);
+                var local = e.Source.InverseTransformVector(drive.TransformVector(0f, 0f, e.Along));
                 if (e.Role == Role.Shift)
                 {
                     if (fixedCylinderFrame)

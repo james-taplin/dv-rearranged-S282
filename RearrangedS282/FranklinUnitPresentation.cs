@@ -74,7 +74,7 @@ namespace RearrangedS282
             if(mainRenderer==null||crossRenderer==null||wheelRenderer==null)throw new InvalidOperationException("Franklin presentation renderers are missing.");
             var crossFilter=crossVisible.GetComponent<MeshFilter>();if(crossFilter==null||crossFilter.sharedMesh==null)throw new InvalidOperationException("Franklin visible crosshead mesh is missing.");
             crossOil=Part(crosshead,"Oiling1");rodOil=Part(main,"Oiling2");crossOilLocal=crossOil.localPosition;rodOilLocal=rodOil.localPosition;
-            length=(id==32&&front?1.675f:1.6f)+(retarget!=null?retarget.Shift:0f);
+            length=(id==32&&front?1.675f:1.6f)+(retarget!=null?retarget.CrossheadShift:0f);
             far=Quaternion.Euler(15,0,0)*Vector3.forward*length;
             // Measured drive-local main-bearing plane, shared by the standard
             // and 4444 native Franklin units. Never capture the coupling's

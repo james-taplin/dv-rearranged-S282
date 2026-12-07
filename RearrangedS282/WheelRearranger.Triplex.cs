@@ -70,6 +70,14 @@ namespace RearrangedS282
             internal float Shorten => TwoCoupled ? .10f : TriplexShortenNative;
             // Native metres the cylinder side of one engine is drawn toward its driver.
             internal float ShortenFor(int engine) => Shorten + (engine == 0 && !Trucks && !TwoCoupled ? (TrucklessFrontCylinderSetbackM - TrucklessCylinderForwardM + TrucklessDriverForwardM) / Scale : 0f);
+            // James, 7 Dec 2026 (2-2-2-2-2, 0-2-2-2-0): the guides' rear plates cut into the drivers. On the single-driver
+            // engines the crosshead (on a longer main rod) and the guide's rear end are drawn only this far toward the
+            // driver; the cylinder keeps ShortenFor. Plate rear then stands 6 cm (native) ahead of the tyre and clear of
+            // the brake link, and the crosshead still stops 4 cm short of the cylinder.
+            internal const float SingleDriverCrossheadShorten = .065f;
+            internal float CrossheadShortenFor(int engine) => TwoCoupled ? ShortenFor(engine) : SingleDriverCrossheadShorten;
+            // Guide mesh metres its rear end moves forward from the cylinder mapping.
+            internal float GuideForwardFor(int engine) => ShortenFor(engine) - CrossheadShortenFor(engine);
             internal readonly float[] Offsets = new float[3], CylinderFronts = new float[3], Drivers = new float[3];
             // Driver side (drives, brakes, springs).
             internal Matrix4x4 Front => EngineMap(Offsets[0], Scale);
@@ -175,7 +183,8 @@ namespace RearrangedS282
             foreach (string side in new[] { "l", "r" })
                 foreach (int i in new[] { 1, 3, 4 })
                     RequireArticulatedPart(splitLoco, "s282a_suspension_" + side + "_" + i).gameObject.SetActive(false);
-            PrepareTriplexGuide(lfCrossheadBracket, articulatedGuideL); PrepareTriplexGuide(rfCrossheadBracket, articulatedGuideR);
+            PrepareTriplexGuide(lfCrossheadBracket, TriplexGuideMesh(articulatedGuideL, triplex.GuideForwardFor(0)));
+            PrepareTriplexGuide(rfCrossheadBracket, TriplexGuideMesh(articulatedGuideR, triplex.GuideForwardFor(0)));
 
             var frontStatic = TriplexStaticParts();
             foreach (var part in frontStatic) part.gameObject.SetActive(true);
@@ -225,7 +234,8 @@ namespace RearrangedS282
             // Cylinder side drawn closer to each driver; main rod and middle shaft shortened.
             var triplexDrives = TriplexDrives();
             for (int i = 0; i < triplexDrives.Length; i++)
-                DriveRetarget.Bind(triplexDrives[i], -triplex.ShortenFor(i / 2), DriveRetarget.FranklinRole, transform);
+                DriveRetarget.Bind(triplexDrives[i], -triplex.ShortenFor(i / 2), DriveRetarget.FranklinRole, transform,
+                    crossheadShift: -triplex.CrossheadShortenFor(i / 2));
             Main.Logger.Log($"Articulated S282 {(twoCoupled ? "2-4-4-4-0" : trucks ? "2-2-2-2-2" : "0-2-2-2-0")}: scale {s:0.000}, {2f * triplex.Radius:0.00} m drivers at " +
                 $"{triplex.Drivers[0]:0.00}/{triplex.Drivers[1]:0.00}/{triplex.Drivers[2]:0.00}, cylinders {triplex.CylinderFronts[0] - s * (triplex.ShortenFor(0) - triplex.Shorten):0.00}, " +
                 $"pins {triplex.FrontPinZ:0.00}/{triplex.MiddlePinZ:0.00}" + (trucks ? $", trailing axle {triplex.TrailingZ:0.00}" : ", no trucks") + " (body z).");
@@ -241,6 +251,27 @@ namespace RearrangedS282
             leftSecondBrakeCaliper, rightSecondBrakeCaliper,
             RequireArticulatedPart(splitLoco, "s282a_suspension_l_2"), RequireArticulatedPart(splitLoco, "s282a_suspension_r_2") }.Concat(triplex.TwoCoupled ? new[] { leftFirstBrakeCaliper, rightFirstBrakeCaliper,
             RequireArticulatedPart(splitLoco, "s282a_suspension_l_1"), RequireArticulatedPart(splitLoco, "s282a_suspension_r_1") } : Array.Empty<Transform>()).ToArray();
+
+        private readonly Dictionary<(Mesh, float), Mesh> triplexGuideMeshes = new Dictionary<(Mesh, float), Mesh>();
+
+        // The guide with its rear plate and bar ends (the rearmost .30 m) drawn forward, shortening
+        // the slide bars; the cylinder end and the plate's own shape are unchanged.
+        private Mesh TriplexGuideMesh(Mesh source, float forward)
+        {
+            if (forward < 1e-4f) return source;
+            if (triplexGuideMeshes.TryGetValue((source, forward), out var mesh) && mesh != null) return mesh;
+            if (!DrawnMesh.TryZRange(source, out float rear, out _))
+                throw new InvalidOperationException("Triplex crosshead guide has no drawn extent.");
+            mesh = Object.Instantiate(source);
+            mesh.name = source.name + " (rear end forward)";
+            var vertices = mesh.vertices;
+            for (int i = 0; i < vertices.Length; i++)
+                if (vertices[i].z < rear + .30f) vertices[i].z += forward;
+            mesh.vertices = vertices; mesh.RecalculateBounds();
+            articulatedMeshes.Add(mesh);
+            triplexGuideMeshes[(source, forward)] = mesh;
+            return mesh;
+        }
 
         // The 2-4-4-2's front guide: lengthened mesh, as placed for that engine.
         private static void PrepareTriplexGuide(Transform guide, Mesh mesh)
@@ -307,15 +338,15 @@ namespace RearrangedS282
                     created.Add(triplexRearR);
                 }
                 foreach (var source in TriplexStaticParts())
-                    foreach (var (label, root, map) in new[] {
-                        ("middle", articulatedMiddleRoot, IsTriplexGuide(source) ? triplex.Cylinders(1) : triplex.Middle),
-                        ("rear", articulatedRearRoot, IsTriplexGuide(source) ? triplex.Cylinders(2) : triplex.Rear) })
+                    foreach (var (label, engine, root, map) in new[] {
+                        ("middle", 1, articulatedMiddleRoot, IsTriplexGuide(source) ? triplex.Cylinders(1) : triplex.Middle),
+                        ("rear", 2, articulatedRearRoot, IsTriplexGuide(source) ? triplex.Cylinders(2) : triplex.Rear) })
                     {
                         var clone = Object.Instantiate(source.gameObject, source.parent).transform;
                         created.Add(clone);
                         clone.name = "[Rearranged triplex " + label + "] " + source.name;
-                        if (source == lfCrossheadBracket) PrepareTriplexGuide(clone, articulatedGuideL);
-                        if (source == rfCrossheadBracket) PrepareTriplexGuide(clone, articulatedGuideR);
+                        if (source == lfCrossheadBracket) PrepareTriplexGuide(clone, TriplexGuideMesh(articulatedGuideL, triplex.GuideForwardFor(engine)));
+                        if (source == rfCrossheadBracket) PrepareTriplexGuide(clone, TriplexGuideMesh(articulatedGuideR, triplex.GuideForwardFor(engine)));
                         MapMalletPart(clone, map);
                         clone.SetParent(root, true);
                         clone.gameObject.SetActive(false);
