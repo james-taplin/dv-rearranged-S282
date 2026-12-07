@@ -1,3 +1,7 @@
+## 7 December 2026 · Firebox-side skirt held native on every length change (3.2.x-indev; committed only; not installed, pushed or published)
+
+The stepped firebox-side skirt (native z .82..2.30, y 1.28..1.50) is one island spanning both sides (x -.82..+.82). The earlier rear-underframe test needed each island on one side of centre, so it missed this one and stretch strip 1 (z 2.16..2.30) smeared its steps. `RearUnderframe` now also accepts that centred skirt, so it rides rigidly with the cab on every stretch and squash (Turbine excluded, as before). The boiler slices are unchanged. The bare frame piece beneath it (native z .59..3.28) still stretches across the strips, so it spans the gap to the engine frame. Contact-frame fixture passes (5,562); not seen in game. Check the step line between skirt and frame on Fat Fellow, and a squashed layout.
+
 ## 7 December 2026 · Turbine lead axle set back so all four driver gaps are equal (3.2.x-indev; committed only; not installed, pushed or published)
 
 Native axle centres are 3.196, 4.7495, 6.3026 and 8.0019 (gaps 1.5535, 1.5531, 1.6993; rod bores -3.1056, -1.5528, 0, 1.6983, all measured from the native assets). `TurbineBodyFit.LeadAxleBack` = 0.146 m sets the lead axle back so every gap is 1.553 m. The rear three drivers, cab clearance and the drive roots are unchanged.

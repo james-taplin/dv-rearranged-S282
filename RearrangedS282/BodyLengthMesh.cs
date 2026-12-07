@@ -329,7 +329,11 @@ namespace RearrangedS282
         private static bool RearUnderframe(Bounds b) =>
             b.max.z<2.40f&&b.max.y<1.71f&&b.min.y<1.40f&&b.min.x*b.max.x>0f&&
                 Mathf.Max(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))<.85f&&
-                Mathf.Min(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))>.18f&&b.size.z<2.5f;
+                Mathf.Min(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x))>.18f&&b.size.z<2.5f ||
+            // The stepped firebox-side skirt is one piece spanning both sides (native z .82..2.30,
+            // y 1.28..1.50). It stays native, so the stretch strips never smear its steps.
+            b.max.z<2.40f&&b.min.z>.5f&&b.min.y>1.20f&&b.max.y<1.60f&&b.min.x<-.5f&&b.max.x>.5f&&
+                Mathf.Max(-b.min.x,b.max.x)<.85f;
 
         private static bool FixedChassis(Bounds b) =>
             b.max.y<1.71f&&b.min.y<1.40f&&b.min.z>2.40f ||
