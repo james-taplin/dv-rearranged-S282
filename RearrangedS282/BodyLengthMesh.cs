@@ -193,7 +193,10 @@ namespace RearrangedS282
                         // suspension meshes. The baked inner supports must follow too.
                         if ((turbineComposite && TurbineBodyFit.FollowsDriverBank(bounds)) ||
                             (turbineBody && part == "s282a_body" && TurbineBodyFit.IsInboardDriverSuspension(bounds)))
+                        {
                             shift = -TurbineBodyFit.DriverSetback;
+                            if (TurbineBodyFit.IsLeadAxleIsland(bounds)) shift -= TurbineBodyFit.LeadAxleBack;
+                        }
                         if (turbineBody && bounds.min.x < -.52f && bounds.min.x > -.55f && bounds.max.x > .52f && bounds.max.x < .55f &&
                             bounds.min.y > .14f && bounds.min.y < .17f && bounds.min.z > .20f && bounds.min.z < .27f &&
                             bounds.max.z > 2.7f && bounds.max.z < 2.85f)

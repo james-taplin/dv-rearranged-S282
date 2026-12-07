@@ -6,6 +6,12 @@ namespace RearrangedS282
     internal static class TurbineBodyFit
     {
         internal const float DriverSetback = 1f;
+        // 7 Dec 2026 (James): the native S282 lead driver sits 1.6993 m from the main driver against 1.5533 m
+        // for the other gaps (axle centres 3.196, 4.7495, 6.3026, 8.0019). The Turbine sets it back by the
+        // difference so all four gaps are equal.
+        internal const float LeadAxleBack = .146f;
+        // Native islands that belong to the lead driver (axle 8.0019): spring seat, cheeks, springs, calipers.
+        internal static bool IsLeadAxleIsland(Bounds b) => b.min.z > 7.2f && b.size.z < 2.5f;
         internal const float StackShoulderY = 3.450f;
         internal const float StackHeightScale = .10f;
         internal const float StackPlumeY = 3.668f;

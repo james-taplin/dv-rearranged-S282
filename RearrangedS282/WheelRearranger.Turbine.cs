@@ -35,15 +35,62 @@ namespace RearrangedS282
             foreach (var fitting in prairieDriverFittings) fitting.Transform.position += move;
             foreach (var spark in new[] { spark1L, spark1R, spark2L, spark2R, spark3L, spark3R, spark4L, spark4R })
                 spark.position += move;
+            // Before anything else binds LODs: its restore must nest outside theirs.
+            ApplyTurbineLeadAxle();
             ApplyTurbineMotion();
             ShapeTurbineCouplingRods();
 
             var drivers = new[] { driveAxle1, driveAxle2, driveAxle3, driveAxle4 };
             var wheels = new[] { firstRightDriveWheel, secondRightDriveWheel, thirdRightDriveWheel, fourthRightDriveWheel };
-            for (int i = 0; i < drivers.Length; i++) AlignAdditionalAxle(drivers[i], wheels[i]);
+            for (int i = 0; i < drivers.Length; i++) AlignAdditionalAxle(drivers[i], ResolvePresentedWheel(wheels[i]));
 
             PlaceTurbineTrucks();
             LoadTurbineMeshes();
+        }
+
+        // The native lead driver is 0.146 m further from the main driver than the other gaps. Set it back so
+        // all four are equal: its wheels (renderer siblings, as the pitched layouts do), brake gear, sparks and
+        // physical axle move; the rods and native body islands are remeshed to match. Restored by
+        // SuspendDriverLayout, which every conversion away from the Turbine already calls.
+        private void ApplyTurbineLeadAxle()
+        {
+            if (driverLayoutPreparationError != null) throw new InvalidOperationException(driverLayoutPreparationError);
+            if (pitchRestore.Count != 0 || activeDriverLayout != null)
+                throw new InvalidOperationException("Restore the previous driver pitch before the Turbine lead axle.");
+            var offset = transform.TransformVector(Vector3.back * TurbineBodyFit.LeadAxleBack);
+            var replacements = new Dictionary<Renderer, Renderer[]>();
+            var ownership = new Dictionary<Transform, (Renderer[] detail, Renderer[] coarse)>();
+            curveGroups = null;
+            try
+            {
+                foreach (var drive in new[] { driveL, driveR })
+                {
+                    var source = drive.Find("s282_wheels_driving_4");
+                    if (source == null || !pitchWheels.TryGetValue(source, out var wheel) || !source.gameObject.activeInHierarchy)
+                        throw new InvalidOperationException("The native Turbine lead driver is unavailable.");
+                    PreparePitchedWheel(wheel, offset);
+                    presentedPitchWheels.Add(source, wheel.Presentation);
+                    replacements.Add(wheel.SourceDetail.GetComponent<MeshRenderer>(), new Renderer[] { wheel.DetailRenderer });
+                    replacements.Add(wheel.SourceCoarse.GetComponent<MeshRenderer>(), new Renderer[] { wheel.CoarseRenderer });
+                    ownership.Add(drive, (new Renderer[] { wheel.DetailRenderer }, new Renderer[] { wheel.CoarseRenderer }));
+                }
+                // Brake gear and anchors belonging to that axle only (the drive roots already took the setback).
+                var parts = new List<Transform> { spark4L, spark4R, leftFourthBrakeShoe, rightFourthBrakeShoe,
+                    leftFourthBrakeCaliper, rightFourthBrakeCaliper };
+                parts.AddRange(prairieDriverFittings.Select(f => f.Transform).Where(t => t != null &&
+                    (t.name.StartsWith("s282a_caliper_", StringComparison.Ordinal) ||
+                     t.name.StartsWith("s282a_suspension_", StringComparison.Ordinal)) &&
+                    t.name.EndsWith("_4", StringComparison.Ordinal)));
+                foreach (var part in parts.Where(t => t != null).Distinct())
+                {
+                    RememberPitchTransform(part);
+                    part.position += offset;
+                }
+                BindPitchedLods(replacements, ownership);
+                Main.Logger.Log("Turbine lead driver set back " + TurbineBodyFit.LeadAxleBack.ToString("F3") +
+                    " m so all four driver gaps are equal; James's game acceptance pending.");
+            }
+            catch { SuspendDriverLayout(); throw; }
         }
 
         private void ApplyTurbineMotion()
@@ -135,6 +182,13 @@ namespace RearrangedS282
                             narrowed++;
                         }
                         if (narrowed == 0) throw new InvalidOperationException("No native turbine coupling rod web vertices matched.");
+                        // Bring the lead boss in with its wheel. The bosses stay rigid; only the web is shortened.
+                        bool coarse = part != rod;
+                        float back = -part.InverseTransformVector(transform.TransformVector(Vector3.back * TurbineBodyFit.LeadAxleBack)).z;
+                        var oldPins = coarse ? new[] { -3.1063f, -1.5528f, .0019f, 1.6991f } : new[] { -3.1056f, -1.5528f, 0f, 1.6983f };
+                        var newPins = (float[])oldPins.Clone();
+                        newPins[3] -= back;
+                        vertices = RodRemesher.Remesh(vertices, oldPins, newPins);
                         copy.name = "S282 turbine waisted coupling rod " + original.name;
                         copy.vertices = vertices;
                         copy.RecalculateNormals();
