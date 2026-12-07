@@ -1,3 +1,7 @@
+## 7 December 2026 · Turbine exhaust ducts lowered clear of the boiler (3.2.x-indev; committed only; not installed, pushed or published)
+
+From James's marked side view. Source `Turbine/build_steam_route.py` and its blend (details in `Turbine/EXTERIOR-LEDGER.md`). **Installing needs the new `trial.mesh`**, not a DLL: the export is at `build/turbine-pipes/trial.mesh` (ignored; regenerate with `Turbine/export_trial.py`). Before the edit, the export reproduced the installed 3.2.0 mesh byte for byte (59f1473c), so only the ducts, clamps, collector and plenum differ. Checked by Blender intersection tests and a before/after side render (`build/turbine-pipes/compare.png`); not seen in game.
+
 ## 7 December 2026 · Turbine brake links hung from the open frame rails (3.2.x-indev; committed only; not installed, pushed or published)
 
 James's side view identified the pieces: the triangular brake links ahead of each driver (`s282a_caliper_*`), not the spring parts. Their top pin (car y .55) was carried by the stock boxed frame; the Turbine's open rails start at y 1.013. `HangTurbineBrakeLinks` adds a tapered plate (|x| .54..63, y .545..1.085) to each of the 16 brake meshes at that pin, restored with the other Turbine meshes on conversion away. The pin matches the link apex on all 16 in the LMS exports, and the installed trial.mesh has the rail underside at 1.013..1.027 over every pin with nothing in the column below. Built Stage 3 (0 warnings); no Turbine runtime test, not seen in game.

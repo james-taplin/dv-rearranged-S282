@@ -195,3 +195,7 @@ would need host-authoritative drive and separate guest sound playback based
 on synchronized values. Check which values the bridge or native game already
 provides before adding any new messages. Multiplayer behavior for arrangement
 56 remains unverified.
+
+## Exhaust ducts below the barrel
+
+The two inboard exhaust ducts ran at x ±.33, y 1.72, inside the widened barrel. They now run at x ±.20, y 1.56, with a shallow bend from the turbine outlets, and turn up into the smokebox further forward (right z 8.98, left z 9.15, ahead of the native air crossover). The collector and nozzle plenum moved with them. Blender checks pass: 46 closed meshes, driver flange margin 10 mm, nearest appliance 15 mm, barrel 14 mm (right) and 54 mm (left), and the only mesh contacts are the joints at the outlets and collector. The right duct still touches the native spring parts by up to 43 mm, hidden behind the leaves. In-game check pending.

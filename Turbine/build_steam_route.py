@@ -18,7 +18,11 @@ DRIVER_SETBACK = 1.0  # trial offset shared with the trailing-truck checkpoint
 # outer pair uses the large flange, and the middle pair uses its own meshes.
 DRIVER_ENVELOPES = (0.75858, 0.717884, 0.717560, 0.75858)
 HEADER_Z = 9.21
-EXHAUST_RISER_Z = 8.69
+# 7 Dec 2026 (James): run below the widened barrel (underside about y 1.74 on its centreline),
+# rise less from the turbine outlets and enter the smokebox further forward. The left riser
+# goes further still to pass ahead of the native air crossover (z 8.88..9.04).
+EXHAUST_RUN_X, EXHAUST_RUN_Y = 0.20, 1.56  # inboard of the spring leaves
+EXHAUST_RISER_Z = {1: 8.98, -1: 9.15}  # keyed by side, right then left
 BUILD = ROOT.parent / 'build' / 'turbine-steam-route'
 
 # S282 car-space bounds from the private B99 LMS LOD0 export. These are an
@@ -124,10 +128,10 @@ def feed_waypoints(start, name):
 
 def exhaust_waypoints(start, right):
     side = 1 if right else -1
-    return [start, (start.x, start.y, start.z+0.028), (start.x, 1.72, start.z+0.24),
-            (start.x, 1.72, start.z+0.52), (side*0.33, 1.72, 6.25),
-            (side*0.33, 1.72, 8.34), (side*0.33, 1.72, EXHAUST_RISER_Z),
-            (side*0.33, 2.16, EXHAUST_RISER_Z)]
+    x, y, riser = side*EXHAUST_RUN_X, EXHAUST_RUN_Y, EXHAUST_RISER_Z[side]
+    return [start, (start.x, start.y, start.z+0.04), (start.x, y, start.z+0.26),
+            (start.x, y, start.z+0.50), (x, y, 6.15), (x, y, 8.60), (x, y, riser),
+            (x, 2.16, riser)]
 
 
 def flange(name, p, axis, radius, wall, length, group, finish):
@@ -161,13 +165,14 @@ def build(ports, lines, smoke, details, dark, joint):
                        0.012, 0.034, details, joint)
         else:
             for z in (7.02, 8.02):
-                flange(name + f' clamp at {z:.2f}', (0.33 if right else -0.33, 1.72, z), 2,
+                flange(name + f' clamp at {z:.2f}',
+                       (EXHAUST_RUN_X if right else -EXHAUST_RUN_X, EXHAUST_RUN_Y, z), 2,
                        radius+0.014, 0.016, 0.055, details, joint)
         routes[name] = (path, radius)
     revolved('Superheater cross header', (0, 2.575, 9.48), 0, [(-1.08, 0.056), (-1.04, 0.068),
              (1.10, 0.068), (1.14, 0.056)], dark, smoke)
-    block('Smokebox exhaust collector', (-0.465, 0.465), (2.16, 2.38), (8.56, 8.89), dark, smoke, 0.037)
-    tube('Collector to blast nozzle plenum', rounded([(0, 2.35, 8.72), (0, 2.55, 8.72),
+    block('Smokebox exhaust collector', (-0.40, 0.40), (2.16, 2.38), (8.85, 9.26), dark, smoke, 0.037)
+    tube('Collector to blast nozzle plenum', rounded([(0, 2.35, 9.04), (0, 2.55, 9.04),
          (0, 2.77, 9.75), (0, 2.99, 9.75)], 0.21), 0.159, 0.014, smoke, dark, sides=32)
     block('Four-nozzle insert for native stack', (-0.218, 0.218), (2.97, 3.075), (9.56, 9.94), dark, smoke)
     for x in (-0.106, 0.106):
