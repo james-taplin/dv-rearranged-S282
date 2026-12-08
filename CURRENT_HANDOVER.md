@@ -1,3 +1,14 @@
+## 8 December 2026 · 3.2.0-rc installed (3.2.x-indev; committed and installed; not pushed, packaged or published)
+
+James: merge the new commits and install as 3.2.0-rc, with the version strictly 3.2.0 in the JSON and metadata. "rc" is only this install's label: Info.json (Version 3.2.0, DisplayName "REARRANGED S282 B99 FORK 3.2.0"), both assemblies (3.2.0.0 / 3.2.0) and the installed Info.json are unchanged at 3.2.0.
+
+- Merged `3.2.x-indev-from-3.1.2` (3e9841dc, ddfda275, 8409869d guide plates back; 929cf9b5 Erie with Great Northern drivers) as 0d53cee3, with no conflicts. Contents: review batches A, E, B, D, C plus those four.
+- 929cf9b5 had not run StructuralMatrix, which failed ("Erie: rear driver stops 2.159 m short of the cab front"): the fixture still modelled the old 1.01 m Erie driver at -0.35 while the body grew 1.97 m. 0dba1a06 models the new driver (GreatNorthernDriverScale, -0.35 - ErieDriverGrowthM = -2.32 m, as 929cf9b5's handover states). Fixture change only; the Erie in game is unverified.
+- Built from 0dba1a06, Stage 3, 0 warnings: core 57823EB7..., bridge 7A200399... (`build/3.2.0-rc`). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness, ArticulatedPipework, Multiplayer pass; BodyRestore and MultiplayerPhysical pass against these DLLs.
+- Installed both DLLs together with the game closed (required since batch C). Previous core 11FD3518, bridge CF0DA892, Settings.xml and Info.json in `build/install-3.2.0-rc/install-backup`; Settings.xml and tender packs unchanged.
+
+Not seen in game. In-game checks: the A/B/C/D lists above, plus the Erie (new drivers, cab gap, tender engine) and the three moved guide plates.
+
 ## 8 December 2026 · Review batch C: multiplayer bridge ordering and startup (3.2.x-indev; committed only; not installed, pushed or published)
 
 From the release-viability review. Bridge only; core unchanged.
