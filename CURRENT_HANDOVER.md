@@ -1,3 +1,10 @@
+## 8 December 2026 · Generic loco/tender skin pairing; polish commits merged; eca57f39 installed (3.2.x-indev; committed and installed; not pushed or published)
+
+- 531ff352: SteamerCleanSkins names its halves S282BlackClean (LocoS282A) and TenderBlackClean (LocoS282B); Skin Manager pairs only by exact theme name, so the Short and Long tenders got base paint. `TenderPaint` now falls back to the single stock-tender skin whose name matches once vehicle words (S282, Loco, Tender, Engine...) are stripped (`SkinStem`), and logs the pairing. Generic, no per-pack code. Two or more candidates: no pairing (unchanged behaviour).
+- eca57f39 merges c18847ec/1838f5f0 (0-12-0 guide plate) and 4fe5b627 (reconnect a missing loco-tender hose before conversion).
+
+Both DLLs Stage 3, 3.2.0, 0 warnings. StructuralMatrix, BodyLength, RadioSettings, StructuralReadiness, ArticulatedPipework and BodyRestore pass. Installed both DLLs with the game closed; previous in `build/merge-eca57f39/install-backup`; Settings.xml unchanged. Not seen in game: check a SteamerCleanSkins loco with Short/Long tenders and the log pairing line.
+
 ## 8 December 2026 · Boiler slab commits merged; d9a80325 installed (3.2.x-indev; committed and installed; not pushed or published)
 
 Merged 05696595 (slab under the multiplex boilers) and 3aeea4c5 (slab seated against the firebox front) as d9a80325; handover conflict, both sides kept; the 6b67fec1 frame box match survived the auto-merge. Core Stage 3, 3.2.0, 0 warnings; StructuralMatrix, BodyLength, RadioSettings, StructuralReadiness and ArticulatedPipework pass. Installed the core DLL only with the game closed; previous core in `build/merge-d9a80325/install-backup`; Settings.xml unchanged. Not seen in game.
