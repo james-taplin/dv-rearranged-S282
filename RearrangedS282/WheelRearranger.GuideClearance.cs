@@ -84,11 +84,15 @@ namespace RearrangedS282
         // James, 8 Dec 2026 (Fat Fellow and 0-6-6-0): the front engine's rear plate comes back 10 cm
         // clear of its lead driver, into the gap before the second. The rear engine's guides are separate.
         private const float FrontEngineGuidePlateBackM = .10f;
+        // The 0-8-8-0's smaller drivers clip less.
+        private const float AngusFrontGuidePlateBackM = .06f;
 
         private void MoveFrontEngineGuidePlate(int id)
         {
-            if (!WheelArrangement.IsFatFellow(id) && id != (int)WheelArrangementType.s0660) return;
-            foreach (var guide in NativeCrossheadGuides().ToList()) MoveGuidePlate(guide, -FrontEngineGuidePlateBackM);
+            float back = id == (int)WheelArrangementType.s08880 ? AngusFrontGuidePlateBackM
+                : WheelArrangement.IsFatFellow(id) || id == (int)WheelArrangementType.s0660 ? FrontEngineGuidePlateBackM : 0f;
+            if (back == 0f) return;
+            foreach (var guide in NativeCrossheadGuides().ToList()) MoveGuidePlate(guide, -back);
         }
 
         // Car z of the middle of the guide's rear plate.
