@@ -157,8 +157,9 @@ namespace RearrangedS282
                 {
                     OpenFrameBoxForSteam();
                     Func<float, float> map = BodyLayout != null ? (Func<float, float>)BodyLayout.MapZ : z => z;
-                    steamBoilerSlab = ThreeCylinderBodyCut.AddSlab(loco, map(ThreeCylinderBodyCut.SlabRearZ), map(ThreeCylinderBodyCut.SlabFrontZ));
-                    Main.Logger.Log($"Steam connections: boiler slab z{map(ThreeCylinderBodyCut.SlabRearZ):F2}..{map(ThreeCylinderBodyCut.SlabFrontZ):F2} on {steamBoilerSlab.Plates} body LOD(s).");
+                    steamBoilerSlab = ThreeCylinderBodyCut.AddSlab(loco, map(ThreeCylinderBodyCut.SlabRearBottomZ),
+                        map(ThreeCylinderBodyCut.SlabRearTopZ), map(ThreeCylinderBodyCut.SlabFrontZ));
+                    Main.Logger.Log($"Steam connections: boiler slab z{map(ThreeCylinderBodyCut.SlabRearBottomZ):F2}..{map(ThreeCylinderBodyCut.SlabFrontZ):F2} on {steamBoilerSlab.Plates} body LOD(s).");
                 }
                 explosionMaterials?.Refresh(steamPresentation.Renderers);
                 Main.Logger.Log("Steam connections: " + WheelArrangement.WheelArrangementNames[id] + "; " + steamExpected +
