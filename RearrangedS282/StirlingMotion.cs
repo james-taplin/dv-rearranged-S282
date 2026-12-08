@@ -319,7 +319,6 @@ namespace RearrangedS282
             // Valve crosshead on the lever top; spindle into the chest's rear gland.
             valveCrosshead.localPosition = top;
             var gland = new Vector3(StirlingLayout.LeverX, top.y, Mathf.Max(StirlingLayout.ValveChestRearZ + .02f, top.z + .07f));
-            valveRod.localPosition = new Vector3(0f, top.y, (top.z + gland.z) * .5f);
             valveRod.localRotation = Quaternion.Euler(0f, -90f, 0f);
             valveRod.localScale = new Vector3(Mathf.Max(gland.z - top.z, .02f), 1f, 1f);
             valveRod.localPosition = new Vector3(StirlingLayout.LeverX, top.y, (top.z + gland.z) * .5f);

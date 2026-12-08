@@ -20,7 +20,6 @@ namespace RearrangedS282
             internal Vector3 Position,Scale;
             internal Quaternion Rotation;
         }
-        private TrainCar original;
         private BodyLengthLayout layout;
         private JObject holes;
         private Part[] parts;
@@ -29,7 +28,7 @@ namespace RearrangedS282
         {
             var custom=car.GetComponent<TrainCarCustomization>();
             if(custom==null)return null;
-            var snapshot=new ReplicaCustomization {original=car,layout=car.GetComponent<BodyLengthRestoration>()?.Layout,
+            var snapshot=new ReplicaCustomization {layout=car.GetComponent<BodyLengthRestoration>()?.Layout,
                 holes=(JObject)custom.Serialize().DeepClone()};
             var frame=custom.GetParentingTransform();
             snapshot.parts=custom.Customizers.Select(c=>
@@ -43,7 +42,6 @@ namespace RearrangedS282
             {
                 foreach(var part in snapshot.parts)
                 {part.Customizer.Unlink();part.Customizer.transform.SetParent(snapshot.holder.transform,true);}
-                snapshot.original=null;
                 return snapshot;
             }
             catch{snapshot.Restore(car);throw;}
@@ -70,14 +68,7 @@ namespace RearrangedS282
             custom.Deserialize((JObject)holes.DeepClone());
             var next=car.GetComponent<BodyLengthRestoration>()?.Layout;
             BodyLengthGadgets.Set(car,layout,true);BodyLengthGadgets.Set(car,next);
-            UnityEngine.Object.Destroy(holder);holder=null;original=null;
-        }
-        internal void RecoverOriginal()
-        {
-            if(original!=null)Restore(original);
-            // With a destroyed replica, retain the inactive native objects for
-            // world teardown. A failed session must reconnect, never save them
-            // as removed gadgets or destroy the retained item references here.
+            UnityEngine.Object.Destroy(holder);holder=null;
         }
     }
 }

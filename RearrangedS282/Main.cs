@@ -100,23 +100,23 @@ namespace RearrangedS282
 							GUILayout.Button("REAPPLY CURRENT ARRANGEMENT — highlighted S282")) radio.ReapplyFromSettings();
 						if (GUILayout.Button("RESET WHEEL-ARRANGER RADIO SELECTION")) radio.ResetSelectionFromSettings();
 					}
-					                    if(radio?.SettingsTarget!=null)
-                    {
-                        var drive=radio.SettingsTarget.GetComponent<IndependentDrive>();
-                        if(drive!=null)
-                        {
-                            GUILayout.Label("INDEPENDENT SLIP TEST: "+(drive.IsOwning?"active":"waiting/restored"));
-                            if(GUILayout.Button(drive.Recording?"STOP GROUP SLIP RECORDING":"RECORD GROUP SLIP DIAGNOSTICS")) drive.Recording=!drive.Recording;
-                            if(!MultiplayerSync.InSession && GUILayout.Button("TEST FIRST GROUP GRIP: "+drive.DiagnosticFirstGroupGrip.ToString("F1")+"x — toggle 0.5/1.0")) drive.DiagnosticFirstGroupGrip=drive.DiagnosticFirstGroupGrip==1f?.5f:1f;
-                        }
-                    }
-                    bool optionsEnabled = GUI.enabled;
-                    GUI.enabled = optionsEnabled && !MultiplayerSync.IsClient;
-                    DrawTenderSettings();
-                    DrawTrailingTruckSettings();
-                    DrawTrailingBogieFrameSettings();
-                    DrawThreeCylinderSettings();
-                    GUI.enabled = optionsEnabled;
+					if(radio?.SettingsTarget!=null)
+					{
+						var drive=radio.SettingsTarget.GetComponent<IndependentDrive>();
+						if(drive!=null)
+						{
+							GUILayout.Label("INDEPENDENT SLIP TEST: "+(drive.IsOwning?"active":"waiting/restored"));
+							if(GUILayout.Button(drive.Recording?"STOP GROUP SLIP RECORDING":"RECORD GROUP SLIP DIAGNOSTICS")) drive.Recording=!drive.Recording;
+							if(!MultiplayerSync.InSession && GUILayout.Button("TEST FIRST GROUP GRIP: "+drive.DiagnosticFirstGroupGrip.ToString("F1")+"x — toggle 0.5/1.0")) drive.DiagnosticFirstGroupGrip=drive.DiagnosticFirstGroupGrip==1f?.5f:1f;
+						}
+					}
+					bool optionsEnabled = GUI.enabled;
+					GUI.enabled = optionsEnabled && !MultiplayerSync.IsClient;
+					DrawTenderSettings();
+					DrawTrailingTruckSettings();
+					DrawTrailingBogieFrameSettings();
+					DrawThreeCylinderSettings();
+					GUI.enabled = optionsEnabled;
 					if (CommsRadioS282Rearranger.ReapplyStatus != null) GUILayout.Label(CommsRadioS282Rearranger.ReapplyStatus);
 					if (DeltaTrailingTruckCompatibility.Status != null) GUILayout.Label(DeltaTrailingTruckCompatibility.Status);
 #if B99_DIAGNOSTICS

@@ -2116,8 +2116,6 @@ namespace RearrangedS282
 			driveL.Find("s282_mech_cutoff_boomerang_high").gameObject.SetActive(false);
 			driveR.Find("s282_mech_cutoff_rail").gameObject.SetActive(false);
 			driveL.Find("s282_mech_cutoff_rail").gameObject.SetActive(false);
-			driveR.Find("s282_mech_cutoff_rail").gameObject.SetActive(false);
-			driveL.Find("s282_mech_cutoff_rail").gameObject.SetActive(false);
 			driveR.Find("s282_mech_cutoff_rod_hinge").gameObject.SetActive(false);
 			driveL.Find("s282_mech_cutoff_rod_hinge").gameObject.SetActive(false);
 			driveR.Find("s282_mech_cylinder_rod").gameObject.SetActive(false);
@@ -2139,8 +2137,6 @@ namespace RearrangedS282
 		{
 			driveR.Find("s282_mech_cutoff_boomerang_high").gameObject.SetActive(true);
 			driveL.Find("s282_mech_cutoff_boomerang_high").gameObject.SetActive(true);
-			driveR.Find("s282_mech_cutoff_rail").gameObject.SetActive(true);
-			driveL.Find("s282_mech_cutoff_rail").gameObject.SetActive(true);
 			driveR.Find("s282_mech_cutoff_rail").gameObject.SetActive(true);
 			driveL.Find("s282_mech_cutoff_rail").gameObject.SetActive(true);
 			driveR.Find("s282_mech_cutoff_rod_hinge").gameObject.SetActive(true);

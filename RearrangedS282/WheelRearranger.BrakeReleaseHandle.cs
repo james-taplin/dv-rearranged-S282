@@ -73,10 +73,12 @@ namespace RearrangedS282
             var root = loco.loadedExternalInteractables != null ? loco.loadedExternalInteractables.transform : null;
             if (root == null || !handle.IsChildOf(root)) return;
             Vector3 offset = Vector3.zero;
+            bool noGuide = false;
             if (currentWA != WheelArrangementType.s282)
             {
                 if (!TryGuideFrontEnd(brakeReleaseNativeSide, out var end))
                 {
+                    noGuide = true;
                     if (!(brakeReleaseLastOffset == Vector3.zero))
                         Main.Logger.Log($"Brake cylinder release handle: no guide on its side for {currentWA}; kept at the stock place.");
                 }
@@ -84,7 +86,7 @@ namespace RearrangedS282
             }
             var target = root.TransformPoint(brakeReleaseNativeLocal + offset);
             int joints = JointAnchorRestoration.MoveJointed(handle, target - handle.position);
-            if (brakeReleaseLastOffset != offset)
+            if (brakeReleaseLastOffset != offset && !noGuide)
                 Main.Logger.Log($"Brake cylinder release handle follows the guide: offset y {offset.y:+0.000;-0.000} z {offset.z:+0.000;-0.000} m" +
                     (joints > 0 ? $", {joints} joint anchor(s) moved at rest." : "."));
             brakeReleaseLastOffset = offset;

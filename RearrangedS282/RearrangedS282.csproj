@@ -58,6 +58,6 @@
   <ItemGroup Condition="'$(Stage)' == '3'">
     <!-- Stage 3 explicitly registers its current hooks. Keep obsolete B98
          patch/save classes out of this DLL while retaining older build sources. -->
-    <Compile Remove="Spawner.cs;ArrangementSaveManager.cs;Patches\SavePatches.cs;Patches\FixS282Clipping.cs;Patches\BogieAxlesPatch.cs;Patches\ChangeDerailThreshold.cs" />
+    <Compile Remove="Spawner.cs;ArrangementSaveManager.cs;AnimationCurveManager.cs;Patches\SavePatches.cs;Patches\FixS282Clipping.cs;Patches\BogieAxlesPatch.cs;Patches\ChangeDerailThreshold.cs" />
   </ItemGroup>
 </Project>

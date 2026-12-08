@@ -1,3 +1,20 @@
+## 8 December 2026 · Review batch E: hygiene (3.2.x-indev; committed only; not installed, pushed or published)
+
+From the release-viability review. No behaviour change except log text and one picker label.
+
+- WheelArrangement: "0-8-0 Eight-wheel switcher" uses a hyphen like the other labels (was an en-dash). Saves use ids, so no save effect.
+- BodyLengthMesh: the bell air-line comment said "Lengthened" on the shortened branch; it now describes both branches (d959f658 intent: shortened keeps the two-bay squash, lengthened follows the slices).
+- BrakeReleaseHandle: no-guide conversions no longer also log "follows the guide: offset +0.000".
+- WheelRearranger: duplicated cutoff_rail SetActive lines removed from Hide/ShowValveGear.
+- StirlingMotion: dead first valveRod.localPosition assignment removed.
+- Main.cs OnGUI: the space-indented block re-indented with tabs.
+- ReplicaCustomization: dead RecoverOriginal and its write-only field removed.
+- AnimationCurveManager (unreferenced, `using UnityEditor`) excluded from the Stage 3 DLL; source kept.
+
+Left as is: the firstFrontAxleSupportLOD x/y copy (changing it could move the part if the native values differ; not measured), the always-true articulated 2-4-4-2/4-4-4-4 check (harmless, readable), and the large WheelRearranger switch/legacy cleanup (deferred until after release).
+
+Stage 3, 0 warnings (core A8D1BF70...). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness, ArticulatedPipework pass; BodyRestore passes against the new DLL. Not installed or seen in game.
+
 ## 8 December 2026 · Review batch A: failure-path guards (3.2.x-indev; committed and installed; not pushed or published)
 
 From the release-viability review of the installed 59bdedce build. Guards only: no change to normal behaviour.
