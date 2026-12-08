@@ -174,7 +174,9 @@ namespace RearrangedS282
                     var plate = car.transform.Find(name);
                     if (plate == null) continue;
                     var p = PlateAnchors.Current(car.transform, plate);
-                    SetPlate(car, plate, new Vector3(p.x, p.y, layout.MapZ(PlateAnchors.NativeZ)));
+                    // The boards hang on the air tanks, which travel with the boiler by BodyAdvance (above);
+                    // MapZ is the stretch map and left them on the barrel behind the tanks.
+                    SetPlate(car, plate, new Vector3(p.x, p.y, PlateAnchors.NativeZ + layout.BodyAdvance));
                 }
             }
             if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)

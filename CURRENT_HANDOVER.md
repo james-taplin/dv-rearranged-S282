@@ -1,3 +1,9 @@
+## 8 December 2026 · Fat Fellow info boards follow the air tanks; installed (3.2.x-indev; committed and installed; not pushed or published)
+
+James's screenshot: on the Fat Fellow the boards sat on the barrel behind the sand dome. Its air tanks move by BodyAdvance (2.03 m) with the boiler fittings, but the boards used the stretch map MapZ(7.946), which moves less there. Boards now take NativeZ + BodyAdvance, as the tanks do. A pre-existing Fat Fellow fault, separate from the 10779eff stacking fix.
+
+Stage 3 0 warnings; BodyLength, StructuralMatrix, BodyRestore, StructuralReadiness pass. Installed the core DLL only with the game closed (core 886c2232...); previous core in `build/install-ffplates/install-backup`; Settings.xml unchanged. Not seen in game.
+
 ## 8 December 2026 · 10779eff installed (3.2.x-indev; committed and installed; not pushed or published)
 
 Built both DLLs from 10779eff (Stage 3, 3.2.0, 0 warnings) and installed with the game closed (core AE8ECC43..., bridge CF0DA892...). Previous DLLs in `build/install-10779eff/install-backup`; Settings.xml unchanged; tender packs unchanged. New since eca57f39: 3fc3bd9f (Car Changer add-ons), 1080b7d3 (Turbine cylinder cocks), 059c6dbc (Fat Fellow front support, crown widening), 10779eff (info boards). Not seen in game.
