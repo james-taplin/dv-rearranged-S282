@@ -31,7 +31,8 @@ namespace RearrangedS282.Multiplayer
         private static readonly Dictionary<string,ReplicaCustomization> retainedCustomization=new Dictionary<string,ReplicaCustomization>();
         private static readonly Queue<PendingSpawn> nativeDeletes=new Queue<PendingSpawn>();
         private static readonly List<TrainCar> spawningCars=new List<TrainCar>();
-        private static MethodInfo nativeSpawnHandler,nativeSendSpawns,nativeDeleteReplica,nativeDeleteHandler,nativeWorldLoadPrefix;
+        private static MethodInfo nativeSpawnHandler,nativeSendSpawns,nativeDeleteReplica,nativeDeleteHandler,nativeWorldLoadPrefix,nativeTryGet,nativeLookup;
+        internal const string PhysicalHarmonyId="RearrangedS282.Multiplayer.Physical";
         private static Type nativeLifecycle,nativeTrainCar;
         private static bool replaying;
         private static long nextSpawnTicket;
@@ -73,18 +74,32 @@ namespace RearrangedS282.Multiplayer
             nativeSendSpawns=AccessTools.Method(serverType,"SendSpawnTrainset");nativeDeleteReplica=AccessTools.Method(serverType,"SendDestroyTrainCar");
             var capture=AccessTools.Method(packetType,"FromTrainSet");
             nativeWorldLoadPrefix=AccessTools.Method(AccessTools.TypeByName("Multiplayer.Patches.World.CarsSaveManager_Patch"),"Load_Prefix");
-            if(nativeLifecycle==null||nativeTrainCar==null||nativeSpawnHandler==null||nativeSendSpawns==null||nativeDeleteReplica==null||capture==null)
+            nativeTryGet=nativeTrainCar==null?null:AccessTools.Method(nativeTrainCar,"TryGet",new[]{typeof(ushort),typeof(TrainCar).MakeByRefType()});
+            nativeLookup=nativeTrainCar==null?null:AccessTools.Method(nativeTrainCar,"GetTrainCarFromTrainId");
+            var deletePacketType=nativeDeleteHandler?.GetParameters().FirstOrDefault()?.ParameterType;
+            // Every member used later by reflection is resolved here, before any patch is applied:
+            // a renamed member must refuse startup, not throw later inside a native packet handler.
+            if(nativeLifecycle==null||nativeTrainCar==null||nativeSpawnHandler==null||nativeDeleteHandler==null||nativeSendSpawns==null||
+                nativeDeleteReplica==null||capture==null||nativeTryGet==null||nativeLookup==null||packetType==null||deletePacketType==null||
+                AccessTools.Property(packetType,"SpawnParts")?.CanWrite!=true||AccessTools.Property(packetType,"AutoCouple")?.CanWrite!=true||
+                AccessTools.Property(deletePacketType,"NetId")?.CanWrite!=true)
                 throw new InvalidOperationException("DV Multiplayer has an unsupported native spawn lifecycle; physical synchronization cannot start.");
             if(AccessTools.Property(nativeLifecycle,"IsClientRunning")==null||AccessTools.Method(nativeLifecycle,"IsHost")==null)
                 throw new InvalidOperationException("DV Multiplayer has an unsupported native saved-world replacement lifecycle.");
             RequireNativeWorldLoadHook();
             MultiplayerSync.NativeClientReplacesSavedWorld=NativeClientWorldReplacement;
-            var harmony=new Harmony("RearrangedS282.Multiplayer.Physical");
-            harmony.Patch(capture,postfix:new HarmonyMethod(typeof(Bridge),nameof(CapturedNativeSpawn)));
-            harmony.Patch(nativeSpawnHandler,prefix:new HarmonyMethod(typeof(Bridge),nameof(ReceivingNativeSpawn)));
-            harmony.Patch(nativeDeleteHandler,prefix:new HarmonyMethod(typeof(Bridge),nameof(ReceivingNativeDelete)));
-            harmony.Patch(AccessTools.Method(typeof(TrainCar),nameof(TrainCar.InitializeExistingLogicCar)),prefix:new HarmonyMethod(typeof(Bridge),nameof(InitializingReplica)),postfix:new HarmonyMethod(typeof(Bridge),nameof(InitializedReplica)));
+            var harmony=new Harmony(PhysicalHarmonyId);
+            try
+            {
+                harmony.Patch(capture,postfix:new HarmonyMethod(typeof(Bridge),nameof(CapturedNativeSpawn)));
+                harmony.Patch(nativeSpawnHandler,prefix:new HarmonyMethod(typeof(Bridge),nameof(ReceivingNativeSpawn)));
+                harmony.Patch(nativeDeleteHandler,prefix:new HarmonyMethod(typeof(Bridge),nameof(ReceivingNativeDelete)));
+                harmony.Patch(AccessTools.Method(typeof(TrainCar),nameof(TrainCar.InitializeExistingLogicCar)),prefix:new HarmonyMethod(typeof(Bridge),nameof(InitializingReplica)),postfix:new HarmonyMethod(typeof(Bridge),nameof(InitializedReplica)));
+            }
+            catch{RemovePhysicalPatches();throw;}
         }
+        // Init retries after a failure; never leave a partial patch set to be applied again.
+        internal static void RemovePhysicalPatches()=>new Harmony(PhysicalHarmonyId).UnpatchAll(PhysicalHarmonyId);
         private static bool NativeClientWorldReplacement()
         {
             var lifecycle=AccessTools.Property(nativeLifecycle,"Instance").GetValue(null,null);
@@ -99,7 +114,8 @@ namespace RearrangedS282.Multiplayer
         }
         private static void ClearNativeSpawns()
         {
-            foreach(var snapshot in retainedCustomization.Values)try{snapshot?.RecoverOriginal();}catch(Exception ex){Main.Logger.LogException("Retained native attachment recovery",ex);}
+            // Retained inactive native attachments stay for world teardown: a failed session
+            // must reconnect, never save them as removed gadgets or destroy them here.
             retainedCustomization.Clear();rebuildIntents.Clear();completedRebuilds.Clear();nativeDeletes.Clear();spawningGuids.Clear();
             nativeSpawns.Clear();spawnProfiles.Clear();consumedTickets.Clear();materializing.Clear();spawningCars.Clear();replaying=false;
         }
@@ -194,7 +210,8 @@ namespace RearrangedS282.Multiplayer
         private static bool ReceivingNativeSpawn(object __instance,object packet)
         {
             if(replaying||!MultiplayerSync.IsClient)return true;
-            if(!Parts(packet).Cast<object>().Any(IsS282))return true;
+            // Later sets queue behind a held S282 set, so native spawn order (and auto-coupling) is kept.
+            if(nativeSpawns.Count==0&&!Parts(packet).Cast<object>().Any(IsS282))return true;
             if(nativeSpawns.Count>=256){MultiplayerSync.NativeSpawnFailed("Too many native spawn groups are waiting for profiles");return false;}
             // Native's packet instance is reused. Retain its immutable parts in
             // a new packet, and replay the complete handler including its load
@@ -218,8 +235,7 @@ namespace RearrangedS282.Multiplayer
         {if(replaying&&spawningGuids.Contains(__1)&&!spawningCars.Contains(__instance))spawningCars.Add(__instance);}
         private static TrainCar NativeCar(object packet)
         {
-            var method=AccessTools.Method(nativeTrainCar,"TryGet",new[]{typeof(ushort),typeof(TrainCar).MakeByRefType()});
-            var args=new object[]{Read(packet,"NetId"),null};return (bool)method.Invoke(null,args)?args[1] as TrainCar:null;
+            var args=new object[]{Read(packet,"NetId"),null};return (bool)nativeTryGet.Invoke(null,args)?args[1] as TrainCar:null;
         }
         private static void ReceiveRebuildIntent(BodyRebuildPacket packet)
         {
@@ -234,8 +250,11 @@ namespace RearrangedS282.Multiplayer
         private static bool ReceivingNativeDelete(object __instance,object packet)
         {
             if(replaying||!MultiplayerSync.IsClient)return true;
-            var car=NativeCar(packet);if(car==null)return true;
-            if(car.carLivery?.id!="LocoS282A"&&!rebuildIntents.ContainsKey(car.CarGUID)&&nativeDeletes.Count==0)return true;
+            var car=NativeCar(packet);
+            // A car not spawned yet may be in a held spawn set: keep the delete until that set
+            // has replayed, or native would drop it now and the replay would resurrect the car.
+            if(car==null&&nativeSpawns.Count==0&&nativeDeletes.Count==0)return true;
+            if(car!=null&&car.carLivery?.id!="LocoS282A"&&!rebuildIntents.ContainsKey(car.CarGUID)&&nativeDeletes.Count==0)return true;
             if(nativeDeletes.Count>=256){MultiplayerSync.NativeSpawnFailed("Too many native deletions are waiting for profile ownership");return false;}
             var copy=Activator.CreateInstance(packet.GetType());AccessTools.Property(packet.GetType(),"NetId").SetValue(copy,Read(packet,"NetId"),null);
             nativeDeletes.Enqueue(new PendingSpawn{Client=__instance,Packet=copy,Since=Time.unscaledTime});return false;
@@ -246,6 +265,9 @@ namespace RearrangedS282.Multiplayer
             {
                 var pending=nativeDeletes.Peek();var car=NativeCar(pending.Packet);
                 if(Time.unscaledTime-pending.Since>MultiplayerSync.ReplicaReadyTimeout)throw new InvalidDataException("Native replica deletion readiness timed out");
+                // Unknown car while spawn sets are held: let them replay first (TickNativeSpawns
+                // continues after this returns), then delete the car they created.
+                if(car==null&&nativeSpawns.Count>0)return;
                 if(car!=null)
                 {
                     rebuildIntents.TryGetValue(car.CarGUID,out var intent);
@@ -275,7 +297,7 @@ namespace RearrangedS282.Multiplayer
                 var pending=nativeSpawns.Peek();
                 materializing.Clear();
                 if(Time.unscaledTime-pending.Since>MultiplayerSync.ReplicaReadyTimeout)throw new InvalidDataException("Native spawn readiness timed out");
-                var lookup=AccessTools.Method(nativeTrainCar,"GetTrainCarFromTrainId");
+                var lookup=nativeLookup;
                 foreach(var part in Parts(pending.Packet))
                 {
                     var arguments=new object[]{Read(part,"CarId"),null};

@@ -12,6 +12,7 @@ namespace RearrangedS282.Multiplayer
     {
         private static readonly Dictionary<byte,Dictionary<string,long>> spawnAcks=new Dictionary<byte,Dictionary<string,long>>();
         private static void InitializePhysicalBridge(){}
+        internal static void RemovePhysicalPatches(){}
         private static void StartPhysicalHost(){}
         private static void ClearNativeSpawns(){}
         private static void SendSpawnProfiles(MPAPI.Interfaces.IPlayer player){}

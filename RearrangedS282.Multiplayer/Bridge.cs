@@ -70,6 +70,8 @@ namespace RearrangedS282.Multiplayer
                 OnClientStopped();
                 OnServerStopped();
                 if (go != null) UnityEngine.Object.Destroy(go);
+                // The loader retries Init: remove any physical patches so a retry cannot stack them.
+                try { RemovePhysicalPatches(); } catch (Exception cleanup) { Main.Logger.LogException("Multiplayer physical patch removal", cleanup); }
                 throw;
             }
         }

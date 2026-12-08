@@ -1,3 +1,16 @@
+## 8 December 2026 · Review batch C: multiplayer bridge ordering and startup (3.2.x-indev; committed only; not installed, pushed or published)
+
+From the release-viability review. Bridge only; core unchanged.
+
+- **Core and bridge must be installed together from now on.** Batch E removed `ReplicaCustomization.RecoverOriginal` (a no-op), but `Bridge.Physical.ClearNativeSpawns` still called it, and the core-only builds don't compile the bridge. An E/B/D core with the installed `cf0da892` bridge would throw MissingMethodException when a multiplayer session's native spawns are cleared. The call is removed. Retained native attachments still stay for world teardown, as before.
+- Guest ordering: while an S282 spawn set is held for its host profile, later spawn sets (S282 or not) queue behind it, and deletes of cars not yet spawned wait until the held sets have replayed. Before, such a delete reached native first and was dropped as unknown, and the replayed spawn then created a car the host had already removed (ghost replica). Later sets could also spawn and auto-couple out of host order.
+- Startup: every reflected native member (delete handler, `TryGet`, `GetTrainCarFromTrainId`, writable `SpawnParts`/`AutoCouple`/`NetId`) is resolved and checked before any patch is applied, and checked against the Multiplayer.dll in `Probes/Multiplayer`. A patch failure unpatches the physical set, and `Bridge.Init`'s failure path removes it too, so the loader's retries cannot stack patches.
+- Fixture: `evidence/multiplayer-tests/BridgePhysicalBoundary.cs` stubs the new `RemovePhysicalPatches`.
+
+Core Stage 3 and bridge both 0 warnings (core 7BA9B95D..., bridge 1721C846... in `build/batch-c/bridge-bin`). MultiplayerPhysical (against both new DLLs), Multiplayer, SpawnOwnership and IndependentMultiplayer pass. DV Multiplayer is not currently installed as a mod. Not installed or seen in game.
+
+Check with host + guest: spawn an S282 set and delete one of its cars before the guest has the profile (no ghost car); spawn a plain set straight after an S282 set (same order, same couplings on the guest); a normal session start and reconnect.
+
 ## 8 December 2026 · Review batch D: per-frame cost (3.2.x-indev; committed only; not installed, pushed or published)
 
 From the release-viability review. No visible change expected.
