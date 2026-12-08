@@ -66,7 +66,7 @@ namespace RearrangedS282
                 // four stray cylinders in the shared rear/tender templates.
                 foreach (var asset in articulatedAssets) if (asset != null) asset.gameObject.SetActive(false);
                 tenderNativeCylinderFront = MeasureNativeCylinderFront();
-                tenderLayout = MeasureBigMallet(WheelArrangementType.s28882);
+                tenderLayout = MeasureBigMallet(WheelArrangementType.s28882, tenderEngine: true);
                 EnsureBigMalletAssets(tenderLayout);
                 // Shared Mallet parts can be destroyed/rebuilt for a later
                 // layout. Keep our own inactive templates and their frozen
