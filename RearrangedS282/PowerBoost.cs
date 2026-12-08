@@ -22,7 +22,7 @@ namespace RearrangedS282
     // together and the exact originals are restored.
     internal sealed class PowerBoost : MonoBehaviour
     {
-        internal const float BoostBar = 2.8f, FireboxScale = 1.2f;
+        internal const float BoostBar = 2.8f, FireboxScale = 1.2f, FlowScale = CylinderCalibration.BoostFlowScale; // regulator/valve steam flow
         private static readonly FieldInfo BoilerOpen = Field(typeof(Boiler), "safetyValveOpeningPressure"),
             BoilerClose = Field(typeof(Boiler), "safetyValveClosingPressure"), BoilerCurve = Field(typeof(Boiler), "explosionPressureThreshold"),
             Capacity = Field(typeof(Firebox), "maxCoalCapacity"), Rate = Field(typeof(Firebox), "maxCombustionRate"),

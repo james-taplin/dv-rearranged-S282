@@ -18,7 +18,7 @@ static class Program
     static readonly double RearFraction = 2 * .55 * .55 * .97 * .97 * .97 * .711 / (NativeBore * NativeBore * NativeStroke) - 1;
     static readonly CultureInfo I = CultureInfo.InvariantCulture;
     const double BoostBar = 2.8; // PowerBoost.BoostBar: safety valve 15 -> 17.8 bar
-    static double Boiler = BoilerBarAbs;
+    static double Boiler = BoilerBarAbs, Flow = 1; // Flow: PowerBoost.FlowScale on boosted runs
 
     sealed class Engine { public string Id; public int Cyl; public double Bore, Stroke; public bool Pull; }
     sealed class Row
@@ -85,7 +85,7 @@ static class Program
                 kind = n == 1 ? (pull[0].Cyl == 3 ? "conventional 3-cyl" : "conventional") : "simple x" + n;
             }
             var res = calc();
-            Boiler = BoilerBarAbs + BoostBar; var boosted = calc(); Boiler = BoilerBarAbs;
+            Boiler = BoilerBarAbs + BoostBar; Flow = 1.2; var boosted = calc(); Boiler = BoilerBarAbs; Flow = 1;
             double grip = r.GripPerAxle * r.Powered;
             if (r.Id == 43) note = (note + " Erie capture predates 929cf9b5 drivers").Trim();
             output.Add(string.Join(",", r.Id, Q(r.Name + (r.Tender ? " (tender)" : "")), kind,
@@ -109,9 +109,9 @@ static class Program
         foreach (var e in engines)
         {
             double bore = e.Bore * Math.Sqrt(e.Cyl / 2.0); // Stage models two double-acting cylinders
-            res.F5 += Run(() => new CompoundSteamCycle(bore, 2.0, stroke, e.ChestM3, .05, e.Flow, OpenExhaustM3, 2), radius, 5, .75, false, out _, null) ;
-            res.F30 += Run(() => new CompoundSteamCycle(bore, 2.0, stroke, e.ChestM3, .05, e.Flow, OpenExhaustM3, 2), radius, 30, .50, false, out _, null);
-            res.F60 += Run(() => new CompoundSteamCycle(bore, 2.0, stroke, e.ChestM3, .05, e.Flow, OpenExhaustM3, 2), radius, 60, .30, false, out double steam, null);
+            res.F5 += Run(() => new CompoundSteamCycle(bore, 2.0, stroke, e.ChestM3, .05, e.Flow * Flow, OpenExhaustM3, 2), radius, 5, .75, false, out _, null) ;
+            res.F30 += Run(() => new CompoundSteamCycle(bore, 2.0, stroke, e.ChestM3, .05, e.Flow * Flow, OpenExhaustM3, 2), radius, 30, .50, false, out _, null);
+            res.F60 += Run(() => new CompoundSteamCycle(bore, 2.0, stroke, e.ChestM3, .05, e.Flow * Flow, OpenExhaustM3, 2), radius, 60, .30, false, out double steam, null);
             res.Steam60 += steam;
         }
         return res;
@@ -121,7 +121,7 @@ static class Program
     // LP chest x LowPressureAreaRatio, receiver = 2 x HP sweep, LP intake capacity = 2 x HP flow per LP engine.
     static Result CompoundRun(double hpBore, double lpBore, double stroke, double radius, double? tenderLpBore, double tenderRadius, double lpChest)
     {
-        double hpFlow = NativeFlow, hpChest = NativeChestM3;
+        double hpFlow = NativeFlow * Flow, hpChest = NativeChestM3;
         double receiver = Math.PI * hpBore * hpBore * stroke * 2;
         int count = tenderLpBore.HasValue ? 2 : 1;
         Func<CompoundSteamCycle> make = () =>

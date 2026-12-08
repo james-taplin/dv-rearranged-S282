@@ -365,7 +365,8 @@ namespace RearrangedS282
                         bool equalEngines = WheelArrangement.IsArticulatedId(id) && !compoundEngines;
                         // 3.x: each working bore follows its visible casing (the only sizing mode).
                         cylinderCalibration.ApplyGeometry(active,WorkingBoreScale,equalEngines,compoundEngines,
-                            id == (int)WheelArrangementType.s28882 ? CylinderCalibration.ErieMainLowPressureShare : 1f);
+                            id == (int)WheelArrangementType.s28882 ? CylinderCalibration.ErieMainLowPressureShare : 1f,
+                            PowerBoost.Wanted(id, ArrangementSettings) ? PowerBoost.FlowScale : 1f);
                         Main.Logger.Log("Working cylinder capacity matched to cylinder size: bore x" +
                             string.Join(", x", active.Select(e => WorkingBoreScale(e).ToString("F3"))) +
                             $" on {active.Length} engine(s){EqualEnginesNote(active)}.");

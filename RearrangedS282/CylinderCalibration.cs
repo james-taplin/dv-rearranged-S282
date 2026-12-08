@@ -77,7 +77,7 @@ namespace RearrangedS282
         // LowPressureAreaRatio times that area and chest; its native flow is kept.
         // The Erie shares that LP area equally with its tender engine (ApplyTender),
         // as the real Erie's two LP engines matched each other.
-        internal const float ErieMainLowPressureShare = .5f;
+        internal const float ErieMainLowPressureShare = .5f, BoostFlowScale = 1.2f;
         private static Base[] CompoundBases(Snapshot[] selected, float lowPressureShare)
         {
             var main = selected.Single(s => !(s.Engine is ArticulatedRearEngine));
@@ -116,11 +116,13 @@ namespace RearrangedS282
             Math.Abs((float)Area.GetValue(s.Engine) - (float)Math.PI / 4f * s.Engine.cylinderBore * s.Engine.cylinderBore) < .000001f &&
             Math.Abs((float)Volume.GetValue(s.Engine) - (float)Area.GetValue(s.Engine) * s.Engine.pistonStroke * 1000f) < .001f);
 
-        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale,bool equalise=false,bool compound=false,float lowPressureShare=1f)
+        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale,bool equalise=false,bool compound=false,float lowPressureShare=1f,float flowScale=1f)
         {
             Restore();
             if(equalise&&compound)throw new ArgumentException("A compound layout cannot also share its engines equally.");
             if(!(lowPressureShare>0f&&lowPressureShare<=1f))throw new ArgumentOutOfRangeException(nameof(lowPressureShare));
+            // PowerBoost: the regulator and valves pass more steam with the boost.
+            if(!(flowScale>=1f&&flowScale<=BoostFlowScale))throw new ArgumentOutOfRangeException(nameof(flowScale));
             var bases=compound?CompoundBases(Select(engines),lowPressureShare):Bases(Select(engines),equalise);
             try
             {
@@ -128,7 +130,7 @@ namespace RearrangedS282
                 {
                     float scale=boreScale(b.Stock.Engine);
                     if(!TractiveEffortModel.Finite(scale)||scale<.1f||scale>3f)throw new InvalidOperationException("Invalid working cylinder bore scale.");
-                    SetSizing(b.Stock,b.Bore*scale,b.Flow,b.ChestVolume);
+                    SetSizing(b.Stock,b.Bore*scale,b.Flow*flowScale,b.ChestVolume);
                 }
                 GeometrySizing=true;
                 EqualisedEngines=equalise&&bases.Length>1?bases.Length:0;
