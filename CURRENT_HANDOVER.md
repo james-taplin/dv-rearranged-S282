@@ -204,6 +204,22 @@ Build: Stage 3, 0 warnings. Validators BodyLength, StructuralReadiness, Structur
 
 From James's outlined screenshots: a slab the width of the frame box (1.03 m), .22 m deep (y 1.70..1.92), in the boiler supports' finish, from the leaning front face of the firebox (rear end native z 2.50 to 2.62, just inside it) to z 9.05, its front end sloping up over .28 m; the ends follow the boiler length (`ThreeCylinderBodyCut.AddSlab`). Sizes are estimated from the screenshots, and the slope is up under the smokebox, as James confirmed. Stage 3 built (`build/slab/RearrangedS282.dll`); not seen in game.
 
+## 8 December 2026 · Erie locomotive with Great Northern drivers (3.2.x-indev; committed only; not installed, pushed or published)
+
+Requested by James: the Erie (2-8-8-8-2) locomotive engines use scale .8426 (1.20 m, was 1.01 m) and the body Delta grows 1.97 m (2.00 to 3.97), keeping the cab's place relative to the last driver. Front cylinder face and lead axle unchanged; tender engine keeps 1.01 m (RPM ratio follows). Pipes and motion are derived from the engine layout. Not seen in game. A saved Erie from an earlier build loads with the longer body against a tender saved at the old position: switch it to stock before installing.
+
+## 8 December 2026 · 0-8-8-0 front guide plate back 6 cm (3.2.x-indev; committed only; not installed, pushed or published)
+
+James: the front plate clips the first driver, less than on the 0-6-6-0. Same plate-only move, 0.06 m (estimate). Rear engine unchanged. Stage 3 built (0 warnings; `build/guide0880/RearrangedS282.dll`). Not seen in game.
+
+## 8 December 2026 · 0-6-6-0 front guide plate back 10 cm (3.2.x-indev; committed only; not installed, pushed or published)
+
+Same fix as the Fat Fellow, requested from James's screenshot: `MoveFrontEngineGuidePlate` (renamed) now covers both. Rear engine unchanged. Stage 3 built (0 warnings; `build/guide0660/RearrangedS282.dll`). Not seen in game.
+
+## 8 December 2026 · Fat Fellow front guide plate back 10 cm (3.2.x-indev; committed only; not installed, pushed or published)
+
+James's screenshot: the front engine's rear guide plate clipped its lead driver. `MoveFatFellowFrontGuidePlate` moves only the plate end of the front guide meshes 0.10 m rearward (shares `MoveGuidePlate` with the 0-12-0). Rear engine unchanged. Stage 3 built (0 warnings; `build/fatguide/RearrangedS282.dll`). Not seen in game.
+
 ## 8 December 2026 · No cylinder cock control on the turbine (3.2.x-indev; committed only; not installed, pushed or published)
 
 The turbine has no cylinders. `TurbineCylinderCocks` hides the cab lever and F4 HUD slider, removes the control from the native `InteriorControlsManager` and holds `cylinderCock.EXT_IN` closed (covers keyboard commands); all restored on leaving the arrangement. Stage 3 built (0 warnings; `build/cocks/RearrangedS282.dll`). Not tested in game: check lever, F4 slider, key command, and that another S282 still has them.

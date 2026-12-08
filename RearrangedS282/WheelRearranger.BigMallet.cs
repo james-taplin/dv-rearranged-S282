@@ -127,7 +127,7 @@ namespace RearrangedS282
 
         internal Transform CurrentBigMalletRearDrive(bool left) => bigMallet != null ? BigMalletRearDrive(bigMallet.Spec.Rear, left) : null;
 
-        private BigMalletLayout MeasureBigMallet(WheelArrangementType kind)
+        private BigMalletLayout MeasureBigMallet(WheelArrangementType kind, bool tenderEngine = false)
         {
             var spec = SpecFor(kind);
             var body = MalletBody;
@@ -141,7 +141,11 @@ namespace RearrangedS282
             // Where the last driver's rear edge may reach: in front of the trailing
             // wheel, or (no trailing truck) where the 2-2-2-2-2's trailing wheel ends.
             float rearEdge = spec.Trailing ? trailingLimit + MalletTrailingRadius + MalletEngineGap : trailingLimit - MalletTrailingRadius;
-            float s = UsesFixedDriverScale(kind) ? FixedDriverScale(kind)
+            // James, 8 Dec 2026: the Erie locomotive takes the Great Northern's drivers (front cylinders and
+            // lead axle stay, BodyPhysicsProfile.ErieDriverGrowthM lengthens the body). Its tender engine
+            // keeps the size fitted to the frame.
+            float s = kind == WheelArrangementType.s28882 && !tenderEngine ? GreatNorthernDriverScale
+                : UsesFixedDriverScale(kind) ? FixedDriverScale(kind)
                 : (front - rearEdge - MalletEngineGap) / ((cylinderFront - frontLast) + (cylinderFront - rearLast) + 2f * radius);
             if (!(s > .4f && s < 1f)) throw new InvalidOperationException($"{spec.Name} engines do not fit the S282 frame (scale {s}).");
             var layout = new BigMalletLayout { Kind = kind, Spec = spec, Scale = s, Radius = s * radius,
@@ -257,6 +261,8 @@ namespace RearrangedS282
                 if (used) AlignNativeAxle(rearAxles[i], RequireArticulatedPart(rearL, "s282_wheels_driving_" + (i + 1)), false);
             }
 
+            // Before the front parts leave the split body, where both detail levels are found.
+            MoveFrontEngineGuidePlate((int)kind);
             foreach (var part in new[] { driveL, driveR }.Concat(frontStatic).Concat(colliders))
                 MoveArticulatedPart(part, articulatedFrontRoot);
             UpdateMalletSparks();
