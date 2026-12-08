@@ -307,6 +307,7 @@ namespace RearrangedS282
                             else if (id >= (int)WheelArrangementType.s0120 && id <= (int)WheelArrangementType.s4122)
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show12CoupledValveGear);
                             AlignAdditionalPoweredAxles(id);
+                            MoveZeroTwelveGuidePlate(id);
                         }
                     }
                     ApplyCylinderCasings(id);

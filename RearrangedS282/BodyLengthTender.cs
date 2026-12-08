@@ -47,6 +47,19 @@ namespace RearrangedS282
         internal const string LongLivery = "RearrangedS282_ExtendedTender";
         private static bool IsSupportedTender(TrainCar car) =>
             car?.carLivery?.id is RegularLivery or ShortLivery or LongLivery;
+        // James, 8 Dec 2026: a loco and its own tender can be coupled with no air hose between them, which
+        // the player cannot reconnect and the save then keeps. Join it as native CoupleTo does. Only the
+        // pair coupled to each other, only when both hose ends are free; joints and positions are untouched.
+        private static void RepairTenderHose(TrainCar loco,Coupler near)
+        {
+            var rear=loco.rearCoupler;
+            if(MultiplayerSync.IsClient||rear.coupledTo!=near||near.coupledTo!=rear||
+                rear.hoseAndCock==null||near.hoseAndCock==null||
+                rear.hoseAndCock.IsHoseConnected||near.hoseAndCock.IsHoseConnected)return;
+            rear.ConnectAirHose(near,false);
+            rear.IsCockOpen=true;near.IsCockOpen=true;
+            Main.Logger?.Log("Reconnected the missing air hose between "+loco.ID+" and its tender "+near.train.ID+".");
+        }
         // James, 4 Dec 2026 (3.1.2): random spawns now take the manual body conversion. A spawned S282
         // stands in a siding with only its tender; this is the constructor's attachment, hose and rest
         // test without building the scope, so the spawn can wait for the native coupling to settle.
@@ -54,6 +67,7 @@ namespace RearrangedS282
         {
             var near=loco?.rearCoupler?.coupledTo;var tender=near?.train;
             if(!IsSupportedTender(tender)||near!=tender.frontCoupler)return "no S282 tender attached behind the locomotive";
+            RepairTenderHose(loco,near);
             var far=tender.rearCoupler;
             if(far==null||far.IsCoupled()||far.rigidCJ!=null||far.IsJointAdaptationActive||far.hoseAndCock?.IsHoseConnected==true||
                 loco.rearCoupler.IsJointAdaptationActive||near.IsJointAdaptationActive)return "the tender's rear end is coupled or the coupling is still settling";
@@ -85,6 +99,7 @@ namespace RearrangedS282
             loco=locomotive;near=loco.rearCoupler?.coupledTo;tender=near?.train;
             if(!IsSupportedTender(tender)||near!=tender.frontCoupler)
                 throw new InvalidOperationException("Attach an S282 tender behind the locomotive before converting body length.");
+            RepairTenderHose(loco,near);
             RequireConnections();
             hose=loco.rearCoupler.hoseAndCock?.IsHoseConnected==true;
             if(!hose||near.hoseAndCock?.IsHoseConnected!=true)
