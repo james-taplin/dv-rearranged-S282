@@ -1,3 +1,17 @@
+## 8 December 2026 · Final layout polish: 4-12-2 guide plate, wide-boiler contacts; installed (3.2.x-indev; committed and installed; not pushed, packaged or published)
+
+James's screenshot: the 4-12-2's guide rear plate stood in the lead driver.
+
+- 4-12-2 (e696caa5): ShortenCrossheadGuides pulls the plate toward the lead tyre but stops at MinGuideLengthM (2.43 to 1.40 m in the 15:18 log), leaving the plate in the tyre. MoveUnionPacificGuidePlate then moves only the plate end forward to GuideDriverClearanceM ahead of the lead tyre. It is capped to the plate slab and logs a warning if it cannot clear fully. The crosshead's rearmost travel against the moved plate was not measured offline.
+- Collider audit (James: invisible colliders, especially cab controls, with all body scaling), from code:
+  - Length changes are covered: player, item and camera body meshes, boxes (including quarter-turned), the boiler capsule, spheres, ladders, gadget contacts and drilling disablers; the whole loaded cab interior (every cab control, its colliders and grab areas, the whistle rope) with its rigidbodies and joint anchors, rescanned on reload; windows, dynamo valve and label; lubricator, compressor valve and brake release handle by their own movers.
+  - The wide boiler (Fat Fellow, Turbine) does not change the cab. The player and item meshes were already widened, but the Steam Dome sphere contact and the Fat Fellow Headlight Glass contact stayed low under their raised visuals. They now rise by WideBoilerBarrel.GrowthAt(z) and RadialGrowth.
+  - Left as is: the boiler capsule radius (the widened meshes cover the barrel, and a wider capsule would stand out at the rear taper); the visual dynamo, which is not lifted on the wide boiler, so its contact still matches.
+- Built Stage 3, version 3.2.0, 0 warnings: core D25B49C3..., bridge 0E6FAD10... (`build/3.2.0-rc2`). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness, ArticulatedPipework pass; BodyRestore and MultiplayerPhysical pass against these DLLs.
+- Installed both DLLs with the game closed. Previous 57823EB7/7A200399, Settings.xml and Info.json in `build/install-3.2.0-rc2/install-backup`; Info.json unchanged at 3.2.0.
+
+Not seen in game. Check: the 4-12-2 plate clear of the lead tyre with the crosshead clear of the plate at full back stroke (and no slab-limit warning in the log); whistle, regulator and reverser on a long and a short layout; items resting on the Fat Fellow/Turbine steam dome and the Fat Fellow headlight.
+
 ## 8 December 2026 · 3.2.0-rc installed (3.2.x-indev; committed and installed; not pushed, packaged or published)
 
 James: merge the new commits and install as 3.2.0-rc, with the version strictly 3.2.0 in the JSON and metadata. "rc" is only this install's label: Info.json (Version 3.2.0, DisplayName "REARRANGED S282 B99 FORK 3.2.0"), both assemblies (3.2.0.0 / 3.2.0) and the installed Info.json are unchanged at 3.2.0.
