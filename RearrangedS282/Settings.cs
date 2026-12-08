@@ -40,6 +40,11 @@ namespace RearrangedS282
 
 		[Header("Reapply wheel arrangement to update")]
 		[Space(5)]
+		[Header("Power boost: +2.8 bar boiler pressure and +20% firebox (about +20% pull); halves the boiler's damage margin before explosion")]
+		[Draw("Boost conventional layouts (not the stock 2-8-2, singles or Turbine):", Height = HEIGHT)] public bool powerBoostConventional = false;
+		[Draw("Boost compound articulateds:", Height = HEIGHT)] public bool powerBoostCompound = false;
+		[Draw("Boost simple articulateds:", Height = HEIGHT)] public bool powerBoostSimple = false;
+		[Space(5)]
 		[Header("Trailing truck style")]
 		[Draw("4-4-2 trailing truck style:", DrawType.ToggleGroup)] public X82Options x42Options = X82Options.vanilla;
 		[Draw("4-6-2 trailing truck style:", DrawType.ToggleGroup)] public X102Options x62Options = X102Options.vanilla;

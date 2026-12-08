@@ -374,6 +374,9 @@ namespace RearrangedS282
                 if (id != 10) ApplyDriverQuartering(quarteringCycle, true);
                 SelectPoweredTender(wantsTender);
                 articulatedSimulation?.ConfigureCompound(id);
+                // Host-owned per-car profile in multiplayer. A failed boost never blocks the conversion.
+                try { PowerBoost.Set(loco, PowerBoost.Wanted(id, ArrangementSettings)); }
+                catch (Exception ex) { Main.Logger.LogException("Power boost could not be applied; native boiler kept", ex); }
                 RefreshCompoundGauges();
                 ConfigureIndependentDrive(quarteringCycle);
                 UpdateExternalControlPositions();
@@ -424,6 +427,8 @@ namespace RearrangedS282
                     {
                         physical?.RestoreStock();
                         RestoreConventionalStock();
+                        try { PowerBoost.Set(loco, false); }
+                        catch (Exception boost) { Main.Logger.LogException("Power boost restoration failed", boost); }
 #if B99_TURBINE_TRIAL
                         if (switchingFrom == WheelArrangementType.s686Turbine || id == (int)WheelArrangementType.s686Turbine)
                         {

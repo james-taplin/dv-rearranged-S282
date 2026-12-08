@@ -1,3 +1,28 @@
+## 8 December 2026 · Optional power boost (committed; built to `build/3.2.0-rc4`; not installed, pushed, packaged or published)
+
+James asked for one checkbox each for conventional, compound and simple layouts, using boiler pressure (B) plus firebox (C) and the explosion margin "option 2". Exclusions: the native 2-8-2, the singles, the Turbine and the unpowered 4-0-4. All three are off by default.
+
+- Native facts, read from DV.Simulation IL and resources.assets:
+  - Explosion: `Boiler.SimulateDamage` explodes above safetyValveOpeningPressure x explosionPressureThreshold(body health). The S282 curve runs linearly from 0.5 at 0% to 3.0 at 100%. Separately, an overheated crown sheet explodes above 5 bar.
+  - Firebox: maximum burn is maxCoalCapacity / burnTime (150 kg / 120 s) x 32 MJ x 0.5, about 20 MW, and is also limited by draught.
+  - Gauge: I_BoilerPressure reads 1-19 bar over -135 to 135 degrees.
+- PowerBoost.cs, per loco. It changes the instance-owned BoilerDefinition and FireboxDefinition plus the live components' copies:
+  - Safety valve +2.8 bar: open 17.8, close 17.6.
+  - The explosion curve's climb with health is halved (0.5 to 1.75), so a boiler at working pressure explodes below 40% health instead of 20%.
+  - Coal capacity x1.2 (180 kg), with maxCombustionRate, maxHeatOutput and the capacity readout updated.
+  - Restore puts back the exact originals and spills any coal above 150 kg.
+- It runs on every arrangement apply (so going to stock or an excluded layout removes it), on failed-conversion rollback and on pool reset. It reads ArrangementSettings, so in multiplayer the host's replicated profile decides.
+- Built Stage 3, 0 warnings: core 94EEEA10..., bridge F2E9C9F6...
+- Validators: StructuralMatrix, RadioSettings, StructuralReadiness, CompoundPrototype, EqualEngines, BodyLength and Multiplayer pass; BodyRestore and MultiplayerPhysical pass against rc4.
+- Not yet run in game:
+  - Gauge needle at 17.8 bar.
+  - Safety-valve lift and its effects.
+  - Firebox HUD capacity.
+  - Behaviour with Realistic Firing, which also patches the boiler and firebox.
+  - Explosion at low health.
+  - Whether guests' boilers honour the replicated values.
+  - Switching the boost off with pressure above 15 bar vents through the native valve. A loco under about 27% health could explode while it does.
+
 ## 8 December 2026 · Full-size compound HP (committed; built to `build/3.2.0-rc3`; not installed, pushed, packaged or published)
 
 James chose full-size HP after the physics table showed compounds at 0.67-0.75x stock at the start.

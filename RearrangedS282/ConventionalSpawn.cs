@@ -208,7 +208,7 @@ namespace RearrangedS282
                     owner.waitingReported = false;
                 }
                 var rearranger = __instance.GetComponent<WheelRearranger>();
-                if (!BodyMassPhysics.ResetForPool(__instance) || !BodyBoilerPhysics.ResetForPool(__instance) || !BodyLengthRestoration.ResetForPool(__instance) || rearranger != null && !rearranger.ResetConventionalForPool())
+                if (!PowerBoost.ResetForPool(__instance) || !BodyMassPhysics.ResetForPool(__instance) || !BodyBoilerPhysics.ResetForPool(__instance) || !BodyLengthRestoration.ResetForPool(__instance) || rearranger != null && !rearranger.ResetConventionalForPool())
                 {
                     // CarSpawner has already removed this car from AllCars and
                     // called InteriorOnDestroy. Follow its unpooled teardown
