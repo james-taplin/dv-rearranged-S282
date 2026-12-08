@@ -98,12 +98,23 @@ namespace RearrangedS282
             }
         }
 
+        // Skin packs often name the loco and tender halves differently ("S282BlackClean" /
+        // "TenderBlackClean"), and Skin Manager only pairs by exact theme name. Compare names with the
+        // vehicle words removed; a single stock-tender skin with the same remainder is the pair.
+        private static readonly string[] VehicleWords = { "locos282a", "locos282b", "s282a", "s282b", "s282", "282a", "282b", "282", "locomotive", "loco", "tender", "engine" };
+        internal static string SkinStem(string name)
+        {
+            var stem = new string((name ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+            foreach (var word in VehicleWords) stem = stem.Replace(word, "");
+            return stem;
+        }
+
         // Skin Manager keys texture sets by livery ID. Reuse the stock tender's
         // coordinates, textures and base theme through its existing skin API.
         // Reflection keeps Skin Manager optional for the standard game themes.
         private sealed class SkinManagerApi
         {
-            private readonly MethodInfo findSkin, defaultSkin, primerSkin, supports, addSkin, themeType, applySkin, updateTheme;
+            private readonly MethodInfo findSkin, skinsForType, defaultSkin, primerSkin, supports, addSkin, themeType, applySkin, updateTheme;
             private readonly FieldInfo textureList, baseTheme;
             private readonly object exterior;
 
@@ -119,6 +130,7 @@ namespace RearrangedS282
                 var area = api.GetType("SkinManagerMod.PaintArea", true);
                 findSkin = provider.GetMethod("FindSkinByName", new[] { typeof(string), typeof(string) });
                 themeType = provider.GetMethod("GetThemeTypeByName");
+                skinsForType = provider.GetMethod("GetSkinsForType", new[] { typeof(string), typeof(bool), typeof(bool) });
                 defaultSkin = skin.GetMethod("Default");
                 primerSkin = skin.GetMethod("Primer");
                 baseTheme = skin.GetField("BaseTheme");
@@ -130,13 +142,24 @@ namespace RearrangedS282
                 exterior = Enum.Parse(area, "Exterior");
             }
 
+            private object PairedTenderSkin(string locoSkin)
+            {
+                string stem = SkinStem(locoSkin);
+                if (stem.Length == 0) return null;
+                var matches = ((IEnumerable)skinsForType.Invoke(null, new object[] { BodyLengthTender.RegularLivery, false, false }))
+                    .Cast<PaintTheme>().Where(t => t.name != locoSkin && SkinStem(t.name) == stem).ToList();
+                if (matches.Count != 1) return null;
+                Main.Logger?.Log($"S282 tender paint: loco skin '{locoSkin}' paired with stock tender skin '{matches[0].name}'.");
+                return findSkin.Invoke(null, new object[] { BodyLengthTender.RegularLivery, matches[0].name });
+            }
+
             internal void Apply(TrainCar loco, TrainCar tender, PaintTheme theme)
             {
                 string id = tender.carLivery.id;
                 bool added = false;
                 if (IsCustomTender(tender) && !(bool)supports.Invoke(theme, new object[] { id }))
                 {
-                    var stock = findSkin.Invoke(null, new object[] { BodyLengthTender.RegularLivery, theme.name });
+                    var stock = findSkin.Invoke(null, new object[] { BodyLengthTender.RegularLivery, theme.name }) ?? PairedTenderSkin(theme.name);
                     var source = stock ?? findSkin.Invoke(null, new object[] { loco.carLivery.id, theme.name });
                     var basis = source == null ? themeType.Invoke(null, new object[] { theme.name }) : baseTheme.GetValue(source);
                     var factory = theme.IsStrippedSurface || basis.ToString() == "Primer" ? primerSkin : defaultSkin;
