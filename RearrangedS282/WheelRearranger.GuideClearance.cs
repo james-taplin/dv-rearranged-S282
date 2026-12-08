@@ -65,7 +65,7 @@ namespace RearrangedS282
         // plate midway between the first two driver axles. Only the vertices in the plate's end of
         // the guide mesh move, so the plate keeps its thickness, the bars reach back to it and the
         // cylinder end, crosshead and motion stay put. The depth is EasyRider's plate slab.
-        private const float ZeroTwelveGuidePlateDepthM = .25f;
+        private const float GuidePlateSlabM = .25f;
 
         private void MoveZeroTwelveGuidePlate(int id)
         {
@@ -78,32 +78,53 @@ namespace RearrangedS282
             if (axles.Length != 2) return;
             float target = (axles[0] + axles[1]) * .5f;
             foreach (var guide in NativeCrossheadGuides())
+                if (TryGuidePlateZ(guide, out float plateZ)) MoveGuidePlate(guide, target - plateZ);
+        }
+
+        // James, 8 Dec 2026 (Fat Fellow): the front engine's rear plate comes back 10 cm clear of
+        // its lead driver, into the gap before the second. The rear engine's guides are separate.
+        private const float FatFellowFrontGuidePlateBackM = .10f;
+
+        private void MoveFatFellowFrontGuidePlate(int id)
+        {
+            if (!WheelArrangement.IsFatFellow(id)) return;
+            foreach (var guide in NativeCrossheadGuides().ToList()) MoveGuidePlate(guide, -FatFellowFrontGuidePlateBackM);
+        }
+
+        // Car z of the middle of the guide's rear plate.
+        private bool TryGuidePlateZ(Transform guide, out float z)
+        {
+            z = 0f;
+            var filter = guide.GetComponent<MeshFilter>();
+            if (!DrawnMesh.TryZRange(filter != null ? filter.sharedMesh : null, out float meshRear, out _)) return false;
+            z = transform.InverseTransformPoint(guide.TransformPoint(new Vector3(0f, 0f, meshRear + GuideRearPlateM * .5f))).z;
+            return true;
+        }
+
+        // Moves the plate end of one guide mesh along the car (negative is rearward) on a private copy.
+        private void MoveGuidePlate(Transform guide, float move)
+        {
+            var filter = guide.GetComponent<MeshFilter>();
+            var source = filter != null ? filter.sharedMesh : null;
+            if (!DrawnMesh.TryZRange(source, out float meshRear, out _)) return;
+            var offset = guide.InverseTransformVector(transform.TransformVector(Vector3.forward * move));
+            var vertices = source.vertices;
+            // Drawn vertices only: LOD1 guides carry the whole LOD1 body buffer.
+            var drawn = new HashSet<int>(Enumerable.Range(0, source.subMeshCount).SelectMany(source.GetTriangles));
+            foreach (int i in drawn)
+                if (vertices[i].z <= meshRear + GuidePlateSlabM) vertices[i] += offset;
+            var copy = Instantiate(source);
+            copy.name = "[moved guide plate] " + source.name;
+            copy.vertices = vertices;
+            copy.RecalculateBounds();
+            // Undone with the other guide-plate mesh copies on every switch.
+            inspectionRestore.Add(() =>
             {
-                var filter = guide.GetComponent<MeshFilter>();
-                var source = filter != null ? filter.sharedMesh : null;
-                if (!DrawnMesh.TryZRange(source, out float meshRear, out _)) continue;
-                var plateCentre = new Vector3(0f, 0f, meshRear + GuideRearPlateM * .5f);
-                float move = target - transform.InverseTransformPoint(guide.TransformPoint(plateCentre)).z;
-                var offset = guide.InverseTransformVector(transform.TransformVector(Vector3.forward * move));
-                var vertices = source.vertices;
-                // Drawn vertices only: LOD1 guides carry the whole LOD1 body buffer.
-                var drawn = new HashSet<int>(Enumerable.Range(0, source.subMeshCount).SelectMany(source.GetTriangles));
-                foreach (int i in drawn)
-                    if (vertices[i].z <= meshRear + ZeroTwelveGuidePlateDepthM) vertices[i] += offset;
-                var copy = Instantiate(source);
-                copy.name = "[0-12-0 guide plate] " + source.name;
-                copy.vertices = vertices;
-                copy.RecalculateBounds();
-                // Undone with the other guide-plate mesh copies on every switch.
-                inspectionRestore.Add(() =>
-                {
-                    if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = source;
-                    Destroy(copy);
-                });
-                filter.sharedMesh = copy;
-                Main.Logger.Log("Crosshead guide " + guide.name + " rear plate moved " + move.ToString("F3") +
-                    " m to z" + target.ToString("F2") + ", between the first two drivers.");
-            }
+                if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = source;
+                Destroy(copy);
+            });
+            filter.sharedMesh = copy;
+            Main.Logger.Log("Crosshead guide " + guide.name + " rear plate moved " + move.ToString("F3") + " m.");
         }
 
         private void ShortenCrossheadGuides()
