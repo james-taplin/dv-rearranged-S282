@@ -1,3 +1,8 @@
+## 8 December 2026 · Mod-supplied tenders arrive full; installed as 3.2.0-rc7 (committed and installed; not pushed, packaged or published)
+
+- TenderReplacement.FillResource: a tender swapped in through the mod (radio choice of stock, short or long CCL tender) is filled to its own water and coal capacity. The old tender's contents are no longer carried over, so going from a larger to a smaller tender simply drops the excess with no refusal (the previous transfer already clamped and never refused). The tender sweep check now expects a full tender after a swap.
+- Built Stage 3, 0 warnings: core 748A3713..., bridge 71FCE80C... (`build/3.2.0-rc7`). StructuralMatrix, RadioSettings, StructuralReadiness, BodyLength, Multiplayer, EqualEngines, BodyRestore and MultiplayerPhysical pass. No offline validator covers the tender swap; the in-game tender sweep does.
+- Installed with the game closed; hashes verified 748A3713/71FCE80C. The previous rc6 (F10B50C9/3AD0CA9E), Settings.xml and Info.json are in `build/install-3.2.0-rc7/install-backup`. Info.json is unchanged at 3.2.0.
 ## 8 December 2026 · Boost raises steam flow; installed as 3.2.0-rc6 (committed and installed; not pushed, packaged or published)
 
 - PowerBoost also scales throttleMaxFlow by CylinderCalibration.BoostFlowScale (1.2) through ApplyGeometry. Compound LP and tender intakes follow, since they use 2x HP flow.

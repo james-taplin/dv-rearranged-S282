@@ -156,8 +156,8 @@ namespace RearrangedS282
             newTender.rb.angularVelocity = Vector3.zero;
             Physics.SyncTransforms();
 
-            TransferResource(ResourceContainerType.WATER);
-            TransferResource(ResourceContainerType.COAL);
+            FillResource(ResourceContainerType.WATER);
+            FillResource(ResourceContainerType.COAL);
             newTender.massController.UpdateTrainCarMass();
             newTender.CarDamage.LoadCarDamageState(oldTender.CarDamage.HealthPercentage);
             var brakes = oldTender.brakeSystem;
@@ -226,14 +226,15 @@ namespace RearrangedS282
             catch (Exception) { return false; }
         }
 
-        private void TransferResource(ResourceContainerType type)
+        // A tender supplied by the mod arrives full (James, 8 Dec 2026). The old
+        // tender's contents are not carried over, so a smaller tender simply
+        // drops any excess with no refusal.
+        private void FillResource(ResourceContainerType type)
         {
-            var source = oldTender.SimController?.resourceContainerController?.GetResourceContainer(type);
             var target = newTender.SimController?.resourceContainerController?.GetResourceContainer(type);
-            if (source == null || target == null)
+            if (target == null)
                 throw new InvalidOperationException("The tender's water and coal simulation is not ready.");
-            float amount = Mathf.Clamp(source.amountReadOut.Value, 0f, target.capacity);
-            float difference = amount - target.amountReadOut.Value;
+            float difference = target.capacity - target.amountReadOut.Value;
             if (difference > 0) target.refillExtIn.ExternalValueUpdate(difference);
             else if (difference < 0) target.consumeExtIn.ExternalValueUpdate(-difference);
         }

@@ -80,7 +80,7 @@ namespace RearrangedS282
             {
                 float? was=(float?)before[amount],now=(float?)after[amount],cap=(float?)after[capacity];
                 if(!was.HasValue||!now.HasValue||!cap.HasValue)throw new InvalidOperationException("Tender "+amount+" readout is missing.");
-                float expected=Mathf.Clamp(was.Value,0f,cap.Value);
+                float expected=cap.Value; // mod-supplied tenders arrive full
                 if(Mathf.Abs(now.Value-expected)>Mathf.Max(1f,expected*.01f))
                     throw new InvalidOperationException($"Tender {amount} {now.Value:F1} after the swap; expected {expected:F1} (was {was.Value:F1}, capacity {cap.Value:F1}).");
             }
