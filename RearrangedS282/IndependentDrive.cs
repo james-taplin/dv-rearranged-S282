@@ -233,7 +233,10 @@ namespace RearrangedS282
             if(!Forces.TryGetValue(__instance,out var owner)) return true;
             if(!owner.authority || !MultiplayerSync.IsSimulationAuthority) return false;
             if(!owner.active || !owner.Ready) return true;
-            return owner.ApplyForce(__instance);
+            // Release() deactivates the owner, so a failure is logged once and the
+            // native whole-car force takes over instead of throwing every physics step.
+            try { return owner.ApplyForce(__instance); }
+            catch(Exception error) { Main.Logger.Warning("Independent drive force failed; restoring native drive: "+error); owner.Release(); return true; }
         }
         bool ApplyForce(DrivingForce original)
         {

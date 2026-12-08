@@ -87,14 +87,24 @@ namespace RearrangedS282
         }
         private static float CurrentRequestSpacing(object iterator)
         {
-            var car=AccessTools.Field(iterator.GetType(),"loco")?.GetValue(iterator) as TrainCar;
-            var body=car?.GetComponent<BodyLengthRestoration>();
-            if(body?.Committed!=true)return 1.4f;
-            body.AssertCommitted();var recipe=BodyLengthRecipe.Native(body.Arrangement);
-            if(recipe==null)throw new InvalidOperationException("Owned S282 Request has no measured coupling baseline.");
-            // Keep LO's calibrated stock placement and its native track/move/
-            // coupling coroutine. Replace only its fixed rear-gap assumption.
-            return 1.4f+recipe.OriginalRear.z-car.RearCouplerAnchor.localPosition.z;
+            // Runs inside LO's teleport coroutine: a throw here would kill that
+            // coroutine mid-move, so any failure falls back to LO's own gap.
+            try
+            {
+                var car=AccessTools.Field(iterator.GetType(),"loco")?.GetValue(iterator) as TrainCar;
+                var body=car?.GetComponent<BodyLengthRestoration>();
+                if(body?.Committed!=true)return 1.4f;
+                body.AssertCommitted();var recipe=BodyLengthRecipe.Native(body.Arrangement);
+                if(recipe==null)throw new InvalidOperationException("Owned S282 Request has no measured coupling baseline.");
+                // Keep LO's calibrated stock placement and its native track/move/
+                // coupling coroutine. Replace only its fixed rear-gap assumption.
+                return 1.4f+recipe.OriginalRear.z-car.RearCouplerAnchor.localPosition.z;
+            }
+            catch(Exception ex)
+            {
+                Main.Logger.Warning("LocoOwnership Request spacing fell back to LO's 1.4 m gap: "+ex.Message);
+                return 1.4f;
+            }
         }
         [HarmonyPatch(typeof(CarsSaveManager),nameof(CarsSaveManager.Load))]
         private static class Loading

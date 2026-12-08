@@ -13,7 +13,7 @@ namespace RearrangedS282
     internal sealed class CruzBodyCompatibility : MonoBehaviour
     {
         private static Type changeType;
-        private static FieldInfo configField,carField;
+        private static FieldInfo configField,carField,applyingField,bodyField,interiorField;
         private static MethodInfo reset,reapply;
         private static readonly HashSet<string> blocked=new HashSet<string>(StringComparer.Ordinal)
             {"FireboxBelpaire","FireboxBoth","FireboxWide","SquareCabWindows"};
@@ -24,18 +24,25 @@ namespace RearrangedS282
         private bool suspended;
         internal static void Register(Harmony harmony)
         {
-            changeType=AccessTools.TypeByName("CarChanger.Game.Components.AppliedChange");if(changeType==null)return;
-            configField=AccessTools.Field(changeType,"Config");carField=AccessTools.Field(changeType,"TrainCar");
-            reset=AccessTools.Method(changeType,"ReturnToDefault");reapply=AccessTools.Method(changeType,"ForceApplyChange");
-            var apply=AccessTools.Method(changeType,"ApplyS282730A");
-            if(configField==null||carField==null||reset==null||reapply==null||apply==null)
-                throw new InvalidOperationException("Cruz compatibility cannot find the installed Car Changer lifecycle.");
-            harmony.Patch(apply,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowApply)),
-                postfix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AfterApply)));
-            var routine=AccessTools.Method(changeType,"ApplyChangeRoutine");
-            if(routine==null)throw new InvalidOperationException("Car Changer apply routine is unavailable.");
+            var type=AccessTools.TypeByName("CarChanger.Game.Components.AppliedChange");if(type==null)return;
+            configField=AccessTools.Field(type,"Config");carField=AccessTools.Field(type,"TrainCar");
+            applyingField=AccessTools.Field(type,"_applying");bodyField=AccessTools.Field(type,"_body");
+            interiorField=AccessTools.Field(type,"_interiorLod");
+            reset=AccessTools.Method(type,"ReturnToDefault");reapply=AccessTools.Method(type,"ForceApplyChange");
+            var apply=AccessTools.Method(type,"ApplyS282730A");
             // Blocking only ApplyS282730A leaves the enclosing coroutine free
             // to reset native parts, invoke callbacks and reload cab prefabs.
+            var routine=AccessTools.Method(type,"ApplyChangeRoutine");
+            if(configField==null||carField==null||applyingField==null||bodyField==null||interiorField==null||
+                reset==null||reapply==null||apply==null||routine==null)
+            {
+                // An optional integration: a Car Changer update must not stop the mod loading.
+                Main.Logger.Warning("Car Changer compatibility disabled: this Car Changer version does not expose the expected lifecycle. Cruz body add-ons will not follow rearranged bodies.");
+                return;
+            }
+            changeType=type;
+            harmony.Patch(apply,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowApply)),
+                postfix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AfterApply)));
             harmony.Patch(routine,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowRoutine)));
         }
         private static bool Affected(object change)
@@ -54,7 +61,6 @@ namespace RearrangedS282
         internal static IEnumerable<Transform> CarriedParts(TrainCar car)
         {
             if(changeType==null||car==null)yield break;
-            var bodyField=AccessTools.Field(changeType,"_body");
             foreach(var change in car.GetComponents(changeType))
             {
                 if(change==null||Affected(change))continue;
@@ -101,9 +107,9 @@ namespace RearrangedS282
                         .Where(c=>BelongsTo(change,c.transform)).ToArray();
                     foreach(var modifier in modifiers)owner.RestoreModifier(modifier);
                     ((MonoBehaviour)change).StopAllCoroutines();
-                    AccessTools.Field(changeType,"_applying").SetValue(change,false);
-                    foreach(string name in new[]{"_body","_interiorLod"})
-                        if(AccessTools.Field(changeType,name).GetValue(change) is GameObject body){owner.retired.Add(body.transform);body.SetActive(false);}
+                    applyingField.SetValue(change,false);
+                    foreach(var field in new[]{bodyField,interiorField})
+                        if(field.GetValue(change) is GameObject body&&body!=null){owner.retired.Add(body.transform);body.SetActive(false);}
                     reset.Invoke(change,null);
                 }
                 else reapply.Invoke(change,new object[]{"Rearranged S282 restored stock body",1});
@@ -112,8 +118,8 @@ namespace RearrangedS282
         }
         private static bool BelongsTo(Component change,Transform candidate)
         {
-            foreach(string field in new[]{"_body","_interiorLod"})
-                if(AccessTools.Field(changeType,field).GetValue(change) is GameObject body&&
+            foreach(var field in new[]{bodyField,interiorField})
+                if(field.GetValue(change) is GameObject body&&body!=null&&
                     (candidate==body.transform||candidate.IsChildOf(body.transform)))return true;
             // Window/interior replacements are owned by native ChangeObject
             // handlers and are restored by ReturnToDefault, not globally scanned.
@@ -121,11 +127,14 @@ namespace RearrangedS282
         }
         private void RestoreModifier(MonoBehaviour modifier)
         {
-            var type=modifier.GetType();var entries=AccessTools.Field(type,"_transforms").GetValue(modifier) as IList;
+            var type=modifier.GetType();var entries=AccessTools.Field(type,"_transforms")?.GetValue(modifier) as IList;
+            var cleanup=AccessTools.Method(type,"OnDestroy");
+            if(entries==null||cleanup==null)
+            {Main.Logger.Warning($"Car Changer {type.Name} has no _transforms/OnDestroy; its parts are left to Car Changer.");return;}
             var targets=new List<Transform>();
             foreach(var entry in entries)
             {if(entry==null)continue;var target=entry as Transform??AccessTools.Field(entry.GetType(),"Transform")?.GetValue(entry) as Transform;if(target!=null)targets.Add(target);}
-            AccessTools.Method(type,"OnDestroy").Invoke(modifier,null);entries.Clear();
+            cleanup.Invoke(modifier,null);entries.Clear();
             foreach(var target in targets)
             {
                 touched.Add(target);

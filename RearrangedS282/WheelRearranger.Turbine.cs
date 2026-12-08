@@ -510,6 +510,7 @@ namespace RearrangedS282
             turbineRods.Clear();
             foreach (var root in turbineRoots)
             {
+                if (root == null) continue;
                 explosionMaterials?.Forget(root.GetComponentsInChildren<MeshRenderer>(true));
                 root.SetActive(false);
                 Destroy(root);

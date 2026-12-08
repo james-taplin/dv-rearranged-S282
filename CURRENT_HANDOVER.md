@@ -1,3 +1,18 @@
+## 8 December 2026 · Review batch A: failure-path guards (3.2.x-indev; committed only; not installed, pushed or published)
+
+From the release-viability review of the installed 59bdedce build. Guards only: no change to normal behaviour.
+
+- CruzBodyCompatibility: a Car Changer version without the expected members now logs a warning and disables only this integration (before: Register threw inside Main.Load, which unpatched everything and the whole mod failed to load). All reflected fields are resolved and checked once; RestoreModifier skips a modifier without _transforms/OnDestroy.
+- CommsRadioS282Rearranger: `ExplosionModelHandler` lookup null-safe (NRE every frame on a car without one); Awake no longer dereferences a null highlighter when the deleter is missing.
+- IndependentDrive: an exception in ApplyForce (e.g. a non-finite force) logs once, releases the group drive and hands back to native force, instead of throwing every physics step.
+- WheelRearranger.Turbine: SuspendTurbine skips destroyed roots, so OnDestroy cleanup is not cut short.
+- LocoOwnershipCompatibility: CurrentRequestSpacing falls back to LO's 1.4 m gap on any failure instead of killing LO's teleport coroutine.
+- StirlingMotion: LateUpdate stops with one log entry on failure (as ThreeCylinderInsideMotion).
+- TenderPaint: no Skin Manager base theme → warning and the tender keeps its paint (before: NRE, logged only once per session).
+- BodyLengthPresentation: Fat Fellow pilot/front support lookups give named "Missing ..." errors.
+
+Stage 3, 0 warnings (core 11FD3518...). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness pass; BodyRestore and LocoOwnershipLifecycle pass against the new DLL. LocoOwnershipTeleport fails, but it only exercises LO's own unmodified placement formula (no Rearranged code), so it is not caused by this change. Not installed or seen in game.
+
 ## 8 December 2026 · Fat Fellow info boards follow the air tanks; installed (3.2.x-indev; committed and installed; not pushed or published)
 
 James's screenshot: on the Fat Fellow the boards sat on the barrel behind the sand dome. Its air tanks move by BodyAdvance (2.03 m) with the boiler fittings, but the boards used the stretch map MapZ(7.946), which moves less there. Boards now take NativeZ + BodyAdvance, as the tanks do. A pre-existing Fat Fellow fault, separate from the 10779eff stacking fix.

@@ -40,11 +40,14 @@ namespace RearrangedS282
                         foreach (string name in lod == 0
                             ? new[] { "s282a_pilot_frame", "s282a_pilot_tubes" } : new[] { "s282a_pilot" })
                         {
-                            var filter = root.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == name);
+                            var filter = root.GetComponentsInChildren<MeshFilter>(true).SingleOrDefault(f => f.name == name);
+                            if (filter == null) throw new InvalidOperationException("Missing Fat Fellow pilot fitting: " + name);
                             owner.Shape(car, filter, layout, name);
                         }
                         const string saddle = "s282a_front_boiler_support";
-                        owner.Shape(car, root.Find(saddle).GetComponent<MeshFilter>(), layout, saddle);
+                        var saddleFilter = root.Find(saddle)?.GetComponent<MeshFilter>();
+                        if (saddleFilter == null) throw new InvalidOperationException("Missing Fat Fellow front support: " + saddle);
+                        owner.Shape(car, saddleFilter, layout, saddle);
                     }
                     if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
                     {

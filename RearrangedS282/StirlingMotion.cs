@@ -381,7 +381,12 @@ namespace RearrangedS282
             if(rodOil!=null){rodOil.position=rod.TransformPoint(Quaternion.Euler(15,0,0)*new Vector3(0,StirlingLayout.RodBigEndRadius,0));if(rodConsumer!=null)rodConsumer.Sync();else rodConsumer=null;}
         }
 
-        private void LateUpdate() => Evaluate();
+        // One failure stops the presentation with a single log entry, never a per-frame flood.
+        private void LateUpdate()
+        {
+            try { Evaluate(); }
+            catch (Exception ex) { enabled = false; Main.Logger.LogException("Stirling motion stopped", ex); }
+        }
 
         internal Vector3 CrankCentre => rod != null ? rod.position : Vector3.zero;
         internal Vector3 CrossheadCentre => crosshead != null ? crosshead.position : Vector3.zero;

@@ -152,9 +152,12 @@ namespace RearrangedS282
 			"Train_Big_Collider"
 			});
 
-			HighlighterRender = trainHighlighter.GetComponentInChildren<MeshRenderer>(true);
-			trainHighlighter.SetActive(false);
-			trainHighlighter.transform.SetParent(null);
+			if (trainHighlighter != null)
+			{
+				HighlighterRender = trainHighlighter.GetComponentInChildren<MeshRenderer>(true);
+				trainHighlighter.SetActive(false);
+				trainHighlighter.transform.SetParent(null);
+			}
 		}
 
 		public void Enable() { }
@@ -310,7 +313,7 @@ namespace RearrangedS282
 
 						//Only highlight this traincar if it's an unexploded S282
 						if (S282Target.CanModify(trainCar)
-							&& !trainCar.transform.GetComponent<ExplosionModelHandler>().usingExplodedModel)
+							&& trainCar.transform.GetComponent<ExplosionModelHandler>()?.usingExplodedModel != true)
 						{
 							PointToCar(trainCar);
 						}

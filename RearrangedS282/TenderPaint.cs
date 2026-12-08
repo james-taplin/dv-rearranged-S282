@@ -162,6 +162,11 @@ namespace RearrangedS282
                     var stock = findSkin.Invoke(null, new object[] { BodyLengthTender.RegularLivery, theme.name }) ?? PairedTenderSkin(theme.name);
                     var source = stock ?? findSkin.Invoke(null, new object[] { loco.carLivery.id, theme.name });
                     var basis = source == null ? themeType.Invoke(null, new object[] { theme.name }) : baseTheme.GetValue(source);
+                    if (basis == null)
+                    {
+                        Main.Logger?.Warning($"S282 tender paint: Skin Manager has no base theme for '{theme.name}'; the tender keeps its current paint.");
+                        return;
+                    }
                     var factory = theme.IsStrippedSurface || basis.ToString() == "Primer" ? primerSkin : defaultSkin;
                     var skin = factory.Invoke(null, new[] { id, basis });
                     if (stock != null)
