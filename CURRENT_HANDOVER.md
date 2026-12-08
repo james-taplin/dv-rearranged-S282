@@ -2,6 +2,10 @@
 
 From James's outlined screenshots: a slab the width of the frame box (1.03 m), .22 m deep (y 1.70..1.92), in the boiler supports' finish, from the leaning front face of the firebox (rear end native z 2.50 to 2.62, just inside it) to z 9.05, its front end sloping up over .28 m; the ends follow the boiler length (`ThreeCylinderBodyCut.AddSlab`). Sizes are estimated from the screenshots, and the slope is up under the smokebox, as James confirmed. Stage 3 built (`build/slab/RearrangedS282.dll`); not seen in game.
 
+## 8 December 2026 · Reconnect a missing loco–tender air hose before conversion (3.2.x-indev; committed only; not installed, pushed or published)
+
+James was refused with "Connect the air hoses directly between this locomotive and its attached tender", which a player cannot do. `RepairTenderHose` (BodyLengthTender.cs) now calls native `ConnectAirHose` and opens both cocks, only when the pair is coupled to each other and both hose ends are free; used by the manual conversion and the spawn readiness check. What dropped the hose is unknown. Stage 3 built (0 warnings; `build/tenderhose/RearrangedS282.dll`). Not tested in game or in multiplayer.
+
 ## 8 December 2026 · 0-12-0 guide plate between the first two drivers (3.2.x-indev; committed only; not installed, pushed or published)
 
 James's screenshot: the rear guide plate cut the rear half of the lead driver. `MoveZeroTwelveGuidePlate` now draws only the plate end of the four 0-12-0 guide meshes midway between the first two driver axles; the slide bars lengthen to meet it and the cylinder end, crosshead and motion are unchanged. Stage 3 built (0 warnings; `build/guideplate0120/RearrangedS282.dll`). Not tested or seen in game.
