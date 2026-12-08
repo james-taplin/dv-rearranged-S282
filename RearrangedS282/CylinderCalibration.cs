@@ -50,8 +50,8 @@ namespace RearrangedS282
                 throw new InvalidOperationException("Invalid native cylinder dimensions.");
         }
 
-        private static double Force(Snapshot s, float bore, double radius) => TractiveEffortModel.MeanForceN(s.Cylinders,
-            Math.PI / 4d * bore * bore, s.Stroke, radius, TractiveEffortModel.ReferencePressureBarAbs,
+        private static double Force(Snapshot s, float bore, double radius, double pressureBarAbs = TractiveEffortModel.ReferencePressureBarAbs) =>
+            TractiveEffortModel.MeanForceN(s.Cylinders, Math.PI / 4d * bore * bore, s.Stroke, radius, pressureBarAbs,
             TractiveEffortModel.ReferenceCutoff, TractiveEffortModel.ReferenceTemperatureC)
             ?? throw new InvalidOperationException("Native reference force is unavailable.");
 
@@ -75,10 +75,13 @@ namespace RearrangedS282
         // A compound's HP (rear) pair is a full native-size pair with native flow
         // and chest, so the boiler draw matches stock. The LP (front) pair takes
         // LowPressureAreaRatio times that area and chest; its native flow is kept.
-        private static Base[] CompoundBases(Snapshot[] selected)
+        // The Erie shares that LP area equally with its tender engine (ApplyTender),
+        // as the real Erie's two LP engines matched each other.
+        internal const float ErieMainLowPressureShare = .5f;
+        private static Base[] CompoundBases(Snapshot[] selected, float lowPressureShare)
         {
             var main = selected.Single(s => !(s.Engine is ArticulatedRearEngine));
-            float lp = (float)Math.Sqrt(CompoundSteamCycle.LowPressureAreaRatio);
+            float lp = (float)Math.Sqrt(CompoundSteamCycle.LowPressureAreaRatio * lowPressureShare);
             return selected.Select(s => ReferenceEquals(s, main)
                 ? new Base { Stock = s, Bore = main.Bore * lp, Flow = main.Flow, ChestVolume = main.ChestVolume * lp * lp }
                 : new Base { Stock = s, Bore = main.Bore, Flow = main.Flow, ChestVolume = main.ChestVolume }).ToArray();
@@ -113,11 +116,12 @@ namespace RearrangedS282
             Math.Abs((float)Area.GetValue(s.Engine) - (float)Math.PI / 4f * s.Engine.cylinderBore * s.Engine.cylinderBore) < .000001f &&
             Math.Abs((float)Volume.GetValue(s.Engine) - (float)Area.GetValue(s.Engine) * s.Engine.pistonStroke * 1000f) < .001f);
 
-        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale,bool equalise=false,bool compound=false)
+        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale,bool equalise=false,bool compound=false,float lowPressureShare=1f)
         {
             Restore();
             if(equalise&&compound)throw new ArgumentException("A compound layout cannot also share its engines equally.");
-            var bases=compound?CompoundBases(Select(engines)):Bases(Select(engines),equalise);
+            if(!(lowPressureShare>0f&&lowPressureShare<=1f))throw new ArgumentOutOfRangeException(nameof(lowPressureShare));
+            var bases=compound?CompoundBases(Select(engines),lowPressureShare):Bases(Select(engines),equalise);
             try
             {
                 foreach(var b in bases)
@@ -132,17 +136,28 @@ namespace RearrangedS282
             catch{Restore();throw;}
         }
 
-        internal void ApplyTender(ReciprocatingSteamEngine engine, float radius,float ratedMassKg=TenderDesignMassKg)
+        // boilerBarAbs is the loco's working pressure (raised by PowerBoost), so
+        // the tender keeps its design adhesion when the boiler is boosted.
+        // compoundHpBore: the Erie tender is the second LP stage. It starts from
+        // its share of the LP area and is checked for grip at its admission
+        // pressure, boiler / (1 + LowPressureAreaRatio) (4.4 bar at 15 bar; the
+        // offline cycle gives 4.4), not at boiler pressure.
+        internal void ApplyTender(ReciprocatingSteamEngine engine, float radius,float ratedMassKg=TenderDesignMassKg,
+            double boilerBarAbs=TractiveEffortModel.ReferencePressureBarAbs,float? compoundHpBore=null)
         {
-            if (engine == null || !(radius > 0f) || !TractiveEffortModel.Finite(radius))
+            if (engine == null || !(radius > 0f) || !TractiveEffortModel.Finite(radius) || !TractiveEffortModel.Finite(boilerBarAbs) || boilerBarAbs <= 1d ||
+                compoundHpBore.HasValue && !(compoundHpBore.Value > 0f))
                 throw new ArgumentException("Invalid tender calibration engine/radius.");
             var s = stock.Single(x => ReferenceEquals(x.Engine, engine));
+            float bore = compoundHpBore.HasValue
+                ? compoundHpBore.Value * (float)Math.Sqrt(CompoundSteamCycle.LowPressureAreaRatio * (1d - ErieMainLowPressureShare)) : s.Bore;
+            double pressure = compoundHpBore.HasValue ? boilerBarAbs / (1d + CompoundSteamCycle.LowPressureAreaRatio) : boilerBarAbs;
             TenderMinimumFactorOfAdhesion = TractiveEffortModel.MinimumDesignFactorOfAdhesion(4, s.Cylinders,
                 2d * radius, ratedMassKg * TenderDesignDriverShare);
             double nominalTarget = ratedMassKg * TenderDesignDriverShare * TractiveEffortModel.Gravity /
                 TenderMinimumFactorOfAdhesion;
-            TenderAreaScale = (float)Math.Min(1d, nominalTarget * TractiveEffortModel.ReferenceToNominalForceRatio / Force(s, s.Bore, radius));
-            try { SetSizing(s, s.Bore * (float)Math.Sqrt(TenderAreaScale), s.Flow, s.ChestVolume); }
+            TenderAreaScale = (float)Math.Min(1d, nominalTarget * TractiveEffortModel.ReferenceToNominalForceRatio / Force(s, bore, radius, pressure));
+            try { SetSizing(s, bore * (float)Math.Sqrt(TenderAreaScale), s.Flow, s.ChestVolume); }
             catch { Restore(); throw; }
         }
 

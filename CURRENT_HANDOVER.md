@@ -1,3 +1,25 @@
+## 8 December 2026 · Erie tender LP stage and boost-aware tender sizing (committed; built to `build/3.2.0-rc5`; not installed, pushed, packaged or published)
+
+James asked that the steam fixes also reach the Erie tender and that it work with a boosted loco.
+
+- Before: the Erie tender LP was sized from the old 48% auxiliary bore and its adhesion was checked at 15 bar boiler pressure, but it is fed from the receiver at about 4.4 bar.
+  - It gave 24 kN at the start.
+  - It drew receiver steam from the main LP, so the Erie with its tender was weaker at 60 km/h (77 kN) than without it (90 kN).
+- CylinderCalibration:
+  - On the Erie (ErieMainLowPressureShare 0.5), the main LP takes half the 2.4x LP area. ApplyTender gives the tender LP the other half, from the live full-size HP bore. This follows the real Erie's matched LP engines.
+  - Tender adhesion is checked at its admission pressure, boiler / (1 + 2.4): 4.4 bar, against the cycle's 4.57.
+  - All tender sizing now takes the loco's working pressure, 17.8 bar when PowerBoost is wanted, so a boosted loco's tender (Erie or powered) keeps its design factor of adhesion.
+- WheelRearranger.SizeTenderEngine serves both call sites and logs the bore and pressure.
+- Physics table, Erie with tender:
+  - Start 382 kN (tender 90), 60 km/h 95 kN.
+  - Boosted: start 455 kN (tender 109, inside its grip by about 115 kN reference), 60 km/h 105 kN.
+- Erie with an unpowered or reversed tender: start 306 kN, 60 km/h 93 kN, with the receiver at 9.1 bar.
+- Boost gains across the table: about +19% at the start, but only +8-11% at 60 km/h. The steam flow limits (regulator throttleMaxFlow, LP intake) are not raised.
+- Harness: the Erie LP split is modelled, and boosted (17.8 bar) columns plus receiver and tender-stage outputs were added.
+- Built Stage 3, 0 warnings: core 6945396A..., bridge 6D6F530A...
+- Validators: StructuralMatrix, RadioSettings, StructuralReadiness, CompoundPrototype, EqualEngines, BodyLength, Multiplayer, BodyRestore and MultiplayerPhysical pass. PreliminaryPhysics is retired in 3.x.
+- Not yet run in game.
+
 ## 8 December 2026 · Optional power boost (committed; built to `build/3.2.0-rc4`; not installed, pushed, packaged or published)
 
 James asked for one checkbox each for conventional, compound and simple layouts, using boiler pressure (B) plus firebox (C) and the explosion margin "option 2". Exclusions: the native 2-8-2, the singles, the Turbine and the unpowered 4-0-4. All three are off by default.

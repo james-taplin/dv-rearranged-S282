@@ -107,7 +107,21 @@ namespace RearrangedS282
             articulatedSimulation = ArticulatedSimulation.Ensure(loco);
             float radius = .712f * tenderLayout.Scale;
             articulatedSimulation.ConfigureTender(true, PoweredTenderPolicy.RpmRatio(loco.SimController.drivingForce.wheelRadius, radius));
-            cylinderCalibration.ApplyTender(articulatedSimulation.MiddleEngine, radius);
+            SizeTenderEngine(radius, CylinderCalibration.TenderDesignMassKg);
+        }
+
+        // Tender cylinders keep their design adhesion at the loco's working
+        // pressure (PowerBoost raises it). On a compound (the Erie) the tender
+        // engine is an LP stage sized from the full-size HP bore.
+        private void SizeTenderEngine(float radius, float ratedMassKg)
+        {
+            int id = (int)currentWA;
+            double boiler = TractiveEffortModel.ReferencePressureBarAbs + (PowerBoost.Wanted(id, ArrangementSettings) ? PowerBoost.BoostBar : 0d);
+            float? hpBore = CompoundSteamCircuit.Supports(id)
+                ? articulatedSimulation.RearEngine?.cylinderBore ?? throw new InvalidOperationException("Compound HP engine is missing.") : (float?)null;
+            cylinderCalibration.ApplyTender(articulatedSimulation.MiddleEngine, radius, ratedMassKg, boiler, hpBore);
+            Main.Logger.Log($"Tender engine: {articulatedSimulation.MiddleEngine.cylinderBore * 1000f:F0} mm bore at {boiler:F1} bar boiler" +
+                (hpBore.HasValue ? $", LP stage of the {hpBore.Value * 1000f:F0} mm HP" : "") + $"; area scale {cylinderCalibration.TenderAreaScale:F2}.");
         }
 
         internal Vector3 TenderMechanismLocal
@@ -243,7 +257,7 @@ namespace RearrangedS282
             if(tenderMass!=null)
             {
                 tenderMass.ApplyTender((int)currentWA,.712f*tenderLayout.Scale);
-                cylinderCalibration.ApplyTender(articulatedSimulation.MiddleEngine,.712f*tenderLayout.Scale,tenderMass.RatedMass);
+                SizeTenderEngine(.712f*tenderLayout.Scale,tenderMass.RatedMass);
             }
             if(!skipWheelArrangementChange)RefreshBigEndOiling(loco.loadedExternalInteractables);
             Main.Logger.Log($"Erie triplex: tender engine attached to {tender.ID}; {2f * tenderLayout.Radius:0.00} m drivers, " +

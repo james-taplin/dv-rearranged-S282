@@ -17,6 +17,8 @@ static class Program
     const double OpenExhaustM3 = 1e5, MinCutoff = .05, MaxCutoff = .9, BoilerBarAbs = 15, BoilerC = 300;
     static readonly double RearFraction = 2 * .55 * .55 * .97 * .97 * .97 * .711 / (NativeBore * NativeBore * NativeStroke) - 1;
     static readonly CultureInfo I = CultureInfo.InvariantCulture;
+    const double BoostBar = 2.8; // PowerBoost.BoostBar: safety valve 15 -> 17.8 bar
+    static double Boiler = BoilerBarAbs;
 
     sealed class Engine { public string Id; public int Cyl; public double Bore, Stroke; public bool Pull; }
     sealed class Row
@@ -31,7 +33,7 @@ static class Program
         var rows = File.ReadAllLines(args[0]).Skip(1).Select(Parse).ToList();
         var output = new List<string> { string.Join(",", "id", "name", "kind", "engines", "driverDiaM", "powered",
             "gripKN", "nativeRefKN", "start5KN", "pull30KN", "pull60KN", "steam60KgS", "start_vs_stock", "pull60_vs_stock",
-            "start_vs_grip", "hp_lp_area", "note") };
+            "start_vs_grip", "hp_lp_area", "receiver5Bar", "tenderStart5KN", "tender60KN", "boostStart5KN", "boostPull60KN", "boostStartGain", "boostStart_vs_grip", "boostTenderStart5KN", "note") };
         // Stock baseline from native constants (2 x 610 mm, 1.424 m drivers), independent of local three-cylinder settings.
         var stock = Simple(new[] { (2, NativeBore, NativeFlow, NativeChestM3) }, NativeStroke, .712);
         var cross = CrossCheck();
@@ -41,20 +43,29 @@ static class Program
         {
             var pull = r.Engines.Where(e => e.Pull).ToList();
             if (pull.Count == 0) continue;
-            Result res; string kind, note = "", ratio = "";
+            Func<Result> calc; string kind, note = "", ratio = "";
             if (r.Compound)
             {
                 var lp = pull.First(e => e.Id == "steamEngine"); var hp = pull.First(e => e.Id == "rearrangedRearSteamEngine");
                 var tenderLp = r.Id == 43 && r.Tender ? r.Engines.FirstOrDefault(e => e.Id == "rearrangedMiddleSteamEngine") : null;
-                double hpBore = hp.Bore, lpBore = lp.Bore;
+                // Erie: the main LP takes half the LP area; the tender LP the other half (CylinderCalibration.ErieMainLowPressureShare).
+                double share = r.Id == 43 ? .5 : 1, hpBore = hp.Bore, lpBore = lp.Bore;
                 if (hpBore * hpBore / (lpBore * lpBore) < .7)
                 {
                     // Capture predates full-size HP: rebuild from each casing's bore scale.
                     hpBore = hp.Bore / Math.Sqrt(RearFraction);
-                    lpBore = lp.Bore * Math.Sqrt(CompoundSteamCycle.LowPressureAreaRatio);
+                    lpBore = lp.Bore * Math.Sqrt(CompoundSteamCycle.LowPressureAreaRatio * share);
                     note = "HP/LP rebuilt from casing scales";
                 }
-                res = CompoundRun(hpBore, lpBore, hp.Stroke, r.Radius, tenderLp?.Bore, r.TenderRadius);
+                double? tenderBore = tenderLp?.Bore;
+                if (tenderBore.HasValue && tenderBore.Value < .8 * hpBore)
+                {
+                    // Capture predates the Erie LP split; at 4.4-5.2 bar the tender stays inside its grip (no adhesion cap).
+                    tenderBore = hpBore * Math.Sqrt(CompoundSteamCycle.LowPressureAreaRatio * (1 - share));
+                    note = (note + "; tender LP rebuilt").TrimStart(';', ' ');
+                }
+                double lpChest = NativeChestM3 * CompoundSteamCycle.LowPressureAreaRatio * share, hpB = hpBore, lpB = lpBore;
+                calc = () => CompoundRun(hpB, lpB, hp.Stroke, r.Radius, tenderBore, r.TenderRadius, lpChest);
                 kind = tenderLp != null ? "compound+tenderLP" : "compound";
                 ratio = (lpBore * lpBore / (hpBore * hpBore)).ToString("F2", I);
                 pull = new List<Engine> { new Engine { Cyl = 2, Bore = lpBore }, new Engine { Cyl = 2, Bore = hpBore } };
@@ -67,23 +78,29 @@ static class Program
                 double flow = eq ? (NativeFlow + (n - 1) * NativeFlow * RearFraction) / n : NativeFlow;
                 double chest = eq ? (NativeChestM3 + (n - 1) * NativeChestM3 * RearFraction) / n : NativeChestM3;
                 if (!eq && n > 1) note = "unequal simple engines";
-                res = Simple(pull.Select(e => (e.Cyl, e.Bore, eq || e.Id == "steamEngine" ? flow : NativeFlow * RearFraction,
-                    eq || e.Id == "steamEngine" ? chest : NativeChestM3 * RearFraction)).ToArray(), pull[0].Stroke, r.Radius);
+                var engines = pull.Select(e => (e.Cyl, e.Bore, eq || e.Id == "steamEngine" ? flow : NativeFlow * RearFraction,
+                    eq || e.Id == "steamEngine" ? chest : NativeChestM3 * RearFraction)).ToArray();
+                double stroke = pull[0].Stroke;
+                calc = () => Simple(engines, stroke, r.Radius);
                 kind = n == 1 ? (pull[0].Cyl == 3 ? "conventional 3-cyl" : "conventional") : "simple x" + n;
             }
+            var res = calc();
+            Boiler = BoilerBarAbs + BoostBar; var boosted = calc(); Boiler = BoilerBarAbs;
             double grip = r.GripPerAxle * r.Powered;
             if (r.Id == 43) note = (note + " Erie capture predates 929cf9b5 drivers").Trim();
             output.Add(string.Join(",", r.Id, Q(r.Name + (r.Tender ? " (tender)" : "")), kind,
                 Q(string.Join(" ", pull.Select(e => $"{e.Cyl}x{e.Bore * 1000:F0}"))), F(2 * r.Radius, 3), r.Powered,
                 F(grip / 1000), F(r.RefForce / 1000), F(res.F5 / 1000), F(res.F30 / 1000), F(res.F60 / 1000), F(res.Steam60, 2),
-                F(res.F5 / stock.F5, 2), F(res.F60 / stock.F60, 2), F(grip > 0 ? res.F5 / grip : 0, 2), ratio, Q(note)));
+                F(res.F5 / stock.F5, 2), F(res.F60 / stock.F60, 2), F(grip > 0 ? res.F5 / grip : 0, 2), ratio, r.Compound ? F(res.Receiver5, 2) : "", res.Tender5 != 0 ? F(res.Tender5 / 1000) : "", res.Tender60 != 0 ? F(res.Tender60 / 1000) : "",
+                F(boosted.F5 / 1000), F(boosted.F60 / 1000), F(boosted.F5 / res.F5, 2), F(grip > 0 ? boosted.F5 / grip : 0, 2), boosted.Tender5 != 0 ? F(boosted.Tender5 / 1000) : "", Q(note)));
         }
         File.WriteAllLines(args[1], output);
         Console.WriteLine($"Wrote {output.Count - 1} rows to {args[1]}");
         return 0;
     }
 
-    sealed class Result { public double F5, F30, F60, Steam60; }
+    sealed class Result { public double F5, F30, F60, Steam60, Receiver5, Tender5, Tender60; }
+    static double lastReceiverBar, lastTenderN;
 
     // One expansion stage per engine, exhausting into a 1e5 m3 receiver that stays at about 1 bar (open exhaust).
     static Result Simple((int Cyl, double Bore, double Flow, double ChestM3)[] engines, double stroke, double radius)
@@ -102,9 +119,9 @@ static class Program
 
     // As CylinderCalibration.CompoundBases and CompoundSteamCircuit.Configure: full native HP flow and chest,
     // LP chest x LowPressureAreaRatio, receiver = 2 x HP sweep, LP intake capacity = 2 x HP flow per LP engine.
-    static Result CompoundRun(double hpBore, double lpBore, double stroke, double radius, double? tenderLpBore, double tenderRadius)
+    static Result CompoundRun(double hpBore, double lpBore, double stroke, double radius, double? tenderLpBore, double tenderRadius, double lpChest)
     {
-        double hpFlow = NativeFlow, hpChest = NativeChestM3, lpChest = NativeChestM3 * CompoundSteamCycle.LowPressureAreaRatio;
+        double hpFlow = NativeFlow, hpChest = NativeChestM3;
         double receiver = Math.PI * hpBore * hpBore * stroke * 2;
         int count = tenderLpBore.HasValue ? 2 : 1;
         Func<CompoundSteamCycle> make = () =>
@@ -114,9 +131,9 @@ static class Program
             return c;
         };
         var res = new Result();
-        res.F5 = Run(make, radius, 5, .75, true, out _, count == 2 ? tenderRadius : (double?)null);
+        res.F5 = Run(make, radius, 5, .75, true, out _, count == 2 ? tenderRadius : (double?)null); res.Receiver5 = lastReceiverBar; res.Tender5 = lastTenderN;
         res.F30 = Run(make, radius, 30, .50, true, out _, count == 2 ? tenderRadius : (double?)null);
-        res.F60 = Run(make, radius, 60, .30, true, out res.Steam60, count == 2 ? tenderRadius : (double?)null);
+        res.F60 = Run(make, radius, 60, .30, true, out res.Steam60, count == 2 ? tenderRadius : (double?)null); res.Tender60 = lastTenderN;
         return res;
     }
 
@@ -128,16 +145,17 @@ static class Program
         double tRpm = tenderRadius.HasValue && tenderRadius > 0 ? kmh / 3.6 / (2 * Math.PI * tenderRadius.Value) * 60 : rpm;
         var lpRpm = c.LowPressure.Select((_, i) => i == 0 ? rpm : tRpm).ToArray();
         double reverser = (cutoff - MinCutoff) / (MaxCutoff - MinCutoff);
-        double force = 0, steam = 0; int samples = 0; const double step = .05;
+        double force = 0, steam = 0, receiverSum = 0, tenderSum = 0; int samples = 0; const double step = .05;
         for (double t = 0; t < 18; t += step)
         {
-            c.Advance(step, BoilerBarAbs, BoilerC, 1, reverser, rpm, lpRpm, 0, false, false, MinCutoff, MaxCutoff);
+            c.Advance(step, Boiler, BoilerC, 1, reverser, rpm, lpRpm, 0, false, false, MinCutoff, MaxCutoff);
             if (t < 15) continue;
             double f = c.Hp.Torque / radius;
             if (compound) for (int i = 0; i < c.LowPressure.Length; i++) f += c.LowPressure[i].Torque / (i == 0 ? radius : tenderRadius ?? radius);
             force += f; steam += c.Hp.Intake; samples++;
+            receiverSum += c.Receiver.Pressure / 1e5; if (c.LowPressure.Length > 1) tenderSum += c.LowPressure[1].Torque / (tenderRadius ?? radius);
         }
-        steamKgS = steam / samples;
+        steamKgS = steam / samples; lastReceiverBar = receiverSum / samples; lastTenderN = tenderSum / samples;
         return force / samples;
     }
 
