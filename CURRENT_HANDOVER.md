@@ -1,3 +1,13 @@
+## 8 December 2026 · Car Changer add-ons carried generically; wide-boiler fit (3.2.x-indev; committed only; not installed, pushed or published)
+
+Cause (code and bundle inspection): Car Changer instantiates the config BodyPrefab itself as `_body`; `CarriedParts` only yielded its children. Loco Tweaks (installed 1.1.0 and 1.2.2) puts the mesh on that root for both smoke deflectors and smokebox doors 1/2, so they never moved. S282 Extra Lamps (triple/centre lamps, door nuts) is also Car Changer but was not on the 16-ID whitelist, so its housings stayed at the stock station. On the Fat Fellow/Turbine nothing followed the 75 mm barrel growth.
+
+Now:
+- `CruzBodyCompatibility.CarriedParts` yields, for every `LocoS282730AConfig` change except the suspended four, each topmost renderer-bearing transform under `_body` (root included). No per-mod list.
+- `CarryAddOns` measures each unit's car-space mesh bounds, moves it by `MapZ`, then applies `AddOnFit` on wide boilers: crown parts lift by the growth, two-sided deflector meshes spread in x, one-sided barrel fittings move radially, and Fat Fellow smokebox doors scale about the boiler axis with the native door. Pilots, low lamps, steps, cylinder mounts stay.
+
+Validation: BodyLength (now with AddOnFit checks from the measured bundles), StructuralMatrix, RadioSettings, StructuralReadiness, BodyRestore pass; Stage 3 0 warnings. The Unity-side unit discovery and scaling are not covered offline (the native BodyRecipes probe already failed before this). Stage 2 build fails in Stage2RuntimeChecks.cs, as before. Not installed. Check in game: Witte/Wagner deflectors, doors 1-3, funnels, ears, pilots and Extra Lamps on a stretched, a shortened, the Fat Fellow and the Turbine.
+
 ## 8 December 2026 · Generic loco/tender skin pairing; polish commits merged; eca57f39 installed (3.2.x-indev; committed and installed; not pushed or published)
 
 - 531ff352: SteamerCleanSkins names its halves S282BlackClean (LocoS282A) and TenderBlackClean (LocoS282B); Skin Manager pairs only by exact theme name, so the Short and Long tenders got base paint. `TenderPaint` now falls back to the single stock-tender skin whose name matches once vehicle words (S282, Loco, Tender, Engine...) are stripped (`SkinStem`), and logs the pairing. Generic, no per-pack code. Two or more candidates: no pairing (unchanged behaviour).

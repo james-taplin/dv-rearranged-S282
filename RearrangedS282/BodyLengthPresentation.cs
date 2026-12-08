@@ -209,15 +209,65 @@ namespace RearrangedS282
         private void CarryAddOns(TrainCar car)
         {
             addOns.RemoveWhere(t=>t==null);
+#if B99_TURBINE_TRIAL
+            bool fatFellow=WheelArrangement.IsFatFellow(fitted.Arrangement);
+            bool wide=fatFellow||fitted.Arrangement==(int)WheelArrangementType.s686Turbine;
+#else
+            const bool fatFellow=false,wide=false;
+#endif
             foreach(var part in CruzBodyCompatibility.CarriedParts(car).ToArray())
             {
                 if(addOns.Contains(part))continue;
                 // Inactive renderers report empty bounds at the origin; measure only visible ones.
-                var renderers=part.GetComponentsInChildren<Renderer>().Where(r=>r.enabled).ToArray();
-                if(renderers.Length==0)continue;
-                var bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
-                float z=car.transform.InverseTransformPoint(bounds.center).z;
-                addOns.Add(part);Move(car,part,fitted.MapZ(z)-z);
+                if(!part.gameObject.activeInHierarchy)continue;
+                if(!(CarBounds(car,part) is Bounds bounds))continue;
+                addOns.Add(part);
+                Move(car,part,fitted.MapZ(bounds.center.z)-bounds.center.z);
+                var fit=AddOnFit.Classify(bounds.min.x,bounds.min.y,bounds.min.z,bounds.max.x,bounds.max.y,bounds.max.z,wide,fatFellow);
+                switch(fit.Kind)
+                {
+                    case AddOnFit.Kind.Lift:case AddOnFit.Kind.Radial:Move(car,part,new Vector3(fit.X,fit.Y,0f));break;
+                    case AddOnFit.Kind.SpreadX:ScaleAddOn(car,part,new Vector3(0f,0f,0f),new Vector3(fit.Scale,1f,1f));break;
+                    case AddOnFit.Kind.ScaleAboutAxis:ScaleAddOn(car,part,new Vector3(0f,AddOnFit.AxisY,0f),new Vector3(fit.Scale,fit.Scale,fit.Scale));break;
+                }
+            }
+        }
+        // Car-space bounds of a part's enabled mesh renderers, from their meshes (not world AABBs).
+        private static Bounds? CarBounds(TrainCar car,Transform part)
+        {
+            Bounds? result=null;
+            foreach(var renderer in part.GetComponentsInChildren<Renderer>())
+            {
+                if(!renderer.enabled)continue;
+                var mesh=renderer.GetComponent<MeshFilter>()?.sharedMesh;
+                var local=mesh!=null?mesh.bounds:new Bounds(renderer.transform.InverseTransformPoint(renderer.bounds.center),Vector3.zero);
+                var toCar=car.transform.worldToLocalMatrix*renderer.transform.localToWorldMatrix;
+                for(int i=0;i<8;i++)
+                {
+                    var corner=toCar.MultiplyPoint3x4(local.center+Vector3.Scale(local.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));
+                    if(result is Bounds b){b.Encapsulate(corner);result=b;}else result=new Bounds(corner,Vector3.zero);
+                }
+            }
+            return result;
+        }
+        // Scale a carried part about a car-space pivot line (x = 0, y = pivot.y; z is kept). The scale is in
+        // car axes; a part whose local axes are not aligned with the car's (beyond a turn about x) keeps its size.
+        private void ScaleAddOn(TrainCar car,Transform part,Vector3 pivot,Vector3 carScale)
+        {
+            var originalScale=part.localScale;var originalPosition=part.localPosition;
+            restore.Add(()=>{if(part!=null){part.localScale=originalScale;part.localPosition=originalPosition;}});
+            var p=car.transform.InverseTransformPoint(part.position);
+            var q=new Vector3(pivot.x+(p.x-pivot.x)*carScale.x,pivot.y+(p.y-pivot.y)*carScale.y,p.z);
+            var right=car.transform.InverseTransformDirection(part.right);
+            var local=part.localScale;
+            if(Mathf.Abs(right.x)>.99f)
+            {
+                // Local x is car x; the other two local axes span car y/z (Blender's -90 degree turn about x).
+                var up=car.transform.InverseTransformDirection(part.up);
+                float yScale=Mathf.Abs(up.y)>Mathf.Abs(up.z)?carScale.y:carScale.z;
+                float zScale=Mathf.Abs(up.y)>Mathf.Abs(up.z)?carScale.z:carScale.y;
+                part.localScale=new Vector3(local.x*carScale.x,local.y*yScale,local.z*zScale);
+                part.position=car.transform.TransformPoint(q);
             }
         }
         internal static void RequireComplete(TrainCar car,int id)

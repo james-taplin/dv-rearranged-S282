@@ -18,6 +18,7 @@ Set-Content -LiteralPath $project -Encoding utf8 -Value @"
 <Compile Include="$PSScriptRoot/RearrangedS282/BodySectionResizer.cs"/>
 <Compile Include="$PSScriptRoot/RearrangedS282/BodyPhysicsProfile.cs"/>
 <Compile Include="$PSScriptRoot/RearrangedS282/WheelArrangement.cs"/>
+<Compile Include="$PSScriptRoot/RearrangedS282/AddOnFit.cs"/>
 <Compile Include="$PSScriptRoot/evidence/articulated-geometry-tests/Stubs.cs"/>
 <Compile Include="$PSScriptRoot/evidence/body-length-tests/Program.cs"/>
 <Compile Include="$helper"/>

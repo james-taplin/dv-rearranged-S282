@@ -96,8 +96,34 @@ internal static class Program
         extensionChecks++;
     }
 
+    // Wide-boiler fit for other mods' Car Changer add-ons. Bounds measured from the CruzLocoTweaks
+    // 1.2.2 and S282ExtraLamps 1.0.0 bundles (UnityPy, 8 Dec 2026); deflectors are representative.
+    private static void AddOnFitChecks()
+    {
+        AddOnFit.Fit F(float x0, float y0, float z0, float x1, float y1, float z1, bool wide = true, bool door = true) =>
+            AddOnFit.Classify(x0, y0, z0, x1, y1, z1, wide, door);
+        var funnel = F(-.47f, 3.16f, 9.32f, .47f, 3.90f, 10.26f);
+        Check(funnel.Kind == AddOnFit.Kind.Lift && Near(funnel.Y, .075f), "S118 funnel lifts with the barrel crown");
+        var nuts = F(-.09f, 3.37f, 10.68f, .09f, 3.41f, 10.70f);
+        Check(nuts.Kind == AddOnFit.Kind.Lift && Near(nuts.Y, .075f), "Extra Lamps door nuts lift with the crown");
+        var door = F(-.87f, 1.73f, 10.57f, .87f, 3.47f, 11.25f);
+        Check(door.Kind == AddOnFit.Kind.ScaleAboutAxis && Near(door.Scale, .945f / .87f), "Smokebox door widens with the Fat Fellow door");
+        Check(F(-.87f, 1.73f, 10.57f, .87f, 3.47f, 11.25f, door: false).Kind == AddOnFit.Kind.None, "Turbine keeps a native-size door");
+        var deflectors = F(-1.15f, 1.95f, 9.4f, 1.15f, 3.6f, 10.4f);
+        Check(deflectors.Kind == AddOnFit.Kind.SpreadX && Near(deflectors.Scale, 1.225f / 1.15f), "Deflector pair spreads out by the growth");
+        var side = F(.80f, 2.40f, 5f, 1.0f, 2.70f, 6f);
+        Check(side.Kind == AddOnFit.Kind.Radial && side.X > .07f && Math.Abs(side.Y) < .01f, "One-sided barrel fitting moves radially out");
+        Check(F(-1.03f, 1.03f, 11.09f, 1.03f, 1.49f, 11.39f).Kind == AddOnFit.Kind.None, "Low pilot lamps stay");
+        Check(F(-1.17f, .09f, 9.81f, 1.17f, 1.15f, 11.67f).Kind == AddOnFit.Kind.None, "Pilot stays");
+        Check(F(-.75f, .93f, 9.19f, .75f, 1.97f, 9.79f).Kind == AddOnFit.Kind.None, "Cylinder mounts stay");
+        Check(F(-.47f, 3.16f, 9.32f, .47f, 3.90f, 10.26f, wide: false).Kind == AddOnFit.Kind.None, "Standard boiler moves nothing radially");
+        Check(F(-1.59f, 1.25f, -1.11f, 1.59f, 3.79f, .95f).Kind == AddOnFit.Kind.None, "Cab behind the barrel join stays");
+        Check(Near(AddOnFit.GrowthAt(.95f), 0f) && Near(AddOnFit.GrowthAt(2.68f), .075f) && Near(AddOnFit.GrowthAt(9f), .075f), "Growth taper matches the barrel");
+        Check(AddOnFit.AxisY == 2.607f && AddOnFit.Growth == .075f && AddOnFit.RearJoinZ == .950f && AddOnFit.FullRadiusZ == 2.680f, "Constants match WideBoilerBarrel (2.607, .075, .950, 2.680)");
+    }
     private static int Main(string[] args)
     {
+        AddOnFitChecks();
         var source = Tube();
         var original = Signature(source);
         var cases = new[] {

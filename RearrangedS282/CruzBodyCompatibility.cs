@@ -45,23 +45,31 @@ namespace RearrangedS282
         }
         private static bool AllowApply(object __instance)
         {var car=carField.GetValue(__instance) as TrainCar;return !Affected(__instance)||car==null||car.GetComponent<CruzBodyCompatibility>()?.suspended!=true;}
-        // Cruz's remaining S282 body add-ons (CruzLocoTweaks 1.2.2 change_bundle, inspected 7 Dec 2026).
-        // Each body prefab sits at the car origin with its geometry modelled at the stock stations.
-        private static readonly HashSet<string> carried=new HashSet<string>(StringComparer.Ordinal)
-            {"SmokeDeflectorWitte","SmokeDeflectorWagner","SmokeboxSeatSlant","CatEars","BunnyEars","FunnelS118","FunnelShort",
-             "PilotAlt1","PilotAlt2","PilotAlt3","SmokeboxDoorAlt1","SmokeboxDoorAlt2","SmokeboxDoorAlt3","CylinderMounts",
-             "NoFrontRailing","FrontSteps"};
-        private static string IdOf(object change)
-        {var config=configField.GetValue(change);return config==null?"":AccessTools.Field(config.GetType(),"ModificationId")?.GetValue(config) as string??"";}
-        // Body add-on parts that must follow a length-changed body.
+        // Body add-ons of every other Car Changer change on the S282 loco (Cruzer's Loco Tweaks 1.1.0/1.2.2,
+        // S282 Extra Lamps, ...): all are instantiated at the car origin and modelled at the stock stations.
+        // Car Changer instantiates the config's BodyPrefab itself as _body, and many prefabs carry their mesh
+        // on that root (Loco Tweaks deflectors, smokebox doors), so the root is a candidate too. Each unit is
+        // the topmost transform under _body that has a renderer; a lamp set at the pilot and nuts on the
+        // smokebox door then move with their own body sections. The suspended (blocked) changes are skipped.
         internal static IEnumerable<Transform> CarriedParts(TrainCar car)
         {
             if(changeType==null||car==null)yield break;
+            var bodyField=AccessTools.Field(changeType,"_body");
             foreach(var change in car.GetComponents(changeType))
             {
-                if(change==null||!carried.Contains(IdOf(change)))continue;
-                if(!(AccessTools.Field(changeType,"_body").GetValue(change) is GameObject body)||body==null)continue;
-                foreach(Transform part in body.transform)yield return part;
+                if(change==null||Affected(change))continue;
+                var config=configField.GetValue(change);
+                if(config==null||config.GetType().Name!="LocoS282730AConfig")continue;
+                if(!(bodyField.GetValue(change) is GameObject body)||body==null)continue;
+                var units=new HashSet<Transform>();
+                foreach(var renderer in body.GetComponentsInChildren<Renderer>(true))
+                {
+                    Transform unit=renderer.transform;
+                    for(var t=renderer.transform.parent;t!=null&&(t==body.transform||t.IsChildOf(body.transform));t=t.parent)
+                    {if(t.GetComponent<Renderer>()!=null)unit=t;if(t==body.transform)break;}
+                    units.Add(unit);
+                }
+                foreach(var unit in units)yield return unit;
             }
         }
         private static void AfterApply(object __instance)
