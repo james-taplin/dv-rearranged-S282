@@ -1,3 +1,7 @@
+## 8 December 2026 · 10779eff installed (3.2.x-indev; committed and installed; not pushed or published)
+
+Built both DLLs from 10779eff (Stage 3, 3.2.0, 0 warnings) and installed with the game closed (core AE8ECC43..., bridge CF0DA892...). Previous DLLs in `build/install-10779eff/install-backup`; Settings.xml unchanged; tender packs unchanged. New since eca57f39: 3fc3bd9f (Car Changer add-ons), 1080b7d3 (Turbine cylinder cocks), 059c6dbc (Fat Fellow front support, crown widening), 10779eff (info boards). Not seen in game.
+
 ## 8 December 2026 · Info boards placed absolutely (3.2.x-indev; committed)
 
 James saw one or two arrangements in the sweeps with their info boards floating mid-boiler. Cause (from code, not reproduced): every plate placement was relative to the current anchor pose, and the body-length (Fat Fellow z, Turbine) and Stirling presentations restored the anchors to the pose captured when they ran, which could already include the multiplex/high-speed raise. A following conversion could restore that stale raised pose and raise again (+0.49 m each time), or leave a non-raising layout with a raised board.
