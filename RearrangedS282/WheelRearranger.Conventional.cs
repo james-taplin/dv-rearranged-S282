@@ -308,6 +308,7 @@ namespace RearrangedS282
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show12CoupledValveGear);
                             AlignAdditionalPoweredAxles(id);
                             MoveZeroTwelveGuidePlate(id);
+                            MoveUnionPacificGuidePlate(id);
                         }
                     }
                     ApplyCylinderCasings(id);

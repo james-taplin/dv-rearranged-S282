@@ -81,6 +81,34 @@ namespace RearrangedS282
                 if (TryGuidePlateZ(guide, out float plateZ)) MoveGuidePlate(guide, target - plateZ);
         }
 
+        // James, 8 Dec 2026 (4-12-2): ShortenCrossheadGuides stops at MinGuideLengthM, which left the
+        // rear plate in the lead driver. Move only the plate end forward, GuideDriverClearanceM ahead
+        // of the lead tyre; the bars and cylinder end stay. Capped to the plate slab so the moved
+        // vertices cannot pass the bar vertices beyond it.
+        private void MoveUnionPacificGuidePlate(int id)
+        {
+            if (id != (int)WheelArrangementType.s4122) return;
+            var wheels = new[] { firstRightDriveWheel, secondRightDriveWheel, thirdRightDriveWheel,
+                    fourthRightDriveWheel, fifthRightDriveWheel, sixthRightDriveWheel }
+                .Where(w => w != null && w.gameObject.activeInHierarchy).ToArray();
+            if (wheels.Length == 0) return;
+            float frontZ = wheels.Max(w => transform.InverseTransformPoint(ResolvePresentedWheel(w).position).z);
+            float limit = frontZ + .7121f * driveR.localScale.z + GuideDriverClearanceM;
+            foreach (var guide in NativeCrossheadGuides().ToList())
+            {
+                var filter = guide.GetComponent<MeshFilter>();
+                if (!DrawnMesh.TryZRange(filter != null ? filter.sharedMesh : null, out float meshRear, out _)) continue;
+                float rear = transform.InverseTransformPoint(guide.TransformPoint(new Vector3(0f, 0f, meshRear))).z;
+                if (rear >= limit) continue;
+                float slab = (guide.TransformVector(Vector3.forward).magnitude / transform.TransformVector(Vector3.forward).magnitude)
+                    * (GuidePlateSlabM - GuideRearPlateM);
+                float move = Mathf.Min(limit - rear, slab);
+                if (move < limit - rear)
+                    Main.Logger.Warning($"4-12-2 guide {guide.name}: plate needs {limit - rear:F3} m to clear the lead driver; moved {move:F3} m (slab limit).");
+                MoveGuidePlate(guide, move);
+            }
+        }
+
         // James, 8 Dec 2026 (Fat Fellow and 0-6-6-0): the front engine's rear plate comes back 10 cm
         // clear of its lead driver, into the gap before the second. The rear engine's guides are separate.
         private const float FrontEngineGuidePlateBackM = .10f;

@@ -287,7 +287,17 @@ namespace RearrangedS282
                             continue;
                         }
 #endif
+#if B99_TURBINE_TRIAL
+                        // Wide boiler (Fat Fellow, Turbine): the steam dome rides the widened shell and the
+                        // Fat Fellow headlight is raised by the full growth, so their sphere contacts follow.
+                        bool wide=WheelArrangement.IsFatFellow(layout.Arrangement)||layout.Arrangement==(int)WheelArrangementType.s686Turbine;
+                        float lift=!wide?0f:nativeName=="Steam Dome"?WideBoilerBarrel.GrowthAt(z)
+                            :nativeName=="Headlight Glass"&&WheelArrangement.IsFatFellow(layout.Arrangement)?WideBoilerBarrel.RadialGrowth:0f;
+                        if(lift!=0f)centre+=fromCar.MultiplyVector(Vector3.up*lift);
+                        if(shift==0&&lift==0f)continue;
+#else
                         if(shift==0)continue;
+#endif
                         Plan(sphere.transform,()=>sphere.center,v=>sphere.center=v,centre,BodyLengthRecipe.Near);
                     }
                 }

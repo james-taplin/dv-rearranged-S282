@@ -32,6 +32,13 @@ namespace RearrangedS282
             Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) > .80f &&
             Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) < .97f;
 
+        // Radial growth of the shell at native car z, the same smoothstep taper Widen applies.
+        internal static float GrowthAt(float z)
+        {
+            float t = Mathf.Clamp01((z - RearJoinZ) / (FullRadiusZ - RearJoinZ));
+            return RadialGrowth * t * t * (3f - 2f * t);
+        }
+
         internal static void Widen(Mesh mesh)
         {
             var positions = mesh.vertices;
