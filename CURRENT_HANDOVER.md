@@ -4,7 +4,7 @@
 - Physics table, boosted against unboosted: about +20% at the start everywhere and +22-30% at 60 km/h. The boosted Erie tender gives 111 kN at the start, inside its about 115 kN grip limit.
 - Built Stage 3, 0 warnings: core F10B50C9..., bridge 3AD0CA9E... (`build/3.2.0-rc6`).
 - Validators: StructuralMatrix, RadioSettings, StructuralReadiness, CompoundPrototype, EqualEngines, BodyLength, Multiplayer, BodyRestore and MultiplayerPhysical pass.
-- Installed: see the install entry in the commit that follows.
+- Installed core and bridge with the game closed; hashes verified F10B50C9/3AD0CA9E. The previous rc2 (D25B49C3/0E6FAD10), Settings.xml and Info.json are in `build/install-3.2.0-rc6/install-backup`. Info.json is unchanged at 3.2.0.
 
 ## 8 December 2026 · Erie tender LP stage and boost-aware tender sizing (committed; built to `build/3.2.0-rc5`; not installed, pushed, packaged or published)
 
