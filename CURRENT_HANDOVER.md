@@ -1,3 +1,7 @@
+## 8 December 2026 · Boiler slab commits merged; d9a80325 installed (3.2.x-indev; committed and installed; not pushed or published)
+
+Merged 05696595 (slab under the multiplex boilers) and 3aeea4c5 (slab seated against the firebox front) as d9a80325; handover conflict, both sides kept; the 6b67fec1 frame box match survived the auto-merge. Core Stage 3, 3.2.0, 0 warnings; StructuralMatrix, BodyLength, RadioSettings, StructuralReadiness and ArticulatedPipework pass. Installed the core DLL only with the game closed; previous core in `build/merge-d9a80325/install-backup`; Settings.xml unchanged. Not seen in game.
+
 ## 7 December 2026 · 6dfbd155 tender info boards merged; installed (3.2.x-indev; committed and installed; not pushed or published)
 
 Merged 6dfbd155 (5a569979; handover conflict, both sides kept) and stubbed `TenderPlates` in the radio settings fixture (5e26c654). Core built from 5e26c654, Stage 3, 3.2.0, 0 warnings; StructuralMatrix, BodyLength, RadioSettings and StructuralReadiness pass. Installed the core DLL only with the game closed (F061F614...); previous core in `build/merge-6dfbd155/install-backup`; Settings.xml unchanged; bridge and tender packs unchanged. Not seen in game.
