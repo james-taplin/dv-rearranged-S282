@@ -1,3 +1,24 @@
+## 8 December 2026 · Full-size compound HP (committed; built to `build/3.2.0-rc3`; not installed, pushed, packaged or published)
+
+James chose full-size HP after the physics table showed compounds at 0.67-0.75x stock at the start.
+
+- CylinderCalibration.CompoundBases: in compound layouts (37, 41, 42, 43, 45, 46, 52):
+  - The HP rear pair takes the native main bore, flow (6 kg/s) and chest (1000 L) instead of RearCapacityFraction (0.484).
+  - The LP front pair takes `CompoundSteamCycle.LowPressureAreaRatio` (2.4) times that area and chest, and keeps the native flow.
+  - Casing scales still apply. Simple layouts are unchanged. The Erie tender LP keeps its adhesion-limited ApplyTender size.
+- CompoundSteamCircuit.Configure: LP intake capacity is at least 2x HP flow.
+- Physics table:
+  - Compounds start at 1.42-1.57x stock, close to the simple twins.
+  - At 60 km/h, at 0.3 cutoff, they reach 0.97x stock on 3.6-3.8 kg/s (stock uses 3.5; Simple Simon 5.5).
+  - Start pull is now 1.0-1.47x grip, so they can slip.
+  - With its tender LP, the Erie at 0.3 cutoff loses 15% at 60 km/h, because both LPs share the one cutoff and over-expand. Longer cutoff avoids this.
+- Built Stage 3, 0 warnings: core 5E118E74..., bridge 8FA7DF4F...
+- Validators:
+  - Pass: CompoundPrototype, CompoundGauges, EqualEngines, StructuralMatrix, CylinderCasings, StructuralReadiness.
+  - Fail on fixtures this change does not touch: ArticulatedSimulation's graph probe (`WheelArrangement` missing since dc2f4d3d; its gate probe passed) and PowerDiagnostics (missing `IndependentDrive` / `EffectiveCrankRpm` stubs).
+  - Not applicable: CylinderCasingIntegration and ArticulatedIntegration, which are pinned to 1.x builds.
+- Not yet run in game: the start and slip feel, the compound gauges and the receiver pressure at the new sizes.
+
 ## 8 December 2026 · Pre-release physics table (read-only diagnostic; committed, not pushed)
 
 `Validate.PhysicsTable.ps1` runs the production CompoundSteamCycle for every layout in a structural capture (default: installed stage2-runtime-checks.json, the 14:36 batch A capture). It assumes 15 bar abs, 300 C, an infinite boiler, and fixed speeds of 5, 30 and 60 km/h at cutoffs 0.75, 0.5 and 0.3. Simple engines exhaust into the open; compounds use the real HP, receiver and LP circuit. Output: `build/physics-table/physics-table.csv`. No physics code changed.

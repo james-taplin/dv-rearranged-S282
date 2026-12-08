@@ -360,10 +360,11 @@ namespace RearrangedS282
                         var active = sim.simFlow.OrderedSimComps.OfType<LocoSim.Implementations.ReciprocatingSteamEngine>()
                             .Where(e => !(e is ArticulatedRearEngine aux) || (aux.Active && !aux.TenderMode)).ToArray();
                         // Simple duplexes, triplexes and the Little Boy share their
-                        // capacity equally; compounds keep the smaller HP rear engine.
-                        bool equalEngines = WheelArrangement.IsArticulatedId(id) && !CompoundSteamCircuit.Supports(id);
+                        // capacity equally; compounds get a full-size HP rear pair and a larger LP front pair.
+                        bool compoundEngines = CompoundSteamCircuit.Supports(id);
+                        bool equalEngines = WheelArrangement.IsArticulatedId(id) && !compoundEngines;
                         // 3.x: each working bore follows its visible casing (the only sizing mode).
-                        cylinderCalibration.ApplyGeometry(active,WorkingBoreScale,equalEngines);
+                        cylinderCalibration.ApplyGeometry(active,WorkingBoreScale,equalEngines,compoundEngines);
                         Main.Logger.Log("Working cylinder capacity matched to cylinder size: bore x" +
                             string.Join(", x", active.Select(e => WorkingBoreScale(e).ToString("F3"))) +
                             $" on {active.Length} engine(s){EqualEnginesNote(active)}.");

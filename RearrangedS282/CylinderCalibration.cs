@@ -8,7 +8,8 @@ namespace RearrangedS282
 {
     // Per-car native engine instances only. No definitions, ports, stroke, boiler,
     // event counters or shared data are rewritten. Steam flow and chest volume
-    // change only while a simple articulated layout shares its engines equally.
+    // change only while a simple articulated layout shares its engines equally
+    // or a compound sizes its HP and LP pairs.
     internal sealed class CylinderCalibration
     {
         private static readonly FieldInfo Area = Field("pistonArea"), Volume = Field("cylinderVolume"),
@@ -71,6 +72,18 @@ namespace RearrangedS282
             return selected.Select(s => new Base { Stock = s, Bore = bore, Flow = flow, ChestVolume = chest }).ToArray();
         }
 
+        // A compound's HP (rear) pair is a full native-size pair with native flow
+        // and chest, so the boiler draw matches stock. The LP (front) pair takes
+        // LowPressureAreaRatio times that area and chest; its native flow is kept.
+        private static Base[] CompoundBases(Snapshot[] selected)
+        {
+            var main = selected.Single(s => !(s.Engine is ArticulatedRearEngine));
+            float lp = (float)Math.Sqrt(CompoundSteamCycle.LowPressureAreaRatio);
+            return selected.Select(s => ReferenceEquals(s, main)
+                ? new Base { Stock = s, Bore = main.Bore * lp, Flow = main.Flow, ChestVolume = main.ChestVolume * lp * lp }
+                : new Base { Stock = s, Bore = main.Bore, Flow = main.Flow, ChestVolume = main.ChestVolume }).ToArray();
+        }
+
         private static void SetSizing(Snapshot s, float bore, float flow, float chestVolume)
         {
             float area = (float)Math.PI / 4f * bore * bore;
@@ -100,10 +113,11 @@ namespace RearrangedS282
             Math.Abs((float)Area.GetValue(s.Engine) - (float)Math.PI / 4f * s.Engine.cylinderBore * s.Engine.cylinderBore) < .000001f &&
             Math.Abs((float)Volume.GetValue(s.Engine) - (float)Area.GetValue(s.Engine) * s.Engine.pistonStroke * 1000f) < .001f);
 
-        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale,bool equalise=false)
+        internal void ApplyGeometry(ReciprocatingSteamEngine[] engines,Func<ReciprocatingSteamEngine,float> boreScale,bool equalise=false,bool compound=false)
         {
             Restore();
-            var bases=Bases(Select(engines),equalise);
+            if(equalise&&compound)throw new ArgumentException("A compound layout cannot also share its engines equally.");
+            var bases=compound?CompoundBases(Select(engines)):Bases(Select(engines),equalise);
             try
             {
                 foreach(var b in bases)

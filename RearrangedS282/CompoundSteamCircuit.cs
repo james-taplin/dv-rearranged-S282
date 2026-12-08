@@ -142,8 +142,11 @@ namespace RearrangedS282
             Cycle=new CompoundSteamCycle(hp.cylinderBore,main.cylinderBore,hp.pistonStroke,
                 hp.steamChestVolume/1000d,main.steamChestVolume/1000d,hp.throttleMaxFlow,
                 hpSweep*2d,count);
-            Cycle.LowPressure[0]=new CompoundSteamCycle.Stage(main.cylinderBore,main.pistonStroke,main.steamChestVolume/1000d,main.throttleMaxFlow);
-            if(count==2)Cycle.LowPressure[1]=new CompoundSteamCycle.Stage(tender.cylinderBore,tender.pistonStroke,tender.steamChestVolume/1000d,tender.throttleMaxFlow);
+            // LP intake capacity stays at least twice the HP flow (the cycle's own
+            // default) now that the HP pair carries the full native flow.
+            double lpIntake=2d*hp.throttleMaxFlow;
+            Cycle.LowPressure[0]=new CompoundSteamCycle.Stage(main.cylinderBore,main.pistonStroke,main.steamChestVolume/1000d,Math.Max(main.throttleMaxFlow,lpIntake));
+            if(count==2)Cycle.LowPressure[1]=new CompoundSteamCycle.Stage(tender.cylinderBore,tender.pistonStroke,tender.steamChestVolume/1000d,Math.Max(tender.throttleMaxFlow,lpIntake));
             lpRpm=new double[count];lpCocks=new double[count];lpActive=new bool[count];lpCracks=new bool[count];
             Arrangement=id;
             bool restoreStages=pending!=null&&(int?)pending["arrangement"]==id;

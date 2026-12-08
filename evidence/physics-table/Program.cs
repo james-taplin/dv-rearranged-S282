@@ -46,9 +46,18 @@ static class Program
             {
                 var lp = pull.First(e => e.Id == "steamEngine"); var hp = pull.First(e => e.Id == "rearrangedRearSteamEngine");
                 var tenderLp = r.Id == 43 && r.Tender ? r.Engines.FirstOrDefault(e => e.Id == "rearrangedMiddleSteamEngine") : null;
-                res = CompoundRun(hp.Bore, lp.Bore, hp.Stroke, r.Radius, tenderLp?.Bore, r.TenderRadius);
+                double hpBore = hp.Bore, lpBore = lp.Bore;
+                if (hpBore * hpBore / (lpBore * lpBore) < .7)
+                {
+                    // Capture predates full-size HP: rebuild from each casing's bore scale.
+                    hpBore = hp.Bore / Math.Sqrt(RearFraction);
+                    lpBore = lp.Bore * Math.Sqrt(CompoundSteamCycle.LowPressureAreaRatio);
+                    note = "HP/LP rebuilt from casing scales";
+                }
+                res = CompoundRun(hpBore, lpBore, hp.Stroke, r.Radius, tenderLp?.Bore, r.TenderRadius);
                 kind = tenderLp != null ? "compound+tenderLP" : "compound";
-                ratio = (lp.Bore * lp.Bore / (hp.Bore * hp.Bore)).ToString("F2", I);
+                ratio = (lpBore * lpBore / (hpBore * hpBore)).ToString("F2", I);
+                pull = new List<Engine> { new Engine { Cyl = 2, Bore = lpBore }, new Engine { Cyl = 2, Bore = hpBore } };
             }
             else
             {
@@ -91,17 +100,17 @@ static class Program
         return res;
     }
 
-    // As CompoundSteamCircuit.Configure: HP flow and chest are the auxiliary pair's, LP chest the main's,
-    // receiver = 2 x HP sweep, LP intake capacity = 2 x HP flow per LP engine.
+    // As CylinderCalibration.CompoundBases and CompoundSteamCircuit.Configure: full native HP flow and chest,
+    // LP chest x LowPressureAreaRatio, receiver = 2 x HP sweep, LP intake capacity = 2 x HP flow per LP engine.
     static Result CompoundRun(double hpBore, double lpBore, double stroke, double radius, double? tenderLpBore, double tenderRadius)
     {
-        double hpFlow = NativeFlow * RearFraction, hpChest = NativeChestM3 * RearFraction;
+        double hpFlow = NativeFlow, hpChest = NativeChestM3, lpChest = NativeChestM3 * CompoundSteamCycle.LowPressureAreaRatio;
         double receiver = Math.PI * hpBore * hpBore * stroke * 2;
         int count = tenderLpBore.HasValue ? 2 : 1;
         Func<CompoundSteamCycle> make = () =>
         {
-            var c = new CompoundSteamCycle(hpBore, lpBore, stroke, hpChest, NativeChestM3, hpFlow, receiver, count);
-            if (count == 2) c.LowPressure[1] = new CompoundSteamCycle.Stage(tenderLpBore.Value, stroke, NativeChestM3 * RearFraction, hpFlow);
+            var c = new CompoundSteamCycle(hpBore, lpBore, stroke, hpChest, lpChest, hpFlow, receiver, count);
+            if (count == 2) c.LowPressure[1] = new CompoundSteamCycle.Stage(tenderLpBore.Value, stroke, NativeChestM3 * RearFraction, 2 * hpFlow);
             return c;
         };
         var res = new Result();

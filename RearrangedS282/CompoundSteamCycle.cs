@@ -11,6 +11,9 @@ namespace RearrangedS282
     // receives only conserved HP exhaust and HP works against receiver pressure.
     internal sealed class CompoundSteamCycle
     {
+        // LP:HP piston area of a duplex compound, as built Mallets (N&W Y6b 39/25 in
+        // = 2.43, GN L-1 33/21.5 in = 2.36). HP is a full native-size pair.
+        internal const double LowPressureAreaRatio = 2.4;
         internal const double GasConstant = 461.5, Gamma = 4.0 / 3.0;
         internal const double Cv = GasConstant / (Gamma - 1), Cp = Cv + GasConstant;
         internal const double Atmosphere = 100000;
