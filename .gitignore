@@ -429,6 +429,7 @@ evidence/structural-body-tests/*
 !evidence/delta-compatibility-tests/
 !evidence/pacific-hudson-valve-gear/
 !evidence/power-diagnostics-tests/
+!evidence/physics-table/
 !evidence/restored-features-tests/
 !evidence/rolling-audio-tests/
 !evidence/cylinder-casing-tests/

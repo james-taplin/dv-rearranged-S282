@@ -1,3 +1,18 @@
+## 8 December 2026 · Pre-release physics table (read-only diagnostic; committed, not pushed)
+
+`Validate.PhysicsTable.ps1` runs the production CompoundSteamCycle for every layout in a structural capture (default: installed stage2-runtime-checks.json, the 14:36 batch A capture). It assumes 15 bar abs, 300 C, an infinite boiler, and fixed speeds of 5, 30 and 60 km/h at cutoffs 0.75, 0.5 and 0.3. Simple engines exhaust into the open; compounds use the real HP, receiver and LP circuit. Output: `build/physics-table/physics-table.csv`. No physics code changed.
+
+- Cross-check: one stage at 0.75 cutoff gives 247.8 kN against native MeanForceN 250.6 kN (0.989).
+- Stock 2-8-2: 240 kN at start, 145 kN at 30 km/h, 92 kN at 60 km/h, 3.5 kg/s.
+- Three-cylinder 3x498 equals stock area. Conventionals scale with 1/driver radius (stroke is fixed).
+- Simple duplexes run at 1.48-1.66x stock and use 5.2-5.5 kg/s. Simple triplexes run at 2.0-2.2x and use 7.1-7.3 kg/s, beyond stock evaporation.
+- Compounds are weak: 0.67-0.75x stock at start, 0.45x at 60 km/h, 1.8 kg/s, and start pull is under 0.7x grip. HP is the 48% rear pair; LP:HP is 2.07; there is no simpling valve. The Erie tender LP adds about 3%.
+- Gaps:
+  - Turbine (56) and Fat Fellow (57) are missing from the capture.
+  - The Erie row predates its new drivers.
+  - The boiler's pressure drop is not modelled.
+  - The simple-engine model uses the compound cycle, not the native DV engine sim, so only the start pull was cross-checked.
+
 ## 8 December 2026 · Final layout polish: 4-12-2 guide plate, wide-boiler contacts; installed (3.2.x-indev; committed and installed; not pushed, packaged or published)
 
 James's screenshot: the 4-12-2's guide rear plate stood in the lead driver.
