@@ -1,4 +1,4 @@
-## 8 December 2026 · Review batch A: failure-path guards (3.2.x-indev; committed only; not installed, pushed or published)
+## 8 December 2026 · Review batch A: failure-path guards (3.2.x-indev; committed and installed; not pushed or published)
 
 From the release-viability review of the installed 59bdedce build. Guards only: no change to normal behaviour.
 
@@ -11,7 +11,7 @@ From the release-viability review of the installed 59bdedce build. Guards only: 
 - TenderPaint: no Skin Manager base theme → warning and the tender keeps its paint (before: NRE, logged only once per session).
 - BodyLengthPresentation: Fat Fellow pilot/front support lookups give named "Missing ..." errors.
 
-Stage 3, 0 warnings (core 11FD3518...). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness pass; BodyRestore and LocoOwnershipLifecycle pass against the new DLL. LocoOwnershipTeleport fails, but it only exercises LO's own unmodified placement formula (no Rearranged code), so it is not caused by this change. Not installed or seen in game.
+Stage 3, 0 warnings (core 11FD3518...). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness pass; BodyRestore and LocoOwnershipLifecycle pass against the new DLL. LocoOwnershipTeleport fails, but it only exercises LO's own unmodified placement formula (no Rearranged code), so it is not caused by this change. Installed the core DLL only with the game closed; previous core (886C2232) and Settings.xml in `build/install-f66aa743/install-backup`; bridge unchanged. Not seen in game.
 
 ## 8 December 2026 · Fat Fellow info boards follow the air tanks; installed (3.2.x-indev; committed and installed; not pushed or published)
 
