@@ -61,6 +61,51 @@ namespace RearrangedS282
             }
         }
 
+        // James, 8 Dec 2026 (0-12-0): the rear plate cut the rear half of the lead driver. Draw the
+        // plate midway between the first two driver axles. Only the vertices in the plate's end of
+        // the guide mesh move, so the plate keeps its thickness, the bars reach back to it and the
+        // cylinder end, crosshead and motion stay put. The depth is EasyRider's plate slab.
+        private const float ZeroTwelveGuidePlateDepthM = .25f;
+
+        private void MoveZeroTwelveGuidePlate(int id)
+        {
+            if (id != (int)WheelArrangementType.s0120) return;
+            var axles = new[] { firstRightDriveWheel, secondRightDriveWheel, thirdRightDriveWheel,
+                    fourthRightDriveWheel, fifthRightDriveWheel, sixthRightDriveWheel }
+                .Where(w => w != null && w.gameObject.activeInHierarchy)
+                .Select(w => transform.InverseTransformPoint(ResolvePresentedWheel(w).position).z)
+                .OrderByDescending(z => z).Take(2).ToArray();
+            if (axles.Length != 2) return;
+            float target = (axles[0] + axles[1]) * .5f;
+            foreach (var guide in NativeCrossheadGuides())
+            {
+                var filter = guide.GetComponent<MeshFilter>();
+                var source = filter != null ? filter.sharedMesh : null;
+                if (!DrawnMesh.TryZRange(source, out float meshRear, out _)) continue;
+                var plateCentre = new Vector3(0f, 0f, meshRear + GuideRearPlateM * .5f);
+                float move = target - transform.InverseTransformPoint(guide.TransformPoint(plateCentre)).z;
+                var offset = guide.InverseTransformVector(transform.TransformVector(Vector3.forward * move));
+                var vertices = source.vertices;
+                // Drawn vertices only: LOD1 guides carry the whole LOD1 body buffer.
+                var drawn = new HashSet<int>(Enumerable.Range(0, source.subMeshCount).SelectMany(source.GetTriangles));
+                foreach (int i in drawn)
+                    if (vertices[i].z <= meshRear + ZeroTwelveGuidePlateDepthM) vertices[i] += offset;
+                var copy = Instantiate(source);
+                copy.name = "[0-12-0 guide plate] " + source.name;
+                copy.vertices = vertices;
+                copy.RecalculateBounds();
+                // Undone with the other guide-plate mesh copies on every switch.
+                inspectionRestore.Add(() =>
+                {
+                    if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = source;
+                    Destroy(copy);
+                });
+                filter.sharedMesh = copy;
+                Main.Logger.Log("Crosshead guide " + guide.name + " rear plate moved " + move.ToString("F3") +
+                    " m to z" + target.ToString("F2") + ", between the first two drivers.");
+            }
+        }
+
         private void ShortenCrossheadGuides()
         {
             if (guideAdvanceM != 0f)

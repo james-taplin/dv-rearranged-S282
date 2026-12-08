@@ -2,6 +2,10 @@
 
 From James's outlined screenshots: a slab the width of the frame box (1.03 m), .22 m deep (y 1.70..1.92), in the boiler supports' finish, from the leaning front face of the firebox (rear end native z 2.50 to 2.62, just inside it) to z 9.05, its front end sloping up over .28 m; the ends follow the boiler length (`ThreeCylinderBodyCut.AddSlab`). Sizes are estimated from the screenshots, and the slope is up under the smokebox, as James confirmed. Stage 3 built (`build/slab/RearrangedS282.dll`); not seen in game.
 
+## 8 December 2026 · 0-12-0 guide plate between the first two drivers (3.2.x-indev; committed only; not built, installed, pushed or published)
+
+James's screenshot: the rear guide plate cut the rear half of the lead driver. `MoveZeroTwelveGuidePlate` now draws only the plate end of the four 0-12-0 guide meshes midway between the first two driver axles; the slide bars lengthen to meet it and the cylinder end, crosshead and motion are unchanged. James asked for no build today, so this has not been compiled, tested or seen in game.
+
 ## 7 December 2026 · Short and Long tender info boards in the stock position (3.2.x-indev; committed only; not installed, pushed or published)
 
 The boards now sit low and toward the rear, as on the stock tender. The mod moves the anchors when a Short or Long tender starts (`TenderPlates`), so the installed 1.0.5 packs need no change; the pack build source has the same numbers for the next export (not re-exported: no Unity 2019 project here). Stage 3 built (`build/plates/RearrangedS282.dll`); not seen in game.
