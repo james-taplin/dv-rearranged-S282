@@ -258,7 +258,7 @@ namespace RearrangedS282
             }
 
             // Before the front parts leave the split body, where both detail levels are found.
-            MoveFatFellowFrontGuidePlate((int)kind);
+            MoveFrontEngineGuidePlate((int)kind);
             foreach (var part in new[] { driveL, driveR }.Concat(frontStatic).Concat(colliders))
                 MoveArticulatedPart(part, articulatedFrontRoot);
             UpdateMalletSparks();

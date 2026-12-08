@@ -81,14 +81,14 @@ namespace RearrangedS282
                 if (TryGuidePlateZ(guide, out float plateZ)) MoveGuidePlate(guide, target - plateZ);
         }
 
-        // James, 8 Dec 2026 (Fat Fellow): the front engine's rear plate comes back 10 cm clear of
-        // its lead driver, into the gap before the second. The rear engine's guides are separate.
-        private const float FatFellowFrontGuidePlateBackM = .10f;
+        // James, 8 Dec 2026 (Fat Fellow and 0-6-6-0): the front engine's rear plate comes back 10 cm
+        // clear of its lead driver, into the gap before the second. The rear engine's guides are separate.
+        private const float FrontEngineGuidePlateBackM = .10f;
 
-        private void MoveFatFellowFrontGuidePlate(int id)
+        private void MoveFrontEngineGuidePlate(int id)
         {
-            if (!WheelArrangement.IsFatFellow(id)) return;
-            foreach (var guide in NativeCrossheadGuides().ToList()) MoveGuidePlate(guide, -FatFellowFrontGuidePlateBackM);
+            if (!WheelArrangement.IsFatFellow(id) && id != (int)WheelArrangementType.s0660) return;
+            foreach (var guide in NativeCrossheadGuides().ToList()) MoveGuidePlate(guide, -FrontEngineGuidePlateBackM);
         }
 
         // Car z of the middle of the guide's rear plate.
