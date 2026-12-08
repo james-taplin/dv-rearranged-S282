@@ -39,9 +39,10 @@ namespace RearrangedS282
             // the Fat Fellow widens its native door to the barrel radius.
             if (widenedDoor && Math.Abs(cx) < .2f && Math.Abs(cy - AxisY) < .25f && cz > 10.4f)
                 return new Fit { Kind = Kind.ScaleAboutAxis, Scale = (ShellRadius + g) / ShellRadius };
-            // Funnels, ears, door nuts: on top of the barrel, lift with the crown.
+            // Funnels, ears, door nuts: on top of the barrel, lift with the crown and widen across the car
+            // as the shell does circumferentially (1 + g/R), so a funnel base fills the widened opening.
             if (straddles && minY > AxisY + .5f)
-                return new Fit { Kind = Kind.Lift, Y = g, Scale = 1f };
+                return new Fit { Kind = Kind.Lift, Y = g, Scale = (ShellRadius + g) / ShellRadius };
             // Two-sided plates in one mesh (smoke deflectors): each side moves out by the growth.
             float halfWidth = Math.Max(-minX, maxX);
             if (straddles && halfWidth > .9f && minY < AxisY + .6f && maxY > 1.9f)

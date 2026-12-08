@@ -103,7 +103,7 @@ internal static class Program
         AddOnFit.Fit F(float x0, float y0, float z0, float x1, float y1, float z1, bool wide = true, bool door = true) =>
             AddOnFit.Classify(x0, y0, z0, x1, y1, z1, wide, door);
         var funnel = F(-.47f, 3.16f, 9.32f, .47f, 3.90f, 10.26f);
-        Check(funnel.Kind == AddOnFit.Kind.Lift && Near(funnel.Y, .075f), "S118 funnel lifts with the barrel crown");
+        Check(funnel.Kind == AddOnFit.Kind.Lift && Near(funnel.Y, .075f) && Near(funnel.Scale, .945f / .87f), "S118 funnel lifts and widens with the barrel crown");
         var nuts = F(-.09f, 3.37f, 10.68f, .09f, 3.41f, 10.70f);
         Check(nuts.Kind == AddOnFit.Kind.Lift && Near(nuts.Y, .075f), "Extra Lamps door nuts lift with the crown");
         var door = F(-.87f, 1.73f, 10.57f, .87f, 3.47f, 11.25f);

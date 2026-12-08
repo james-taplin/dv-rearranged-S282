@@ -1,3 +1,10 @@
+## 8 December 2026 · Fat Fellow front support under the smokebox; Car Changer crown parts widen (3.2.x-indev; committed only; not installed, pushed or published)
+
+- James: the native front support plate (s282a_front_boiler_support, native centre z 10.52, y 1.41, 1.39 x 0.89 x 0.07 m) had not moved forward with the smokebox front; the 91f82ed6/115a5495 fit rebuilt it 0.35 m deep and 1.5x wide at car z 11.10, inside the front cylinder bay, clipping the casings. It now keeps its native size and moves by `BodyAdvance` (2.03 m), as the smokebox door does.
+- Cruzer short funnel on wide boilers left a ring: the shell opening widens by 1 + g/R. `AddOnFit` crown parts (funnels, ears, door nuts) now also scale across the car by (0.87 + g)/0.87 after the 3fc3bd9f lift. Deflectors keep their outward spread only; doors keep their axis scale.
+
+Stage 3, 0 warnings. BodyLength (funnel scale check added), StructuralMatrix, RadioSettings, StructuralReadiness, BodyRestore, ArticulatedPipework pass. Plate clearance to the lead truck and pilot not measured offline. Not installed or seen in game.
+
 ## 8 December 2026 · Car Changer add-ons carried generically; wide-boiler fit (3.2.x-indev; committed only; not installed, pushed or published)
 
 Cause (code and bundle inspection): Car Changer instantiates the config BodyPrefab itself as `_body`; `CarriedParts` only yielded its children. Loco Tweaks (installed 1.1.0 and 1.2.2) puts the mesh on that root for both smoke deflectors and smokebox doors 1/2, so they never moved. S282 Extra Lamps (triple/centre lamps, door nuts) is also Car Changer but was not on the 16-ID whitelist, so its housings stayed at the stock station. On the Fat Fellow/Turbine nothing followed the 75 mm barrel growth.

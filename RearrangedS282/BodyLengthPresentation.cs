@@ -226,7 +226,8 @@ namespace RearrangedS282
                 var fit=AddOnFit.Classify(bounds.min.x,bounds.min.y,bounds.min.z,bounds.max.x,bounds.max.y,bounds.max.z,wide,fatFellow);
                 switch(fit.Kind)
                 {
-                    case AddOnFit.Kind.Lift:case AddOnFit.Kind.Radial:Move(car,part,new Vector3(fit.X,fit.Y,0f));break;
+                    case AddOnFit.Kind.Lift:Move(car,part,new Vector3(0f,fit.Y,0f));ScaleAddOn(car,part,Vector3.zero,new Vector3(fit.Scale,1f,1f));break;
+                    case AddOnFit.Kind.Radial:Move(car,part,new Vector3(fit.X,fit.Y,0f));break;
                     case AddOnFit.Kind.SpreadX:ScaleAddOn(car,part,new Vector3(0f,0f,0f),new Vector3(fit.Scale,1f,1f));break;
                     case AddOnFit.Kind.ScaleAboutAxis:ScaleAddOn(car,part,new Vector3(0f,AddOnFit.AxisY,0f),new Vector3(fit.Scale,fit.Scale,fit.Scale));break;
                 }

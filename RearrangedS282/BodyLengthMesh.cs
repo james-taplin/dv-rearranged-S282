@@ -82,17 +82,12 @@ namespace RearrangedS282
                 }
                 if (WheelArrangement.IsFatFellow(layout.Arrangement) && part == "s282a_front_boiler_support")
                 {
-                    // The native plate sits ahead of the cylinders and stops
-                    // short of their inner faces. Fit that plate to the cylinder
-                    // bay and the wider boiler using its drawn bounds in each LOD.
+                    // James, 8 Dec 2026: the plate belongs under the smokebox front. It travels with
+                    // the smokebox (BodyAdvance, as the door does) at its native size; the earlier fit
+                    // to the cylinder bay left it behind the front casings, clipping them.
                     var saddle = new IslandReader(input).Extract(new HashSet<int>(input.triangles));
                     owned.Add(saddle);
-                    var from = saddle.bounds.center;
-                    var station = new Vector3(0f, from.y + .04f,
-                        layout.BodyAdvance + 8.67f + BodyPhysicsProfile.FatFellowCylinderLeadM);
-                    var fit = Matrix4x4.Translate(station) * Matrix4x4.Scale(new Vector3(1.50f, 1f, .35f / saddle.bounds.size.z))
-                        * Matrix4x4.Translate(-from);
-                    Transform(saddle, toCar.inverse * fit);
+                    Transform(saddle, toCar.inverse * Matrix4x4.Translate(new Vector3(0f, 0f, layout.BodyAdvance)));
                     saddle.name = "Rearranged Fat Fellow smokebox support";
                     owned.Remove(saddle);
                     return saddle;
