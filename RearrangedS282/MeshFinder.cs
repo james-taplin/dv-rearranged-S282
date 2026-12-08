@@ -43,14 +43,6 @@ namespace RearrangedS282
                 name!="s282_locomotive_smokebox_door_LOD1"&&name!="s282_headlight_glass")
                 throw new InvalidOperationException("Unmeasured unreadable body mesh: "+name);
             if(bodyExports.TryGetValue(name,out var cached))return cached;
-            // AssetStudio never overwrites: with name.obj present it writes name_#N.obj
-            // and the first export ever made would be read forever. Remove earlier
-            // exports so this session reads its own, as for the retarget rods.
-            foreach(var stale in Directory.Exists(exportPathFull)?Directory.GetFiles(exportPathFull,name+"*.obj"):Array.Empty<string>())
-            {
-                var file=Path.GetFileNameWithoutExtension(stale);
-                if(file==name||file.StartsWith(name+"_#",StringComparison.Ordinal))File.Delete(stale);
-            }
             generateMeshFromGameFiles(name);
             var readable=new OBJLoader().Load(Path.Combine(exportPathFull,name+".obj"));
             if(readable==null||!readable.isReadable||readable.vertexCount==0)
@@ -299,6 +291,17 @@ namespace RearrangedS282
 		//and puts it into an OBJ file for us to load later
 		private void generateMeshFromGameFiles(string meshName)
 		{
+			// AssetStudio never overwrites: with name.obj present it writes name_#N.obj
+			// and the first export ever made would be read forever. Remove earlier
+			// exports of this mesh so every caller reads the one made now.
+			foreach (var stale in Directory.Exists(exportPathFull) ? Directory.GetFiles(exportPathFull, meshName + "*.obj") : Array.Empty<string>())
+			{
+				var file = Path.GetFileNameWithoutExtension(stale);
+				if (file != meshName && !file.StartsWith(meshName + "_#", StringComparison.Ordinal)) continue;
+				try { File.Delete(stale); }
+				catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+				{ Main.Logger.Warning("Could not remove the earlier mesh export " + stale + ": " + ex.Message); }
+			}
 			using var process = new System.Diagnostics.Process { StartInfo = exportPaths.CreateStartInfo(meshName) };
 			try { process.Start(); }
 			catch (Win32Exception ex)

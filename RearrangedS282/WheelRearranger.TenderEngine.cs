@@ -27,6 +27,7 @@ namespace RearrangedS282
         private const float TenderDriverWeightShare = .8f, TenderEngineFriction = .24f;
 
         private TrainCar tenderEngineCar;
+        private TrainCar reversedTenderReported;
         private BigMalletLayout tenderLayout;
         private float tenderNativeCylinderFront;
         private readonly Dictionary<Transform, Matrix4x4> tenderStaticMaps = new Dictionary<Transform, Matrix4x4>();
@@ -128,8 +129,19 @@ namespace RearrangedS282
             TrainCar wanted = null;
             if (car != null && poweredTenderSelected && tenderLayout != null && articulatedSimulation != null && !car.derailed)
             {
-                var other = car.rearCoupler != null && car.rearCoupler.coupledTo != null ? car.rearCoupler.coupledTo.train : null;
-                if (IsS282Tender(other) && !other.derailed) wanted = other;
+                var coupled = car.rearCoupler != null ? car.rearCoupler.coupledTo : null;
+                var other = coupled != null ? coupled.train : null;
+                if (IsS282Tender(other) && !other.derailed)
+                {
+                    // Engine placement and the kept trailing wheelset assume the tender's
+                    // front faces the loco. A reversed tender runs unpowered instead.
+                    if (coupled == other.frontCoupler) { wanted = other; reversedTenderReported = null; }
+                    else if (!ReferenceEquals(reversedTenderReported, other))
+                    {
+                        reversedTenderReported = other;
+                        Main.Logger.Warning($"Erie triplex tender {other.ID} is coupled rear-first; its tender engine stays off until it is turned.");
+                    }
+                }
             }
             if (wanted != tenderEngineCar || wanted == null && !ReferenceEquals(tenderEngineCar, null))
             {

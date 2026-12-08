@@ -346,7 +346,8 @@ namespace RearrangedS282
         {
             if(released) return; released=true; active=false;
             if(authority) replication?.Clear();
-            if(car!=null) GroupSlipEffects.Release(car);
+            // Also when the car is already destroyed: the static slip state must not keep its key.
+            if(!ReferenceEquals(car,null)) GroupSlipEffects.Release(car);
             if(simulation?.Flow!=null && Flows.TryGetValue(simulation.Flow,out var flowOwner) && ReferenceEquals(flowOwner,this))
                 Flows.Remove(simulation.Flow);
             if(car?.SimController?.drivingForce!=null && Forces.TryGetValue(car.SimController.drivingForce,out var owner) && ReferenceEquals(owner,this))

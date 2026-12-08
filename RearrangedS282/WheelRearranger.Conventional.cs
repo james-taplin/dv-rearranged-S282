@@ -613,6 +613,14 @@ namespace RearrangedS282
                     var wheelTransform = wheel.wheelTransform; var axis = wheel.localRotationAxis;
                     restore.Add(() => { if (wheel != null) { wheel.wheelTransform = wheelTransform; wheel.localRotationAxis = axis; } });
                 }
+                // Carrying-wheel radii: SetupRearBogie (0.575 -> 0.529) and ShowFourLeadingWheels
+                // (0.355 -> 0.44375) edit them in place. The powered radii belong to B99PhysicsState.
+                foreach (var rotater in car.GetComponentsInChildren<WheelRotationViaCode>(true))
+                {
+                    if (DeltaTrailingTruckCompatibility.IsPresentation(rotater.transform) || ArticulatedEffects.IsOwnedPresentation(rotater.transform)) continue;
+                    float radius = rotater.wheelRadius;
+                    restore.Add(() => { if (rotater != null) rotater.wheelRadius = radius; });
+                }
                 // Native component-owned arrays replaced by the original setup.
                 var fieldNames = new HashSet<string> { "transformsToRotate", "brakeRenderers", "wheelSparks", "sparkAnchors", "sparks", "chainCouplerPosition", "hosesPosition" };
                 foreach (var component in car.GetComponentsInChildren<MonoBehaviour>(true).Where(c => c != null))

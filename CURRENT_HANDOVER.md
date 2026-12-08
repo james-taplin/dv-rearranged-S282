@@ -1,3 +1,16 @@
+## 8 December 2026 · Review batch B: carrying-wheel radii, mesh exports, reversed tender, slip state (3.2.x-indev; committed only; not installed, pushed or published)
+
+From the release-viability review. Behaviour fixes; each needs an in-game look.
+
+- Carrying-wheel radii: SetupRearBogie (trailing 0.575 -> 0.529) and ShowFourLeadingWheels (pony 0.355 -> 0.44375) edit `WheelRotationViaCode.wheelRadius` in place, and the geometry snapshots did not record it. Converting back to stock left the stock trailing wheel spinning ~9% fast for the session (and, via a 4-x-x, the pony ~20% slow until a layout hid the leading wheels). `GeometryState` now records and restores every carrying-wheel radius (presentations excluded; powered radii stay with B99PhysicsState). Stock restores 0.575; conversions restore the prepared 0.529/0.355 baseline before reshaping, as before.
+- Mesh exports: the earlier `name.obj`/`name_#N.obj` cleanup now runs inside `generateMeshFromGameFiles`, so every export (rods, retarget, duplex main rod, body) reads the file made now instead of the first ever exported, and `name_#N.obj` no longer piles up in the assets folder each launch. A locked old file logs a warning and is left (old behaviour) instead of failing the conversion.
+- Erie tender engine: attaches only when the tender's front coupler is the one coupled to the loco. A tender coupled rear-first runs unpowered, with one warning per tender, until turned (before: the engine was drawn and the wrong wheelset kept at the wrong end).
+- IndependentDrive.Release: releases the static slip-effect state even when the car is already destroyed.
+
+Stage 3, 0 warnings (core 607554B3...). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness, ArticulatedPipework, ExporterPaths, IndependentMultiplayer, IndependentSettling pass; BodyRestore passes against the new DLL. TriplexTenderIntegration could not run: its fixture points at removed build/runtime-trial-1.22.x DLLs. Not installed or seen in game.
+
+Check in game: stock 2-8-2 trailing wheel speed after converting away and back; a 4-x-x then stock, pony wheel speed; asset-folder `*_#*.obj` count across two launches; an Erie with its tender turned.
+
 ## 8 December 2026 · Review batch E: hygiene (3.2.x-indev; committed only; not installed, pushed or published)
 
 From the release-viability review. No behaviour change except log text and one picker label.
