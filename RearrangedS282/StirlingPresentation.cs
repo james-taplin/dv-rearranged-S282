@@ -170,13 +170,13 @@ namespace RearrangedS282
         // ([car plate anchor1/2], car X±1.004 Y1.995 Z7.946); keep them there.
         private void FitPlates(TrainCar car)
         {
-            foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
+            foreach (string name in PlateAnchors.Names)
             {
                 var anchor = car.transform.Find(name);
                 if (anchor == null) continue;
-                var local = anchor.localPosition;
-                restore.Add(() => { if (anchor != null) anchor.localPosition = local; });
-                anchor.position = car.transform.TransformPoint(FitReservoirPoint(car.transform.InverseTransformPoint(anchor.position)));
+                var native = PlateAnchors.Native(PlateAnchors.Side(car.transform, anchor));
+                restore.Add(() => PlateAnchors.RestoreNative(car != null ? car.transform : null, anchor));
+                PlateAnchors.Set(car.transform, anchor, FitReservoirPoint(native));
             }
         }
 

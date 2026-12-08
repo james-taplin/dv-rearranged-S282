@@ -47,10 +47,15 @@ namespace RearrangedS282
                     }
                 }
             }
-            foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
+            // Absolute from the native anchor (keeps the current z, which the body layout owns), so a
+            // repeated or stale application cannot stack the raise.
+            foreach (string name in PlateAnchors.Names)
             {
                 var anchor = transform.Find(name);
-                if (anchor != null) RaiseOntoRunningBoard(anchor, Mathf.Sign(transform.InverseTransformPoint(anchor.position).x));
+                if (anchor == null) continue;
+                float side = PlateAnchors.Side(transform, anchor);
+                PlateAnchors.Set(transform, anchor, new Vector3(side * (PlateAnchors.NativeX + HighSpeedTankOutboardM),
+                    PlateAnchors.NativeY + HighSpeedTankLiftM, PlateAnchors.Current(transform, anchor).z));
             }
         }
 

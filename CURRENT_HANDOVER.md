@@ -1,3 +1,11 @@
+## 8 December 2026 · Info boards placed absolutely (3.2.x-indev; committed)
+
+James saw one or two arrangements in the sweeps with their info boards floating mid-boiler. Cause (from code, not reproduced): every plate placement was relative to the current anchor pose, and the body-length (Fat Fellow z, Turbine) and Stirling presentations restored the anchors to the pose captured when they ran, which could already include the multiplex/high-speed raise. A following conversion could restore that stale raised pose and raise again (+0.49 m each time), or leave a non-raising layout with a raised board.
+
+New `PlateAnchors` (native anchor X±1.004 Y1.995 Z7.946). The raise sets x/y absolutely (native +0.14 out, +0.49 up) and keeps z; the Fat Fellow sets z = MapZ(native z) and keeps x/y; the Turbine and Stirling fits start from the native anchor. Their restores now return to the native anchor, never a captured pose. Order-independent and idempotent.
+
+Stage 3 0 warnings (Stirling variant also builds). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness, BodyRestore, ArticulatedPipework, SteamPipes, ExpressMountain pass. No fixture drives repeated conversions over the plates; check in a sweep.
+
 ## 8 December 2026 · Fat Fellow front support under the smokebox; Car Changer crown parts widen (3.2.x-indev; committed only; not installed, pushed or published)
 
 - James: the native front support plate (s282a_front_boiler_support, native centre z 10.52, y 1.41, 1.39 x 0.89 x 0.07 m) had not moved forward with the smokebox front; the 91f82ed6/115a5495 fit rebuilt it 0.35 m deep and 1.5x wide at car z 11.10, inside the front cylinder bay, clipping the casings. It now keeps its native size and moves by `BodyAdvance` (2.03 m), as the smokebox door does.

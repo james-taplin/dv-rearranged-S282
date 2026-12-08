@@ -91,6 +91,12 @@ namespace RearrangedS282
             var mesh=BodyLengthMesh.Resize(original,car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix,layout,part);
             if(mesh!=original){owned.Add(mesh);restore.Add(()=>{if(filter!=null)filter.sharedMesh=original;});filter.sharedMesh=mesh;}
         }
+        // Number plates: absolute placement; restore to the native anchor, never a captured (possibly raised) pose.
+        private void SetPlate(TrainCar car,Transform plate,Vector3 carPoint)
+        {
+            restore.Add(()=>PlateAnchors.RestoreNative(car!=null?car.transform:null,plate));
+            PlateAnchors.Set(car.transform,plate,carPoint);
+        }
         private void Move(TrainCar car,Transform part,float delta)
             => Move(car, part, Vector3.forward * delta);
 
@@ -163,12 +169,12 @@ namespace RearrangedS282
                     new Vector3(0f, WideBoilerBarrel.RadialGrowth, layout.BodyAdvance));
                 Move(car, car.transform.Find("LocoS282A_Particles/SteamSmoke"), layout.BodyAdvance);
                 Move(car, car.transform.Find("LocoS282A_Body/Static_LOD0/s282_gauge_lubricator_glass"), layout.BodyAdvance);
-                foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
+                foreach (string name in PlateAnchors.Names)
                 {
                     var plate = car.transform.Find(name);
                     if (plate == null) continue;
-                    float z = car.transform.InverseTransformPoint(plate.position).z;
-                    Move(car, plate, layout.MapZ(z) - z);
+                    var p = PlateAnchors.Current(car.transform, plate);
+                    SetPlate(car, plate, new Vector3(p.x, p.y, layout.MapZ(PlateAnchors.NativeZ)));
                 }
             }
             if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
@@ -182,13 +188,11 @@ namespace RearrangedS282
                     float y = car.transform.InverseTransformPoint(outlet).y;
                     Move(car, smoke, Vector3.up * (TurbineBodyFit.StackPlumeY - y));
                 }
-                foreach (string name in new[] { "[car plate anchor1]", "[car plate anchor2]" })
+                foreach (string name in PlateAnchors.Names)
                 {
                     var plate = car.transform.Find(name);
                     if (plate == null) continue;
-                    var native = car.transform.InverseTransformPoint(plate.position);
-                    if (native.x != 0f)
-                        Move(car, plate, TurbineBodyFit.ReservoirPlatePosition(native) - native);
+                    SetPlate(car, plate, TurbineBodyFit.ReservoirPlatePosition(PlateAnchors.Native(PlateAnchors.Side(car.transform, plate))));
                 }
             }
 #endif
