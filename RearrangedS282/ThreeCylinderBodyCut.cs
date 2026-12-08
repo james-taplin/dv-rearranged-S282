@@ -90,6 +90,110 @@ namespace RearrangedS282
             return result;
         }
 
+        // James, 8 Dec 2026: every multiplex has a thick slab along the underside of the boiler, in the
+        // supports' finish: the width of the frame box, from the front of the firebox forward, its front
+        // end sloping up (measured off their outlined side view). Native body z; callers map them.
+        internal const float SlabBottom = 1.70f, SlabTop = 1.92f, SlabRearBottomZ = 2.50f, SlabRearTopZ = 2.62f, SlabFrontZ = 9.05f, SlabSlope = .28f;
+        // The firebox front face leans: z2.575 at the slab's foot to z2.69 at its head (native LMS LOD0).
+        // The rear end leans with it, a few centimetres inside. Sides stand 2 mm proud of the frame box.
+        internal const float SlabHalfWidth = BoxHalfWidth + .002f;
+
+        internal static Result AddSlab(TrainCar car, float rear, float rearTop, float front)
+        {
+            var result = new Result();
+            var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
+            if (body == null || !(front - rear > SlabSlope + .2f)) return result;
+            foreach (int lod in new[] { 0, 1 })
+            {
+                var level = body.Find("Static_LOD" + lod);
+                var root = level != null ? level.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) : null;
+                var filter = root != null ? root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_body") : null;
+                var original = filter != null ? filter.sharedMesh : null;
+                if (original == null || !original.isReadable) continue;
+                var copy = Slab(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, rear, rearTop, front);
+                if (copy == null) continue;
+                filter.sharedMesh = copy;
+                result.Plates++;
+                result.Add(() => { if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original; Object.Destroy(copy); });
+            }
+            return result;
+        }
+
+        private static Mesh Slab(Mesh source, Matrix4x4 toCar, float rear, float rearTop, float front)
+        {
+            var vertices = source.vertices;
+            // The frame box's side wall gives the finish (the cut keeps its rear part on every layout).
+            int sample = -1;
+            for (int i = 0; i < vertices.Length && sample < 0; i++)
+            {
+                var p = toCar.MultiplyPoint3x4(vertices[i]);
+                if (Mathf.Abs(Mathf.Abs(p.x) - BoxHalfWidth) < .01f && Mathf.Abs(p.y - BoxBottom) < Tolerance) sample = i;
+            }
+            if (sample < 0) return null;
+            int sub = -1;
+            for (int s = 0; s < source.subMeshCount && sub < 0; s++) if (source.GetTriangles(s).Contains(sample)) sub = s;
+            if (sub < 0) return null;
+
+            var normals = new List<Vector3>(); source.GetNormals(normals);
+            var tangents = new List<Vector4>(); source.GetTangents(tangents);
+            var colors = new List<Color>(); source.GetColors(colors);
+            var uvs = new List<Vector2>[4];
+            for (int c = 0; c < 4; c++) { uvs[c] = new List<Vector2>(); source.GetUVs(c, uvs[c]); }
+            var list = new List<Vector3>(vertices);
+            var faces = new List<int>(source.GetTriangles(sub));
+            var toMesh = toCar.inverse;
+            var normalToMesh = toCar.transpose;
+            foreach (var quad in SlabQuads(rear, rearTop, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized))
+            {
+                var tangent = toMesh.MultiplyVector(Mathf.Abs(quad.CarNormal.x) > .5f ? Vector3.forward : Vector3.right).normalized;
+                int start = list.Count;
+                foreach (var p in quad.Points)
+                {
+                    list.Add(p);
+                    if (normals.Count > 0) normals.Add(quad.Normal);
+                    if (tangents.Count > 0) tangents.Add(new Vector4(tangent.x, tangent.y, tangent.z, 1f));
+                    if (colors.Count > 0) colors.Add(colors[sample]);
+                    for (int ch = 0; ch < 4; ch++) if (uvs[ch].Count > 0) uvs[ch].Add(uvs[ch][sample]);
+                }
+                foreach (int k in quad.Order) faces.Add(start + k);
+            }
+            var copy = Object.Instantiate(source);
+            copy.name = "Boiler slab " + source.name;
+            if (list.Count > 65535) copy.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            copy.SetVertices(list);
+            if (normals.Count > 0) copy.SetNormals(normals);
+            if (tangents.Count > 0) copy.SetTangents(tangents);
+            if (colors.Count > 0) copy.SetColors(colors);
+            for (int ch = 0; ch < 4; ch++) if (uvs[ch].Count > 0) copy.SetUVs(ch, uvs[ch]);
+            copy.SetTriangles(faces, sub);
+            copy.RecalculateBounds();
+            return copy;
+        }
+
+        internal static List<PlateQuad> SlabQuads(float rear, float rearTop, float front, Func<Vector3, Vector3> toMesh, Func<Vector3, Vector3> normalToMesh)
+        {
+            var quads = new List<PlateQuad>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 carNormal)
+            {
+                var points = new[] { toMesh(a), toMesh(b), toMesh(c), toMesh(d) };
+                var normal = normalToMesh(carNormal);
+                bool flip = Vector3.Dot(Vector3.Cross(points[1] - points[0], points[2] - points[0]), normal) < 0f;
+                quads.Add(new PlateQuad { Points = points, Normal = normal, CarNormal = carNormal,
+                    Order = flip ? new[] { 0, 2, 1, 0, 3, 2 } : new[] { 0, 1, 2, 0, 2, 3 } });
+            }
+            float w = SlabHalfWidth, toe = front - SlabSlope;
+            Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
+            foreach (float side in new[] { -1f, 1f })
+                Quad(P(side * w, SlabBottom, rear), P(side * w, SlabTop, rearTop), P(side * w, SlabTop, front), P(side * w, SlabBottom, toe), Vector3.right * side);
+            Quad(P(-w, SlabBottom, rear), P(w, SlabBottom, rear), P(w, SlabBottom, toe), P(-w, SlabBottom, toe), Vector3.down);
+            Quad(P(-w, SlabTop, rearTop), P(w, SlabTop, rearTop), P(w, SlabTop, front), P(-w, SlabTop, front), Vector3.up);
+            Quad(P(-w, SlabBottom, rear), P(w, SlabBottom, rear), P(w, SlabTop, rearTop), P(-w, SlabTop, rearTop),
+                new Vector3(0f, rearTop - rear, SlabBottom - SlabTop).normalized);
+            Quad(P(-w, SlabBottom, toe), P(w, SlabBottom, toe), P(w, SlabTop, front), P(-w, SlabTop, front),
+                new Vector3(0f, -SlabSlope, SlabTop - SlabBottom).normalized);
+            return quads;
+        }
+
         private static Mesh Cut(Mesh source, Matrix4x4 toCar, float cutZ, IList<(float Rear, float Front)> plateSpans, bool trapezoids, out int plates)
         {
             plates = 0;

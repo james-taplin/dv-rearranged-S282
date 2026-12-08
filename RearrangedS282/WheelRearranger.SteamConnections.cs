@@ -18,7 +18,7 @@ namespace RearrangedS282
         private SteamPipePresentation steamPresentation;
         // James, 2 Dec 2026: the articulated route's opening in the native frame box
         // (ArticulatedSteamRoute.FrameBoxOpening, cut by ThreeCylinderBodyCut).
-        private ThreeCylinderBodyCut.Result steamFrameCut;
+        private ThreeCylinderBodyCut.Result steamFrameCut, steamBoilerSlab;
         private bool steamSuspended = true;
         private int steamExpected;
 
@@ -157,7 +157,14 @@ namespace RearrangedS282
                 steamPresentation.Initialize(steamBody, loco, cylinders.ToArray(), steamNative.ToArray(), articulation);
                 foreach (var renderer in legacy) { steamHidden.Add((renderer, renderer.enabled)); renderer.enabled = false; }
                 steamSuspended = false;
-                if (articulated) OpenFrameBoxForSteam();
+                if (articulated)
+                {
+                    OpenFrameBoxForSteam();
+                    Func<float, float> map = BodyLayout != null ? (Func<float, float>)BodyLayout.MapZ : z => z;
+                    steamBoilerSlab = ThreeCylinderBodyCut.AddSlab(loco, map(ThreeCylinderBodyCut.SlabRearBottomZ),
+                        map(ThreeCylinderBodyCut.SlabRearTopZ), map(ThreeCylinderBodyCut.SlabFrontZ));
+                    Main.Logger.Log($"Steam connections: boiler slab z{map(ThreeCylinderBodyCut.SlabRearBottomZ):F2}..{map(ThreeCylinderBodyCut.SlabFrontZ):F2} on {steamBoilerSlab.Plates} body LOD(s).");
+                }
                 explosionMaterials?.Refresh(steamPresentation.Renderers);
                 Main.Logger.Log("Steam connections: " + WheelArrangement.WheelArrangementNames[id] + "; " + steamExpected +
                     " cylinder sockets; " + (articulated ? steamPresentation.ArticulatedFamily + " (rigid sections, ball joints, posed links)"
@@ -201,6 +208,7 @@ namespace RearrangedS282
         private void SuspendSteamConnections()
         {
             steamSuspended = true;
+            steamBoilerSlab?.Restore(); steamBoilerSlab = null;
             steamFrameCut?.Restore(); steamFrameCut = null;
             RestoreSteamSources();
             if (steamPresentation != null)
