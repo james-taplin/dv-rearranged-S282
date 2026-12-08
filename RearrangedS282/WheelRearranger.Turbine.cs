@@ -28,6 +28,8 @@ namespace RearrangedS282
         private ExplosionModelHandler turbineExplosion;
         private ThreeCylinderFrontSteps.Result turbineToolboxLids;
 
+        private TurbineCylinderCocks turbineCocks;
+
         private void ApplyTurbine()
         {
             var move = transform.TransformVector(Vector3.back * TurbineBodyFit.DriverSetback);
@@ -38,6 +40,7 @@ namespace RearrangedS282
             // Before anything else binds LODs: its restore must nest outside theirs.
             ApplyTurbineLeadAxle();
             ApplyTurbineMotion();
+            turbineCocks = TurbineCylinderCocks.Remove(loco);
             ShapeTurbineCouplingRods();
             HangTurbineBrakeLinks();
 
@@ -481,6 +484,8 @@ namespace RearrangedS282
 
         private void SuspendTurbine()
         {
+            if (turbineCocks != null) turbineCocks.Release();
+            turbineCocks = null;
             turbineToolboxLids?.Restore();
             turbineToolboxLids = null;
             turbineDrive?.Release();
