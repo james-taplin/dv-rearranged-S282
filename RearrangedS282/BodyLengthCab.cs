@@ -61,6 +61,9 @@ namespace RearrangedS282
             foreach(var entry in joints)if(entry.Key!=null)
             {JointAnchorRestoration.Restore(entry.Key,entry.Key.anchor,entry.Value.Anchor,entry.Value.Auto);}
             joints.Clear();
+            // Ownership of live joints is kept through the stock restore; drop destroyed ones
+            // so interior reloads over a long session cannot grow the set without bound.
+            ownedJoints.RemoveWhere(j=>j==null);
             poses.Clear();shift=0f;bellShift=0f;whistleSectionShift=0f;
         }
         private static void ShiftRoot(Transform part,Vector3 displacement)

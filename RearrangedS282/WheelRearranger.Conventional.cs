@@ -533,6 +533,8 @@ namespace RearrangedS282
             SuspendFranklinDriverPins();
             MultiplayerSync.Forget(GetComponent<TrainCar>());
             LongRigidDerail.Clear(GetComponent<TrainCar>());
+            { var squealCar = GetComponent<TrainCar>(); if (!ReferenceEquals(squealCar, null)) Squealing.Remove(squealCar); }
+            ThreeCylinderAudioOwners.Remove(this);
             ReleaseIndependentDrive();
             cylinderCalibration?.Restore();
             ClearBigEndCups();

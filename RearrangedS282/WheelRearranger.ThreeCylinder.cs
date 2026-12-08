@@ -50,7 +50,10 @@ namespace RearrangedS282
             {
                 try
                 {
-                    foreach (var owner in UnityEngine.Object.FindObjectsOfType<WheelRearranger>())
+                    // Only rearrangers holding a three-cylinder chuff reader can match, so
+                    // no scene-wide search on every car's audio unload.
+                    WheelRearranger.ThreeCylinderAudioOwners.RemoveWhere(owner => owner == null);
+                    foreach (var owner in WheelRearranger.ThreeCylinderAudioOwners.ToArray())
                         owner.ReleaseThreeCylinderAudio(__instance);
                 }
                 catch (Exception ex) { Main.Logger.LogException("Three-cylinder chuff audio could not be released", ex); }
@@ -254,12 +257,13 @@ namespace RearrangedS282
         {
             RestoreFrontBoilerSupport();
             if (threeCylinderMotion != null) { threeCylinderMotion.Dispose(); threeCylinderMotion = null; }
-            threeCylinderAudio?.Restore(); threeCylinderAudio = null; threeCylinderReader = null;
+            threeCylinderAudio?.Restore(); threeCylinderAudio = null; threeCylinderReader = null; ThreeCylinderAudioOwners.Remove(this);
             threeCylinderEngine?.Restore();
             SetThreeCylinderCasings(false);
         }
 
         private ChuffClipsSimReader threeCylinderReader;
+        internal static readonly HashSet<WheelRearranger> ThreeCylinderAudioOwners = new HashSet<WheelRearranger>();
 
         // Live native chuff reader for the main engine: car descendants and car.interior
         // (a separate scene root), excluding Rearranged's own cloned readers.
@@ -283,6 +287,7 @@ namespace RearrangedS282
             threeCylinderAudio?.Restore();
             threeCylinderAudio = ThreeCylinderAudio.Apply(reader, ThreeCylinderEngine.Cylinders * 2, ThreeCylinderEngine.StockCylinders * 2);
             threeCylinderReader = reader;
+            ThreeCylinderAudioOwners.Add(this);
             Main.Logger.Log($"Three-cylinder test: six-beat chuff banks on the native reader; {threeCylinderAudio.ExtendedLoopCurves} loop pitch curve(s) lengthened.");
         }
 
@@ -290,7 +295,7 @@ namespace RearrangedS282
         {
             if (threeCylinderReader == null || controller == null || controller.entries == null ||
                 !controller.entries.Contains(threeCylinderReader)) return;
-            threeCylinderAudio?.Restore(); threeCylinderAudio = null; threeCylinderReader = null;
+            threeCylinderAudio?.Restore(); threeCylinderAudio = null; threeCylinderReader = null; ThreeCylinderAudioOwners.Remove(this);
         }
 
         private void ApplyThreeCylinder(int id, float quarteringCycle)

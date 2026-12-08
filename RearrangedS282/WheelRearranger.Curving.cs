@@ -1,5 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DV.ModularAudioCar;
 using HarmonyLib;
@@ -23,7 +24,21 @@ namespace RearrangedS282
         private int curveRigidAxles; private float curveRigidWheelbaseM, curveDerailDeltaKmh;
 
         internal float CurveExtraN { get; private set; }   // smoothed; applied when curve drag is on
-        internal float CurveSqueal { get; private set; }   // smoothed stress-equivalent squeal level
+        // Smoothed stress-equivalent squeal level. Cars with squeal are registered so the
+        // rolling-audio postfix (every frame, every car) needs no GetComponent on other cars.
+        private float curveSqueal;
+        internal static readonly Dictionary<TrainCar, WheelRearranger> Squealing = new Dictionary<TrainCar, WheelRearranger>();
+        internal float CurveSqueal
+        {
+            get => curveSqueal;
+            private set
+            {
+                curveSqueal = value;
+                var car = !ReferenceEquals(loco, null) ? loco : GetComponent<TrainCar>();
+                if (ReferenceEquals(car, null)) return;
+                if (value > 0f) Squealing[car] = this; else Squealing.Remove(car);
+            }
+        }
 
         private void FixedUpdate()
         {
@@ -152,8 +167,7 @@ namespace RearrangedS282
             {
                 var car = __instance.car;
                 if (car == null || __instance.bogieAudioControllers == null) return;
-                var rearranger = car.GetComponent<WheelRearranger>();
-                if (rearranger == null || !(rearranger.CurveSqueal > 0f)) return;
+                if (!Squealing.TryGetValue(car, out var rearranger) || rearranger == null || !(rearranger.CurveSqueal > 0f)) return;
                 float level = Mathf.Max(car.stress != null ? car.stress.slowBuildUpStress : 0f, rearranger.CurveSqueal);
                 foreach (var controller in __instance.bogieAudioControllers)
                     controller?.currentSquealingAudio?.Set(level);

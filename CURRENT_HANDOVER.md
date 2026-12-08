@@ -1,3 +1,17 @@
+## 8 December 2026 · Review batch D: per-frame cost (3.2.x-indev; committed only; not installed, pushed or published)
+
+From the release-viability review. No visible change expected.
+
+- TurbineCylinderCocks: the cab scan (GetComponentsInChildren over car, interior and external interactables) now runs when the loaded interior/external root changes, plus a 1 s safety sweep, instead of every frame. The cylinder-cock port is still held closed every frame. The HUD check runs once per frame for all turbines and resolves its reflected fields once per HUD provider (re-resolved if the slider is destroyed), instead of a Traverse chain each frame per turbine.
+- CurveSquealPatch: cars with curve squeal are registered by WheelRearranger (`Squealing`), so the rolling-audio postfix no longer calls GetComponent on every rolling car every frame.
+- ClipDeinit: only rearrangers holding a three-cylinder chuff reader are checked (`ThreeCylinderAudioOwners`), instead of FindObjectsOfType on every car's audio unload.
+- BodyLengthCab: destroyed joints are pruned from `ownedJoints` on restore. Live joints stay owned through the stock restore (deliberate, as Cruz). The per-frame Scan was left as is: it is already allocation-free by design, to catch joints that native controls create later.
+- WheelRearranger.OnDestroy unregisters from both new registries.
+
+Stage 3, 0 warnings (core 4C4A4522...). BodyLength, StructuralMatrix, RadioSettings, StructuralReadiness, ArticulatedPipework, CurveDrag, ThreeCylinder, IndependentMultiplayer pass; BodyRestore passes against the new DLL. Not installed or seen in game.
+
+Check in game: Turbine cab lever and HUD cylinder-cock slider stay hidden (and come back after converting away), including after the cab unloads and reloads; curve squeal still sounds on a long rigid layout; three-cylinder six-beat chuffs survive the audio unloading and reloading.
+
 ## 8 December 2026 · Review batch B: carrying-wheel radii, mesh exports, reversed tender, slip state (3.2.x-indev; committed only; not installed, pushed or published)
 
 From the release-viability review. Behaviour fixes; each needs an in-game look.
