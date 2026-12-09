@@ -72,6 +72,7 @@ namespace RearrangedS282
                         owner.Shape(car, stackFilter, layout, stack);
                     }
 #endif
+                    if(lod==0)owner.CoverUnderCab(car,root,layout);
                 }
                 foreach(int lod in new[]{2,3})
                 {
@@ -90,6 +91,56 @@ namespace RearrangedS282
                 return owner;
             }
             catch{owner.Suspend();throw;}
+        }
+        // James, 9 Dec 2026 (Fat Fellow, Berkshire): on every lengthened body the parts that ride with the cab
+        // (firebox skirt, stock z to 2.30) and the chassis plates that ride with the frame (from z 2.49) part,
+        // exposing the cradle's open top under the cab that the flat plate and axle webbing hid. A plain
+        // chassis-coloured box fills that span, between the cradle webs (x +-.52) at the plate's height, below
+        // the firebox. Its colour is the body texel at a cradle vertex. Stretched and squashed with the layout.
+        internal const float CoverHalfWidth=.52f,CoverBottom=1.30f,CoverTop=1.70f,CoverRearStock=2.30f,CoverFrontStock=2.49f;
+        private void CoverUnderCab(TrainCar car,Transform root,BodyLengthLayout layout)
+        {
+            if(layout.Delta<=0f)return;
+#if B99_TURBINE_TRIAL
+            if(layout.Arrangement==(int)WheelArrangementType.s686Turbine)return;
+#endif
+            var bodyFilter=root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f=>f.name=="s282a_body");
+            var renderer=bodyFilter!=null?bodyFilter.GetComponent<MeshRenderer>():null;
+            var mesh=bodyFilter!=null?bodyFilter.sharedMesh:null;
+            if(renderer==null||mesh==null||!mesh.isReadable){Main.Logger?.Warning("Under-cab cover skipped: no readable split body.");return;}
+            float rear=layout.MapBodyZ(CoverRearStock),front=Mathf.Max(layout.MapBodyZ(CoverFrontStock),CoverFrontStock+layout.BodyAdvance)+.05f;
+            if(front-rear<.02f)return;
+            // UV of the body vertex nearest a point on the cradle's side web (stock x .54, y 1.0, z 1.5).
+            var toCar=car.transform.worldToLocalMatrix*bodyFilter.transform.localToWorldMatrix;
+            var probe=new Vector3(.54f,1.0f,1.5f+layout.RearShift);
+            var vertices=mesh.vertices;var uvs=mesh.uv;
+            if(uvs.Length!=vertices.Length){Main.Logger?.Warning("Under-cab cover skipped: split body has no UVs.");return;}
+            int best=0;float bestD=float.MaxValue;
+            for(int i=0;i<vertices.Length;i++){float d=(toCar.MultiplyPoint3x4(vertices[i])-probe).sqrMagnitude;if(d<bestD){bestD=d;best=i;}}
+            var uv=uvs[best];
+            var go=new GameObject("Rearranged under-cab cover");
+            go.transform.SetParent(root,false);
+            var toLocal=bodyFilter.transform.parent==root?root.worldToLocalMatrix*car.transform.localToWorldMatrix:root.worldToLocalMatrix*car.transform.localToWorldMatrix;
+            var corners=new Vector3[8];
+            for(int i=0;i<8;i++)corners[i]=toLocal.MultiplyPoint3x4(new Vector3((i&1)==0?-CoverHalfWidth:CoverHalfWidth,(i&2)==0?CoverBottom:CoverTop,(i&4)==0?rear:front));
+            // Each face its own four vertices (flat normals), wound outward in car space; RecalculateNormals then fixes lighting.
+            int[][] faces={new[]{0,4,6,2},new[]{1,3,7,5},new[]{0,1,5,4},new[]{2,6,7,3},new[]{0,2,3,1},new[]{4,5,7,6}};
+            var v=new List<Vector3>();var t=new List<int>();
+            bool mirrored=toLocal.determinant<0f;
+            foreach(var f in faces)
+            {
+                int b=v.Count;foreach(int c in f)v.Add(corners[c]);
+                if(mirrored)t.AddRange(new[]{b,b+2,b+1,b,b+3,b+2});else t.AddRange(new[]{b,b+1,b+2,b,b+2,b+3});
+            }
+            var cover=new Mesh{name="Rearranged under-cab cover"};
+            cover.SetVertices(v);cover.SetTriangles(t,0);cover.SetUVs(0,Enumerable.Repeat(uv,v.Count).ToList());
+            cover.RecalculateNormals();cover.RecalculateTangents();cover.RecalculateBounds();
+            owned.Add(cover);
+            go.AddComponent<MeshFilter>().sharedMesh=cover;
+            var r=go.AddComponent<MeshRenderer>();r.sharedMaterials=renderer.sharedMaterials.Take(1).ToArray();
+            r.shadowCastingMode=renderer.shadowCastingMode;r.receiveShadows=renderer.receiveShadows;
+            go.layer=renderer.gameObject.layer;
+            restore.Add(()=>{if(go!=null)Object.Destroy(go);});
         }
         private void Shape(TrainCar car,MeshFilter filter,BodyLengthLayout layout,string part)
         {
