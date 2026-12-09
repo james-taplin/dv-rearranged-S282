@@ -247,31 +247,61 @@ namespace RearrangedS282
                 }
             }
             addOnColliders.RemoveWhere(c=>c==null);
-            foreach(var collider in CruzBodyCompatibility.CarriedColliders(car).ToArray())
-                if(collider!=null&&addOnColliders.Add(collider))CarryCollider(car,collider,wide,fatFellow);
+            var carried=CruzBodyCompatibility.CarriedColliders(car).Where(c=>c!=null&&addOnColliders.Add(c)).ToArray();
+            foreach(var collider in carried)if(!(collider is MeshCollider))CarryPrimitive(car,collider,wide,fatFellow);
+            // Loco Tweaks 1.2.2 puts several MeshColliders on one transform (pilot and two step meshes,
+            // both firebox shapes). Such a transform moves once, by the bounds of all its meshes, when
+            // every collider on and under it is a MeshCollider; otherwise its meshes stay as authored.
+            foreach(var t in carried.OfType<MeshCollider>().Select(m=>m.transform).Distinct())
+            {
+                var all=t.GetComponentsInChildren<Collider>(true);
+                if(all.Any(c=>!(c is MeshCollider)||c.transform!=t))continue;
+                var frame=Frame(car,t);Bounds? bounds=null;
+                foreach(MeshCollider mesh in all)
+                    if(mesh.sharedMesh!=null)bounds=Encapsulate(bounds,LocalBounds(frame,t,mesh.sharedMesh.bounds.center,mesh.sharedMesh.bounds.extents));
+                if(!(bounds is Bounds b))continue;
+                var world=CarryDelta(frame,b,wide,fatFellow);if(world==null)continue;
+                var o=t.localPosition;restore.Add(()=>{if(t!=null)t.localPosition=o;});t.position+=world.Value;
+            }
         }
-        // An add-on collider goes where its part goes. The carried mesh unit whose stock bounds hold the
-        // collider's centre (the smallest, if several) gives its z shift and wide-boiler fit, so a deflector
-        // foot box spreads with its plate. With no such unit (mesh hidden or absent) its own centre maps
-        // by MapZ and its own bounds are classified. Primitive colliders move by their centre (their
-        // transform may hold others); a lone MeshCollider moves its transform. Sizes are kept.
-        private void CarryCollider(TrainCar car,Collider collider,bool wide,bool fatFellow)
+        private static Transform Frame(TrainCar car,Transform t)=>car.interior!=null&&t.IsChildOf(car.interior)?car.interior:car.transform;
+        private static Bounds LocalBounds(Transform frame,Transform t,Vector3 c,Vector3 e)
         {
-            var t=collider.transform;
-            var frame=car.interior!=null&&t.IsChildOf(car.interior)?car.interior:car.transform;
             var toFrame=frame.worldToLocalMatrix*t.localToWorldMatrix;
+            var bounds=new Bounds(toFrame.MultiplyPoint3x4(c),Vector3.zero);
+            for(int i=0;i<8;i++)
+                bounds.Encapsulate(toFrame.MultiplyPoint3x4(c+Vector3.Scale(e,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
+            return bounds;
+        }
+        private static Bounds Encapsulate(Bounds? a,Bounds b){if(a is Bounds x){x.Encapsulate(b);return x;}return b;}
+        // Primitive add-on colliders move by their centre (their transform may hold others). Sizes are kept.
+        private void CarryPrimitive(TrainCar car,Collider collider,bool wide,bool fatFellow)
+        {
+            var t=collider.transform;var frame=Frame(car,t);
             Vector3 c,e;
             switch(collider)
             {
                 case BoxCollider box:c=box.center;e=box.size*.5f;break;
                 case CapsuleCollider cap:{c=cap.center;var r=Vector3.one*cap.radius;r[cap.direction]=Mathf.Max(cap.height*.5f,cap.radius);e=r;break;}
                 case SphereCollider sph:c=sph.center;e=Vector3.one*sph.radius;break;
-                case MeshCollider mesh when mesh.sharedMesh!=null:c=mesh.sharedMesh.bounds.center;e=mesh.sharedMesh.bounds.extents;break;
                 default:return;
             }
-            var bounds=new Bounds(toFrame.MultiplyPoint3x4(c),Vector3.zero);
-            for(int i=0;i<8;i++)
-                bounds.Encapsulate(toFrame.MultiplyPoint3x4(c+Vector3.Scale(e,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
+            var world=CarryDelta(frame,LocalBounds(frame,t,c,e),wide,fatFellow);
+            if(world==null)return;
+            var local=t.InverseTransformVector(world.Value);
+            switch(collider)
+            {
+                case BoxCollider box:{var o=box.center;restore.Add(()=>{if(box!=null)box.center=o;});box.center=o+local;break;}
+                case CapsuleCollider cap:{var o=cap.center;restore.Add(()=>{if(cap!=null)cap.center=o;});cap.center=o+local;break;}
+                case SphereCollider sph:{var o=sph.center;restore.Add(()=>{if(sph!=null)sph.center=o;});sph.center=o+local;break;}
+            }
+        }
+        // An add-on collider goes where its part goes. The carried mesh unit whose stock bounds hold the
+        // collider's centre (the smallest, if several) gives its z shift and wide-boiler fit, so a deflector
+        // foot box spreads with its plate. With no such unit (mesh hidden or absent) its own centre maps
+        // by MapZ and its own bounds are classified. Returns the world move, or null for none.
+        private Vector3? CarryDelta(Transform frame,Bounds bounds,bool wide,bool fatFellow)
+        {
             AddOnFit.Fit fit;float dz;
             int unit=-1;float volume=float.MaxValue;
             for(int i=0;i<unitFits.Count;i++)
@@ -287,18 +317,8 @@ namespace RearrangedS282
             }
             AddOnFit.PointOffset(fit,bounds.center.x,bounds.center.y,out float dx,out float dy);
             var delta=new Vector3(dx,dy,dz);
-            if(delta.sqrMagnitude<1e-10f)return;
-            var world=frame.TransformVector(delta);
-            switch(collider)
-            {
-                case BoxCollider box:{var o=box.center;restore.Add(()=>{if(box!=null)box.center=o;});box.center=o+t.InverseTransformVector(world);break;}
-                case CapsuleCollider cap:{var o=cap.center;restore.Add(()=>{if(cap!=null)cap.center=o;});cap.center=o+t.InverseTransformVector(world);break;}
-                case SphereCollider sph:{var o=sph.center;restore.Add(()=>{if(sph!=null)sph.center=o;});sph.center=o+t.InverseTransformVector(world);break;}
-                case MeshCollider _:
-                    if(t.GetComponents<Collider>().Length!=1||t.GetComponentsInChildren<Collider>(true).Length!=1)return;
-                    {var o=t.localPosition;restore.Add(()=>{if(t!=null)t.localPosition=o;});t.position+=world;}
-                    break;
-            }
+            if(delta.sqrMagnitude<1e-10f)return null;
+            return frame.TransformVector(delta);
         }
         // Car-space bounds of a part's enabled mesh renderers, from their meshes (not world AABBs).
         private static Bounds? CarBounds(TrainCar car,Transform part)

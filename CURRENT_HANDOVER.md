@@ -1,3 +1,10 @@
+## 9 December 2026 · Loco Tweaks 1.2.2 installed; multi-mesh add-on colliders carried; test ZIP 2 (installed and packaged; not pushed or published)
+
+- At James's request, installed CruzLocoTweaks 1.2.2 from Downloads (both copies SHA256 C2D6B437...; Info.json and change_bundle only) over the installed 1.1.0. The 1.1.0 files are in `build/install-ac140aaa/CruzLocoTweaks-1.1.0-backup`.
+- The 1.2.2 re-inventory found 22 configs (FunnelS118, SmokeboxDoorAlt3 and CylinderMounts are new) and many MeshColliders, often several on one transform (high pilot plus two step meshes; Firebox Both's two firebox shapes). The ac140aaa carry moved only a lone MeshCollider. Now a transform whose colliders (own and below) are all MeshColliders moves once, by the combined bounds of its meshes; primitives are unchanged (`CarryPrimitive`, `CarryDelta`).
+- Stage 3, 0 warnings; BodyLength, StructuralMatrix, StructuralReadiness, BodyRestore, RadioSettings, Multiplayer and BodyDimensions pass. Installed core DLL ABA3467A... (hash-verified; bridge, Settings.xml and Info.json unchanged).
+- Test ZIP 2: `outputs/Rearranged S282 B99 Fork 3.2.0 test 2 (mesh colliders).zip` (45 entries, SHA256 52A61AD0...). The first ZIP is now `outputs/Rearranged S282 B99 Fork 3.2.0 test.zip` (renamed outside this session) and holds the older ac140aaa DLL.
+
 ## 9 December 2026 · ac140aaa installed; test ZIP (installed and packaged; not pushed or published)
 
 - Installed with the game closed: core DLL only (2F4A0485...), hash-verified; bridge unchanged (71FCE80C...); Settings.xml unchanged; Info.json stays 3.2.0. Previous DLL, Info.json and Settings.xml are in `build/install-ac140aaa/install-backup`. README-3.2.0-cruz-colliders.txt added.
