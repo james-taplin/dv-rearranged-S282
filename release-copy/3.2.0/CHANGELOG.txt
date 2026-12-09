@@ -25,6 +25,9 @@ new
   percent more pull at all speeds. the boiler's damage margin before an
   explosion is halved. the stock 2-8-2, the singles and the S2 Turbine are
   never boosted.
+- the S2 Turbine reverser is a three-notch selector: forward, neutral and
+  reverse. a change of direction while moving or under steam goes to
+  neutral with a short on-screen note.
 - tender sweep and articulated structural tests in the mod settings.
 
 physics
@@ -54,6 +57,11 @@ visual
   Fellow, 0-6-6-0 and 0-8-8-0. the 4-12-2 rear guide plate no longer
   clips the lead driver.
 - tender info boards sit in the stock position.
+- the S2 Turbine truck top covers and wide pivot drums now ship, and its
+  plume follows the regulator instead of staying dense from low flow.
+- lengthened bodies get a chassis plate under the cab, hiding the gap that
+  opens between the firebox and the frame, and the Fat Fellow's firebox
+  cradle no longer tears under the cab.
 
 fixes
 
@@ -62,7 +70,11 @@ fixes
 - info boards are placed absolutely, so repeated conversions no longer
   stack their raise; the Fat Fellow boards follow its air tanks.
 - Car Changer body add-ons, including Cruz Loco Tweaks and S282 Extra
-  Lamps, now follow length-changed bodies and fit the wide boiler.
+  Lamps, now follow length-changed bodies and fit the wide boiler. their
+  colliders move with them and no longer block a conversion, a Loco Tweaks
+  smokebox door sits on the Fat Fellow's smokebox, and custom lamp glass
+  lights inside its housing.
+- the S2 Turbine coupling rods sit on their crank pins.
 - ZCouplers 2.4.2 compatibility: hooks follow body changes and tender
   swaps keep the coupling state.
 - random spawns now get the body change of their layout.
