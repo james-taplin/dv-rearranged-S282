@@ -1,0 +1,28 @@
+REARRANGED S282 B99 FORK 3.2.0
+
+58 wheel arrangements for the native S282 in Derail Valley B99.
+Install the complete ZIP through Unity Mod Manager 0.27.3 or later.
+Requires Locomotive Mesh Splitter, DV Car Changer and Custom Car Loader
+for B99. The ZIP contains the main mod and the S282T Short and S282T Long
+tender packs. Multiplayer is optional; for multiplayer every peer needs
+the same complete 3.2.0 package and DV Multiplayer 0.1.16.0-beta.
+
+New: the 6-8-6 S2 Turbine Conversion (single player for now) and the
+4-8-8-4 Fat Fellow; the Erie on larger Great Northern drivers; Short and
+Venti tenders chosen per layout and swapped by the radio, arriving full.
+Compound articulateds now start harder than a stock 2-8-2 and use less
+steam, and the Erie tender engine pulls its share. An optional power
+boost gives about 20 percent more pull with a smaller boiler safety
+margin. Reworked articulated pipework, Car Changer add-on and ZCouplers
+compatibility, and many fixes.
+Keep Settings.xml when updating.
+
+See README.txt, UMM_OPTIONS.txt and CHANGELOG.txt for use and changes.
+
+Upload notes (not for the page)
+
+- Set the Nexus mod version AND the file version to 3.2.0 so the update
+  check (Info.json HomePage, mod 1777) sees it.
+- Page description: 58 layouts; new Turbine, Fat Fellow, tenders and
+  power boost.
+- Prepared for manual Nexus upload; no upload has been performed.

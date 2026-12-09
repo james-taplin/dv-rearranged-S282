@@ -1,173 +1,91 @@
 REARRANGED S282 B99 FORK 3.2.0
-6 December 2026 - release candidate
-
-Changes since 3.2.0.17
-
-- Short and Venti tender packs 1.0.5 restore the stock hinged water hatch
-  and coal and water load displays, fitted to each tender. The Long tender
-  now has a single stock hatch opening.
-- Short and Venti tender packs 1.0.4 remove the floating template buffer
-  stems and keep retired stock collider boxes out of the walkable areas.
-- ZCouplers 2.4.2: keeps hook pivots and gadget snap points aligned when a
-  body changes length or returns to stock. Tender swaps preserve the
-  coupled state used by ZCouplers.
-- Fat Fellow: moves the leading bogie 300 mm aft and fits the visible
-  smokebox door and headlight to the widened boiler in both split LODs.
-
-REARRANGED S282 B99 FORK 3.2.0.17
-6 December 2026 - test build
-
-Changes since 3.2.0.16
-
-- Fat Fellow: advances the drivers and body by 280 mm and the front
-  cylinders by 680 mm. Refits the valve gear and smokebox support.
-
-REARRANGED S282 B99 FORK 3.2.0.16
-5 December 2026 - test build
-
-Changes since 3.2.0.15
-
-- Short and Venti 1.0.3 use the stock tender handbrake and brake-release
-  layout. The Short release lever follows its shortened rear section.
-- The Short uses CCL's custom buffer anchors for the relocated stock
-  heads and hook plate. Both packs use textured bogies and wheels.
-- A coupled Short or Venti takes the locomotive's actual exterior theme.
-  Skin Manager reuses the matching stock tender skin when it exists.
-- Fat Fellow engines and body move forward together by 350 mm. The
-  refitted front boiler support links the cylinder bay to the smokebox.
-
-REARRANGED S282 B99 FORK 3.2.0.15
-5 December 2026 - test build
-
-Changes since 3.2.0.14
-
-- fixes the tender sweep test stopping at its first change with
-  "Tender has not come to rest". The tender had settled; the test read
-  its own empty result as an error. Tender swaps themselves are
-  unchanged.
-
-REARRANGED S282 B99 FORK 3.2.0.14
-5 December 2026 - test build
-
-Changes since 3.2.0.13
-
-- the tender sweep has moved out of the full structural test into its
-  own test. A new button, RUN TENDER SWEEP TEST, sits under the
-  articulated-body test button. It applies every arrangement with the
-  Short and Venti tenders, the powered tender where available and then
-  the Regular tender, checks each change and puts back the starting
-  layout and tender. It writes stage2-runtime-checks-tenders.json and
-  needs both S282T tender packs. The full structural test is back to its
-  3.2.0.12 length and no longer writes a tender sweep section.
-
-REARRANGED S282 B99 FORK 3.2.0.13
-5 December 2026 - test build
-
-Changes since 3.2.0.12
-
-- the structural test now sweeps every tender choice on every layout.
-  After the body conversions it applies each arrangement with the Short
-  and Venti tenders, the powered tender where available and then the
-  Regular tender, the way the radio does, and checks the attached tender,
-  couplings, hoses, water and coal, body physics and presentation each
-  time. It then puts back the starting layout and tender. This adds about
-  200 conversions, so the test takes noticeably longer. It needs the
-  S282T Short and S282T Long tender folders installed.
-
-REARRANGED S282 B99 FORK 3.2.0.12
-5 December 2026 - test build
-
-Changes since 3.2.0.11
-
-- tender swaps to Short or Venti were still refused ("the game did not
-  finish setting up the selected tender"). The new tender's wheels only
-  get their physics on the next frame, and the swap tried to stop them
-  straight away. The swap now stops the tender body only, and its
-  loading check no longer expects the wheel physics yet.
-
-REARRANGED S282 B99 FORK 3.2.0.11
-5 December 2026 - test build
-
-Changes since 3.2.0.10
-
-- tender swaps to Short or Venti failed with "Object reference not set
-  to an instance of an object". The S282T Short and S282T Long tenders
-  (now 1.0.2) were missing the lights setup the game needs when it
-  creates the car, so the new tender never finished loading. Install
-  both 1.0.2 tender folders from this package.
-- if a replacement tender ever fails to load, the radio now removes it
-  and refuses with a clear message, leaving the old tender in place.
-
-REARRANGED S282 B99 FORK 3.2.0.10
-5 December 2026 - test build
-
-Changes since 3.2.0.9
-
-- 4-8-8-4 Fat Fellow: conversions refused with "An unmeasured rotated
-  body box crosses a length cut: ClimbingTrigger". The front-step
-  climbing areas now lengthen with the stretched pilot footplate.
-
-REARRANGED S282 B99 FORK 3.2.0.9
-5 December 2026 - test build
+9 December 2026
 
 Changes since 3.1.2
 
 new
 
-- added the 6-8-6 S2 Turbine Conversion (radio ID 56). The body is
-  2.40 m longer, with a wider boiler, a new front frame, smokebox
-  saddle, pilot and grille, turbine casings, steam manifold and inlets,
-  live-steam and reverse pipes, ashpan and exhaust hood. Its leading and
-  trailing trucks are fitted around the native S282 parts. The turbine
-  has its own steam drive and sound in place of piston chuffs; select
-  ahead or reverse only when stopped with the regulator closed.
-  Single player only for now: the radio refuses it in a multiplayer
-  session, including on the host.
-- added the 4-8-8-4 Fat Fellow (radio ID 57), an articulated
-  locomotive with two four-coupled simple engines (as the Simple
-  Simon) and four-wheel leading and trailing trucks (as the Little
-  Boy). It has a wider, longer boiler with more water and steam. Not
-  offered for random spawns or the powered tender yet.
-- tender selection. Each layout can now use the Powered, Short,
-  Regular or Venti tender, chosen under "Tender - arrangement options"
-  and applied with the radio. Short and Venti are the new S282T Short
-  and S282T Long cars, included in this package as two separate mod
-  folders. Water and coal move across up to the new tender's capacity.
-  Swapping the tender vehicle is single player only.
-- random spawns now get the layout's body change (length, boiler and
-  weight) as well as the running gear.
+- 6-8-6 S2 Turbine Conversion with its own metered turbine drive and
+  turbine sound, a fitted chassis, trucks, pipework and pilot on native
+  paint, and no cylinder cock control. single player only for now.
+- 4-8-8-4 Fat Fellow with a wide boiler, refitted cylinders and drivers,
+  raised air tanks and an inboard steam run.
+- wide boiler profile shared by the S2 Turbine and Fat Fellow, with domes,
+  smokebox door, headlight and side pipework seated on the wider shell.
+- the Erie 2-8-8-8-2 now runs on the larger Great Northern drivers with a
+  longer body.
+- Short (S282T Short) and Venti (S282T Long) CCL tenders, selectable per
+  layout and swapped by the comms radio, kept on reapply, with stock hatch
+  and load displays, lights and paint matched to the locomotive skin.
+- a tender supplied through the mod arrives full of water and coal;
+  changing to a smaller tender simply drops any excess.
+- optional power boost, set separately for conventional, compound and
+  simple articulated layouts: the safety valve lifts at 17.8 bar instead
+  of 15 and the firebox and steam flow rise by 20 percent, for about 20
+  percent more pull at all speeds. the boiler's damage margin before an
+  explosion is halved. the stock 2-8-2, the singles and the S2 Turbine are
+  never boosted.
+- tender sweep and articulated structural tests in the mod settings.
 
-articulated layouts
+physics
 
-- the steam pipework is reworked. The native frame box under the
-  boiler is opened where the swinging pipes pass, keeping thin support
-  plates where nothing crosses them.
-- on the compound layouts the high-pressure exhaust arms now turn in
-  through the openings of the native pedestal frame instead of passing
-  through its legs. On the 2-10-10-2 they thread the axle slot.
+- compound articulateds now have full-size high-pressure cylinders and
+  low-pressure cylinders with 2.4 times their area. they start harder than
+  a stock 2-8-2 and use less steam than the simple articulateds, instead
+  of being weaker than a stock 2-8-2.
+- the Erie tender engine is now a proper low-pressure stage sharing the
+  low-pressure area with the front engine, so it adds pull instead of
+  taking steam from the front engine at speed.
+- tender engines keep their grip limit on a boosted locomotive.
+
+visual
+
+- articulated steam pipework rework, including the opened frame box, the
+  Little Boy saddle, the 2-10-10-2 high-pressure fork, compound exhaust
+  arms through the pedestal frame openings and a shorter 4-4-4-4 rear
+  manifold.
+- multiplex layouts carry the boiler on narrow trapezoid supports with a
+  slab under it, seat the air tanks and lubricator on the running boards
+  and run the steam pipe inboard.
+- air lines now join moved air reservoirs.
+- length-changed bodies keep the rear under-boiler pieces and the stepped
+  firebox side skirt with the firebox.
+- guide plates refitted on the single-driver triplexes, 0-12-0, Fat
+  Fellow, 0-6-6-0 and 0-8-8-0. the 4-12-2 rear guide plate no longer
+  clips the lead driver.
+- tender info boards sit in the stock position.
 
 fixes
 
-- ZCouplers: a tender conversion no longer refuses when ZCouplers
-  limits only the coupling-direction axis of the joint.
-- 2-12-0 and 2-12-2 three-cylinder conversions: the 3.1.1 air
-  compressor fix is included.
+- steam dome and Fat Fellow headlight collisions now sit on the wide
+  boiler instead of below it.
+- info boards are placed absolutely, so repeated conversions no longer
+  stack their raise; the Fat Fellow boards follow its air tanks.
+- Car Changer body add-ons, including Cruz Loco Tweaks and S282 Extra
+  Lamps, now follow length-changed bodies and fit the wide boiler.
+- ZCouplers 2.4.2 compatibility: hooks follow body changes and tender
+  swaps keep the coupling state.
+- random spawns now get the body change of their layout.
+- a missing locomotive-to-tender air hose is reconnected before conversion.
+- a Car Changer update that changes its internals no longer stops the
+  whole mod from loading.
+- radio, independent drive, Loco Ownership request spacing, Stirling
+  motion and tender paint failures now log once and fall back instead of
+  breaking or flooding the log.
+- leading and trailing carrying wheels spin at the right speed after
+  converting back to stock.
+- rod and body mesh exports refresh every session instead of reusing the
+  first export and piling up copies.
+- an Erie tender coupled rear-first runs unpowered instead of driving at
+  the wrong end.
+- lower per-frame cost for the S2 Turbine controls, curve squeal and
+  three-cylinder chuff audio.
+- multiplayer guests keep the host's spawn and delete order, so a car
+  deleted before its profile arrives no longer returns as a ghost; the
+  bridge refuses unsupported DV Multiplayer builds cleanly.
+- 0-8-0 Eight-wheel switcher name and a contradictory brake handle log
+  line.
 
-Everything in 3.1.2 is included.
-
-known issues
-
-- this is a test build. The S2 Turbine, Fat Fellow and tender swap
-  have not yet been fully accepted in game.
-- the S2 Turbine's raised reservoirs and smokebox collars still need a
-  final fit against the wider boiler.
-- the Fat Fellow's outboard cab windows are a study and not included.
-- articulated pipework: the compound receiver barrel can touch the
-  pedestal frame on the 0-8-8-0 and 2-10-10-2 on tight curves, and the
-  Little Boy's front castings touch the frame.
-- multiplayer has not been tested with the S2 Turbine (refused),
-  the Fat Fellow or the new tenders.
-- the main mod now lists Custom Car Loader as a requirement.
 
 REARRANGED S282 B99 FORK 3.1.2
 3 December 2026

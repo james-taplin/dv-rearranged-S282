@@ -1,4 +1,4 @@
-Rearranged S282 B99 Fork 3.2.0.13
+Rearranged S282 B99 Fork 3.2.0
 Wheel arrangements in radio order
 
 * Optional powered tender available. The Erie enables it by default.
@@ -11,7 +11,7 @@ Wheel arrangements in radio order
  3  4-6-0 Ten-wheeler *
  4  4-6-2 Pacific *
  5  4-6-4 Hudson *
- 6  0-8-0 Eight–wheel switcher *
+ 6  0-8-0 Eight-wheel switcher *
  7  0-8-2 *
  8  0-8-4 *
  9  2-8-0 Consolidation * 3

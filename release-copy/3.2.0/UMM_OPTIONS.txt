@@ -14,8 +14,9 @@ S282T Long cars from the two included tender folders; they also appear in
 the standard Car Spawner. When the choice differs from the attached tender
 the radio replaces the tender car: stop on clear, straight track with the
 regulator closed, the tender coupled with its brake hose connected and its
-rear uncoupled and clear. Water and coal move across up to the new
-tender's capacity, and the new car is saved like any other. Unique tenders,
+rear uncoupled and clear. The new tender arrives full of water and coal;
+the old tender's load is not carried over, so a smaller tender never
+refuses. The new car is saved like any other. Unique tenders,
 job tenders and a tender you are standing on are refused. Swapping the
 tender car works in single player only.
 
@@ -32,10 +33,12 @@ retain their own settings.
 
 Cylinders, running gear and oiling
 
-Working cylinder capacity follows the fitted casing automatically. Compound
-layouts use the rear high-pressure engine to feed the front low-pressure
-engine through a receiver. On a powered Erie the receiver also supplies
-the tender engine.
+Working cylinder capacity follows the fitted casing automatically and keeps
+the stock S282 calibration. Simple articulateds share the stock steam
+capacity equally between their engines. Compound layouts use a full-size
+rear high-pressure engine to feed a front low-pressure engine with 2.4
+times its piston area through a receiver. On the Erie the low-pressure
+area is shared equally with the tender engine.
 
 Choose valve-gear appearance and truck styles in the mod settings. Curve
 drag and flange squeal are optional. With the extra curve drag option on,
@@ -43,6 +46,20 @@ locomotives with a long rigid wheelbase also derail more readily on tight
 curves and turnouts (see Long rigid wheelbases below). Big-end oil cups are enabled by
 default. Enable automatic oiling if you want the cups filled and closed
 automatically.
+
+Power boost
+
+Three settings near the top of the options turn on a power boost for
+conventional layouts, compound articulateds and simple articulateds
+separately. All are off by default. A boosted locomotive's safety valve
+lifts at 17.8 bar instead of 15, its firebox holds 20 percent more coal and
+its regulator passes 20 percent more steam: about 20 percent more pull at
+all speeds, with matching extra coal and water use. The boiler's margin
+against damage is halved: at working pressure a boosted boiler explodes
+below 40 percent body health instead of 20 percent. Low-water explosions
+are unchanged. Tender engines stay within their own grip. The stock 2-8-2,
+the singles and the S2 Turbine are never boosted. Reapply the arrangement
+to apply or remove the boost. In multiplayer the host's settings apply.
 
 Saves and random spawns
 
@@ -68,8 +85,7 @@ Outside cranks are spaced at 120 degrees and the exhaust has six beats.
 The three cylinders keep the original total piston area, but each takes
 its own steam beat, so the locomotive pulls harder at speed and at short
 cutoff. All layouts are off by default, and updating keeps your existing
-choices. The structural test passed with every layout ticked; multiplayer
-has not been tested with this option yet.
+choices.
 
 Trailing bogie frame
 
@@ -84,27 +100,27 @@ Long rigid wheelbases
 
 "Extra curve drag and derail stress for long rigid wheelbases" (on by
 default) adds curve drag and flange squeal for long coupled wheelbases,
-and from 3.1.2 also makes them derail at lower speeds than the stock
+and also makes them derail at lower speeds than the stock
 S282 on tight curves and diverging turnouts. Compared with the stock
 S282 the safe speed is about 5 km/h lower for ten-coupled layouts
 (including each engine of the 2-10-10-2), 10 km/h lower for
 twelve-coupled layouts and 25 km/h lower for the 4-14-4. Straight track
 and broad curves are unaffected, as are the stock S282, articulated
-layouts with shorter engines, duplexes and singles. These margins are a
-first balance; please report how they feel. Untick the option for the
+layouts with shorter engines, duplexes and singles. Untick the option for the
 native derailment behaviour. In multiplayer the host's setting applies.
 
 S2 Turbine Conversion
 
-Select 6-8-6 S2 Turbine Conversion (ID 56) with the radio on a stationary,
+Select 6-8-6 S2 Turbine Conversion with the radio on a stationary,
 serviced S282 on clear, level track with the regulator closed and the
 tender's rear free. The turbine drive and sound are used automatically.
+Braking and adhesion use the native S282 systems.
 Close the regulator and stop before changing between ahead and reverse.
 It is refused in multiplayer sessions for now. The trailing-truck and
 bogie-frame options and the powered tender do not apply to it.
 
 Fat Fellow
 
-The 4-8-8-4 Fat Fellow (ID 57) needs a manual conversion; it is not yet in
+The 4-8-8-4 Fat Fellow needs a manual conversion; it is not yet in
 the random-spawn pool and cannot take the powered tender. The trailing-truck
 and bogie-frame options do not apply to it.

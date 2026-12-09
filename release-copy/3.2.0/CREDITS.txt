@@ -1,4 +1,4 @@
-REARRANGED S282 B99 FORK 3.2.0.13 - CREDITS
+REARRANGED S282 B99 FORK 3.2.0 - CREDITS
 
 Altfuture / Derail Valley;
 SatiricRug / Peter Schinske / the original Rearranged S282, its custom running gear and assets, and Locomotive Mesh Splitter;
