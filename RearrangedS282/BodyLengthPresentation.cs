@@ -14,6 +14,9 @@ namespace RearrangedS282
         private bool complete;
         private BodyLengthLayout fitted;
         private readonly HashSet<Transform> addOns=new HashSet<Transform>();
+        private readonly HashSet<Collider> addOnColliders=new HashSet<Collider>();
+        // Each carried add-on mesh unit: its stock car-space bounds, wide-boiler fit and z shift.
+        private readonly List<(Bounds Stock,AddOnFit.Fit Fit,float Shift)> unitFits=new List<(Bounds,AddOnFit.Fit,float)>();
         private static readonly string[] spans={"s282a_body","s282a_running_boards","s282a_frame_left","s282a_frame_right",
             "s282a_frame_box_front","s282a_subframe_left","s282a_subframe_right","s282a_handrail_l","s282a_handrail_r",
             "s282a_sand_dome","s282a_bell","s282a_bell_air_line"};
@@ -231,8 +234,10 @@ namespace RearrangedS282
                 if(!part.gameObject.activeInHierarchy)continue;
                 if(!(CarBounds(car,part) is Bounds bounds))continue;
                 addOns.Add(part);
-                Move(car,part,fitted.MapZ(bounds.center.z)-bounds.center.z);
+                float unitShift=fitted.MapZ(bounds.center.z)-bounds.center.z;
+                Move(car,part,unitShift);
                 var fit=AddOnFit.Classify(bounds.min.x,bounds.min.y,bounds.min.z,bounds.max.x,bounds.max.y,bounds.max.z,wide,fatFellow);
+                unitFits.Add((bounds,fit,unitShift));
                 switch(fit.Kind)
                 {
                     case AddOnFit.Kind.Lift:Move(car,part,new Vector3(0f,fit.Y,0f));ScaleAddOn(car,part,Vector3.zero,new Vector3(fit.Scale,1f,1f));break;
@@ -240,6 +245,59 @@ namespace RearrangedS282
                     case AddOnFit.Kind.SpreadX:ScaleAddOn(car,part,new Vector3(0f,0f,0f),new Vector3(fit.Scale,1f,1f));break;
                     case AddOnFit.Kind.ScaleAboutAxis:ScaleAddOn(car,part,new Vector3(0f,AddOnFit.AxisY,0f),new Vector3(fit.Scale,fit.Scale,fit.Scale));break;
                 }
+            }
+            addOnColliders.RemoveWhere(c=>c==null);
+            foreach(var collider in CruzBodyCompatibility.CarriedColliders(car).ToArray())
+                if(collider!=null&&addOnColliders.Add(collider))CarryCollider(car,collider,wide,fatFellow);
+        }
+        // An add-on collider goes where its part goes. The carried mesh unit whose stock bounds hold the
+        // collider's centre (the smallest, if several) gives its z shift and wide-boiler fit, so a deflector
+        // foot box spreads with its plate. With no such unit (mesh hidden or absent) its own centre maps
+        // by MapZ and its own bounds are classified. Primitive colliders move by their centre (their
+        // transform may hold others); a lone MeshCollider moves its transform. Sizes are kept.
+        private void CarryCollider(TrainCar car,Collider collider,bool wide,bool fatFellow)
+        {
+            var t=collider.transform;
+            var frame=car.interior!=null&&t.IsChildOf(car.interior)?car.interior:car.transform;
+            var toFrame=frame.worldToLocalMatrix*t.localToWorldMatrix;
+            Vector3 c,e;
+            switch(collider)
+            {
+                case BoxCollider box:c=box.center;e=box.size*.5f;break;
+                case CapsuleCollider cap:{c=cap.center;var r=Vector3.one*cap.radius;r[cap.direction]=Mathf.Max(cap.height*.5f,cap.radius);e=r;break;}
+                case SphereCollider sph:c=sph.center;e=Vector3.one*sph.radius;break;
+                case MeshCollider mesh when mesh.sharedMesh!=null:c=mesh.sharedMesh.bounds.center;e=mesh.sharedMesh.bounds.extents;break;
+                default:return;
+            }
+            var bounds=new Bounds(toFrame.MultiplyPoint3x4(c),Vector3.zero);
+            for(int i=0;i<8;i++)
+                bounds.Encapsulate(toFrame.MultiplyPoint3x4(c+Vector3.Scale(e,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
+            AddOnFit.Fit fit;float dz;
+            int unit=-1;float volume=float.MaxValue;
+            for(int i=0;i<unitFits.Count;i++)
+            {
+                var b=unitFits[i].Stock;b.Expand(.1f);float v=b.size.x*b.size.y*b.size.z;
+                if(b.Contains(bounds.center)&&v<volume){unit=i;volume=v;}
+            }
+            if(unit>=0){fit=unitFits[unit].Fit;dz=unitFits[unit].Shift;}
+            else
+            {
+                fit=AddOnFit.ClassifyCollider(bounds.min.x,bounds.min.y,bounds.min.z,bounds.max.x,bounds.max.y,bounds.max.z,wide,fatFellow);
+                dz=fitted.MapZ(bounds.center.z)-bounds.center.z;
+            }
+            AddOnFit.PointOffset(fit,bounds.center.x,bounds.center.y,out float dx,out float dy);
+            var delta=new Vector3(dx,dy,dz);
+            if(delta.sqrMagnitude<1e-10f)return;
+            var world=frame.TransformVector(delta);
+            switch(collider)
+            {
+                case BoxCollider box:{var o=box.center;restore.Add(()=>{if(box!=null)box.center=o;});box.center=o+t.InverseTransformVector(world);break;}
+                case CapsuleCollider cap:{var o=cap.center;restore.Add(()=>{if(cap!=null)cap.center=o;});cap.center=o+t.InverseTransformVector(world);break;}
+                case SphereCollider sph:{var o=sph.center;restore.Add(()=>{if(sph!=null)sph.center=o;});sph.center=o+t.InverseTransformVector(world);break;}
+                case MeshCollider _:
+                    if(t.GetComponents<Collider>().Length!=1||t.GetComponentsInChildren<Collider>(true).Length!=1)return;
+                    {var o=t.localPosition;restore.Add(()=>{if(t!=null)t.localPosition=o;});t.position+=world;}
+                    break;
             }
         }
         // Car-space bounds of a part's enabled mesh renderers, from their meshes (not world AABBs).
@@ -294,7 +352,7 @@ namespace RearrangedS282
         private void Suspend()=>RestorePresentation(true);
         private void RestorePresentation(bool refreshContacts)
         {
-            for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();addOns.Clear();fitted=null;
+            for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();addOns.Clear();addOnColliders.Clear();unitFits.Clear();fitted=null;
             // LMS borrows the visible filters' meshes. Rebind those contacts
             // to restored sources before releasing any generated mesh.
             if(refreshContacts&&owned.Count>0)RefreshGadgetContacts(GetComponent<TrainCar>());

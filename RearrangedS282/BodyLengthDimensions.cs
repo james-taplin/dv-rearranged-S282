@@ -1,5 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
+using System.Linq;
 using System.Reflection;
 using DV.Logic.Job;
 using HarmonyLib;
@@ -123,7 +124,8 @@ namespace RearrangedS282
             // collision root directly under the car; use its same native AABB
             // conversion on that resolved root instead of a stale prefab path.
             var collision=BodyLengthLayout.Resolve(car.transform,"[colliders]/[collision]");
-            var boxes=collision!=null?collision.GetComponentsInChildren<BoxCollider>():Array.Empty<BoxCollider>();
+            // Native boxes only: a Car Changer pilot box is an add-on, as in stock DV's own bounds.
+            var boxes=collision!=null?collision.GetComponentsInChildren<BoxCollider>().Where(b=>!CruzBodyCompatibility.IsAddOn(b.transform)).ToArray():Array.Empty<BoxCollider>();
             if(boxes.Length==0)throw new InvalidOperationException("Native live collision boxes are unavailable.");
             var bounds=BoundsUtil.BoxColliderAABB(boxes[0],car.transform);
             for(int i=1;i<boxes.Length;i++)bounds.Encapsulate(BoundsUtil.BoxColliderAABB(boxes[i],car.transform));

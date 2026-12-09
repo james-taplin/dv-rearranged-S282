@@ -120,6 +120,29 @@ internal static class Program
         Check(F(-1.59f, 1.25f, -1.11f, 1.59f, 3.79f, .95f).Kind == AddOnFit.Kind.None, "Cab behind the barrel join stays");
         Check(Near(AddOnFit.GrowthAt(.95f), 0f) && Near(AddOnFit.GrowthAt(2.68f), .075f) && Near(AddOnFit.GrowthAt(9f), .075f), "Growth taper matches the barrel");
         Check(AddOnFit.AxisY == 2.607f && AddOnFit.Growth == .075f && AddOnFit.RearJoinZ == .950f && AddOnFit.FullRadiusZ == 2.680f, "Constants match WideBoilerBarrel (2.607, .075, .950, 2.680)");
+
+        // Car Changer add-on colliders (car-space bounds measured from the Loco Tweaks 1.2.2 bundle, 9 Dec 2026).
+        // A collider takes its mesh unit's fit at its own centre: the Wagner foot box (x 1.107..1.167,
+        // y 1.028..1.736) spreads with the deflector pair as far as the plate beside it.
+        AddOnFit.PointOffset(deflectors, 1.137f, 1.382f, out float footX, out float footY);
+        AddOnFit.PointOffset(deflectors, 1.137f, 2.681f, out float plateX, out _);
+        Check(Near(footX, plateX) && footX > .07f && footY == 0f, "Deflector foot collider spreads with its plate");
+        AddOnFit.PointOffset(deflectors, -1.137f, 2.681f, out float leftX, out _);
+        Check(Near(leftX, -plateX), "Left deflector collider spreads the other way");
+        AddOnFit.PointOffset(funnel, 0f, 3.49f, out float funnelX, out float funnelY);
+        Check(Near(funnelX, 0f) && Near(funnelY, .075f), "Funnel collider lifts with its funnel");
+        AddOnFit.PointOffset(door, 0f, AddOnFit.AxisY, out float doorX, out float doorY);
+        Check(Near(doorX, 0f) && Near(doorY, 0f), "A point on the boiler axis stays when the door scales about it");
+        AddOnFit.PointOffset(F(-1.17f, .09f, 9.81f, 1.17f, 1.15f, 11.67f), .9f, .6f, out float pilotX, out float pilotY);
+        Check(pilotX == 0f && pilotY == 0f, "Pilot colliders keep x/y");
+        // Fallback, no visible mesh unit: the short funnel's collider reaches below the crown band.
+        var shortFunnel = AddOnFit.ClassifyCollider(-.29f, 3.079f, 9.51f, .29f, 3.904f, 10.086f, true, true);
+        Check(shortFunnel.Kind == AddOnFit.Kind.Lift && Near(shortFunnel.Y, .075f), "Short funnel collider lifts on its own");
+        Check(AddOnFit.ClassifyCollider(-.29f, 3.079f, 9.51f, .29f, 3.904f, 10.086f, false, false).Kind == AddOnFit.Kind.None, "Standard boiler: collider fallback moves nothing");
+        var wagnerSide = AddOnFit.ClassifyCollider(.824f, 2.203f, 8.712f, 1.164f, 3.453f, 10.502f, true, true);
+        AddOnFit.PointOffset(wagnerSide, .994f, 2.828f, out float sideX, out _);
+        Check(wagnerSide.Kind == AddOnFit.Kind.Radial && Math.Abs(sideX - plateX) < .01f, "Fallback deflector side box moves out within 1 cm of the plate");
+        Check(AddOnFit.ClassifyCollider(-1.17f, .417f, 9.746f, 1.17f, 1.657f, 11.726f, true, true).Kind == AddOnFit.Kind.None, "Pilot collision box stays");
     }
     private static int Main(string[] args)
     {

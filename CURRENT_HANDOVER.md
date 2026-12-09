@@ -1,3 +1,23 @@
+## 9 December 2026 · Car Changer add-on colliders no longer block body conversion (3.2.x-indev; committed only; built, not installed, pushed or published)
+
+User report (3.1.2, multiplayer): body 52 -> 14 refused with `An unmeasured rotated body box crosses a length cut: GameObject (5)`. The same refusal ("GameObject") was in James's 3.0.3 log and was never followed up.
+
+Cause (log, Car Changer 1.5.4 decompile, UnityPy inventory of the installed CruzLocoTweaks 1.2.2, S282ModelTweaks and S282ExtraLamps bundles):
+- Car Changer's `ColliderHolder` instantiates each change's Collision/Walkable/Items prefab straight into the car's native `[collision]`/`[walkable]`/`[items]` roots, after `ApplyS282730A` returns, and removes them with a deferred `Object.Destroy`.
+- `BodyLengthPhysical.PrepareNative` treated them as native surfaces. It refuses capsules not named Boiler (Witte/Wagner deflectors, Cat Ears all have capsules) and boxes not aligned with car forward across a cut (Wagner pitched boxes, Firebox Both/Wide, TramEngine). Aligned ones were stretched while their meshes were carried rigidly.
+- Suspending Belpaire/Both/Wide/SquareCabWindows called ReturnToDefault, but the collider instances stayed until the end of the frame, so the conversion in that frame still measured them. That is the reported case: `belpaire_items`/`fireboxboth_items` `GameObject (5)`, a box rolled about car forward, refused on float noise against the 0.0001 axis tolerance.
+- `RegeneratingContacts` reruns `Prepare` on a committed body, so an add-on applied after conversion would also have broken later contact regeneration. The Pilot Alt 1/3 collision box also entered the native car bounds.
+
+Now:
+- `CruzBodyCompatibility` patches `ColliderHolder.Apply` (postfix) and marks each instance with `CarChangerAddOnColliders`, then calls `FitAddOns`. On suspend it marks and deactivates a change's collider instances before ReturnToDefault, so they are gone from the conversion frame. If Car Changer lacks these members, a warning is logged and only this part is disabled.
+- `PrepareNative` skips marked colliders (live or awaiting Destroy); `BodyLengthDimensions` leaves them out of the native bounds, as stock DV does.
+- `BodyLengthPresentation.CarryAddOns` carries the carried changes' colliders: each takes the z shift and wide-boiler fit of the carried mesh unit whose stock bounds hold its centre (smallest one), so a deflector foot box spreads with its plate. With no such unit it maps its own centre and uses `AddOnFit.ClassifyCollider` (the crown test uses the centre, since the short-funnel box reaches y 3.079). Primitives move by centre, lone MeshColliders by transform; sizes kept; restored on Suspend.
+- `evidence/body-length-tests/car_changer_collider_inventory.py` re-measures any change bundle.
+
+Validation: Stage 3 core built, 0 warnings (`build/stage3`, new types confirmed in the DLL). BodyLength (71,569 checks, new collider-fit checks), StructuralMatrix, StructuralReadiness, BodyRestore, RadioSettings, Multiplayer (229) and BodyDimensions pass.
+
+Not covered offline and not seen in game: the Harmony patch on ColliderHolder.Apply, marker exclusion, and collider placement. Check in game with Belpaire, Firebox Both, Witte, Wagner, Cat/Bunny Ears, Pilot Alt 1-3, Front Steps and Extra Lamps fitted: convert stock -> stretched/shortened -> Fat Fellow -> stock, apply a change after conversion, then stand on and drop items on the deflectors, pilots and funnels. The four suspended changes (Belpaire/Both/Wide, SquareCabWindows) are still suspended on resized bodies; making them follow is separate work. Workaround for 3.1.2/3.2.0 users: remove Car Changer collider add-ons before converting.
+
 ## 9 December 2026 · 3.2.0 Nexus release package (committed docs; packaged locally; not uploaded, pushed or published)
 
 - Docs: release-copy/3.2.0 rewritten for release (23c44ea2): README, CHANGELOG (3.2.0 since 3.1.2, then the 3.1.2 history), UMM_OPTIONS (full tenders, compound sizing, power boost), ARRANGEMENTS, CREDITS, THIRD_PARTY_NOTICES, NEXUS_RELEASE_COPY. Test-build sections, TENDER-SELECTION, S2-TURBINE and the commit list were dropped.

@@ -44,6 +44,64 @@ namespace RearrangedS282
             harmony.Patch(apply,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowApply)),
                 postfix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AfterApply)));
             harmony.Patch(routine,prefix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AllowRoutine)));
+            RegisterColliders(harmony,type);
+        }
+        // Car Changer puts a change's collision/walkable/items prefabs (ColliderHolder) straight into the
+        // car's native [collision]/[walkable]/[items] roots, after ApplyS282730A returns, and removes them
+        // with a deferred Destroy. They are not native body surfaces: mark them where they are made so
+        // body conversion never measures, stretches or refuses on them, and carry them as add-ons.
+        private static FieldInfo holderField,holderCollidersField;
+        private static FieldInfo[] holderInstanceFields;
+        private static void RegisterColliders(Harmony harmony,Type change)
+        {
+            var holder=AccessTools.TypeByName("CarChanger.Game.ColliderHolder");
+            holderField=AccessTools.Field(change,"_colliderHolder");
+            holderCollidersField=holder!=null?AccessTools.Field(holder,"_colliders"):null;
+            holderInstanceFields=holder==null?null:new[]{"_collisionInstance","_walkableInstance","_itemsInstance"}
+                .Select(n=>AccessTools.Field(holder,n)).ToArray();
+            var applyColliders=holder!=null?AccessTools.Method(holder,"Apply"):null;
+            if(holderField==null||holderCollidersField==null||applyColliders==null||holderInstanceFields.Any(f=>f==null))
+            {
+                holderInstanceFields=null;
+                Main.Logger.Warning("Car Changer collider compatibility disabled: this Car Changer version does not expose ColliderHolder as 1.5.4 does. Add-on colliders may block body conversion.");
+                return;
+            }
+            harmony.Patch(applyColliders,postfix:new HarmonyMethod(typeof(CruzBodyCompatibility),nameof(AfterColliders)));
+        }
+        private static IEnumerable<GameObject> Instances(object holder)
+        {
+            if(holder==null||holderInstanceFields==null)yield break;
+            foreach(var field in holderInstanceFields)if(field.GetValue(holder) is GameObject instance&&instance!=null)yield return instance;
+        }
+        private static void AfterColliders(object __instance)
+        {
+            try
+            {
+                foreach(var instance in Instances(__instance))
+                    if(instance.GetComponent<CarChangerAddOnColliders>()==null)instance.AddComponent<CarChangerAddOnColliders>();
+                if(holderCollidersField.GetValue(__instance) is Component colliders&&colliders!=null&&colliders.GetComponent<TrainCar>() is TrainCar car)
+                    BodyLengthPresentation.FitAddOns(car);
+            }
+            catch(Exception e){Main.Logger.Warning("Car Changer add-on colliders were not fitted: "+e.Message);}
+        }
+        // True for a collider (or any transform) inside a Car Changer collider instance, live or awaiting Destroy.
+        internal static bool IsAddOn(Transform part)
+        {
+            for(var t=part;t!=null;t=t.parent)if(t.GetComponent<CarChangerAddOnColliders>()!=null)return true;
+            return false;
+        }
+        // The colliders of the carried (not suspended) S282 changes, with the same filter as CarriedParts.
+        internal static IEnumerable<Collider> CarriedColliders(TrainCar car)
+        {
+            if(changeType==null||holderInstanceFields==null||car==null)yield break;
+            foreach(var change in car.GetComponents(changeType))
+            {
+                if(change==null||Affected(change))continue;
+                var config=configField.GetValue(change);
+                if(config==null||config.GetType().Name!="LocoS282730AConfig")continue;
+                foreach(var instance in Instances(holderField.GetValue(change)))
+                    foreach(var collider in instance.GetComponentsInChildren<Collider>(true))yield return collider;
+            }
         }
         private static bool Affected(object change)
         {
@@ -110,6 +168,14 @@ namespace RearrangedS282
                     applyingField.SetValue(change,false);
                     foreach(var field in new[]{bodyField,interiorField})
                         if(field.GetValue(change) is GameObject body&&body!=null){owner.retired.Add(body.transform);body.SetActive(false);}
+                    // ReturnToDefault only queues the collider instances for Destroy; the body
+                    // conversion that follows runs in this frame. Take them out of play now.
+                    if(holderField!=null)
+                        foreach(var instance in Instances(holderField.GetValue(change)))
+                        {
+                            if(instance.GetComponent<CarChangerAddOnColliders>()==null)instance.AddComponent<CarChangerAddOnColliders>();
+                            owner.retired.Add(instance.transform);instance.SetActive(false);
+                        }
                     reset.Invoke(change,null);
                 }
                 else reapply.Invoke(change,new object[]{"Rearranged S282 restored stock body",1});
@@ -149,5 +215,7 @@ namespace RearrangedS282
         private void Forget(){suspended=false;nativeState.Clear();}
         private void OnDestroy(){if(car!=null)car.OnCarAboutToBeDestroyed-=Forget;}
     }
+    // Marks a Car Changer collider instance (ColliderHolder) inside the car's native collider roots.
+    internal sealed class CarChangerAddOnColliders : MonoBehaviour{}
 }
 #endif

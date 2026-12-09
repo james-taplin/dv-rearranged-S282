@@ -54,5 +54,32 @@ namespace RearrangedS282
             // Pilots, steps, low lamps, cylinder mounts, frames: below the barrel.
             return none;
         }
+
+        // A collider box is coarser than its mesh: a funnel's collider reaches down into the barrel
+        // (Loco Tweaks short funnel, y from 3.079) though its mesh sits on the crown. A collider that
+        // straddles the centreline with its centre above the crown band lifts with the crown.
+        internal static Fit ClassifyCollider(float minX, float minY, float minZ, float maxX, float maxY, float maxZ, bool wideBoiler, bool widenedDoor)
+        {
+            var fit = Classify(minX, minY, minZ, maxX, maxY, maxZ, wideBoiler, widenedDoor);
+            if (fit.Kind != Kind.None || !wideBoiler) return fit;
+            float g = GrowthAt((minZ + maxZ) * .5f);
+            if (g > 0f && minX < 0f && maxX > 0f && (minY + maxY) * .5f > AxisY + .5f)
+                return new Fit { Kind = Kind.Lift, Y = g, Scale = (ShellRadius + g) / ShellRadius };
+            return fit;
+        }
+
+        // Where a car-space point (x, y) of a part goes under its fit, as an offset. Add-on colliders
+        // are carried by their own centre with the fit of their own bounds; they are not resized.
+        internal static void PointOffset(Fit fit, float x, float y, out float dx, out float dy)
+        {
+            switch (fit.Kind)
+            {
+                case Kind.Lift: dx = x * (fit.Scale - 1f); dy = fit.Y; return;
+                case Kind.Radial: dx = fit.X; dy = fit.Y; return;
+                case Kind.SpreadX: dx = x * (fit.Scale - 1f); dy = 0f; return;
+                case Kind.ScaleAboutAxis: dx = x * (fit.Scale - 1f); dy = (y - AxisY) * (fit.Scale - 1f); return;
+                default: dx = 0f; dy = 0f; return;
+            }
+        }
     }
 }

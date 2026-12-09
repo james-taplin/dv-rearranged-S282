@@ -177,6 +177,9 @@ namespace RearrangedS282
                 {var ladder=root.Find(path);Move(ladder,layout.RearShift);ladders.Add(ladder);}
                 foreach(var collider in root.GetComponentsInChildren<Collider>(true))
                 {
+                    // Car Changer add-ons (Cruzer's Loco Tweaks deflectors, ears, pilots...) are not native
+                    // surfaces: BodyLengthPresentation carries them, live or awaiting Car Changer's Destroy.
+                    if(CruzBodyCompatibility.IsAddOn(collider.transform))continue;
                     if(generated&&!collider.name.StartsWith("[GadgetCollider][",StringComparison.Ordinal))continue;
                     if(!generated&&BodyLengthNativePlacement.GeneratedInterior(car)&&Ancestors(collider.transform,root).Any(t=>t.name=="[drilling disablers]"))continue;
                     string nativeName=generated?collider.name.Substring("[GadgetCollider][".Length,collider.name.Length-"[GadgetCollider][".Length-1):collider.name;
