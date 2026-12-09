@@ -1,3 +1,13 @@
+## 9 December 2026 · Turbine bogie covers, pivot drums and lowered ducts never shipped: trial.mesh re-exported and installed; test ZIP 3 (installed and packaged; not pushed or published)
+
+James saw neither the 7 Dec truck top covers nor the wide pivot drums in game. Both commits (4c99e946 covers and drums, 7ac986ed lowered exhaust ducts) are in 3.2.x-indev, but they change only Blender sources. They show in game only through a re-exported `assets/Turbine/trial.mesh`, and that export was an ignored build file (`build/turbine-bogie`, `build/turbine-pipes`) that was later removed. The 3.2.0 release stage, every later test ZIP and the install all copied the older 5 Dec mesh forward (59F1473C), so no code or commit was lost; the export never reached a package.
+
+- Sweep of everything else: every 3.1.x commit not in 3.2.x-indev by hash has a 3.2 port (the 2-12-x air pump fix is present as `AirPumpClearOfLevers`). There are no resets or rebases on this branch, and the other worktrees are clean. The other shipped assets match their sources: the tracked OBJs and drivetrain bundle are byte-identical, and the Stirling bundle EE3E41D2 was built just before the last commit that changed its sources (04fae1f9). Only the Turbine mesh was behind.
+- Re-exported with `Turbine/export_trial.py` (Blender 5.3 at `B:\SteamLibrary\steamapps\common\Blender\blender.exe`): 28 batches, 280,058 triangles, SHA256 8975C050..., byte-identical to the hash recorded on 7 Dec, so the committed sources are the reviewed geometry. The export is at `build/turbine-bogie/trial.mesh`.
+- Installed with the game closed (hash-verified). The previous 59F1473C mesh is in `build/install-trialmesh-8975c050/backup-59f1473c`. DLLs, settings and other assets are unchanged.
+- Test ZIP 3: `outputs/Rearranged S282 B99 Fork 3.2.0 test 3 (turbine covers).zip` (ZIP 2 with only trial.mesh replaced; 45 entries; SHA256 558B1057...).
+- Release rule from now on: any commit that changes `Turbine/models` or `Turbine/build_*.py` needs a fresh `export_trial.py` run when staging; never copy `trial.mesh` forward from an older stage. Not seen in game yet.
+
 ## 9 December 2026 · Loco Tweaks 1.2.2 installed; multi-mesh add-on colliders carried; test ZIP 2 (installed and packaged; not pushed or published)
 
 - At James's request, installed CruzLocoTweaks 1.2.2 from Downloads (both copies SHA256 C2D6B437...; Info.json and change_bundle only) over the installed 1.1.0. The 1.1.0 files are in `build/install-ac140aaa/CruzLocoTweaks-1.1.0-backup`.
