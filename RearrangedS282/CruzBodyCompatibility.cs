@@ -103,6 +103,22 @@ namespace RearrangedS282
                     foreach(var collider in instance.GetComponentsInChildren<Collider>(true))yield return collider;
             }
         }
+        // The headlight glass meshes the car's carried (not suspended) S282 changes put on the native front
+        // headlight (Car Changer LocoS282730AHeadlightChanger swaps ext headlights_glass_F for config.Mesh).
+        internal static HashSet<Mesh> CustomHeadlightMeshes(TrainCar car)
+        {
+            var meshes=new HashSet<Mesh>();
+            if(changeType==null||car==null)return meshes;
+            foreach(var change in car.GetComponents(changeType))
+            {
+                if(change==null||Affected(change))continue;
+                var config=configField.GetValue(change);
+                if(config==null||config.GetType().Name!="LocoS282730AConfig")continue;
+                if(AccessTools.Field(config.GetType(),"UseCustomHeadlights")?.GetValue(config) is bool custom&&custom&&
+                    AccessTools.Field(config.GetType(),"Mesh")?.GetValue(config) is Mesh mesh&&mesh!=null)meshes.Add(mesh);
+            }
+            return meshes;
+        }
         private static bool Affected(object change)
         {
             var config=configField.GetValue(change);if(config==null)return false;

@@ -171,8 +171,8 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
             if (WheelArrangement.IsFatFellow(layout.Arrangement))
             {
-                Move(car, car.transform.Find("LocoS282A_Headlights/FrontSide"),
-                    new Vector3(0f, WideBoilerBarrel.RadialGrowth, layout.BodyAdvance));
+                headlightMove = new Vector3(0f, WideBoilerBarrel.RadialGrowth, layout.BodyAdvance);
+                Move(car, car.transform.Find("LocoS282A_Headlights/FrontSide"), headlightMove);
                 Move(car, car.transform.Find("LocoS282A_Particles/SteamSmoke"), layout.BodyAdvance);
                 Move(car, car.transform.Find("LocoS282A_Body/Static_LOD0/s282_gauge_lubricator_glass"), layout.BodyAdvance);
                 foreach (string name in PlateAnchors.Names)
@@ -234,7 +234,7 @@ namespace RearrangedS282
                 if(!part.gameObject.activeInHierarchy)continue;
                 if(!(CarBounds(car,part) is Bounds bounds))continue;
                 addOns.Add(part);
-                float unitShift=fitted.MapZ(bounds.center.z)-bounds.center.z;
+                float unitShift=CarryShift(bounds);
                 Move(car,part,unitShift);
                 var fit=AddOnFit.Classify(bounds.min.x,bounds.min.y,bounds.min.z,bounds.max.x,bounds.max.y,bounds.max.z,wide,fatFellow);
                 unitFits.Add((bounds,fit,unitShift));
@@ -243,7 +243,9 @@ namespace RearrangedS282
                     case AddOnFit.Kind.Lift:Move(car,part,new Vector3(0f,fit.Y,0f));ScaleAddOn(car,part,Vector3.zero,new Vector3(fit.Scale,1f,1f));break;
                     case AddOnFit.Kind.Radial:Move(car,part,new Vector3(fit.X,fit.Y,0f));break;
                     case AddOnFit.Kind.SpreadX:ScaleAddOn(car,part,new Vector3(0f,0f,0f),new Vector3(fit.Scale,1f,1f));break;
-                    case AddOnFit.Kind.ScaleAboutAxis:ScaleAddOn(car,part,new Vector3(0f,AddOnFit.AxisY,0f),new Vector3(fit.Scale,fit.Scale,fit.Scale));break;
+                    // Across the car only: a door widens about the boiler axis and keeps its face station. Add-on
+                    // roots sit at the car origin, so a scale along the car would push a door at z 10.9 ~0.9 m out.
+                    case AddOnFit.Kind.ScaleAboutAxis:ScaleAddOn(car,part,new Vector3(0f,AddOnFit.AxisY,0f),new Vector3(fit.Scale,fit.Scale,1f));break;
                 }
             }
             addOnColliders.RemoveWhere(c=>c==null);
@@ -263,6 +265,7 @@ namespace RearrangedS282
                 var world=CarryDelta(frame,b,wide,fatFellow);if(world==null)continue;
                 var o=t.localPosition;restore.Add(()=>{if(t!=null)t.localPosition=o;});t.position+=world.Value;
             }
+            FitHeadlights(car,wide,fatFellow);
         }
         private static Transform Frame(TrainCar car,Transform t)=>car.interior!=null&&t.IsChildOf(car.interior)?car.interior:car.transform;
         private static Bounds LocalBounds(Transform frame,Transform t,Vector3 c,Vector3 e)
@@ -302,6 +305,13 @@ namespace RearrangedS282
         // by MapZ and its own bounds are classified. Returns the world move, or null for none.
         private Vector3? CarryDelta(Transform frame,Bounds bounds,bool wide,bool fatFellow)
         {
+            var delta=CarDelta(bounds,wide,fatFellow,out _);
+            if(delta.sqrMagnitude<1e-10f)return null;
+            return frame.TransformVector(delta);
+        }
+        // The car-space move of an add-on point/box: from the carried unit holding its centre, else its own fit.
+        private Vector3 CarDelta(Bounds bounds,bool wide,bool fatFellow,out bool matched)
+        {
             AddOnFit.Fit fit;float dz;
             int unit=-1;float volume=float.MaxValue;
             for(int i=0;i<unitFits.Count;i++)
@@ -309,16 +319,118 @@ namespace RearrangedS282
                 var b=unitFits[i].Stock;b.Expand(.1f);float v=b.size.x*b.size.y*b.size.z;
                 if(b.Contains(bounds.center)&&v<volume){unit=i;volume=v;}
             }
-            if(unit>=0){fit=unitFits[unit].Fit;dz=unitFits[unit].Shift;}
+            matched=unit>=0;
+            if(matched){fit=unitFits[unit].Fit;dz=unitFits[unit].Shift;}
             else
             {
                 fit=AddOnFit.ClassifyCollider(bounds.min.x,bounds.min.y,bounds.min.z,bounds.max.x,bounds.max.y,bounds.max.z,wide,fatFellow);
-                dz=fitted.MapZ(bounds.center.z)-bounds.center.z;
+                dz=CarryShift(bounds);
             }
             AddOnFit.PointOffset(fit,bounds.center.x,bounds.center.y,out float dx,out float dy);
-            var delta=new Vector3(dx,dy,dz);
-            if(delta.sqrMagnitude<1e-10f)return null;
-            return frame.TransformVector(delta);
+            return new Vector3(dx,dy,dz);
+        }
+        // James, 9 Dec 2026: on the Fat Fellow the pilot stretch (stock z 10.70..11.35, +0.52 m) overlaps the
+        // smokebox front, so a Loco Tweaks door (z 10.9) or door lamp (11.15) mapped with it went up to 0.36 m
+        // ahead of the native door, which moves rigidly with the body. Parts on the boiler and smokebox take
+        // the body map; only low parts (pilot, buffer-beam lamps, steps) take the pilot stretch.
+        internal const float BoilerBandY=1.9f;
+        private float CarryShift(Bounds bounds)
+        {
+            float z=bounds.center.z;
+            return (bounds.center.y>BoilerBandY?fitted.MapBodyZ(z):fitted.MapZ(z))-z;
+        }
+        // Car Changer's custom headlights (Loco Tweaks door lamps, S282 Extra Lamps) swap the native front glass
+        // mesh for one modelled at the stock stations, and put the glares at the config's BeamPosition. That glass
+        // rides on LocoS282A_Headlights/FrontSide (moved here only on the Fat Fellow, with the native crown lamp),
+        // while the lamp bodies are carried as add-ons: a buffer-beam lamp's glass was left 75 mm high and behind
+        // its lamp, and looked dark. Each glass island (and glare) in a carried lamp unit takes that unit's move;
+        // the rest (in the native housing) stays with FrontSide. Rebuilt from the config mesh on every fit.
+        private Vector3 headlightMove;
+        private MeshFilter glassFilter;private Mesh glassSource,glassWarp;
+        private readonly Dictionary<Transform,(Vector3 Base,Vector3 Set)> beams=new Dictionary<Transform,(Vector3,Vector3)>();
+        private void FitHeadlights(TrainCar car,bool wide,bool fatFellow)
+        {
+            var front=car.transform.Find("LocoS282A_Headlights/FrontSide");
+            if(front==null)return;
+            var custom=CruzBodyCompatibility.CustomHeadlightMeshes(car);
+            if(custom.Count==0)return;
+            var filter=front.Find("ext headlights_glass_F")?.GetComponent<MeshFilter>();
+            var current=filter!=null?filter.sharedMesh:null;
+            var source=current!=null&&current==glassWarp?glassSource:current;
+            if(filter!=null&&source!=null&&custom.Contains(source))
+            {
+                var warped=WarpGlass(car,filter,source,wide,fatFellow);
+                if(glassFilter==null)restore.Add(()=>
+                {
+                    if(glassFilter!=null&&glassWarp!=null&&glassFilter.sharedMesh==glassWarp)glassFilter.sharedMesh=glassSource;
+                    glassFilter=null;glassSource=null;glassWarp=null;
+                });
+                if(glassWarp!=null&&glassWarp!=warped){owned.Remove(glassWarp);Object.Destroy(glassWarp);}
+                glassFilter=filter;glassSource=source;glassWarp=warped;
+                filter.sharedMesh=warped??source;
+                if(warped!=null)owned.Add(warped);
+            }
+            foreach(var light in front.GetComponentsInChildren<DV.Simulation.Cars.Headlight>(true))
+            {
+                var glare=light.glare!=null?light.glare.transform:null;
+                if(glare==null)continue;
+                var glareBase=Base(glare);
+                var stock=car.transform.InverseTransformPoint(glare.parent.TransformPoint(glareBase))-headlightMove;
+                var d=CarDelta(new Bounds(stock,Vector3.zero),wide,fatFellow,out bool matched);
+                var carMove=matched?d-headlightMove:Vector3.zero;
+                SetBeam(glare,glareBase+glare.parent.InverseTransformVector(car.transform.TransformVector(carMove)));
+                var beam=light.beamData.beam!=null?light.beamData.beam.transform:null;
+                if(beam!=null){var beamBase=Base(beam);SetBeam(beam,beamBase+beam.parent.InverseTransformVector(car.transform.TransformVector(carMove)));}
+            }
+        }
+        private Vector3 Base(Transform t)=>beams.TryGetValue(t,out var s)&&(t.localPosition-s.Set).sqrMagnitude<1e-10f?s.Base:t.localPosition;
+        private void SetBeam(Transform t,Vector3 position)
+        {
+            var basePosition=Base(t);
+            if(!beams.ContainsKey(t))restore.Add(()=>
+            {
+                if(t!=null&&beams.TryGetValue(t,out var s)&&(t.localPosition-s.Set).sqrMagnitude<1e-10f)t.localPosition=s.Base;
+                beams.Remove(t);
+            });
+            beams[t]=(basePosition,position);
+            t.localPosition=position;
+        }
+        private Mesh WarpGlass(TrainCar car,MeshFilter filter,Mesh source,bool wide,bool fatFellow)
+        {
+            var mesh=source.isReadable?Object.Instantiate(source):MeshFinder.Instance.ReadableRetargetMesh(source);
+            var vertices=mesh.vertices;
+            var toCar=car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+            var toLocal=toCar.inverse;
+            // Glass islands: vertices welded by position, joined by triangles.
+            var parent=new int[vertices.Length];
+            for(int i=0;i<parent.Length;i++)parent[i]=i;
+            int Root(int i){while(parent[i]!=i){parent[i]=parent[parent[i]];i=parent[i];}return i;}
+            void Join(int a,int b){a=Root(a);b=Root(b);if(a!=b)parent[a]=b;}
+            var welded=new Dictionary<Vector3Int,int>();
+            for(int i=0;i<vertices.Length;i++)
+            {
+                var key=Vector3Int.RoundToInt(vertices[i]*10000f);
+                if(welded.TryGetValue(key,out int first))Join(i,first);else welded.Add(key,i);
+            }
+            var triangles=mesh.triangles;
+            for(int i=0;i+2<triangles.Length;i+=3){Join(triangles[i],triangles[i+1]);Join(triangles[i+1],triangles[i+2]);}
+            bool changed=false;
+            foreach(var island in Enumerable.Range(0,vertices.Length).GroupBy(Root))
+            {
+                Bounds? stock=null;
+                foreach(int i in island){var p=toCar.MultiplyPoint3x4(vertices[i])-headlightMove;stock=Encapsulate(stock,new Bounds(p,Vector3.zero));}
+                var d=CarDelta(stock.Value,wide,fatFellow,out bool matched);
+                if(!matched)continue;
+                var local=toLocal.MultiplyVector(d-headlightMove);
+                if(local.sqrMagnitude<1e-12f)continue;
+                foreach(int i in island)vertices[i]+=local;
+                changed=true;
+            }
+            if(!changed){Object.Destroy(mesh);return null;}
+            mesh.name="Rearranged S282 fitted "+source.name;
+            mesh.vertices=vertices;
+            mesh.RecalculateBounds();
+            return mesh;
         }
         // Car-space bounds of a part's enabled mesh renderers, from their meshes (not world AABBs).
         private static Bounds? CarBounds(TrainCar car,Transform part)
@@ -372,7 +484,7 @@ namespace RearrangedS282
         private void Suspend()=>RestorePresentation(true);
         private void RestorePresentation(bool refreshContacts)
         {
-            for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();addOns.Clear();addOnColliders.Clear();unitFits.Clear();fitted=null;
+            for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();addOns.Clear();addOnColliders.Clear();unitFits.Clear();fitted=null;headlightMove=Vector3.zero;
             // LMS borrows the visible filters' meshes. Rebind those contacts
             // to restored sources before releasing any generated mesh.
             if(refreshContacts&&owned.Count>0)RefreshGadgetContacts(GetComponent<TrainCar>());

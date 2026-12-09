@@ -121,6 +121,11 @@ namespace RearrangedS282
                         bool followsRear=RearUnderframe(bounds);
 #if B99_TURBINE_TRIAL
                         followsRear&=!turbineBody;
+                        // James, 9 Dec 2026: the Fat Fellow's 6.4 m stretch sheared the firebox cradle, its low bars
+                        // and its bolt heads through three strips (steep, rigid, steep) under the cab front. Their part
+                        // under the cab stays with it; ahead of the first strip they take one even stretch to the same
+                        // front station, so the cradle still fills the space under the boiler (made rigid, it left a gap).
+                        int cabUnderframe=WheelArrangement.IsFatFellow(layout.Arrangement)?FatFellowCabUnderframe(bounds):0;
 #endif
 #if B99_TURBINE_TRIAL
                         if ((turbineComposite || turbineBody && part == "s282a_body") && TurbineBodyFit.IsNativeFrameBox(bounds) ||
@@ -144,6 +149,18 @@ namespace RearrangedS282
                         else if(bounds.size.z<.25f)shift=layout.MapBodyZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
 #if B99_TURBINE_TRIAL
+                        if(cabUnderframe==CabUnderframeBolt)
+                            shift=EvenCabStretch(layout,CradleFrontZ,bounds.center.z)-bounds.center.z;
+                        else if(cabUnderframe!=0)
+                        {
+                            float front=bounds.max.z;
+                            section=ArticulatedFrameClipper.SubdivideAtZ(section,new[]{CabStretchRearZ});owned.Add(section);
+                            var v=section.vertices;
+                            for(int i=0;i<v.Length;i++)v[i].z=EvenCabStretch(layout,front,v[i].z);
+                            section.vertices=v;section.RecalculateBounds();
+                            pieces.Add(section);
+                            continue;
+                        }
                         if (wideBoiler && WideBoilerBarrel.IsShell(bounds))
                         {
                             section = ArticulatedFrameClipper.SubdivideAtZ(section, WideBoilerBarrel.TaperStations);
@@ -338,6 +355,31 @@ namespace RearrangedS282
             // y 1.28..1.50). It stays native, so the stretch strips never smear its steps.
             b.max.z<2.40f&&b.min.z>.5f&&b.min.y>1.20f&&b.max.y<1.60f&&b.min.x<-.5f&&b.max.x>.5f&&
                 Mathf.Max(-b.min.x,b.max.x)<.85f;
+
+        // Native trailing cradle (x +-.54, y .15..2.08, z .24..2.76; LOD0/1/2 and both contact shells)
+        // and its two low side bars (|x| .43..54, y .53..1.09, z .59..3.28; LOD0 and LOD2).
+        internal const int CabUnderframeCradle=1,CabUnderframeBar=2,CabUnderframeBolt=3;
+        internal const float CabStretchRearZ=2.16f,CradleFrontZ=2.76f;
+        internal static int FatFellowCabUnderframe(Bounds b)
+        {
+            if(b.min.x<-.50f&&b.min.x>-.58f&&b.max.x>.50f&&b.max.x<.58f&&b.min.y>.12f&&b.min.y<.18f&&
+                b.max.y>2.0f&&b.max.y<2.15f&&b.min.z>.20f&&b.min.z<.28f&&b.max.z>2.7f&&b.max.z<2.82f)return CabUnderframeCradle;
+            float inner=Mathf.Min(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x)),outer=Mathf.Max(Mathf.Abs(b.min.x),Mathf.Abs(b.max.x));
+            if(b.min.x*b.max.x<=0f)return 0;
+            if(inner>.40f&&outer<.57f&&b.min.y>.50f&&b.max.y<1.12f&&b.min.z>.55f&&b.min.z<.63f&&b.max.z>3.2f&&b.max.z<3.35f)
+                return CabUnderframeBar;
+            // The hex bolt heads on the cradle's sloping sides (LOD0: |x| .529..569, y 1.51..1.94, z 2.07..2.63).
+            if(b.size.z<.1f&&inner>.52f&&outer<.58f&&b.min.y>1.5f&&b.max.y<1.95f&&b.min.z>2.0f&&b.max.z<2.7f)
+                return CabUnderframeBolt;
+            return 0;
+        }
+        // Rigid with the cab behind the first strip; from there one even scale to the body map's front station.
+        internal static float EvenCabStretch(BodyLengthLayout layout,float front,float z)
+        {
+            float rear=CabStretchRearZ+layout.RearShift;
+            if(z<=CabStretchRearZ)return z+layout.RearShift;
+            return rear+(z-CabStretchRearZ)*(layout.MapBodyZ(front)-rear)/(front-CabStretchRearZ);
+        }
 
         private static bool FixedChassis(Bounds b) =>
             b.max.y<1.71f&&b.min.y<1.40f&&b.min.z>2.40f ||

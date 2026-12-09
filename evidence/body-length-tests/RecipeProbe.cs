@@ -220,7 +220,7 @@ public static partial class BodyRecipeProbe
             if(i>=4)wheel.localPosition=new Vector3(0,.71f,i==4?1.65f:.1f);Set(runner,names[i],wheel);
         }
         string measure=id==39?"Measure4144":"MeasureBigMallet";
-        object[] args=id==39?Array.Empty<object>():new[]{Enum.ToObject(T("WheelArrangementType"),id)};
+        object[] args=id==39?Array.Empty<object>():new[]{Enum.ToObject(T("WheelArrangementType"),id),(object)false};
         var layout=Call(T("WheelRearranger"),measure,runner,args);float extended=(float)Get(layout,"Scale");
         var appliedField=owner.GetType().GetField("applied",F);var saved=appliedField.GetValue(owner);appliedField.SetValue(owner,null);
         var stock=Call(T("WheelRearranger"),measure,runner,args);appliedField.SetValue(owner,saved);
