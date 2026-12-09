@@ -1,3 +1,9 @@
+## 9 December 2026 · ac140aaa installed; test ZIP (installed and packaged; not pushed or published)
+
+- Installed with the game closed: core DLL only (2F4A0485...), hash-verified; bridge unchanged (71FCE80C...); Settings.xml unchanged; Info.json stays 3.2.0. Previous DLL, Info.json and Settings.xml are in `build/install-ac140aaa/install-backup`. README-3.2.0-cruz-colliders.txt added.
+- Test ZIP: `outputs/Rearranged S282 B99 Fork 3.2.0 test cruz-colliders ac140aaa.zip` (45 entries, SHA256 D22E1037...). It is the 3.2.0 release ZIP with the new core DLL and README.
+- James is updating to the latest Cruz Loco Tweaks for the next run; re-run `car_changer_collider_inventory.py` on it if anything looks wrong.
+
 ## 9 December 2026 · Car Changer add-on colliders no longer block body conversion (3.2.x-indev; committed only; built, not installed, pushed or published)
 
 User report (3.1.2, multiplayer): body 52 -> 14 refused with `An unmeasured rotated body box crosses a length cut: GameObject (5)`. The same refusal ("GameObject") was in James's 3.0.3 log and was never followed up.
