@@ -31,7 +31,13 @@ namespace RearrangedS282
         private int direction;
         private bool ownsTorque;
         internal TurbineAudio Audio { get; private set; }
+        internal TurbineReverser Selector { get; private set; }
+        internal TurbinePlume Plume { get; private set; }
         internal bool ReverseEngaged => direction < 0;
+        internal int Direction => direction;
+        // Regulator closed with loco and drivers at rest: the only state that accepts a direction change.
+        internal bool AtRest { get; private set; }
+        internal bool HasTicked { get; private set; }
         internal float RotorRpm { get; private set; }
         internal float ExhaustKgPerSecond { get; private set; }
         internal float Load { get; private set; }
@@ -54,6 +60,8 @@ namespace RearrangedS282
                 drive.Audio = TurbineAudio.Create(car, drive, main.chuffEventReadOut.id);
                 ArticulatedEffects.StopTurbineChuffs(car, drive.Audio);
                 main.chuffFrequencyReadOut.Value = 0f;
+                drive.Selector = TurbineReverser.Attach(car, drive);
+                drive.Plume = TurbinePlume.Apply(car);
                 return drive;
             }
             catch
@@ -75,7 +83,9 @@ namespace RearrangedS282
             float regulator = Mathf.Clamp01(engine.throttleControl.Value);
             float reverser = engine.reverserControl.Value;
             int requested = reverser > .05f ? 1 : reverser < -.05f ? -1 : 0;
-            if (requested != direction && regulator <= Closed && roadKmh <= RestKmh && wheelKmh <= RestKmh)
+            AtRest = regulator <= Closed && roadKmh <= RestKmh && wheelKmh <= RestKmh;
+            HasTicked = true;
+            if (requested != direction && AtRest)
                 direction = requested;
 
             bool engaged = requested != 0 && requested == direction;
@@ -153,6 +163,10 @@ namespace RearrangedS282
             engine.Turbine = null;
             if (Audio != null) Audio.Release();
             Audio = null;
+            if (Selector != null) Selector.Release();
+            Selector = null;
+            Plume?.Restore();
+            Plume = null;
             // The boiler still consumes the last recorded intake on its next tick.
             StopTorque();
         }
