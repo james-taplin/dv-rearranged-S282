@@ -56,6 +56,11 @@ namespace RearrangedS282
         // all four are equal: its wheels (renderer siblings, as the pitched layouts do), brake gear, sparks and
         // physical axle move; the rods and native body islands are remeshed to match. Restored by
         // SuspendDriverLayout, which every conversion away from the Turbine already calls.
+        // James, 9 Dec 2026: the lead driver is the FRONT axle. Native s282_wheels_driving_1 is at car z
+        // 8.0019 (driving_2 6.3026, driving_3 4.7495, driving_4 3.1960; resources.assets), and the mod's
+        // First/1 parts are that axle (spark1L is native spark7 at z 7.363; s282a_suspension_*_1 at z 8.005).
+        // The 7 Dec version moved driving_4 and its "_4"/Fourth gear, the rear axle, while the rods and
+        // body islands were fitted to the front, so both end eyes missed their pins by 0.146 m.
         private void ApplyTurbineLeadAxle()
         {
             if (driverLayoutPreparationError != null) throw new InvalidOperationException(driverLayoutPreparationError);
@@ -69,7 +74,7 @@ namespace RearrangedS282
             {
                 foreach (var drive in new[] { driveL, driveR })
                 {
-                    var source = drive.Find("s282_wheels_driving_4");
+                    var source = drive.Find("s282_wheels_driving_1");
                     if (source == null || !pitchWheels.TryGetValue(source, out var wheel) || !source.gameObject.activeInHierarchy)
                         throw new InvalidOperationException("The native Turbine lead driver is unavailable.");
                     PreparePitchedWheel(wheel, offset);
@@ -79,12 +84,12 @@ namespace RearrangedS282
                     ownership.Add(drive, (new Renderer[] { wheel.DetailRenderer }, new Renderer[] { wheel.CoarseRenderer }));
                 }
                 // Brake gear and anchors belonging to that axle only (the drive roots already took the setback).
-                var parts = new List<Transform> { spark4L, spark4R, leftFourthBrakeShoe, rightFourthBrakeShoe,
-                    leftFourthBrakeCaliper, rightFourthBrakeCaliper };
+                var parts = new List<Transform> { spark1L, spark1R, leftFirstBrakeShoe, rightFirstBrakeShoe,
+                    leftFirstBrakeCaliper, rightFirstBrakeCaliper };
                 parts.AddRange(prairieDriverFittings.Select(f => f.Transform).Where(t => t != null &&
                     (t.name.StartsWith("s282a_caliper_", StringComparison.Ordinal) ||
                      t.name.StartsWith("s282a_suspension_", StringComparison.Ordinal)) &&
-                    t.name.EndsWith("_4", StringComparison.Ordinal)));
+                    t.name.EndsWith("_1", StringComparison.Ordinal)));
                 foreach (var part in parts.Where(t => t != null).Distinct())
                 {
                     RememberPitchTransform(part);
