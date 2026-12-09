@@ -1,4 +1,6 @@
-## 9 December 2026 · Turbine three-notch reverser and plume remap; test ZIP 4 (committed and packaged; install held at James's request; not pushed or published)
+## 9 December 2026 · Turbine three-notch reverser and plume remap; test ZIP 4 (committed, packaged and installed; not pushed or published)
+
+Installed later at James's request, with the game closed: core DLL 6AFC63C1... (hash-verified against the ZIP 4 stage). The previous ABA3467A is in `build/install-87d10281/backup`. Bridge, settings and the Turbine mesh (8975C050) are unchanged.
 
 From James's test and request. Both are Turbine-only and single player, like TurbineDrive.
 
