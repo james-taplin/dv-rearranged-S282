@@ -1,4 +1,6 @@
-## 9 December 2026 · Fat Fellow: Car Changer lamps and smokebox door, firebox cradle under the cab (committed and built only; not packaged, installed, pushed or published)
+## 9 December 2026 · Fat Fellow: Car Changer lamps and smokebox door, firebox cradle under the cab (committed and installed; not packaged, pushed or published)
+
+Installed at James's request, with the game closed: core DLL B9AF16C6... (d7639746, hash-verified). The previous 6AFC63C1 is in `build/install-d7639746/backup`. Bridge, settings, Info.json (3.2.0) and the Turbine mesh are unchanged. This install also brings the Turbine rod fix (0dc6742e) into the game for the first time.
 
 From James's Fat Fellow test (L-027; screenshots of the front and under the cab).
 
