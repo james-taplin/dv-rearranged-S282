@@ -1,3 +1,10 @@
+## 9 December 2026 · 3.2.0 Nexus release package (committed docs; packaged locally; not uploaded, pushed or published)
+
+- Docs: release-copy/3.2.0 rewritten for release (23c44ea2): README, CHANGELOG (3.2.0 since 3.1.2, then the 3.1.2 history), UMM_OPTIONS (full tenders, compound sizing, power boost), ARRANGEMENTS, CREDITS, THIRD_PARTY_NOTICES, NEXUS_RELEASE_COPY. Test-build sections, TENDER-SELECTION, S2-TURBINE and the commit list were dropped.
+- Package: `release/3.2.0/Rearranged S282 B99 Fork 3.2.0.zip`, 44 entries, SHA256 2EF8F11EE61497286C0D74B5EBB457D0775FE5AEB2D3A75FC9CF86BDF3FCF8BA. Three folders: RearrangedS282 (core 748A3713..., bridge 71FCE80C..., the rc7 build of 7d7f40d3), RearrangedS282_ExtendedTender and RearrangedS282_ShortenedTender (packs 1.0.5). Staged in `build/release-3.2.0-final/stage`.
+- Info.json: Version 3.2.0, DisplayName REARRANGED S282 B99 FORK 3.2.0, HomePage https://www.nexusmods.com/derailvalley/mods/1777. The tender packs keep an empty HomePage, so they do not compare their 1.0.5 against the Nexus 3.2.0.
+- Every DLL, asset and tender pack in the ZIP matches the installed 3.2.0-rc7 files by hash. The ZIP was reread and compared byte for byte.
+- Next to the ZIP: CHECKSUMS.txt, release-manifest.json and the plain-text docs including NEXUS_RELEASE_COPY.txt.
 ## 8 December 2026 · Mod-supplied tenders arrive full; installed as 3.2.0-rc7 (committed and installed; not pushed, packaged or published)
 
 - TenderReplacement.FillResource: a tender swapped in through the mod (radio choice of stock, short or long CCL tender) is filled to its own water and coal capacity. The old tender's contents are no longer carried over, so going from a larger to a smaller tender simply drops the excess with no refusal (the previous transfer already clamped and never refused). The tender sweep check now expects a full tender after a swap.
