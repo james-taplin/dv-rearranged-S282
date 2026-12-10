@@ -29,8 +29,8 @@ namespace RearrangedS282
         internal const float LowPressureDialMin = 1f, LowPressureDialMax = 9f;
 
         private IndicatorPortReader nativeChestReader;
-        private GameObject lowPressureDial, lowPressureGauge, lowPressureNeedle, lowPressureHousing;
-        private Mesh lowPressureMesh, lowPressureHousingMesh;
+        private GameObject lowPressureDial, lowPressureGauge, lowPressureNeedle, lowPressureHousing, lowPressureCan;
+        private Mesh lowPressureMesh, lowPressureHousingMesh, lowPressureCanMesh;
         private int compoundGaugeGeneration;
 
         private void OnInteriorLoadedForGauges(GameObject interior) => RefreshCompoundGauges();
@@ -96,6 +96,8 @@ namespace RearrangedS282
             lowPressureDial.AddComponent<MeshRenderer>().sharedMaterials = sourceRenderer.sharedMaterials;
 
             BuildLowPressureHousing(interior, source, chestDial, copy.Centre - chestDial.Frame.Centre);
+            try { BuildLowPressureCan(interior, source, chestDial, copy.Centre - chestDial.Frame.Centre); }
+            catch (Exception error) { Main.Logger.Warning("Compound cab dials: the brass dial housing could not be copied (" + error.Message + "); the LP dial keeps its glass only."); }
 
             // LP needle: the native CHEST reader/gauge and needle, cloned and
             // moved by the same displacement as the dial.
@@ -179,6 +181,52 @@ namespace RearrangedS282
             lowPressureHousing.AddComponent<MeshRenderer>().sharedMaterials = glassRenderer.sharedMaterials;
         }
 
+        // James, 10 Dec 2026: s282_glass holds only the dial's glass lens; the brass can around the CHEST dial is
+        // a separate piece of another cab mesh. Find it by position: among readable meshes (not the dials, the
+        // glass or our own copies) whose bounds reach the CHEST dial, the piece centred within 6 cm of the dial
+        // and 5-20 cm across. Copy it, with its materials, by the same shift as the LP dial.
+        private void BuildLowPressureCan(GameObject interior, MeshFilter dialSource, CompoundGaugeGeometry.Dial chestDial, Vector3 shift)
+        {
+            var centreWorld = dialSource.transform.TransformPoint(chestDial.Frame.Centre);
+            var tried = new System.Collections.Generic.List<string>();
+            var filters = interior.GetComponentsInChildren<MeshFilter>(true)
+                .Concat(loco != null ? loco.GetComponentsInChildren<MeshFilter>(true) : Enumerable.Empty<MeshFilter>())
+                .Where(f => f.sharedMesh != null && !f.sharedMesh.name.StartsWith("s282_gauges", StringComparison.Ordinal) &&
+                    !f.sharedMesh.name.StartsWith("s282_glass", StringComparison.Ordinal) && !f.name.StartsWith("[Rearranged", StringComparison.Ordinal))
+                .Distinct();
+            foreach (var candidate in filters)
+            {
+                var renderer = candidate.GetComponent<MeshRenderer>();
+                if (renderer == null) continue;
+                var bounds = renderer.bounds; bounds.Expand(.04f);
+                if (!bounds.Contains(centreWorld)) continue;
+                var m = candidate.sharedMesh;
+                if (!m.isReadable) { tried.Add(m.name + " (unreadable)"); continue; }
+                var toDial = dialSource.transform.worldToLocalMatrix * candidate.transform.localToWorldMatrix;
+                var v = m.vertices.Select(p => toDial.MultiplyPoint3x4(p)).ToArray();
+                var n = m.normals.Select(p => toDial.MultiplyVector(p).normalized).ToArray();
+                var t = Enumerable.Range(0, m.subMeshCount).Select(s => m.GetTriangles(s)).ToArray();
+                var can = CompoundGaugeGeometry.Pieces(v, m.uv, t)
+                    .Where(p => (p.Centroid - chestDial.Frame.Centre).magnitude < .06f && p.Extent > .05f && p.Extent < .20f)
+                    .OrderBy(p => (p.Centroid - chestDial.Frame.Centre).magnitude).FirstOrDefault();
+                if (can == null) { tried.Add(m.name + " (no piece at the dial)"); continue; }
+                var copy = CompoundGaugeGeometry.PlaceHousing(can, shift, v, n, m.uv, m.subMeshCount);
+                lowPressureCanMesh = new Mesh { name = LowPressureHousingName + " can" };
+                lowPressureCanMesh.vertices = copy.Vertices; lowPressureCanMesh.normals = copy.Normals; lowPressureCanMesh.uv = copy.Uv;
+                lowPressureCanMesh.subMeshCount = m.subMeshCount;
+                for (int s = 0; s < m.subMeshCount; s++) lowPressureCanMesh.SetTriangles(copy.SubMeshTriangles[s], s);
+                lowPressureCanMesh.RecalculateBounds();
+                lowPressureCan = new GameObject(LowPressureHousingName + " can");
+                lowPressureCan.layer = candidate.gameObject.layer;
+                lowPressureCan.transform.SetParent(dialSource.transform, false);
+                lowPressureCan.AddComponent<MeshFilter>().sharedMesh = lowPressureCanMesh;
+                lowPressureCan.AddComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
+                Main.Logger.Log("Compound cab dials: LP dial brass housing copied from " + m.name + " on " + candidate.name + " (" + can.Extent.ToString("F3") + " m).");
+                return;
+            }
+            Main.Logger.Warning("Compound cab dials: no brass housing found at the chest dial (" + (tried.Count == 0 ? "no mesh reaches it" : string.Join("; ", tried)) + ").");
+        }
+
         private void ClearCompoundGauges()
         {
             if (nativeChestReader != null)
@@ -200,6 +248,9 @@ namespace RearrangedS282
             if (lowPressureDial != null) { lowPressureDial.SetActive(false); Object.Destroy(lowPressureDial); }
             if (lowPressureMesh != null) Object.Destroy(lowPressureMesh);
             if (lowPressureHousing != null) { lowPressureHousing.SetActive(false); Object.Destroy(lowPressureHousing); }
+            if (lowPressureCan != null) { lowPressureCan.SetActive(false); Object.Destroy(lowPressureCan); }
+            if (lowPressureCanMesh != null) Object.Destroy(lowPressureCanMesh);
+            lowPressureCan = null; lowPressureCanMesh = null;
             if (lowPressureHousingMesh != null) Object.Destroy(lowPressureHousingMesh);
             lowPressureGauge = lowPressureNeedle = lowPressureDial = lowPressureHousing = null; lowPressureMesh = lowPressureHousingMesh = null;
         }
