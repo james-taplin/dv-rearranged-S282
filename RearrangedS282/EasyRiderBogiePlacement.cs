@@ -199,7 +199,11 @@ namespace RearrangedS282
             span = 0;
             rail = at;
             float best = float.PositiveInfinity;
-            for (int i = Math.Max(0, middle - 48); i < Math.Min(points.Length - 1, middle + 48); i++)
+            // Reach at least 12 m of track either way (carrying axles stand up to ~8 m from their bogie),
+            // and never fewer than the original 48 points.
+            double spacing = points.Length > 1 ? (points[points.Length - 1].span - points[0].span) / (points.Length - 1) : 1.0;
+            int window = Math.Min(2000, Math.Max(48, (int)Math.Ceiling(12.0 / Math.Max(spacing, .01))));
+            for (int i = Math.Max(0, middle - window); i < Math.Min(points.Length - 1, middle + window); i++)
             {
                 var a = (Vector3)points[i].position;
                 var v = Vector3.ProjectOnPlane((Vector3)points[i + 1].position - a, up);
