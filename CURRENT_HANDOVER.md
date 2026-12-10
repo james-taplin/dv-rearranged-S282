@@ -1,3 +1,7 @@
+## 10 December 2026 · Installed cc6f621f (brass can for the LP dial)
+
+90d86dec copied only the glass lens (s282_glass) to the LP dial. cc6f621f also copies the brass can, found by position in another cab mesh. Installed with the game closed: core 65FB816C (hash-verified); previous 5515A687 in `build/install-cc6f621f/backup`. The 3.2.0 ZIP still carries 4ABAE95B. Not seen in game; not packaged, pushed or published.
+
 ## 10 December 2026 · Installed 90d86dec (LP dial housing searched on the whole locomotive)
 
 Installed with the game closed: core 5515A687 (hash-verified); previous 4ABAE95B in `build/install-90d86dec/backup`. The 3.2.0 ZIP still carries 4ABAE95B: repackage once the housing is seen in game. Not packaged, pushed or published.
