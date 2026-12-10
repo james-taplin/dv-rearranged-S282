@@ -92,12 +92,14 @@ namespace RearrangedS282
             }
             catch{owner.Suspend();throw;}
         }
-        // James, 9 Dec 2026 (Fat Fellow, Berkshire): on every lengthened body the parts that ride with the cab
-        // (firebox skirt, stock z to 2.30) and the chassis plates that ride with the frame (from z 2.49) part,
-        // exposing the cradle's open top under the cab that the flat plate and axle webbing hid. A plain
-        // chassis-coloured box fills that span, between the cradle webs (x +-.52) at the plate's height, below
-        // the firebox. Its colour is the body texel at a cradle vertex. Stretched and squashed with the layout.
-        internal const float CoverHalfWidth=.52f,CoverBottom=1.30f,CoverTop=1.70f,CoverRearStock=2.30f,CoverFrontStock=2.49f;
+        // James, 10 Dec 2026: on lengthened layouts the stock trailing axle's plate and webbing no longer hide
+        // the open space under the cab, above the ash pan. A chassis-coloured plate fills it between the cradle
+        // webs (x +-.52), rigid with the cab. Side profile from James's marked render (stock car z, y): down from
+        // under the cab to the ash pan's lowest point, back along it, then sloping up under the cab floor.
+        // Its colour is the body texel at a cradle vertex.
+        internal const float CoverHalfWidth=.52f;
+        internal static readonly Vector2[] CoverProfile={new Vector2(1.17f,1.25f),new Vector2(-.18f,1.25f),
+            new Vector2(-.18f,1.01f),new Vector2(.90f,.17f),new Vector2(1.17f,.17f)};
         private void CoverUnderCab(TrainCar car,Transform root,BodyLengthLayout layout)
         {
             if(layout.Delta<=0f)return;
@@ -108,8 +110,6 @@ namespace RearrangedS282
             var renderer=bodyFilter!=null?bodyFilter.GetComponent<MeshRenderer>():null;
             var mesh=bodyFilter!=null?bodyFilter.sharedMesh:null;
             if(renderer==null||mesh==null||!mesh.isReadable){Main.Logger?.Warning("Under-cab cover skipped: no readable split body.");return;}
-            float rear=layout.MapBodyZ(CoverRearStock),front=Mathf.Max(layout.MapBodyZ(CoverFrontStock),CoverFrontStock+layout.BodyAdvance)+.05f;
-            if(front-rear<.02f)return;
             // UV of the body vertex nearest a point on the cradle's side web (stock x .54, y 1.0, z 1.5).
             var toCar=car.transform.worldToLocalMatrix*bodyFilter.transform.localToWorldMatrix;
             var probe=new Vector3(.54f,1.0f,1.5f+layout.RearShift);
@@ -121,16 +121,27 @@ namespace RearrangedS282
             var go=new GameObject("Rearranged under-cab cover");
             go.transform.SetParent(root,false);
             var toLocal=bodyFilter.transform.parent==root?root.worldToLocalMatrix*car.transform.localToWorldMatrix:root.worldToLocalMatrix*car.transform.localToWorldMatrix;
-            var corners=new Vector3[8];
-            for(int i=0;i<8;i++)corners[i]=toLocal.MultiplyPoint3x4(new Vector3((i&1)==0?-CoverHalfWidth:CoverHalfWidth,(i&2)==0?CoverBottom:CoverTop,(i&4)==0?rear:front));
-            // Each face its own four vertices (flat normals), wound outward in car space; RecalculateNormals then fixes lighting.
-            int[][] faces={new[]{0,4,6,2},new[]{1,3,7,5},new[]{0,1,5,4},new[]{2,6,7,3},new[]{0,2,3,1},new[]{4,5,7,6}};
+            // The convex side profile extruded across the webs. Each face has its own vertices (flat normals);
+            // every triangle is wound outward from the prism's centre in car space, then mapped to the root.
+            int n=CoverProfile.Length;
+            Vector3 P(int i,float x)=>new Vector3(x,CoverProfile[i].y,CoverProfile[i].x+layout.RearShift);
+            var faces=new List<Vector3[]>();
+            var left=new Vector3[n];var right=new Vector3[n];
+            for(int i=0;i<n;i++){left[i]=P(i,-CoverHalfWidth);right[i]=P(i,CoverHalfWidth);}
+            faces.Add(left);faces.Add(right);
+            for(int i=0;i<n;i++){int j=(i+1)%n;faces.Add(new[]{left[i],left[j],right[j],right[i]});}
+            var centre=Vector3.zero;foreach(var p in left)centre+=p;centre/=n;centre.x=0f;
             var v=new List<Vector3>();var t=new List<int>();
             bool mirrored=toLocal.determinant<0f;
             foreach(var f in faces)
             {
-                int b=v.Count;foreach(int c in f)v.Add(corners[c]);
-                if(mirrored)t.AddRange(new[]{b,b+2,b+1,b,b+3,b+2});else t.AddRange(new[]{b,b+1,b+2,b,b+2,b+3});
+                int b=v.Count;foreach(var c in f)v.Add(toLocal.MultiplyPoint3x4(c));
+                for(int k=1;k<f.Length-1;k++)
+                {
+                    // As the old box: a triangle faces out when (b-a)x(c-a) points away from the centre.
+                    bool facesOut=Vector3.Dot(Vector3.Cross(f[k]-f[0],f[k+1]-f[0]),f[0]-centre)>0f;
+                    if(facesOut!=mirrored)t.AddRange(new[]{b,b+k,b+k+1});else t.AddRange(new[]{b,b+k+1,b+k});
+                }
             }
             var cover=new Mesh{name="Rearranged under-cab cover"};
             cover.SetVertices(v);cover.SetTriangles(t,0);cover.SetUVs(0,Enumerable.Repeat(uv,v.Count).ToList());
