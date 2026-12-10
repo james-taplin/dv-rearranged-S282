@@ -1,3 +1,7 @@
+## 10 December 2026 · 3.2.0 release package rebuilt with cc6f621f (packaged locally; not uploaded, pushed or published)
+
+`release/3.2.0/Rearranged S282 B99 Fork 3.2.0.zip`: 44 entries, forward slashes, SHA256 6232567C..., byte-identical to `build/release-3.2.0-final4/stage`. Core 65FB816C (cc6f621f), the build James ran: CHEST reads HP, the 0-8 bar LP dial has its glass and brass can. Every staged binary matches the installed game; docs unchanged from 100e7917. Superseded ZIP (4335683D) at `build/release-3.2.0-final3/superseded-...zip`. The structural test failures in that run were the curve-drift refusal on Road 66 (1.78 deg), not a regression; rerun on straight track.
+
 ## 10 December 2026 · Installed cc6f621f (brass can for the LP dial)
 
 90d86dec copied only the glass lens (s282_glass) to the LP dial. cc6f621f also copies the brass can, found by position in another cab mesh. Installed with the game closed: core 65FB816C (hash-verified); previous 5515A687 in `build/install-cc6f621f/backup`. The 3.2.0 ZIP still carries 4ABAE95B. Not seen in game; not packaged, pushed or published.
