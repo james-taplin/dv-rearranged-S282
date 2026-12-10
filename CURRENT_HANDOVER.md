@@ -1,3 +1,7 @@
+## 10 December 2026 · Installed c12efeff (compound dials restored after the c0cff920 regression)
+
+c0cff920 picked the wrong s282_glass* mesh; the housing search threw and undid the compound dials (CHEST read LP, no 0-8 bar dial). c12efeff tries every glass mesh and contains housing failures. Installed with the game closed: core 4ABAE95B (hash-verified); previous A11D01A1 in `build/install-4abae95b/backup`. Not seen in game; not packaged, pushed or published.
+
 ## 10 December 2026 · Installed c0cff920 (compound dial housing, carrying-axle steering, under-cab filler)
 
 Installed at James's request with the game closed: core A11D01A1 (hash-verified). The previous 6F8AB4B6 is in `build/install-c0cff920/backup`. Bridge, settings, Info.json (3.2.0) and the Turbine mesh are unchanged. Not seen in game yet; not packaged, pushed or published.
