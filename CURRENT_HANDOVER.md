@@ -1,3 +1,7 @@
+## 10 December 2026 · 3.2.0 release package rebuilt with c12efeff (packaged locally; not uploaded, pushed or published)
+
+`release/3.2.0/Rearranged S282 B99 Fork 3.2.0.zip`: 44 entries, forward slashes, SHA256 4335683D..., byte-identical to `build/release-3.2.0-final3/stage`. Core 4ABAE95B (c12efeff); every staged binary matches the installed game. CHANGELOG: date, the under-cab plate line corrected, carrying-wheel steering and the LP dial housing added. Superseded ZIP (48C44210) at `build/release-3.2.0-final2/superseded-...zip`. The c12efeff dial fix has not run in game yet (last Player.log predates its install).
+
 ## 10 December 2026 · Installed c12efeff (compound dials restored after the c0cff920 regression)
 
 c0cff920 picked the wrong s282_glass* mesh; the housing search threw and undid the compound dials (CHEST read LP, no 0-8 bar dial). c12efeff tries every glass mesh and contains housing failures. Installed with the game closed: core 4ABAE95B (hash-verified); previous A11D01A1 in `build/install-4abae95b/backup`. Not seen in game; not packaged, pushed or published.

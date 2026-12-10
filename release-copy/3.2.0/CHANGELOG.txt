@@ -1,5 +1,5 @@
 REARRANGED S282 B99 FORK 3.2.0
-9 December 2026
+10 December 2026
 
 Changes since 3.1.2
 
@@ -59,9 +59,9 @@ visual
 - tender info boards sit in the stock position.
 - the S2 Turbine truck top covers and wide pivot drums now ship, and its
   plume follows the regulator instead of staying dense from low flow.
-- lengthened bodies get a chassis plate under the cab, hiding the gap that
-  opens between the firebox and the frame, and the Fat Fellow's firebox
-  cradle no longer tears under the cab.
+- lengthened bodies get a chassis plate under the cab, over the ash pan,
+  filling the gap the stock trailing axle used to hide, and the Fat
+  Fellow's firebox cradle no longer tears under the cab.
 
 fixes
 
@@ -75,6 +75,9 @@ fixes
   smokebox door sits on the Fat Fellow's smokebox, and custom lamp glass
   lights inside its housing.
 - the S2 Turbine coupling rods sit on their crank pins.
+- leading and trailing carrying wheels follow the track on curves instead
+  of running off the rail and turning the wrong way on long layouts.
+- the compound LP receiver dial now sits in its own housing.
 - ZCouplers 2.4.2 compatibility: hooks follow body changes and tender
   swaps keep the coupling state.
 - random spawns now get the body change of their layout.
