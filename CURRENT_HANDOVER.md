@@ -1,3 +1,7 @@
+## 10 December 2026 · Installed 90d86dec (LP dial housing searched on the whole locomotive)
+
+Installed with the game closed: core 5515A687 (hash-verified); previous 4ABAE95B in `build/install-90d86dec/backup`. The 3.2.0 ZIP still carries 4ABAE95B: repackage once the housing is seen in game. Not packaged, pushed or published.
+
 ## 10 December 2026 · 3.2.0 release package rebuilt with c12efeff (packaged locally; not uploaded, pushed or published)
 
 `release/3.2.0/Rearranged S282 B99 Fork 3.2.0.zip`: 44 entries, forward slashes, SHA256 4335683D..., byte-identical to `build/release-3.2.0-final3/stage`. Core 4ABAE95B (c12efeff); every staged binary matches the installed game. CHANGELOG: date, the under-cab plate line corrected, carrying-wheel steering and the LP dial housing added. Superseded ZIP (48C44210) at `build/release-3.2.0-final2/superseded-...zip`. The c12efeff dial fix has not run in game yet (last Player.log predates its install).
