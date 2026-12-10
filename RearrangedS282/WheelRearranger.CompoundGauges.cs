@@ -128,26 +128,37 @@ namespace RearrangedS282
         // LP position. A missing or unreadable mesh leaves the dial as it was.
         private void BuildLowPressureHousing(GameObject interior, MeshFilter dialSource, CompoundGaugeGeometry.Dial chestDial, Vector3 shift)
         {
-            // 10 Dec 2026: in game the mesh name carries a suffix (as s282_gauges does), so the exact-name
-            // match never found it and every compound dial floated. Match the prefix, as for the dials.
-            var glass = interior.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith("s282_glass", StringComparison.Ordinal));
-            var glassRenderer = glass != null ? glass.GetComponent<MeshRenderer>() : null;
-            if (glass == null || glassRenderer == null || !glass.sharedMesh.isReadable)
+            // 10 Dec 2026: the exact name never matched in game, and the first prefix match was a different glass
+            // mesh with no can at the chest dial (that threw and took the whole compound dial setup with it).
+            // Try every s282_glass* mesh; use the first with a housing at the chest dial. Any failure here leaves
+            // the LP dial without a housing but never undoes the dials.
+            MeshFilter glass = null; MeshRenderer glassRenderer = null; Mesh mesh = null;
+            Vector3[] vertices = null, normals = null; CompoundGaugeGeometry.Copy copy = null;
+            var tried = new System.Collections.Generic.List<string>();
+            foreach (var candidate in interior.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith("s282_glass", StringComparison.Ordinal)))
             {
-                string why = glass == null ? "no s282_glass mesh in the cab (meshes: " + string.Join(", ",
-                        interior.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith("s282_", StringComparison.Ordinal))
-                        .Select(f => f.sharedMesh.name).Distinct().Take(40)) + ")"
-                    : glassRenderer == null ? "it has no renderer" : "its mesh is not readable";
-                Main.Logger.Warning("Compound cab dials: the dial housing is unavailable (" + why + "); the LP dial has no housing.");
+                var renderer = candidate.GetComponent<MeshRenderer>();
+                var m = candidate.sharedMesh;
+                if (renderer == null || !m.isReadable) { tried.Add(m.name + " (unreadable or no renderer)"); continue; }
+                try
+                {
+                    var toDial = dialSource.transform.worldToLocalMatrix * candidate.transform.localToWorldMatrix;
+                    var v = m.vertices.Select(p => toDial.MultiplyPoint3x4(p)).ToArray();
+                    var n = m.normals.Select(p => toDial.MultiplyVector(p).normalized).ToArray();
+                    var t = Enumerable.Range(0, m.subMeshCount).Select(s => m.GetTriangles(s)).ToArray();
+                    var housing = CompoundGaugeGeometry.HousingNear(CompoundGaugeGeometry.Pieces(v, m.uv, t), chestDial.Frame.Centre);
+                    copy = CompoundGaugeGeometry.PlaceHousing(housing, shift, v, n, m.uv, m.subMeshCount);
+                    glass = candidate; glassRenderer = renderer; mesh = m; vertices = v; normals = n;
+                    break;
+                }
+                catch (Exception error) { tried.Add(m.name + " (" + error.Message + ")"); }
+            }
+            if (glass == null)
+            {
+                Main.Logger.Warning("Compound cab dials: no dial housing found (" + (tried.Count == 0 ? "no s282_glass mesh in the cab" : string.Join("; ", tried)) + "); the LP dial has no housing.");
                 return;
             }
-            var mesh = glass.sharedMesh;
-            var toDial = dialSource.transform.worldToLocalMatrix * glass.transform.localToWorldMatrix;
-            var vertices = mesh.vertices.Select(v => toDial.MultiplyPoint3x4(v)).ToArray();
-            var normals = mesh.normals.Select(n => toDial.MultiplyVector(n).normalized).ToArray();
-            var triangles = Enumerable.Range(0, mesh.subMeshCount).Select(s => mesh.GetTriangles(s)).ToArray();
-            var housing = CompoundGaugeGeometry.HousingNear(CompoundGaugeGeometry.Pieces(vertices, mesh.uv, triangles), chestDial.Frame.Centre);
-            var copy = CompoundGaugeGeometry.PlaceHousing(housing, shift, vertices, normals, mesh.uv, mesh.subMeshCount);
+            Main.Logger.Log("Compound cab dials: LP dial housing copied from " + mesh.name + ".");
             lowPressureHousingMesh = new Mesh { name = LowPressureHousingName };
             lowPressureHousingMesh.vertices = copy.Vertices; lowPressureHousingMesh.normals = copy.Normals; lowPressureHousingMesh.uv = copy.Uv;
             lowPressureHousingMesh.subMeshCount = mesh.subMeshCount;
