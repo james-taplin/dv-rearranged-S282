@@ -135,7 +135,15 @@ namespace RearrangedS282
             MeshFilter glass = null; MeshRenderer glassRenderer = null; Mesh mesh = null;
             Vector3[] vertices = null, normals = null; CompoundGaugeGeometry.Copy copy = null;
             var tried = new System.Collections.Generic.List<string>();
-            foreach (var candidate in interior.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith("s282_glass", StringComparison.Ordinal)))
+            // The dial cans are in s282_glass, which is not under the cab interior (only the _pressuremeter and
+            // _temperature glass are); search the locomotive too, the plain s282_glass first.
+            var candidates = interior.GetComponentsInChildren<MeshFilter>(true)
+                .Concat(loco != null ? loco.GetComponentsInChildren<MeshFilter>(true) : Enumerable.Empty<MeshFilter>())
+                .Where(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith("s282_glass", StringComparison.Ordinal))
+                .Distinct()
+                .OrderBy(f => f.sharedMesh.name.StartsWith("s282_glass_", StringComparison.Ordinal) ? 1 : 0)
+                .ToArray();
+            foreach (var candidate in candidates)
             {
                 var renderer = candidate.GetComponent<MeshRenderer>();
                 var m = candidate.sharedMesh;
