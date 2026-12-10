@@ -128,11 +128,17 @@ namespace RearrangedS282
         // LP position. A missing or unreadable mesh leaves the dial as it was.
         private void BuildLowPressureHousing(GameObject interior, MeshFilter dialSource, CompoundGaugeGeometry.Dial chestDial, Vector3 shift)
         {
-            var glass = interior.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.sharedMesh != null && f.sharedMesh.name == "s282_glass");
+            // 10 Dec 2026: in game the mesh name carries a suffix (as s282_gauges does), so the exact-name
+            // match never found it and every compound dial floated. Match the prefix, as for the dials.
+            var glass = interior.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith("s282_glass", StringComparison.Ordinal));
             var glassRenderer = glass != null ? glass.GetComponent<MeshRenderer>() : null;
             if (glass == null || glassRenderer == null || !glass.sharedMesh.isReadable)
             {
-                Main.Logger.Warning("Compound cab dials: the dial housing mesh s282_glass is unavailable; the LP dial has no housing.");
+                string why = glass == null ? "no s282_glass mesh in the cab (meshes: " + string.Join(", ",
+                        interior.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.sharedMesh.name.StartsWith("s282_", StringComparison.Ordinal))
+                        .Select(f => f.sharedMesh.name).Distinct().Take(40)) + ")"
+                    : glassRenderer == null ? "it has no renderer" : "its mesh is not readable";
+                Main.Logger.Warning("Compound cab dials: the dial housing is unavailable (" + why + "); the LP dial has no housing.");
                 return;
             }
             var mesh = glass.sharedMesh;
