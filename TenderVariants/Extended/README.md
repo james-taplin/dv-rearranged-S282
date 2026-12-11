@@ -31,6 +31,10 @@ meshes and water mesh. The Short coal meshes fit the shortened bunker,
 and the Long water mesh spans the extended tank. The stock indicator
 types read the tender's own resource levels.
 
+In 1.0.6 both tenders use the stock shovel trigger at the cab-facing coal
+opening. The body cuts are behind that opening. The export preserves the
+trigger's rotation, local offset, interior layer and item-use reference.
+
 ## Local authoring and export
 
 1. Use an isolated Unity 2019.4.40f1 project with CCL Car Creator 3.1.9, the
@@ -52,6 +56,9 @@ brake behavior with the intended S282, six-axle rotation through points and
 curves, the rear light, and filling, drawing and saving water at 36,000 L.
 
 ## Offline verification
+
+Run `check_shovel.py <resources.assets> <long ccl_bundle> <short ccl_bundle>`
+to compare both exported shovel triggers with the stock tender.
 
 Unity exported the CCL bundle. A separate read of the exported bundle
 confirmed the single variant, six axles, 36,000 L maximum and initial water,

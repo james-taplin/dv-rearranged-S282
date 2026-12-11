@@ -347,7 +347,7 @@ def main():
     for lod, path in enumerate((hatch_path + '/model', hatch_path + '/model/s282_tender_shaft_LOD1')):
         external_mesh(path, 'Water hatch LOD' + str(lod), 'hatch', np.linalg.inv(hatch_pose) @ external[path][1], lod)
 
-    def hatch_box(path):
+    def box_pose(path):
         transform = external[path][0]
         box = component(transform, 'BoxCollider').read()
         return dict(name=path.rsplit('/', 1)[1], position=xyz(transform.m_LocalPosition).tolist(),
@@ -356,6 +356,17 @@ def main():
 
     hatch_position = hatch_pose[:3, 3].copy()
     hatch_position[2] -= extension
+
+    # Both cuts leave the cab-facing coal opening intact. Keep the stock
+    # trigger at that opening, including its tilted collider and local offset.
+    shovel_path = '/Coal&Water/coal pile trigger'
+    shovel_trigger = box_pose(shovel_path)
+    shovel_pose = external[shovel_path][1]
+    shovel_center = shovel_pose @ np.r_[shovel_trigger['center'], 1]
+    shovel_rear = shovel_center[2] - np.abs(shovel_pose[2, :3]) @ (np.array(shovel_trigger['size']) / 2)
+    if shovel_rear < (SHORT_CUT[1] if args.shortened else SLICE_FRONT):
+        raise ValueError('The shovel trigger overlaps the tender body cut')
+    shovel_trigger['position'] = shovel_pose[:3, 3].tolist()
 
     def control_pose(name):
         transform = control_children[name]
@@ -380,9 +391,10 @@ def main():
         waterTarget=-6.384 - extension, waterOrigin=water_origin.tolist(),
         hatchPosition=hatch_position.tolist(),
         hatchRotation=[getattr(hatch_transform.m_LocalRotation, axis) for axis in 'xyzw'],
-        hatchBoxes=[hatch_box(path) for path in external if path.startswith(hatch_path + '/colliders/')
+        hatchBoxes=[box_pose(path) for path in external if path.startswith(hatch_path + '/colliders/')
                     and component(external[path][0], 'BoxCollider')],
-        hatchBlocker=hatch_box(hatch_path + '/WaterRefillBlocker'),
+        hatchBlocker=box_pose(hatch_path + '/WaterRefillBlocker'),
+        shovelTrigger=shovel_trigger,
         collisionBoxes=collision_boxes,
     ), indent=2))
     print(anchors)

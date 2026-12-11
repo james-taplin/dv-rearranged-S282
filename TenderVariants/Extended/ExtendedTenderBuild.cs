@@ -9,6 +9,7 @@ using CCL.Types.Components;
 using CCL.Types.Proxies;
 using CCL.Types.Proxies.Controls;
 using CCL.Types.Proxies.Indicators;
+using CCL.Types.Proxies.Interaction;
 using CCL.Types.Proxies.Resources;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -35,8 +36,8 @@ public static class ExtendedTenderBuild
         public float[] leftBufferAnchor, rightBufferAnchor;
         public ControlPose handbrake, brakeRelease;
         public float[] waterOrigin, hatchPosition, hatchRotation;
-        public HatchBox[] hatchBoxes;
-        public HatchBox hatchBlocker;
+        public BoxPose[] hatchBoxes;
+        public BoxPose hatchBlocker, shovelTrigger;
         public Part[] meshes;
         public Surface[] materials;
         public CollisionBox[] collisionBoxes;
@@ -52,7 +53,7 @@ public static class ExtendedTenderBuild
     [Serializable] private class ControlPose { public float[] position, rotation; }
     [Serializable] private class Surface { public int id; public string main, metal; }
     [Serializable] private class CollisionBox { public string name; public float[] center, size; }
-    [Serializable] private class HatchBox { public string name; public float[] position, rotation, center, size; }
+    [Serializable] private class BoxPose { public string name; public float[] position, rotation, center, size; }
     private static readonly Dictionary<int, string> NativeMaterials = new Dictionary<int, string> {
         { 7, "Coal" }, { 382, "LocoS282A_Interior" }, { 389, "LocoS282B_Body" },
         { 390, "LocoS282B_TenderWater" }, { 398, "bogie2" }, { 408, "headlights" }
@@ -85,7 +86,7 @@ public static class ExtendedTenderBuild
         var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{id}_cartype.asset");
         var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{id}_livery.asset");
         var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{id}_pack.asset");
-        pack.Version = "1.0.5";
+        pack.Version = "1.0.6";
         EditorUtility.SetDirty(pack);
         type.wheelRadius = geometry.radius;
         type.mass = geometry.shortened ? 22000f : 31000f;
@@ -322,9 +323,12 @@ public static class ExtendedTenderBuild
             AddResource("Water target", new Vector3(0, 2.87f, spec.waterTarget), new Vector3(1.60f, .05f, .55f), 20);
             AddResource("Coal target", new Vector3(0, 2.28f, spec.shortened ? -1.60f : -2.65f),
                 new Vector3(2.80f, .05f, spec.shortened ? 1.45f : 2.70f), 21);
-            var coal = Child(root.transform, "Shovel coal pile", new Vector3(0, 2.038f, -.759f)).gameObject;
-            coal.layer = 15;
-            coal.AddComponent<BoxCollider>().size = new Vector3(1.35f, .435f, .582f);
+            var shovelTrigger = AddBox(root.transform, spec.shovelTrigger);
+            shovelTrigger.isTrigger = true;
+            var coal = shovelTrigger.gameObject;
+            coal.layer = (int)DVLayer.Train_Interior;
+            coal.AddComponent<InteriorNonStandardLayerProxy>().Layer = DVLayer.Train_Interior;
+            coal.AddComponent<ItemUseTargetProxy>().targetColliders = new Collider[] { shovelTrigger };
             Set(AddProxy(coal, "Controls.ShovelCoalPileProxy"), "coalChunkMass", 48f);
             BuildResourceIndicators(root.transform, spec, meshes, placeholder);
             BuildWaterHatch(root.transform, spec, meshes, placeholder);
@@ -387,7 +391,7 @@ public static class ExtendedTenderBuild
         grip.height = .25f;
         var lever = door.gameObject.AddComponent<LeverProxy>();
         lever.colliderGameObjects = new[] { handle }
-            .Concat(spec.hatchBoxes.Select(box => AddHatchBox(colliders, box).gameObject)).ToArray();
+            .Concat(spec.hatchBoxes.Select(box => AddBox(colliders, box).gameObject)).ToArray();
         lever.interactionPoint = Child(door, "Interaction point", new Vector3(0f, .08f, -.5f));
         lever.rigidbodyDrag = 4f;
         lever.notches = 2;
@@ -405,7 +409,7 @@ public static class ExtendedTenderBuild
         lever.nonVrStaticInteractionArea = area.AddComponent<StaticInteractionAreaProxy>();
         door.gameObject.AddComponent<InteractablePortFeederProxy>().portId = "hatch.EXT_IN";
 
-        var blocker = AddHatchBox(door, spec.hatchBlocker);
+        var blocker = AddBox(door, spec.hatchBlocker);
         blocker.isTrigger = true;
         SetRefillLayer(blocker.gameObject);
     }
@@ -416,7 +420,7 @@ public static class ExtendedTenderBuild
         target.AddComponent<InteriorNonStandardLayerProxy>().Layer = DVLayer.Laser_Pointer_Target;
     }
 
-    private static BoxCollider AddHatchBox(Transform parent, HatchBox spec)
+    private static BoxCollider AddBox(Transform parent, BoxPose spec)
     {
         var child = Child(parent, spec.name, Vec(spec.position));
         child.localRotation = Rotation(spec.rotation);

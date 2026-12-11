@@ -1,3 +1,11 @@
+## 11 December 2026 · 3.2.1 coal shovelling fix staged
+
+The 3.2.0 release exported the same approximate solid shovel collider on laser-target layer 15 for both new tenders, about 20 cm aft of the native trigger's centre. The native shovel uses trigger overlap. Both tender cuts leave the cab-facing coal opening intact. The 1.0.6 Short and Long packs now copy the native trigger's pose and collider offset at that opening, on the train-interior layer with the item-use reference.
+
+Unity 2019.4.40f1 exported Short and Long. The shovel check fails against both released 1.0.5 bundles and passes against both 1.0.6 exports. The existing serialized body, water hatch, coal stages, controls and resource checks passed for both. The full Stage 3 core and bridge built as 3.2.1 with zero warnings and errors.
+
+`build/3.2.1-coal-shovelling/Rearranged S282 B99 Fork 3.2.1.zip` is staged, SHA256 `FCE4BC3E…`. All 44 ZIP entries were checked against the staging files. The two CCL bundles are in their standalone sibling folders. Local installed core, settings and tender bundle hashes still match the earlier installation. James will verify drawing coal through both front openings in Derail Valley once he chooses to install this stage.
+
 ## 11 December 2026 · 3.2.1-dev tender fix built from a2020a81
 
 New random S282 spawns in single player apply Short or Venti through the existing attached-tender transaction once the native tender is ready. If the swap is refused, the existing body and running-gear fallbacks still apply. Saved tenders retain their vehicle identity on reload. The clearance query excludes the PostProcessing layer that blocked L-079 at Machine Factory.
