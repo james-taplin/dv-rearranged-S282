@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace RearrangedS282
 {
-    // A radio swap creates an ordinary native/CCL car. Its livery, track
+    // A tender swap creates an ordinary native/CCL car. Its livery, track
     // position, coupling and remaining supplies then use the normal game save.
     internal sealed class TenderReplacement
     {
@@ -54,7 +54,7 @@ namespace RearrangedS282
                 throw new InvalidOperationException("Swapping the tender vehicle requires single player.");
             if (oldTender.uniqueCar || oldTender.logicCar == null ||
                 JobsManager.Instance?.GetJobOfCar(oldTender.logicCar) != null)
-                throw new InvalidOperationException("A unique or job-assigned tender cannot be replaced by the radio.");
+                throw new InvalidOperationException("A unique or job-assigned tender cannot be replaced.");
             if (PlayerManager.Car == oldTender)
                 throw new InvalidOperationException("Step off the tender before swapping it.");
             var types = Globals.G?.Types;
@@ -171,8 +171,6 @@ namespace RearrangedS282
             loco.rearCoupler.Uncouple(playAudio: false);
             oldDisconnected = !loco.rearCoupler.IsCoupled();
             Couple(newTender);
-            if (newTender.carLivery.id == BodyLengthTender.RegularLivery)
-                TenderPaint.Match(loco, newTender);
         }
 
         internal void Complete()

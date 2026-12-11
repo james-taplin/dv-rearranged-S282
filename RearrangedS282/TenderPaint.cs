@@ -12,42 +12,45 @@ namespace RearrangedS282
     internal static class TenderPaint
     {
         private static bool reportedFailure;
+        private static bool matching;
         private static SkinManagerApi skinManager;
 
         internal static void Register(Harmony harmony)
         {
             harmony.CreateClassProcessor(typeof(CoupledPair)).Patch();
-            harmony.CreateClassProcessor(typeof(LocomotivePaintChange)).Patch();
+            harmony.CreateClassProcessor(typeof(ExteriorPaintChange)).Patch();
         }
 
         private static bool IsCustomTender(TrainCar car) =>
             car?.carLivery?.id is BodyLengthTender.ShortLivery or BodyLengthTender.LongLivery;
 
-        internal static void Match(TrainCar loco, TrainCar tender)
+        private static void Match(TrainCar loco, TrainCar tender)
         {
             var theme = loco.PaintExterior?.CurrentTheme;
-            if (theme == null) return;
+            if (matching || theme == null) return;
+            matching = true;
             try
             {
-                // Use the actual coupled locomotive. Skin Manager's native spawn
-                // chooser selects a tender theme from the last spawned steamer.
-                if (tender.PaintExterior != null &&
-                    SkinManagerApi.IsCustomTheme(theme))
+                // Skin Manager can assign the tender's own paint after the native
+                // coupling. Use the actual locomotive's theme on either callback.
+                var previous = tender.PaintExterior?.CurrentTheme;
+                if (tender.PaintExterior == null) AddNativePaint(tender);
+                if (SkinManagerApi.IsCustomTheme(theme))
                 {
                     (skinManager ??= new SkinManagerApi(theme.GetType())).Apply(loco, tender, theme);
                 }
-                else
-                {
-                    if (tender.PaintExterior == null) AddNativePaint(tender);
-                    tender.PaintExterior.CurrentTheme = theme;
-                }
+                else if (previous != theme) tender.PaintExterior.CurrentTheme = theme;
+                var applied = tender.PaintExterior.CurrentTheme;
+                if (applied != previous)
+                    Main.Logger?.Log($"Matched S282 tender {tender.ID} ({tender.carLivery.id}) to {loco.ID}: '{theme.name}' -> '{applied?.name}'.");
             }
             catch (Exception e)
             {
                 if (reportedFailure) return;
                 reportedFailure = true;
-                Main.Logger?.Warning("Matching the S282 tender paint: " + e.GetBaseException().Message);
+                Main.Logger?.Warning($"Matching S282 tender {tender.ID} to {loco.ID}: {e.GetBaseException().Message}");
             }
+            finally { matching = false; }
         }
 
         private static void AddNativePaint(TrainCar tender)
@@ -76,25 +79,31 @@ namespace RearrangedS282
             private static void Postfix(Coupler __instance, Coupler other, TrainCar __result)
             {
                 if (__result == null) return;
-                var loco = __instance.train;
-                var tender = other.train;
-                if (IsCustomTender(loco)) (loco, tender) = (tender, loco);
-                if (IsCustomTender(tender) && S282Target.IsCanonical(loco) &&
-                    loco.rearCoupler.coupledTo == tender.frontCoupler)
-                    Match(loco, tender);
+                if (BodyLengthTender.IsSupportedTender(other.train)) MatchCoupledTender(__instance.train);
+                else if (BodyLengthTender.IsSupportedTender(__instance.train)) MatchCoupledTender(other.train);
             }
         }
 
+        private static void MatchCoupledTender(TrainCar loco)
+        {
+            if (!S282Target.IsCanonical(loco)) return;
+            var rear = loco.rearCoupler;
+            var front = rear?.coupledTo;
+            if (front != null && front.coupledTo == rear && BodyLengthTender.IsSupportedTender(front.train) &&
+                front == front.train.frontCoupler)
+                Match(loco, front.train);
+        }
+
         [HarmonyPatch(typeof(TrainCarPaint), nameof(TrainCarPaint.CurrentTheme), MethodType.Setter)]
-        private static class LocomotivePaintChange
+        private static class ExteriorPaintChange
         {
             private static void Postfix(TrainCarPaint __instance)
             {
-                var loco = __instance.GetComponent<TrainCar>();
-                if (!S282Target.IsCanonical(loco) || loco.PaintExterior != __instance) return;
-                var rear = loco.rearCoupler?.coupledTo;
-                var tender = rear?.train;
-                if (IsCustomTender(tender) && rear == tender.frontCoupler) Match(loco, tender);
+                if (matching) return;
+                var car = __instance.GetComponent<TrainCar>();
+                if (car == null || car.PaintExterior != __instance) return;
+                var loco = BodyLengthTender.IsSupportedTender(car) ? car.frontCoupler?.coupledTo?.train : car;
+                MatchCoupledTender(loco);
             }
         }
 
@@ -114,7 +123,7 @@ namespace RearrangedS282
         // Reflection keeps Skin Manager optional for the standard game themes.
         private sealed class SkinManagerApi
         {
-            private readonly MethodInfo findSkin, skinsForType, defaultSkin, primerSkin, supports, addSkin, themeType, applySkin, updateTheme;
+            private readonly MethodInfo findSkin, skinsForType, defaultSkin, primerSkin, supports, addSkin, themeType, getBaseTheme, applySkin, updateTheme;
             private readonly FieldInfo textureList, baseTheme;
             private readonly object exterior;
 
@@ -130,6 +139,7 @@ namespace RearrangedS282
                 var area = api.GetType("SkinManagerMod.PaintArea", true);
                 findSkin = provider.GetMethod("FindSkinByName", new[] { typeof(string), typeof(string) });
                 themeType = provider.GetMethod("GetThemeTypeByName");
+                getBaseTheme = provider.GetMethod("GetBaseTheme");
                 skinsForType = provider.GetMethod("GetSkinsForType", new[] { typeof(string), typeof(bool), typeof(bool) });
                 defaultSkin = skin.GetMethod("Default");
                 primerSkin = skin.GetMethod("Primer");
@@ -142,24 +152,26 @@ namespace RearrangedS282
                 exterior = Enum.Parse(area, "Exterior");
             }
 
-            private object PairedTenderSkin(string locoSkin)
+            private PaintTheme PairedTenderTheme(string locoSkin)
             {
                 string stem = SkinStem(locoSkin);
                 if (stem.Length == 0) return null;
                 var matches = ((IEnumerable)skinsForType.Invoke(null, new object[] { BodyLengthTender.RegularLivery, false, false }))
                     .Cast<PaintTheme>().Where(t => t.name != locoSkin && SkinStem(t.name) == stem).ToList();
                 if (matches.Count != 1) return null;
-                Main.Logger?.Log($"S282 tender paint: loco skin '{locoSkin}' paired with stock tender skin '{matches[0].name}'.");
-                return findSkin.Invoke(null, new object[] { BodyLengthTender.RegularLivery, matches[0].name });
+                return matches[0];
             }
 
             internal void Apply(TrainCar loco, TrainCar tender, PaintTheme theme)
             {
                 string id = tender.carLivery.id;
                 bool added = false;
-                if (IsCustomTender(tender) && !(bool)supports.Invoke(theme, new object[] { id }))
+                if (!(bool)supports.Invoke(theme, new object[] { id }))
                 {
-                    var stock = findSkin.Invoke(null, new object[] { BodyLengthTender.RegularLivery, theme.name }) ?? PairedTenderSkin(theme.name);
+                    var stock = findSkin.Invoke(null, new object[] { BodyLengthTender.RegularLivery, theme.name });
+                    var paired = stock == null ? PairedTenderTheme(theme.name) : null;
+                    if (paired != null)
+                        stock = findSkin.Invoke(null, new object[] { BodyLengthTender.RegularLivery, paired.name });
                     var source = stock ?? findSkin.Invoke(null, new object[] { loco.carLivery.id, theme.name });
                     var basis = source == null ? themeType.Invoke(null, new object[] { theme.name }) : baseTheme.GetValue(source);
                     if (basis == null)
@@ -167,15 +179,22 @@ namespace RearrangedS282
                         Main.Logger?.Warning($"S282 tender paint: Skin Manager has no base theme for '{theme.name}'; the tender keeps its current paint.");
                         return;
                     }
-                    var factory = theme.IsStrippedSurface || basis.ToString() == "Primer" ? primerSkin : defaultSkin;
-                    var skin = factory.Invoke(null, new[] { id, basis });
-                    if (stock != null)
+                    if (IsCustomTender(tender))
                     {
-                        var textures = (IList)textureList.GetValue(skin);
-                        foreach (object texture in (IList)textureList.GetValue(stock)) textures.Add(texture);
+                        var factory = theme.IsStrippedSurface || basis.ToString() == "Primer" ? primerSkin : defaultSkin;
+                        var skin = factory.Invoke(null, new[] { id, basis });
+                        if (stock != null)
+                        {
+                            var textures = (IList)textureList.GetValue(skin);
+                            foreach (object texture in (IList)textureList.GetValue(stock)) textures.Add(texture);
+                        }
+                        addSkin.Invoke(theme, new[] { skin });
+                        added = true;
                     }
-                    addSkin.Invoke(theme, new[] { skin });
-                    added = true;
+                    else
+                    {
+                        theme = paired ?? (PaintTheme)getBaseTheme.Invoke(null, new[] { basis });
+                    }
                 }
                 if (added && tender.PaintExterior.CurrentTheme == theme)
                     updateTheme.Invoke(tender.PaintExterior, null);

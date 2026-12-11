@@ -1,3 +1,19 @@
+## 11 December 2026 · 3.2.1-dev tender fix built from a2020a81
+
+New random S282 spawns in single player apply Short or Venti through the existing attached-tender transaction once the native tender is ready. If the swap is refused, the existing body and running-gear fallbacks still apply. Saved tenders retain their vehicle identity on reload. The clearance query excludes the PostProcessing layer that blocked L-079 at Machine Factory.
+
+Regular, Short and Venti now follow the actual coupled S282's exterior theme when either vehicle's exterior paint changes or the pair couples. When a stock tender has its own matching Skin Manager theme, it uses that theme directly. Short and Venti keep the existing stock-texture adaptation. Paint changes log both car IDs and the tender's livery ID.
+
+Both Stage 3 DLLs and the matching 3.2.1 manifest are in `build/3.2.1-dev/tender-fix/bin`. Core SHA256 DE12CFF7…, bridge 6AB4F691…. The build had zero warnings and errors. SpawnOwnership passed 108 checks, including a new check that reproduced the missing Short path against a2020a81 after repairing the fixture's missing PowerBoost stub. RadioSettings passed 730 checks and the standalone native BodyRestore fixture passed 1,946 against the candidate core. Gameplay awaits James. Check a newly spawned Maroon random arrangement set to Short at the Machine Factory roundhouse, then save and reload and check the same tender ID and paint. The game installation remains on 3.2.0.
+
+## 11 December 2026 · Live 3.2.0 random S282 tender paint mismatch
+
+James reported a BR(W) S282-730 Maroon locomotive coupled to a BR Green tender marked C-214. UMM and Player.log show RearrangedS282 3.2.0, Skin Manager 4.4.1 and both 1.0.5 tender packs loading. The installed core hash is 65FB816C… (cc6f621f) and its decompiled `TenderPaint` includes the 531ff352 pairing change. The installed Maroon pack already uses the exact same theme name for `LocoS282A` and `LocoS282B` and includes the tender body texture.
+
+The photo appears to show the stock twin-axle bogies at both ends. The installed Short bundle hashes to the export that has one axle at each end (DF182138…). The available logs do not identify C-214's runtime livery ID or final theme. The automatic arrangement path calls `TrySwitchBodyLength` with tender selection disabled. Radio Apply/Reapply is the path that consults the per-arrangement tender setting for a vehicle swap. The couple and paint hooks in `TenderPaint` only reconcile the Short and Long CCL IDs, so a stock tender remains under Skin Manager's spawn/restore selection, which is based on the last chosen skin or the tender's saved theme rather than its actual coupled locomotive.
+
+The BR Green exceptions in both logs come from Skin Manager's shop paint-can label palette generation. The same run logs an L-079 4-4-4 Reading body conversion refused by the roundhouse PostProcessing collider, followed by a running-gear-only assignment. The logs do not tie L-079 to C-214. The stock-tender coverage gap is confirmed in source. The pictured pair's runtime IDs and the exact paint assignment event remain unverified. Investigation only.
+
 ## 10 December 2026 · 3.2.0 release package rebuilt with cc6f621f (packaged locally; not uploaded, pushed or published)
 
 `release/3.2.0/Rearranged S282 B99 Fork 3.2.0.zip`: 44 entries, forward slashes, SHA256 6232567C..., byte-identical to `build/release-3.2.0-final4/stage`. Core 65FB816C (cc6f621f), the build James ran: CHEST reads HP, the 0-8 bar LP dial has its glass and brass can. Every staged binary matches the installed game; docs unchanged from 100e7917. Superseded ZIP (4335683D) at `build/release-3.2.0-final3/superseded-...zip`. The structural test failures in that run were the curve-drift refusal on Road 66 (1.78 deg), not a regression; rerun on straight track.

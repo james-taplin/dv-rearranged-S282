@@ -11,7 +11,7 @@ namespace RearrangedS282
         private bool requestBodyLength;
         private bool? restorePoweredTender;
         private BodyLengthLayout BodyLayout => loco?.GetComponent<BodyLengthRestoration>()?.Layout;
-        internal bool TrySwitchBodyLength(int id) => ApplyBodyLength(id, false);
+        internal bool TrySwitchBodyLength(int id, bool selectTender = false) => ApplyBodyLength(id, selectTender);
         internal bool TrySwitchRadioArrangement(int id) => ApplyBodyLength(id, true);
 
         private bool ApplyBodyLength(int id, bool selectTender)

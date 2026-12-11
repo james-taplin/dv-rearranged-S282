@@ -21,6 +21,7 @@ static class Program {
 
     public static void Main(string[] args) {
         StockTruckOwnership();
+        RandomTenderSelection();
         foreach(string kind in new[]{"generic heavy","custom steam","copied stock ID","demonstrator livery","missing livery","missing logic"}) {
             var car=Car();
             if(kind=="generic heavy")car.carLivery=new(){id="LocoSteamHeavy"};
@@ -119,6 +120,54 @@ static class Program {
         OwnedChecks();
         Console.WriteLine(checks);
         File.WriteAllText(args[0],new JObject{["passed"]=true,["checks"]=checks,["limitations"]="Managed train/registry/coroutine stand-ins; actual production ownership and save-hook bodies, no Unity runtime"}.ToString());
+    }
+    static void RandomTenderSelection()
+    {
+        var previous=RearrangedS282.Main.settings;
+        var settings=new Settings{spawnRandomWA=true,Choice=10,SelectedTender=Settings.TenderChoice.Short};
+        RearrangedS282.Main.settings=settings;
+        var shortSpawn=Car();
+        Start(shortSpawn);
+        var shortOwner=shortSpawn.GetComponent<ConventionalSpawn>();
+        Check(shortOwner.Started.Count==1,"Random stock arrangement with Short bypasses the stock no-op path");
+        var routine=shortOwner.Started.Single().Routine;
+        BodyLengthTender.NotReady="waiting for a tender";
+        routine.MoveNext();
+        routine.MoveNext();
+        Check(shortSpawn.GetComponent<WheelRearranger>().BodyTransactions.Count==0,"Random stock arrangement with Short waits for the native tender");
+        BodyLengthTender.NotReady=null;
+        routine.MoveNext();
+        Check(shortSpawn.GetComponent<WheelRearranger>().BodyTransactions.SequenceEqual(new[]{true}),"Random stock arrangement applies Short after coupling readiness");
+
+        settings.Choice=34;
+        settings.SelectedTender=Settings.TenderChoice.Venti;
+        BodyPhysicsProfile.LayoutWithBodyChange=34;
+        var refused=Car();
+        var gear=refused.gameObject.AddComponent<WheelRearranger>();
+        gear.AllowTenderSwap=false;
+        Start(refused);
+        routine=refused.GetComponent<ConventionalSpawn>().Started.Single().Routine;
+        routine.MoveNext();
+        routine.MoveNext();
+        Check(gear.BodyTransactions.SequenceEqual(new[]{true,false})&&gear.Applied==1,"Refused Venti swap still applies the existing body conversion");
+
+        var loaded=Car();
+        Hook("LoadingCarState","Postfix",loaded,Data());
+        routine=loaded.GetComponent<ConventionalSpawn>().Started.Single().Routine;
+        routine.MoveNext();
+        routine.MoveNext();
+        Check(loaded.GetComponent<WheelRearranger>().BodyTransactions.SequenceEqual(new[]{false}),"Reload restores the body without replacing the saved tender");
+
+        MultiplayerSync.InSession=true;
+        var host=Car();
+        Start(host);
+        routine=host.GetComponent<ConventionalSpawn>().Started.Single().Routine;
+        routine.MoveNext();
+        routine.MoveNext();
+        Check(host.GetComponent<WheelRearranger>().BodyTransactions.SequenceEqual(new[]{false}),"Multiplayer host applies the body without swapping the tender");
+        MultiplayerSync.InSession=false;
+        BodyPhysicsProfile.LayoutWithBodyChange=null;
+        RearrangedS282.Main.settings=previous;
     }
     static void StockTruckOwnership()
     {

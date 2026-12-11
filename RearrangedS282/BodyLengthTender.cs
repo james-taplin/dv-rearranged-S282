@@ -45,7 +45,7 @@ namespace RearrangedS282
         internal const string RegularLivery = "LocoS282B";
         internal const string ShortLivery = "RearrangedS282_ShortenedTender";
         internal const string LongLivery = "RearrangedS282_ExtendedTender";
-        private static bool IsSupportedTender(TrainCar car) =>
+        internal static bool IsSupportedTender(TrainCar car) =>
             car?.carLivery?.id is RegularLivery or ShortLivery or LongLivery;
         // James, 8 Dec 2026: a loco and its own tender can be coupled with no air hose between them, which
         // the player cannot reconnect and the save then keeps. Join it as native CoupleTo does. Only the
@@ -235,7 +235,10 @@ namespace RearrangedS282
             float minY=Mathf.Max(.5f,bounds.min.y);float maxY=bounds.max.y;
             var center=new Vector3(bounds.center.x,(minY+maxY)*.5f,bounds.center.z);
             var half=new Vector3(bounds.extents.x+.10f,(maxY-minY)*.5f,bounds.extents.z+.15f);
-            foreach(var collider in Physics.OverlapBox(position+rotation*center,half,rotation,~0,QueryTriggerInteraction.Ignore))
+            // Post-processing volumes can use non-trigger mesh colliders to define
+            // their visual bounds, including inside the Machine Factory roundhouse.
+            int clearanceLayers=~LayerMask.GetMask("PostProcessing");
+            foreach(var collider in Physics.OverlapBox(position+rotation*center,half,rotation,clearanceLayers,QueryTriggerInteraction.Ignore))
             {
                 if((tender.interior!=null&&collider.transform.IsChildOf(tender.interior))||
                     (loco.interior!=null&&collider.transform.IsChildOf(loco.interior)))continue;

@@ -20,13 +20,13 @@ are refused. Separate vehicle swaps are single-player. Powered tender
 selection on an already attached stock tender continues to use the existing
 multiplayer arrangement path.
 
-The arrangement preference uses the existing UMM settings. The actual tender
-is a normal saved vehicle and retains its native coupling on reload. Radio
-selection handles replacement. When an S282 couples to a Short or Venti tender,
-the tender takes the locomotive's exterior theme. This also covers automatic
-coupling after spawning and loading. With Skin Manager installed, custom
-themes use the stock tender textures from the same theme when available. A
-loco-only theme uses its base tender paint.
+New random spawns in single player also apply the Short or Venti preference
+once the attached tender is ready for conversion. The game saves the tender
+and its coupling, and reload restores that vehicle. Regular, Short and Venti
+tenders take the coupled S282's exterior theme after coupling and paint
+changes. With Skin Manager installed, Short and Venti use the corresponding
+stock tender textures when available. A loco-only theme uses its base tender
+paint.
 
 ## Packages
 

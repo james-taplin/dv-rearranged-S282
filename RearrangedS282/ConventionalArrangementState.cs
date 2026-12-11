@@ -15,6 +15,7 @@ namespace RearrangedS282
         private JToken retainedPhysicalPayload;
         internal string Guid { get; private set; }
         internal bool HasSelection { get; private set; }
+        internal bool Randomized { get; private set; }
         internal int? PendingId { get; private set; }
         internal int AppliedId { get; private set; } = (int)WheelArrangementType.s282;
         internal bool ManagedStockOverride {get;private set;}
@@ -31,6 +32,7 @@ namespace RearrangedS282
         {
             Guid = null;
             HasSelection = false;
+            Randomized = false;
             ManagedStockOverride=false;
             PendingId = null;
             AppliedId = (int)WheelArrangementType.s282;
@@ -41,8 +43,8 @@ namespace RearrangedS282
         internal void SelectInitial(Settings settings, Random random, bool allowRandom = true)
         {
             if (HasSelection) return;
-            PendingId = allowRandom && settings != null && settings.spawnRandomWA
-                ? settings.PickRandomArrangement(random) : (int)WheelArrangementType.s282;
+            Randomized = allowRandom && settings?.spawnRandomWA == true;
+            PendingId = Randomized ? settings.PickRandomArrangement(random) : (int)WheelArrangementType.s282;
             HasSelection = true;
             ManagedStockOverride=PendingId==10&&allowRandom&&settings!=null&&settings.spawnRandomWA&&settings.RemoveTrailingTruck(10);
         }
@@ -54,6 +56,7 @@ namespace RearrangedS282
             retainedPhysicalPayload=null;
             ManagedStockOverride=false;
             HasSelection = true;
+            Randomized = false;
             if (payload == null)
             {
                 // A save predating this extension is an existing stock car,
@@ -87,6 +90,7 @@ namespace RearrangedS282
             AppliedId = id;
             ManagedStockOverride=id==10&&managedStockOverride;
             HasSelection = true;
+            Randomized = false;
             PendingId = null;
             unrecognizedPayload = null;
             retainedPhysicalPayload = null;

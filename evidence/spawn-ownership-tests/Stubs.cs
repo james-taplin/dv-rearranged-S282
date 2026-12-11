@@ -71,6 +71,7 @@ namespace RearrangedS282 {
     internal static class UniqueCarRecall {internal static void Register(HarmonyLib.Harmony h){}}
     internal static class BodyLengthNativePlacement {internal static void Register(HarmonyLib.Harmony h){}}
     internal static class TenderPaint {internal static void Register(HarmonyLib.Harmony h){}}
+    internal static class PowerBoost { internal static bool ResetForPool(TrainCar car)=>true; }
     internal static class BodyBoilerPhysics {internal const string SaveMember="bodyBoiler";internal static bool FailSave;internal static bool ResetForPool(TrainCar c)=>true;internal static void RestoreBeforeNative(TrainCar c,Newtonsoft.Json.Linq.JObject p){}
         // FailSave stands in for an identity refusal after the body recipe was already written.
         internal static Newtonsoft.Json.Linq.JToken Save(TrainCar c,Newtonsoft.Json.Linq.JToken p){if(!FailSave)return p;p[BodyLengthRecipe.SaveMember]=new Newtonsoft.Json.Linq.JObject();throw new InvalidOperationException("Boiler and saved arrangement identities disagree.");}}
@@ -79,9 +80,11 @@ namespace RearrangedS282 {
     // This suite checks legacy ownership. Physical load transactions are
     // exercised separately against the original game in the native fixture.
     internal static class BodyLengthLoad { internal static void Register(HarmonyLib.Harmony h){} internal static bool RestoreEarly(TrainCar c,Newtonsoft.Json.Linq.JObject p)=>true; }
-    // Body spawns are not exercised here: every layout reports no body change.
-    internal static class BodyPhysicsProfile { internal static bool NeedsBody(int id)=>false; }
-    internal static class BodyLengthTender { internal static string SpawnReadiness(TrainCar car)=>null; }
+    internal static class BodyPhysicsProfile { internal static int? LayoutWithBodyChange; internal static bool NeedsBody(int id)=>id==LayoutWithBodyChange; }
+    internal static class BodyLengthTender {
+        internal static string NotReady;
+        internal static string SpawnReadiness(TrainCar car)=>NotReady;
+    }
     internal sealed class BodyLengthRestoration : UnityEngine.Component {
         internal bool Committed=>false;
         internal int Arrangement=>10;
@@ -89,10 +92,19 @@ namespace RearrangedS282 {
         internal static bool ResetForPool(TrainCar c)=>true;
         internal static Newtonsoft.Json.Linq.JToken SaveApplied(TrainCar c,Newtonsoft.Json.Linq.JToken p)=>p;
     }
-    internal sealed class Settings { internal bool spawnRandomWA,RemoveStockTruck; internal int Choice=34; internal int PickRandomArrangement(Random random)=>Choice; internal bool PoweredTenderEnabled(int id)=>false;internal bool RemoveTrailingTruck(int id)=>id==10&&RemoveStockTruck; }
+    internal sealed class Settings {
+        internal enum TenderChoice { Powered, Short, Regular, Venti }
+        internal bool spawnRandomWA,RemoveStockTruck;
+        internal int Choice=34;
+        internal TenderChoice SelectedTender=TenderChoice.Regular;
+        internal int PickRandomArrangement(Random random)=>Choice;
+        internal bool PoweredTenderEnabled(int id)=>false;
+        internal bool RemoveTrailingTruck(int id)=>id==10&&RemoveStockTruck;
+        internal TenderChoice TenderFor(int id)=>SelectedTender;
+    }
     internal static class Main { internal static Settings settings=new(); internal static Logger Logger=new(); }
     internal static class MultiplayerSync {
-        internal static bool Guest;
+        internal static bool Guest, InSession;
         internal static readonly List<TrainCar> Forgotten=new();
         internal static bool DeferAutomatic(TrainCar car)=>Guest;
         internal static void Forget(TrainCar car)=>Forgotten.Add(car);
@@ -101,10 +113,15 @@ namespace RearrangedS282 {
     internal sealed class WheelRearranger : UnityEngine.Component {
         internal WheelArrangementType currentWA=WheelArrangementType.s282; internal int Applied,Reset;
         internal bool LocomotiveTrailingTruckRemoved;
-        internal bool AllowSwitch=true;
+        internal bool AllowSwitch=true, AllowTenderSwap=true;
+        internal readonly List<bool> BodyTransactions=new();
         internal bool TrySwitchStage2(int id) { Applied++; if(!AllowSwitch)return false; currentWA=(WheelArrangementType)id;LocomotiveTrailingTruckRemoved=Main.settings.RemoveTrailingTruck(id); return true; }
         internal bool ConventionalSetupBlocked=>false; internal string LastConventionalError=>null;
-        internal bool TrySwitchBodyLength(int id)=>TrySwitchStage2(id);
+        internal bool TrySwitchBodyLength(int id, bool selectTender=false)
+        {
+            BodyTransactions.Add(selectTender);
+            return (!selectTender || AllowTenderSwap) && TrySwitchStage2(id);
+        }
         internal bool ResetConventionalForPool() { Reset++; currentWA=WheelArrangementType.s282; return true; }
     }
 }
