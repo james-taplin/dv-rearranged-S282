@@ -5,7 +5,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $info = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Info.json') -Raw | ConvertFrom-Json
-$version = $info.Version
+$version = '3.2.0.1'
+$info.Version = $version
+$info.DisplayName = "REARRANGED S282 B99 FORK $version (No CCL)"
 $seed = Join-Path $PSScriptRoot 'release\3.2.0\Rearranged S282 B99 Fork 3.2.0.zip'
 if ((Get-FileHash -LiteralPath $seed).Hash -ne '6232567C1E2CE079150A2B330A5847269AD9124DA08F6AB050C13554841D42D5') {
     throw 'The verified 3.2.0 release ZIP is required as the source for shared assets and documentation.'
@@ -15,17 +17,19 @@ $build = Join-Path $PSScriptRoot "build\$version-no-ccl"
 $project = Join-Path $PSScriptRoot 'RearrangedS282.Multiplayer\RearrangedS282.Multiplayer.csproj'
 # The bridge has a project reference to the core. Build both with the same edition switch.
 & 'C:\Program Files\dotnet\dotnet.exe' build $project -c Release --artifacts-path $build `
-    '-p:Stage=3' '-p:NoCcl=true' "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath"
+    '-p:Stage=3' '-p:NoCcl=true' "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath" `
+    "-p:Version=$version" "-p:InformationalVersion=$version" "-p:AssemblyTitle=$($info.DisplayName)" "-p:Product=$($info.DisplayName)"
 if ($LASTEXITCODE -ne 0) { throw 'No-CCL build failed.' }
 
-$info.DisplayName += ' (No CCL)'
 $info.Requirements = @($info.Requirements | Where-Object { $_ -ne 'DVCustomCarLoader' })
 $runtimeFiles = @{
     'RearrangedS282.dll' = Join-Path $build 'bin\RearrangedS282\release\RearrangedS282.dll'
     'RearrangedS282.Multiplayer.dll' = Join-Path $build 'bin\RearrangedS282.Multiplayer\release\RearrangedS282.Multiplayer.dll'
 }
 foreach ($dll in $runtimeFiles.Values) {
-    if ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -ne $version) {
+    $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll)
+    if ($versionInfo.ProductVersion -ne $version -or $versionInfo.FileVersion -ne $version -or
+        [Reflection.AssemblyName]::GetAssemblyName($dll).Version -ne [version]$version) {
         throw "Build version differs from Info.json for $dll."
     }
 }
