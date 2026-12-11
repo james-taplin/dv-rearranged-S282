@@ -106,8 +106,27 @@ namespace UnityEngine
 }
 namespace UnityModManagerNet
 {
+    public interface IDrawable { void OnChange(); }
+    public enum DrawType { Toggle, ToggleGroup }
+    public sealed class DrawAttribute : Attribute
+    {
+        public DrawAttribute(string label, DrawType type = DrawType.Toggle) { }
+        public int Height { get; set; }
+    }
+    [AttributeUsage(AttributeTargets.Field, AllowMultiple = true)]
+    public sealed class HeaderAttribute : Attribute { public HeaderAttribute(string text) { } }
+    public sealed class SpaceAttribute : Attribute { public SpaceAttribute(int height) { } }
+
     public static class UnityModManager
     {
+        public abstract class ModSettings
+        {
+            internal readonly List<bool> DrawEnabled = new();
+            public static T Load<T>(ModEntry entry) where T : ModSettings, new() => new();
+            protected static void Save<T>(T settings, ModEntry entry) where T : ModSettings { }
+            public abstract void Save(ModEntry entry);
+            public void Draw(ModEntry entry) => DrawEnabled.Add(UnityEngine.GUI.enabled);
+        }
         public sealed class UI {public static UI Instance=new();public bool Opened;}
         public sealed class ModEntry
         {
@@ -163,19 +182,6 @@ namespace RearrangedS282
             var wheel=car.GetComponent<WheelRearranger>()??car.gameObject.AddComponent<WheelRearranger>();
             bool applied=wheel.TrySwitchStage2(id);if(applied)ConventionalSpawn.RecordApplied(car,id);else reason=wheel.LastConventionalError??"stop, repair";return applied;
         }
-    }
-    public sealed class Settings
-    {
-        internal readonly List<bool> DrawEnabled=new();
-        public int[] poweredTenderArrangements=new[]{43}; internal bool PoweredTenderEnabled(int id)=>poweredTenderArrangements.Contains(id);
-        internal enum TenderChoice { Powered, Short, Regular, Venti }
-        internal TenderChoice TenderFor(int id)=>PoweredTenderEnabled(id)?TenderChoice.Powered:TenderChoice.Regular;
-        internal void SetTender(int id,TenderChoice choice){if(choice==TenderChoice.Powered)poweredTenderArrangements=poweredTenderArrangements.Append(id).ToArray();}
-        public int[] removedTrailingTruckArrangements=Array.Empty<int>();internal bool RemoveTrailingTruck(int id)=>removedTrailingTruckArrangements.Contains(id);
-        public int[] trailingBogieFrameArrangements=Array.Empty<int>();internal bool TrailingBogieFrame(int id)=>TrailingBogieFrameOptions.Supports(id)&&trailingBogieFrameArrangements.Contains(id);
-        public int[] threeCylinderArrangements=Array.Empty<int>();internal bool ThreeCylinderEnabled(int id)=>ThreeCylinderPolicy.Supports(id)&&threeCylinderArrangements!=null&&threeCylinderArrangements.Contains(id);
-        public static T Load<T>(UnityModManagerNet.UnityModManager.ModEntry e)where T:new()=>new();
-        public bool MigrateSpawnPool()=>false;public void Save(UnityModManagerNet.UnityModManager.ModEntry e){}public void OnChange(){}public void Draw(UnityModManagerNet.UnityModManager.ModEntry e)=>DrawEnabled.Add(UnityEngine.GUI.enabled);
     }
     internal sealed class WheelRearranger:UnityEngine.MonoBehaviour
     {

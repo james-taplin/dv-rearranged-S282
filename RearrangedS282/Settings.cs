@@ -145,6 +145,18 @@ namespace RearrangedS282
 		public List<WheelArrangementType> RandomWAs = new();
 #if B99_ALL_STANDARD
 		internal enum TenderChoice { Powered, Short, Regular, Venti }
+#if B99_NO_CCL
+		internal static bool CustomTendersEnabled => false;
+#else
+		internal static bool CustomTendersEnabled => true;
+#endif
+		internal static bool IsTenderAvailable(int id, TenderChoice choice) => choice switch
+		{
+			TenderChoice.Powered => PoweredTenderPolicy.Supports(id),
+			TenderChoice.Short or TenderChoice.Venti => CustomTendersEnabled,
+			TenderChoice.Regular => true,
+			_ => false
+		};
 		public int[] poweredTenderArrangements = new[] { 43 };
 		public int[] shortTenderArrangements = Array.Empty<int>();
 		public int[] longTenderArrangements = Array.Empty<int>();
@@ -155,12 +167,12 @@ namespace RearrangedS282
 		internal bool TrailingBogieFrame(int id) => TrailingBogieFrameOptions.Supports(id) && trailingBogieFrameArrangements != null && trailingBogieFrameArrangements.Contains(id);
 		internal bool PoweredTenderEnabled(int id) => PoweredTenderPolicy.Supports(id) && poweredTenderArrangements != null && poweredTenderArrangements.Contains(id);
 		internal TenderChoice TenderFor(int id) => PoweredTenderEnabled(id) ? TenderChoice.Powered :
-			shortTenderArrangements?.Contains(id) == true ? TenderChoice.Short :
-			longTenderArrangements?.Contains(id) == true ? TenderChoice.Venti : TenderChoice.Regular;
+			CustomTendersEnabled && shortTenderArrangements?.Contains(id) == true ? TenderChoice.Short :
+			CustomTendersEnabled && longTenderArrangements?.Contains(id) == true ? TenderChoice.Venti : TenderChoice.Regular;
 
 		internal void SetTender(int id, TenderChoice choice)
 		{
-			if (!WheelArrangement.IsSupportedId(id) || choice == TenderChoice.Powered && !PoweredTenderPolicy.Supports(id))
+			if (!WheelArrangement.IsSupportedId(id) || !IsTenderAvailable(id, choice))
 				throw new ArgumentOutOfRangeException(nameof(choice));
 			poweredTenderArrangements = Select(poweredTenderArrangements, TenderChoice.Powered);
 			shortTenderArrangements = Select(shortTenderArrangements, TenderChoice.Short);

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Xml.Serialization;
 using RearrangedS282;
 using UnityEngine;
 using UMM=UnityModManagerNet.UnityModManager;
@@ -44,6 +45,11 @@ static class Program
     static int Main(string[] args)
     {
         var entry=new UMM.ModEntry();var loaded=(bool)typeof(Main).GetMethod("Load",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{entry});
+#if B99_NO_CCL
+        const bool customTenders = false;
+#else
+        const bool customTenders = true;
+#endif
         Check(loaded&&entry.OnGUI!=null,"actual Main.Load installs GUI callback");
         Check(WheelArrangement.SupportedCount==56&&WheelArrangement.WheelArrangementNames.Length==56&&
             WheelArrangement.WheelArrangementNames[48]=="4-8-2 Express"&&
@@ -176,12 +182,32 @@ static class Program
             // 3.2.0: the full, articulated-only and tender sweep tests each have a button when idle.
             Check(GUILayout.Buttons.Count(x=>x.Contains("RUN STRUCTURAL TEST — two stationary S282s"))==(running?0:1),"One full structural button when idle");
             Check(GUILayout.Buttons.Count(x=>x.Contains("RUN STRUCTURAL TEST — articulated layouts only"))==(running?0:1),"One articulated-only structural button when idle");
-            Check(GUILayout.Buttons.Count(x=>x.Contains("RUN TENDER SWEEP TEST"))==(running?0:1),"One tender sweep button when idle");
+            Check(GUILayout.Buttons.Count(x=>x.Contains("RUN TENDER SWEEP TEST"))==(!running&&customTenders?1:0),"Tender sweep is offered when idle in the full edition");
             Check(GUILayout.Buttons.Count(x=>x.Contains("RUN STRUCTURAL TEST"))==(running?0:2),"No other structural buttons");
         }
         {cases++;var r=new Rig();int starts=Stage2RuntimeChecks.Starts;GUILayout.Clicks.Add("RUN STRUCTURAL TEST — two stationary S282s");entry.OnGUI(entry);Check(Stage2RuntimeChecks.Starts==starts+1,"Manual structural button invokes Begin");}
         {cases++;var r=new Rig();int starts=Stage2RuntimeChecks.ArticulatedStarts;GUILayout.Clicks.Add("RUN STRUCTURAL TEST — articulated layouts only (writes stage2-runtime-checks-articulated.json)");entry.OnGUI(entry);Check(Stage2RuntimeChecks.ArticulatedStarts==starts+1,"Articulated-only structural button invokes BeginArticulatedOnly");}
-        {cases++;var r=new Rig();int starts=Stage2RuntimeChecks.TenderSweepStarts;GUILayout.Clicks.Add("RUN TENDER SWEEP TEST — every tender on every layout (writes stage2-runtime-checks-tenders.json)");entry.OnGUI(entry);Check(Stage2RuntimeChecks.TenderSweepStarts==starts+1,"Tender sweep button invokes BeginTenderSweep");}
+        {cases++;var r=new Rig();int starts=Stage2RuntimeChecks.TenderSweepStarts;GUILayout.Clicks.Add("RUN TENDER SWEEP TEST — every tender on every layout (writes stage2-runtime-checks-tenders.json)");entry.OnGUI(entry);Check(Stage2RuntimeChecks.TenderSweepStarts==starts+(customTenders?1:0),"Only the full edition invokes the CCL tender sweep");}
+        {
+            cases++;
+            const string oldXml = "<Settings><shortTenderArrangements><int>34</int></shortTenderArrangements><longTenderArrangements><int>35</int></longTenderArrangements></Settings>";
+            var serializer = new XmlSerializer(typeof(Settings));
+            var existing = (Settings)serializer.Deserialize(new StringReader(oldXml));
+            Check(existing.TenderFor(34) == (customTenders ? Settings.TenderChoice.Short : Settings.TenderChoice.Regular), "Existing Short preference resolves by edition");
+            Check(existing.TenderFor(35) == (customTenders ? Settings.TenderChoice.Venti : Settings.TenderChoice.Regular), "Existing Venti preference resolves by edition");
+            Check(existing.TenderFor(43) == Settings.TenderChoice.Powered, "Older XML preserves the default Erie powered tender");
+            var writer = new StringWriter();
+            serializer.Serialize(writer, existing);
+            var reloaded = (Settings)serializer.Deserialize(new StringReader(writer.ToString()));
+            Check(reloaded.shortTenderArrangements.SequenceEqual(new[] { 34 }) && reloaded.longTenderArrangements.SequenceEqual(new[] { 35 }), "Reading the effective preference preserves the original settings on disk");
+            foreach (var choice in new[] { Settings.TenderChoice.Short, Settings.TenderChoice.Venti })
+            {
+                bool accepted = true;
+                try { reloaded.SetTender(34, choice); }
+                catch (ArgumentOutOfRangeException) { accepted = false; }
+                Check(accepted == customTenders, "Settings accepts " + choice + " only in the full edition");
+            }
+        }
         {
             cases++;var r=new Rig();GUILayout.ToggleValue=true;entry.OnGUI(entry);
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
@@ -191,8 +217,8 @@ static class Program
             foreach (int id in Enumerable.Range(0, WheelArrangement.SupportedCount).Where(WheelArrangement.IsSupportedId))
             {
                 var options=GUILayout.TenderOptions.Where(x=>x.Row==WheelArrangement.WheelArrangementNames[id]).ToArray();
-                Check(options.Any(x=>x.Option=="Short"&&x.Enabled)&&options.Any(x=>x.Option=="Regular"&&x.Enabled)&&
-                      options.Any(x=>x.Option=="Venti"&&x.Enabled),"All three unpowered tender choices enabled for "+id);
+                Check(options.Any(x=>x.Option=="Short"&&x.Enabled==customTenders)&&options.Any(x=>x.Option=="Regular"&&x.Enabled)&&
+                      options.Any(x=>x.Option=="Venti"&&x.Enabled==customTenders),"Regular is enabled and Short/Venti follow the edition for "+id);
                 Check(options.Any(x=>x.Option=="Powered tender"&&x.Enabled==PoweredTenderPolicy.Supports(id)),"Powered tender follows engine availability for "+id);
             }
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
@@ -209,7 +235,7 @@ static class Program
             Check(Core.settings.poweredTenderArrangements.SequenceEqual(tenderChoices),"Guest powered-tender controls cannot mutate local global policy");
             MultiplayerSync.IsClient=MultiplayerSync.InSession=false;GUILayout.Clear();
         }
-        var report=new{passed=true,checks,cases,compiledProduction=new[]{"Main.cs","CommsRadioS282Rearranger.cs","WheelArrangement.cs","PoweredTenderPolicy.cs","S282Target.cs"},limitations="Managed stand-ins test actual mod state/input guards, canonical-livery target selection and GUI callback wiring only; they do not reproduce native CanScroll, hotbar input, Unity/UMM rendering, VR, native conversion, save persistence or the reported in-game cycle failure."};
+        var report=new{passed=true,checks,cases,customTenders,compiledProduction=new[]{"Main.cs","Settings.cs","CommsRadioS282Rearranger.cs","WheelArrangement.cs","PoweredTenderPolicy.cs","S282Target.cs"},limitations="Managed stand-ins test actual mod state/input guards, canonical-livery target selection and GUI callback wiring only; they do not reproduce native CanScroll, hotbar input, Unity/UMM rendering, VR, native conversion, save persistence or the reported in-game cycle failure."};
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[0])));File.WriteAllText(args[0],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"Radio/settings integration passed {checks} checks across {cases} cases.");return 0;
     }

@@ -84,7 +84,11 @@ namespace RearrangedS282
 #endif
 				stage2Harmony.CreateClassProcessor(typeof(CommsRadio_Awake_Patch)).Patch();
 				modEntry.OnGUI = entry => {
-                    GUILayout.Label("REARRANGED S282 B99 FORK\nVersion " + RunningVersion);
+                    GUILayout.Label("REARRANGED S282 B99 FORK\nVersion " + RunningVersion
+#if B99_NO_CCL
+                        + " (No CCL)"
+#endif
+                    );
                     GUILayout.Label("Fleet body/physics prototype: normal S282, tender attached, regulator closed and tender rear free and clear. Boiler conversions require a safe water level. Keep the front free when changing pilot position.");
 #if B99_ALL_STANDARD
 					MultiplayerSync.Draw();
@@ -154,7 +158,7 @@ namespace RearrangedS282
 #endif
 						&& GUILayout.Button("RUN STRUCTURAL TEST — articulated layouts only (writes stage2-runtime-checks-articulated.json)"))
 						Stage2RuntimeChecks.BeginArticulatedOnly();
-					if (!Stage2RuntimeChecks.Running && !MultiplayerSync.InSession
+					if (Settings.CustomTendersEnabled && !Stage2RuntimeChecks.Running && !MultiplayerSync.InSession
 #if B99_DIAGNOSTICS
 						&& !PowerDiagnostics.Recording
 #endif
@@ -275,7 +279,8 @@ namespace RearrangedS282
         {
             showTenderSettings = GUILayout.Toggle(showTenderSettings, "Tender — arrangement options");
             if (!showTenderSettings) return;
-            GUILayout.Label("Choose a tender for each arrangement. Apply or reapply with the wheel-arranger radio while stopped on clear track. Short and Venti use the CCL tenders.");
+            GUILayout.Label("Choose a tender for each arrangement. Apply or reapply with the wheel-arranger radio while stopped on clear track.");
+            GUILayout.Label(Settings.CustomTendersEnabled ? "Short and Venti use the CCL tenders." : "Short and Venti are unavailable in this edition. Saved Short and Venti preferences use Regular.");
             GUILayout.Label("Powered tender is available where the locomotive has an engine slot for it. Swapping vehicles is available in single player.");
             for (int id = 0; id < WheelArrangement.SupportedCount; id++)
             {
@@ -287,10 +292,11 @@ namespace RearrangedS282
                 {
                     var choice = (Settings.TenderChoice)i;
                     bool enabled = GUI.enabled;
-                    GUI.enabled = enabled && (choice != Settings.TenderChoice.Powered || PoweredTenderPolicy.Supports(id));
+                    bool available = Settings.IsTenderAvailable(id, choice);
+                    GUI.enabled = enabled && available;
                     bool selected = GUILayout.Toggle(previous == choice, TenderLabels[i], GUILayout.Width(120));
                     GUI.enabled = enabled;
-                    if (selected && previous != choice) settings.SetTender(id, choice);
+                    if (enabled && available && selected && previous != choice) settings.SetTender(id, choice);
                 }
                 GUILayout.EndHorizontal();
             }

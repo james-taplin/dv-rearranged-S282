@@ -45,6 +45,8 @@ namespace RearrangedS282
         internal static TenderReplacement Prepare(TrainCar loco, Settings.TenderChoice choice,
                                                   BodyLengthTender body, float delta)
         {
+            if (!Settings.CustomTendersEnabled && choice is (Settings.TenderChoice.Short or Settings.TenderChoice.Venti))
+                throw new InvalidOperationException("Short and Venti tenders are unavailable in this edition.");
             string targetId = choice == Settings.TenderChoice.Short ? BodyLengthTender.ShortLivery :
                               choice == Settings.TenderChoice.Venti ? BodyLengthTender.LongLivery :
                               BodyLengthTender.RegularLivery;
