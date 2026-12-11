@@ -15,9 +15,9 @@ if ((Get-FileHash -LiteralPath $seed).Hash -ne '6232567C1E2CE079150A2B330A584726
 
 $build = Join-Path $PSScriptRoot "build\$version-no-ccl"
 $project = Join-Path $PSScriptRoot 'RearrangedS282.Multiplayer\RearrangedS282.Multiplayer.csproj'
-# The bridge has a project reference to the core. Build both with the same edition switch.
+# Historical no-bundle package. The core now detects custom tenders at runtime.
 & 'C:\Program Files\dotnet\dotnet.exe' build $project -c Release --artifacts-path $build `
-    '-p:Stage=3' '-p:NoCcl=true' "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath" `
+    '-p:Stage=3' "-p:GamePath=$GamePath" "-p:MultiplayerApiPath=$MultiplayerApiPath" `
     "-p:Version=$version" "-p:InformationalVersion=$version" "-p:AssemblyTitle=$($info.DisplayName)" "-p:Product=$($info.DisplayName)"
 if ($LASTEXITCODE -ne 0) { throw 'No-CCL build failed.' }
 

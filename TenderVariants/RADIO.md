@@ -7,6 +7,12 @@ rules. Regular selects the stock S282 tender. Short and Venti select the CCL
 vehicles shown in the standard Car Spawner as S282T Short and S282T Long.
 The CCL livery and pack IDs are unchanged from the original releases.
 
+Short and Venti become selectable when Custom Car Loader is active and has
+registered the respective tender prefab. Without CCL, the bundled tender
+folders stay inert and saved Short or Venti preferences use Regular until
+their pack becomes available again. Existing saves with a Short or Venti car
+still need CCL and that pack to restore the car.
+
 The radio changes the attached vehicle only when the selected livery differs.
 The locomotive must be stopped with the regulator closed, the tender coupled
 and its brake hose connected, and the rear of the tender clear and uncoupled.

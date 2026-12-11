@@ -170,8 +170,17 @@ public static class ExtendedTenderBuild
         AssetDatabase.SaveAssets();
 
         var exporter = Creator("ExportPackWizard");
-        var requirements = exporter.GetMethod("GetRequirements", Flags).Invoke(null, new object[] { pack });
-        exporter.GetMethod("Export", Flags).Invoke(null, new[] { pack, output, requirements });
+        var requirements = (Array)exporter.GetMethod("GetRequirements", Flags).Invoke(null, new object[] { pack });
+        foreach (var dependency in requirements)
+        {
+            var dependencyType = dependency.GetType();
+            if ((string)dependencyType.GetField("Id", Flags).GetValue(dependency) != "DVCustomCarLoader") continue;
+            // UMM can activate this data-only folder with no CCL installed.
+            // With CCL active, LoadAfter ensures its importer sees activation.
+            var kind = dependencyType.GetField("Type", Flags);
+            kind.SetValue(dependency, Enum.Parse(kind.FieldType, "Optional"));
+        }
+        exporter.GetMethod("Export", Flags).Invoke(null, new object[] { pack, output, requirements });
         if (!File.Exists(Path.Combine(output, "ccl_bundle")) ||
             !File.ReadAllText(Path.Combine(output, "Info.json")).Contains("DVCustomCarLoader"))
             throw new InvalidOperationException("The CCL exporter did not write the bundle and loader requirement.");

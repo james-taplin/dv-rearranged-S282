@@ -84,11 +84,7 @@ namespace RearrangedS282
 #endif
 				stage2Harmony.CreateClassProcessor(typeof(CommsRadio_Awake_Patch)).Patch();
 				modEntry.OnGUI = entry => {
-                    GUILayout.Label("REARRANGED S282 B99 FORK\nVersion " + RunningVersion
-#if B99_NO_CCL
-                        + " (No CCL)"
-#endif
-                    );
+                    GUILayout.Label("REARRANGED S282 B99 FORK\nVersion " + RunningVersion);
                     GUILayout.Label("Fleet body/physics prototype: normal S282, tender attached, regulator closed and tender rear free and clear. Boiler conversions require a safe water level. Keep the front free when changing pilot position.");
 #if B99_ALL_STANDARD
 					MultiplayerSync.Draw();
@@ -158,7 +154,7 @@ namespace RearrangedS282
 #endif
 						&& GUILayout.Button("RUN STRUCTURAL TEST — articulated layouts only (writes stage2-runtime-checks-articulated.json)"))
 						Stage2RuntimeChecks.BeginArticulatedOnly();
-					if (Settings.CustomTendersEnabled && !Stage2RuntimeChecks.Running && !MultiplayerSync.InSession
+					if (!Stage2RuntimeChecks.Running && !MultiplayerSync.InSession && TenderAvailability.Short && TenderAvailability.Venti
 #if B99_DIAGNOSTICS
 						&& !PowerDiagnostics.Recording
 #endif
@@ -280,7 +276,8 @@ namespace RearrangedS282
             showTenderSettings = GUILayout.Toggle(showTenderSettings, "Tender — arrangement options");
             if (!showTenderSettings) return;
             GUILayout.Label("Choose a tender for each arrangement. Apply or reapply with the wheel-arranger radio while stopped on clear track.");
-            GUILayout.Label(Settings.CustomTendersEnabled ? "Short and Venti use the CCL tenders." : "Short and Venti are unavailable in this edition. Saved Short and Venti preferences use Regular.");
+            if (!TenderAvailability.Short || !TenderAvailability.Venti)
+                GUILayout.Label("Short and Venti require Custom Car Loader and their respective tender packs. Unavailable choices use Regular.");
             GUILayout.Label("Powered tender is available where the locomotive has an engine slot for it. Swapping vehicles is available in single player.");
             for (int id = 0; id < WheelArrangement.SupportedCount; id++)
             {

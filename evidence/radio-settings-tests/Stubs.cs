@@ -10,9 +10,15 @@ namespace DV
     public sealed class TypeRegistry
     {
         public readonly Livery NormalS282=new();
-        public bool TryGetLivery(string id,out Livery livery){livery=id=="LocoS282A"?NormalS282:null;return livery!=null;}
+        public readonly Dictionary<string,Livery> CustomLiveries=new();
+        public bool TryGetLivery(string id,out Livery livery)
+        {
+            if(id!="LocoS282A")return CustomLiveries.TryGetValue(id,out livery);
+            livery=NormalS282;
+            return true;
+        }
     }
-    public sealed class Livery { }
+    public sealed class Livery { public UnityEngine.GameObject prefab; }
 }
 namespace DV.Localization { }
 namespace DV.Logic.Job { }
@@ -119,6 +125,8 @@ namespace UnityModManagerNet
 
     public static class UnityModManager
     {
+        public static ModEntry Ccl;
+        public static ModEntry FindMod(string id)=>id=="DVCustomCarLoader"?Ccl:null;
         public abstract class ModSettings
         {
             internal readonly List<bool> DrawEnabled = new();
@@ -130,6 +138,7 @@ namespace UnityModManagerNet
         public sealed class UI {public static UI Instance=new();public bool Opened;}
         public sealed class ModEntry
         {
+            public bool Active;
             public sealed class InfoData{public string Id="fixture",DisplayName="fixture";}
             public sealed class ModLogger{public readonly List<string> Rows=new();public void Log(string s)=>Rows.Add(s);public void Warning(string s)=>Rows.Add(s);public void Error(string s)=>Rows.Add(s);public void LogException(string s,Exception e)=>Rows.Add(s+e.Message);}
             public InfoData Info=new();public ModLogger Logger=new();public string Path=".";
@@ -217,5 +226,10 @@ namespace RearrangedS282
     internal static class DeltaTrailingTruckCompatibility{internal static string Status;internal static void Register(HarmonyLib.Harmony h){} }
     internal static class CruzBodyCompatibility{internal static void Register(HarmonyLib.Harmony h){} }
     internal static class TenderPlates{}
+    internal static class BodyLengthTender
+    {
+        internal const string ShortLivery="RearrangedS282_ShortenedTender";
+        internal const string LongLivery="RearrangedS282_ExtendedTender";
+    }
     internal static class CurveDiagnostics{internal static object Sample(TrainCar c)=>null;internal static object SessionInfo()=>null;}
 }

@@ -145,15 +145,11 @@ namespace RearrangedS282
 		public List<WheelArrangementType> RandomWAs = new();
 #if B99_ALL_STANDARD
 		internal enum TenderChoice { Powered, Short, Regular, Venti }
-#if B99_NO_CCL
-		internal static bool CustomTendersEnabled => false;
-#else
-		internal static bool CustomTendersEnabled => true;
-#endif
 		internal static bool IsTenderAvailable(int id, TenderChoice choice) => choice switch
 		{
 			TenderChoice.Powered => PoweredTenderPolicy.Supports(id),
-			TenderChoice.Short or TenderChoice.Venti => CustomTendersEnabled,
+			TenderChoice.Short => TenderAvailability.Short,
+			TenderChoice.Venti => TenderAvailability.Venti,
 			TenderChoice.Regular => true,
 			_ => false
 		};
@@ -167,8 +163,8 @@ namespace RearrangedS282
 		internal bool TrailingBogieFrame(int id) => TrailingBogieFrameOptions.Supports(id) && trailingBogieFrameArrangements != null && trailingBogieFrameArrangements.Contains(id);
 		internal bool PoweredTenderEnabled(int id) => PoweredTenderPolicy.Supports(id) && poweredTenderArrangements != null && poweredTenderArrangements.Contains(id);
 		internal TenderChoice TenderFor(int id) => PoweredTenderEnabled(id) ? TenderChoice.Powered :
-			CustomTendersEnabled && shortTenderArrangements?.Contains(id) == true ? TenderChoice.Short :
-			CustomTendersEnabled && longTenderArrangements?.Contains(id) == true ? TenderChoice.Venti : TenderChoice.Regular;
+			shortTenderArrangements?.Contains(id) == true && TenderAvailability.Short ? TenderChoice.Short :
+			longTenderArrangements?.Contains(id) == true && TenderAvailability.Venti ? TenderChoice.Venti : TenderChoice.Regular;
 
 		internal void SetTender(int id, TenderChoice choice)
 		{

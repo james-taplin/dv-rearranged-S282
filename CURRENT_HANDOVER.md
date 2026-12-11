@@ -1,3 +1,11 @@
+## 11 December 2026 · 3.2.1 unified build with optional CCL
+
+The main mod and both 1.0.6 tender manifests use optional UMM load ordering for CCL. With the loader absent the data-only packs remain unread and UMM can activate the main mod. The runtime enables Short and Venti independently only when CCL is active and the corresponding prefab is registered. Existing preferences resolve to Regular while their tender is unavailable, and the stored choices remain available when CCL and the pack return. Saved Short or Long vehicles still need CCL and their respective pack.
+
+Stage 3 core and bridge compiled with zero warnings or errors. The same radio/settings fixture passed 736 checks in each of six CCL states. Multiplayer bridge and core passed 219 and 229 checks, and the private native BodyRestore fixture passed 1,946. Both re-exported bundles passed the native shovel trigger check. Gameplay awaits James.
+
+The complete ZIP is `build/3.2.1-optional-ccl/Rearranged S282 B99 Fork 3.2.1.zip`, SHA256 `91276397…`. All 44 entries were checked against the stage, including both data-only tender folders. The optional dependency is in the export source so later builds retain it.
+
 ## 11 December 2026 · 3.2.1 coal shovelling fix staged
 
 The 3.2.0 release exported the same approximate solid shovel collider on laser-target layer 15 for both new tenders, about 20 cm aft of the native trigger's centre. The native shovel uses trigger overlap. Both tender cuts leave the cab-facing coal opening intact. The 1.0.6 Short and Long packs now copy the native trigger's pose and collider offset at that opening, on the train-interior layer with the item-use reference.

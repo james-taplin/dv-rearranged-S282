@@ -24,7 +24,6 @@
     <DefineConstants Condition="'$(Stage)' == '2'">$(DefineConstants);B99_STAGE2</DefineConstants>
     <DefineConstants Condition="'$(Stage)' == '3'">$(DefineConstants);B99_ALL_STANDARD</DefineConstants>
     <DefineConstants Condition="'$(Stage)' == '3'">$(DefineConstants);B99_TURBINE_TRIAL</DefineConstants>
-    <DefineConstants Condition="'$(NoCcl)' == 'true'">$(DefineConstants);B99_NO_CCL</DefineConstants>
     <StirlingSingle Condition="'$(StirlingSingle)' == '' And '$(Stage)' == '3'">true</StirlingSingle>
     <DefineConstants Condition="'$(StirlingSingle)' == 'true'">$(DefineConstants);B99_STIRLING_SINGLE</DefineConstants>
   </PropertyGroup>

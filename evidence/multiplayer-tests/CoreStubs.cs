@@ -75,6 +75,7 @@ public sealed class CarSpawner
 }
 namespace RearrangedS282
 {
+    internal static class TenderAvailability { internal const bool Short=true, Venti=true; }
     internal static class S282Target {internal static bool IsCanonical(TrainCar car)=>car!=null&&car.NormalLivery; internal static bool CanModify(TrainCar car)=>IsCanonical(car)&&(!car.uniqueCar||car.Restored);}
     internal static class Main
     {

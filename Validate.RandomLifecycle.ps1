@@ -20,6 +20,7 @@ namespace UnityModManagerNet {
  public class UnityModManager { public class ModEntry {} public class ModSettings { public virtual void Save(ModEntry entry){} public static void Save<T>(T value,ModEntry entry){} } }
 }
 namespace RearrangedS282 {
+ internal static class TenderAvailability { internal const bool Short=false, Venti=false; }
  public static class RandomLifecycleHarness {
   static int checks;
   static void Check(bool pass,string message){if(!pass)throw new Exception(message);checks++;}

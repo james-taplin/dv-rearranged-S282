@@ -49,7 +49,8 @@ trigger's rotation, local offset, interior layer and item-use reference.
    writes `side.png`.
 4. The CCL mod folder needs the exported `Info.json` and `ccl_bundle`.
    Extracted native textures are local preview inputs. The bundle requests
-   the installed materials by name through CCL.
+   the installed materials by name through CCL. The manifest lists CCL in
+   `LoadAfter` so UMM can leave the data folder in place without CCL.
 
 Derail Valley acceptance is James's. Check separate spawning, coupling and
 brake behavior with the intended S282, six-axle rotation through points and

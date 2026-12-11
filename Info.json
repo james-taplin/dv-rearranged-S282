@@ -9,12 +9,12 @@
   "HomePage": "https://www.nexusmods.com/derailvalley/mods/1777",
   "Requirements": [
     "LocoMeshSplitter",
-    "DVCarChanger",
-    "DVCustomCarLoader"
+    "DVCarChanger"
   ],
   "LoadAfter": [
     "Gauge",
     "DVCarChanger",
+    "DVCustomCarLoader",
     "S282ModelTweaks",
     "MultiCylinderChuffFix",
     "Multiplayer"
