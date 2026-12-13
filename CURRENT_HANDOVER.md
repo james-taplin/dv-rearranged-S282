@@ -1,3 +1,7 @@
+## 13 December 2026 · Cab window capture · stage only
+
+Latest cumulative ZIP in build/3.2.2-windows (13D3AD75…, 44 entries verified). Stage 3 built cleanly. BodyLengthCab already moved WindowL/R including WindowSim and the internal area trigger. B99 WindowDropletsGrabPass uses that trigger at RainQualityIndex >= 2 and enables the separate [grabpass hack] renderer at stock car origin. It now follows RearShift to keep native transparent sorting distances. No material or weather changes. Offline Unity transform fixture passed across stock, extension, shortening and restore. This does not prove the cause of the haze. James to compare the same view after stock → Simple Simon → stock at unchanged weather and quality. If still opaque check rain quality and glass reflections before further changes. Install held.
+
 ## 13 December 2026 · Rigid slides and front exhaust · stage only
 
 James held installation. Latest 3.2.2 ZIP in build/3.2.2-slides (83009AB1…, all 44 entries verified) includes both Fat Fellow commits and the new articulated visual fixes. Stage 3 built cleanly. See REPAIR_LEDGER_3_2_2.md for offline validation and remaining gameplay checks. Installed DLL still matches b3d3fa7a and settings remain 424A6496…. No calibration change.

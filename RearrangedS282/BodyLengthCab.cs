@@ -28,7 +28,10 @@ namespace RearrangedS282
         // Scan runs every LateUpdate while the body is lengthened, to catch parts and
         // joints that native controls create later. Keep it allocation-free: fixed path
         // tables, reused buffers and no LINQ or captured lambdas on the per-frame path.
-        private static readonly string[] BodyPaths={"[internal area]","[interior LOD]","[cab lights] - gearlights",
+        // B99's WindowDropletsGrabPass enables a separate transparent renderer
+        // from the cab trigger. Preserve its stock depth relative to both panes,
+        // including when the renderer is inactive during conversion.
+        private static readonly string[] BodyPaths={"[internal area]","[grabpass hack]","[interior LOD]","[cab lights] - gearlights",
             "StuffThatCanBeDisabledWhenNotClose/DryVolumeCab","StuffThatCanBeDisabledWhenNotClose/DryVolumeFirebox"};
         private static readonly string[] EngineSounds={"CoalDump","Fire","FireboxWind","Injector","CrownSheetBoiling","Dynamo"};
         private static readonly string[] BellSounds={"Bell_Layered","Bell_Pump"};
