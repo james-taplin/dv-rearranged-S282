@@ -1,3 +1,7 @@
+## 13 December 2026 · Fat Fellow toolbox lid · next install
+
+Use build/3.2.2-lid (ZIP 15A9F56D…, 44 entries verified). Includes 7f29385f exhaust. No install during live testing. Native Interactables/Toolbox holds C_Toolbox, both lid meshes, the interaction point and IA_Toolbox. BodyLengthCab moves that parent by the same 2.03 m BodyAdvance as the split box and tracks each root's shift for late joint restoration. Stage 3 release clean. Offline Unity fixture with simulated external roots passed repeated fit, reload, preserved opening angle and restore to Simple Simon and stock. First fixture run could not attach an Editor component, corrected by moving fixture scripts to the runtime assembly. James to check actual grab and closure after reload.
+
 ## 13 December 2026 · Fat Fellow front exhaust · built, awaiting next install
 
 The 13:49 Fat Fellow and 17:02 Simple Simon screenshots show different front exhaust positions. Both had a riser. Fat Fellow used the stock window at z9.66 despite the 2.03 m smokebox advance. SteamPipePresentation now passes that advance to ArticulatedSteamRoute for the frame opening, saddle, chest arms and upper ball. Both native welded shell LODs measure y1.8177 at native z9.10 before 75 mm widening. The reconstructed lower and upper exhaust joints now sit at z10.98 and 11.13. Retain the separate body and front engine owners.

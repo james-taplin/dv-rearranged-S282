@@ -13,12 +13,13 @@ namespace RearrangedS282
         private float shift;
         private float bellShift;
         private float whistleSectionShift;
+        private float toolboxShift;
 #if B99_TURBINE_TRIAL
         private bool fitTurbineFirebox;
         private GameObject fireboxInterior;
         private TurbineFirebox turbineFirebox;
 #endif
-        private readonly Dictionary<Transform,Vector3> poses=new Dictionary<Transform,Vector3>();
+        private readonly Dictionary<Transform,(Vector3 Position,float Shift)> poses=new Dictionary<Transform,(Vector3,float)>();
         private readonly HashSet<Transform> owned=new HashSet<Transform>();
         private readonly Dictionary<Joint,JointPose> joints=new Dictionary<Joint,JointPose>();
         private readonly HashSet<Joint> ownedJoints=new HashSet<Joint>();
@@ -34,11 +35,12 @@ namespace RearrangedS282
         private static readonly string[] ExternalPaths={"Interactables/WindowL","Interactables/WindowR","Interactables/C_Dynamo","LocoS282A_ExternalInteractables_Labels/Dynamo"};
         private readonly List<Transform> scanRoots=new List<Transform>(), movedChildren=new List<Transform>();
         private readonly List<Joint> scanJoints=new List<Joint>();
-        internal static void Set(TrainCar car,float shift,float bellShift=0f,float whistleSectionShift=0f)
+        internal static void Set(TrainCar car,float shift,float bellShift=0f,float whistleSectionShift=0f,float toolboxShift=0f)
         {
             var owner=car.GetComponent<BodyLengthCab>();
             if(owner==null){if(shift==0)return;owner=car.gameObject.AddComponent<BodyLengthCab>();owner.car=car;car.InteriorLoaded+=owner.Loaded;car.ExternalInteractableLoaded+=owner.Loaded;car.OnCarAboutToBeDestroyed+=owner.RestorePoses;}
             owner.RestorePoses();owner.shift=shift;owner.bellShift=bellShift;owner.whistleSectionShift=whistleSectionShift;
+            owner.toolboxShift=toolboxShift;
 #if B99_TURBINE_TRIAL
             owner.fitTurbineFirebox = shift != 0f &&
                 car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement == (int)WheelArrangementType.s686Turbine;
@@ -57,14 +59,14 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
             turbineFirebox?.Dispose();turbineFirebox=null;fireboxInterior=null;
 #endif
-            foreach(var pose in poses)if(pose.Key!=null)ShiftRoot(pose.Key,pose.Key.parent.TransformPoint(pose.Value)-pose.Key.position);
+            foreach(var pose in poses)if(pose.Key!=null)ShiftRoot(pose.Key,pose.Key.parent.TransformPoint(pose.Value.Position)-pose.Key.position);
             foreach(var entry in joints)if(entry.Key!=null)
             {JointAnchorRestoration.Restore(entry.Key,entry.Key.anchor,entry.Value.Anchor,entry.Value.Auto);}
             joints.Clear();
             // Ownership of live joints is kept through the stock restore; drop destroyed ones
             // so interior reloads over a long session cannot grow the set without bound.
             ownedJoints.RemoveWhere(j=>j==null);
-            poses.Clear();shift=0f;bellShift=0f;whistleSectionShift=0f;
+            poses.Clear();shift=0f;bellShift=0f;whistleSectionShift=0f;toolboxShift=0f;
         }
         private static void ShiftRoot(Transform part,Vector3 displacement)
         {
@@ -104,8 +106,8 @@ namespace RearrangedS282
             movedChildren.Clear();
             foreach(var root in poses.Keys)if(root!=null&&root.IsChildOf(part))movedChildren.Add(root);
             foreach(var child in movedChildren)
-            {child.localPosition=poses[child];poses.Remove(child);}
-            poses.Add(part,part.localPosition);owned.Add(part);
+            {child.localPosition=poses[child].Position;poses.Remove(child);}
+            poses.Add(part,(part.localPosition,offset??shift));owned.Add(part);
             var displacement=car.transform.TransformVector(Vector3.forward*(offset??shift));
             foreach(var joint in part.GetComponentsInChildren<Joint>(true))RememberJoint(joint,part,displacement,false);
             ShiftRoot(part,displacement);
@@ -150,10 +152,12 @@ namespace RearrangedS282
             MoveExternal(car.loadedDummyExternalInteractables);
             scanRoots.Clear();
             foreach(var root in poses.Keys)if(root!=null)scanRoots.Add(root);
-            var displacement=car.transform.TransformVector(Vector3.forward*shift);
             foreach(var root in scanRoots)
             {
                 root.GetComponentsInChildren(true,scanJoints);
+                if(scanJoints.Count==0)continue;
+                // A late-created hinge must undo its own root's offset on restoration.
+                var displacement=car.transform.TransformVector(Vector3.forward*poses[root].Shift);
                 foreach(var joint in scanJoints)RememberJoint(joint,root,displacement,true);
             }
         }
@@ -162,6 +166,9 @@ namespace RearrangedS282
             var root=external!=null?external.transform:null;
             if(root==null)return;
             foreach(string path in ExternalPaths)Move(root.Find(path));
+            // The split chest takes BodyAdvance. Keep the animated C_Toolbox
+            // and its IA_Toolbox grab collider together under the native pivot.
+            if(toolboxShift!=0f)Move(root.Find("Interactables/Toolbox"),toolboxShift);
         }
         private void OnDestroy()
         {RestorePoses();if(car!=null){car.InteriorLoaded-=Loaded;car.ExternalInteractableLoaded-=Loaded;car.OnCarAboutToBeDestroyed-=RestorePoses;}}
