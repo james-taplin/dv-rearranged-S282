@@ -37,6 +37,7 @@ namespace RearrangedS282
             string name=mesh.name.Replace(" Instance","").Replace("(Clone)","").Trim();
             if(name!="s282_body_player_collider"&&name!="s282_body_item_collider"&&
                 name!="s282_locomotive_body_LOD2"&&name!="s282_locomotive_body_LOD3"&&
+                name!="s282_wheels_front_support"&&name!="s282_wheels_front_support_LOD1"&&
                 // Native unsplit Super Single fittings are GPU-only in game.
                 // Reuse the exact native exporter, as for the body contacts.
                 name!="s282_bell_hammer"&&name!="s282_locomotive_smokebox_door"&&

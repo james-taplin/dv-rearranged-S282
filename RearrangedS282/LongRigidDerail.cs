@@ -18,23 +18,39 @@ namespace RearrangedS282
     // Initial A/B targets, not game-tested: 5 km/h (10-coupled), 10 (12-coupled), 25 (4-14-4).
     internal static class LongRigidDerail
     {
-        private struct Entry { public TrainCar Car; public float DeltaKmh; }
+        private sealed class Entry
+        {
+            public TrainCar Car;
+            public WheelArrangementType Arrangement;
+            public int Axles;
+            public float DeltaKmh, Span, Curvature, NextLog;
+            public bool Building;
+        }
         private static readonly Dictionary<TrainStress, Entry> entries = new Dictionary<TrainStress, Entry>();
         private static readonly FieldInfo StressField = AccessTools.Field(typeof(TrainStress), nameof(TrainStress.stress));
         private static readonly MethodInfo WeightedMethod = AccessTools.Method(typeof(LongRigidDerail), nameof(Weighted));
 
         // Called by the locomotive's curving step (simulation authority only); delta <= 0 clears.
-        internal static void Set(TrainCar car, float deltaKmh)
+        internal static void Set(TrainCar car, float deltaKmh, WheelArrangementType arrangement, int axles, float span, float curvature)
         {
             var stress = car != null ? car.stress : null;
             if (stress == null) return;
-            if (deltaKmh > 0f) entries[stress] = new Entry { Car = car, DeltaKmh = deltaKmh };
-            else entries.Remove(stress);
+            if (!(deltaKmh > 0f)) { Clear(car); return; }
+            if (!entries.TryGetValue(stress, out var entry) || entry.Arrangement != arrangement)
+            {
+                entries[stress] = entry = new Entry { Car = car, Arrangement = arrangement };
+                Main.Logger.Log($"RigidStress {car.ID} {arrangement} armed axles={axles} span={span:F2}m");
+            }
+            entry.DeltaKmh = deltaKmh;
+            entry.Axles = axles;
+            entry.Span = span;
+            entry.Curvature = curvature;
         }
 
         internal static void Clear(TrainCar car)
         {
-            if (car != null && car.stress != null) entries.Remove(car.stress);
+            if (car != null && car.stress != null && entries.Remove(car.stress))
+                Main.Logger.Log($"RigidStress {car.ID} cleared derailed={car.derailed}");
         }
 
         // Replaces `this.stress` at the native start gate and buildup increment.
@@ -46,7 +62,23 @@ namespace RearrangedS282
             float minKmh = DV.Globals.G != null && DV.Globals.G.GameParams != null ? DV.Globals.G.GameParams.DerailMinVelocity : 10f;
             float w = (float)CurveDragModel.DerailLateralWeight(speed, entry.DeltaKmh, minKmh);
             var v = stress.stressVector;
-            return new Vector3(v.x * w, v.y, v.z).magnitude;
+            float weighted = new Vector3(v.x * w, v.y, v.z).magnitude;
+            var parameters = DV.Globals.G != null ? DV.Globals.G.GameParams : null;
+            if (parameters != null)
+            {
+                bool building = weighted > parameters.DerailStressThreshold;
+                float now = Time.fixedTime;
+                if ((now >= entry.NextLog && speed > .1f) || (building && !entry.Building))
+                {
+                    entry.NextLog = now + 1f;
+                    Main.Logger.Log($"RigidStress {entry.Car.ID} {entry.Arrangement} read t={now:F2} axles={entry.Axles} span={entry.Span:F2}m " +
+                        $"R={1f / entry.Curvature:F1}m kmh={speed:F2} min={minKmh:F2} delta={entry.DeltaKmh:F2} " +
+                        $"raw={stress.stress:F5} x={v.x:F5} weight={w:F4} weighted={weighted:F5} gate={parameters.DerailStressThreshold:F5} " +
+                        $"buildup={stress.derailBuildUp:F5}/{parameters.DerailBuildUpThreshold:F5}");
+                }
+                entry.Building = building;
+            }
+            return weighted;
         }
 
         [HarmonyPatch(typeof(TrainStress), "FixedUpdate")]

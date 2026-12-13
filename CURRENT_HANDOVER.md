@@ -1,4 +1,46 @@
+## 13 December 2026 · 3.2.2 engine-mounted carriers and stress telemetry installed
+
+Latest package in build/3.2.2-mounts (ZIP SHA256 20B3FDC7…). Steam exit 17:42:38 and a live process check confirmed DV closed. All 44 entries matched after install. Settings.xml unchanged (424A6496…). Stage 3 release built with zero warnings/errors. Includes the earlier receiver and carrier work. See [repair ledger](REPAIR_LEDGER_3_2_2.md) for fixture limits. James to compare L-040 on CP A-03-L before and after reload, including RigidStress read lines. Leave calibration unchanged pending those results. Angus firebox control remains queued.
+
+## 13 December 2026 · 2-10-10-2 low-speed derailment and upper support
+
+See [L-040 gameplay findings](REPAIR_LEDGER_3_2_2.md). Confirmed stress event at 10.2 km/h in Player-prev.log. Both sessions registered the long-rigid patch. No live stress samples to prove a reload failure or identify visual geometry as a trigger. The on-rail upper mount remains open. Evaluate travel from the actual engine attachment before changing physical supports. No production change in this investigation.
+
+## 13 December 2026 · Single carrying axle and receiver build installed
+
+James requested installation. Steam recorded exit at 16:51:13 and the unsandboxed process check confirmed DV closed immediately before copying both DLLs and CHANGELOG.txt. All 44 files matched build/3.2.2-single/Rearranged S282 B99 Fork 3.2.2.zip (SHA256 67155813…). Settings.xml remained byte-identical (424A6496…). Source remains uncommitted. Awaiting James's curve test.
+
+## 13 December 2026 · Local single carrying axle and receiver changes
+
+Follow the [ordered repair ledger](REPAIR_LEDGER_3_2_2.md). Articulated singles now carry their supports through a lateral slide and the 2-10-10-2 has more receiver compression travel. The paired truck solver is unchanged. Stage 3, the offline Unity fixture and pipe sweep passed in build/3.2.2-single. Largest measured slide 1.362 m, so verify chassis clearance in game. Local changes only. No install. James confirmed the previous paired trucks and pilot on reload. Keep the animated control follow-up queued.
+
+## 13 December 2026 · Coal curve geometry measured offline
+
+[Fleet results](evidence/coal-curve-3.2.2/README.md) supersede the screenshot radius estimate. Likely L-040 bend at CP Road 24 has R42.94 locally. CP A-03-L has R31.95, CME A-03-L R57.55 and CMS A-01-S R77.33. The 2-10-10-2 rear carrying axle and receiver compression need priority, followed by Simple Simon single axle travel and support alignment. Preserve paired truck pivots. These are offline estimates from installed splines and reconstructed geometry. No code change or install.
+
+## 13 December 2026 · Simple Simon single carrying axles
+
+James reports pilot fine on reload and two-axle boxes working well. Preserve that path. The overhead screenshot ending 47f9.png gives an estimated 50 m minimum local radius. Sampled both rail heads, compensated for changing apparent spacing, assumed 1.50 m rail centre spacing and fitted local circles. Plausible camera corrections put the apex around 48–52 m and the gentler section around 70–75 m. Use 50 m plus a 45 m margin case and transitions in both directions. No exact game spline or valley-wide minimum established. Local analysis script build/3.2.2-curve-review/image_radius.py.
+
+On s2882Simple the single axle steering moves the wheelset while the front support and its LOD stay on the body. At R50 expect about 0.19 m rail offset relative to the body at z10.54. Rear axle z−3.68 is 6.88 m behind its bogie and demands about 0.47 m of correction from the tangent, beyond the 0.40 m cap. Evaluate both attachments separately with wheel spin preserved. No install during paused session.
+
+## 13 December 2026 · Two-axle carrying bogies first
+
+Correction for c381b77f. I installed both DLLs and CHANGELOG.txt while DV WAS RUNNING. The sandbox process check missed it. Steam logs/gameprocess_log.txt records AppID 588030 PID 18356 from 12:51:05 to 13:52:05 on 13 December. Before future installs check Steam's latest process history and verify the process outside the sandbox. Hold installation if DV is running or status is unclear. Direct ZIP comparison after exit verified all 44 files across the main mod and two tender folders. Settings.xml SHA256 at installation remained 424A6496… . James owns the same-curve test after a fresh launch.
+
+Open pilot report on L-040. Player.log 9892 and UMM 6531 record Fat Fellow to Simple Simon, no conversion exception. The screenshot shows a missing pilot deck with buffers and chain still visible. One 3.2.2 load in the session, no logged reload. Do not attribute to the new pivots or assume the live install caused it. Earlier saves show PilotAlt1 at 13:15:56 and no Car Changer selection at 13:26:01. Compare a fresh Fat Fellow to Simple Simon switch against one after reverting the alternate pilot. Inspect native pilot parent, frame and tubes active states, renderers and mesh restoration around GeometryState.Restore. The earlier front chain offset is separate evidence.
+
+See [3.2.2 repair ledger](REPAIR_LEDGER_3_2_2.md). Fat Fellow, Little Boy and optional framed trailing pairs now swing together around a virtual pin derived from both axle stations. Easy Rider already pivots on its native supports. The Unity steering fixture passed. Stage 3 built cleanly in build/3.2.2-pivots. Check the truck and white engine bar separately on James's curve. Animated firebox control follows this work.
+
+## 13 December 2026 · L-025 Angus firebox handle report
+
+Tester excerpt “angus cab control shifted Player.log” has the earlier fixed −0.060 m guide signature (9–12, 91–94), no startup version/hash. Cab and joint code unchanged between 858ea11d and 64f11a31. Multiplayer server, Realistic Firing and AI Engineer present. Fat Fellow → Angus (8), RF door 0 → 7.32 (37), Angus → Angus (90), RF 0 requested and −5.42 read (123), then Forest Central (350) and back (1142). Door control anomaly predates travel. RF 1.32.1 reference FiremanHand reads Port.Value. Its fitted firehole plane can come from livery data, so line 1172 does not prove a displaced handle.
+
+No measured handle pose or responsible writer in excerpt. Native Center/Firebox/C_FireboxHandle has a runtime rotary hinge separate from FireboxDoor_animated. Next compare handle pose, hinge anchor error and door port before/after each conversion, after physics and InteriorLoaded on return. Do not add a second cab translation based on this log. Investigation only.
+
 ## 13 December 2026 · 3.2.2 crosshead guide plates
+
+Installed 64f11a31 after staging, with DV closed. Both DLLs and CHANGELOG.txt updated. All 44 installed files matched the guide build ZIP and Settings.xml remained byte-identical (424A6496…). James will test in game.
 
 Replaced three estimated front plate moves with a conversion-time check in each engine frame. It checks the drawn plate webs against the swept driver radii after cylinder and pitch mapping, including conventional guides and articulated clones. Easy Rider removes its plates, the singles use custom slidebars and the turbine has no reciprocating drivers. Only private guide meshes change. Existing restoration handles switches.
 
@@ -10,11 +52,23 @@ The Angus and other articulated layouts now fit complete engine frames to the pr
 
 Stage 3 compiled cleanly. In build/3.2.2-articulation/test.log the Unity 2019 fixture ran the steering source with synthetic rail samples and seven representative layouts. Angus peak lateral error at 250 m radius fell from 94.85 to 9.75 mm. Both curve directions, straightening, hinge continuity, projection failure and derailment fallback passed. The new 44-file ZIP in build/3.2.2-articulation (SHA256 6A13839F…) supersedes the earlier shovel-only 3.2.2. Both shovel checks still pass. James owns DV testing, especially turnouts, triplex hinges and arrangement changes.
 
+## 13 December 2026 · Angus curve alignment investigation
+
+Installed DLL matches 858ea11d. The two native supports remain at body Z 8.0 and 3.2 m. Bogie.UpdateRotation follows each traveller tangent, but the rear driver frame is body-fixed, and the front AimConstraint looks from a body pin at about 4.58 m to Axle_F position. Rotating that support in place cannot turn the frame. CarryingSteer excludes drivers. The BigMallet family shares this setup. Triplex has additional hinge logic.
+
+Offline estimate from native driver positions and LMS cylinder bounds (build/shovel-trace/angus*.py). With the body on the support chord and no joint play, the rearmost driver at about Z −1.69 m misses the centreline by about 95 mm at 250 m radius or 47 mm at 500 m. These are illustrative radii, not measurements from the report. No Angus pose trace for those screenshots. Next evaluate a rigid rail fit per complete engine using existing track projection and check pin continuity, rods and powered anchors before considering physical support changes. Investigation only, no build or install.
+
 ## 13 December 2026 · 3.2.2 desktop coal pickup
 
 Short and Venti 1.0.7 now pair the physical layer 12 shovel trigger with the stock layer 22 child for desktop aiming. Both colliders are registered on the parent item-use target. The previous check incorrectly required only one collider. The revised check rejects the old Venti bundle and verifies both targets on both new exports against the stock tender.
 
 Unity export and the broader serialized tender checks passed. Both Stage 3 DLLs compiled without warnings or errors. Installed build/3.2.2/Rearranged S282 B99 Fork 3.2.2.zip (SHA256 CD99020E…) with all 44 files verified and Settings.xml unchanged. James will test desktop pickup and firebox transfer on both tenders.
+
+## 13 December 2026 · 3.2.1 desktop coal pickup diagnosis
+
+The previous shovel check was incomplete. It explicitly expected one collider. The stock LocoS282B external coal pile has two enabled triggers with identical geometry, parent layer 12 and identity child layer 22. ItemUseTarget references both (166724 and 166765). Installed Short and Venti 1.0.6 each have only the correct layer 12 parent and a single reference. DV.Interaction.InsertItemIntoTargetHandler.DoRaycastLogic uses the mask on sharedassets4.assets object 3435 (layers 13, 22, 26 and 27) and requires the hit collider in targetColliders. Desktop aiming therefore misses the only authored target. The separate physical overlap path does not establish desktop pickup. The 12 December logs show both packs loaded successfully.
+
+For the repair, retain layer 12 and mirror the stock layer 22 child with InteriorNonStandardLayerProxy and both collider references, as in the LLW CclLocoBuild coal pile. Replace the single-reference assertion with stock parity for both targets. Offline evidence in build/shovel-trace. Diagnosis only, no new build or installation. James to verify desktop pickup after repair. VR gameplay unverified.
 
 ## 11 December 2026 · 3.2.1 unified build with optional CCL
 
@@ -24,6 +78,8 @@ Stage 3 core and bridge compiled with zero warnings or errors. The same radio/se
 
 The complete ZIP is `build/3.2.1-optional-ccl/Rearranged S282 B99 Fork 3.2.1.zip`, SHA256 `91276397…`. All 44 entries were checked against the stage, including both data-only tender folders. The optional dependency is in the export source so later builds retain it.
 
+Installed commit `2dea41bf` with Derail Valley closed. All 44 package files match the installed copies. Settings.xml remains byte-identical (424A6496…). CCL remains active in James's existing setup when the game next starts. The no-CCL configuration was exercised offline and has no new gameplay log yet.
+
 ## 11 December 2026 · 3.2.1 coal shovelling fix staged
 
 The 3.2.0 release exported the same approximate solid shovel collider on laser-target layer 15 for both new tenders, about 20 cm aft of the native trigger's centre. The native shovel uses trigger overlap. Both tender cuts leave the cab-facing coal opening intact. The 1.0.6 Short and Long packs now copy the native trigger's pose and collider offset at that opening, on the train-interior layer with the item-use reference.
@@ -31,6 +87,28 @@ The 3.2.0 release exported the same approximate solid shovel collider on laser-t
 Unity 2019.4.40f1 exported Short and Long. The shovel check fails against both released 1.0.5 bundles and passes against both 1.0.6 exports. The existing serialized body, water hatch, coal stages, controls and resource checks passed for both. The full Stage 3 core and bridge built as 3.2.1 with zero warnings and errors.
 
 `build/3.2.1-coal-shovelling/Rearranged S282 B99 Fork 3.2.1.zip` is staged, SHA256 `FCE4BC3E…`. All 44 ZIP entries were checked against the staging files. The two CCL bundles are in their standalone sibling folders. Local installed core, settings and tender bundle hashes still match the earlier installation. James will verify drawing coal through both front openings in Derail Valley once he chooses to install this stage.
+
+## 11 December 2026 · 3.2.0.1 No CCL edition packaged for offline handover
+
+`Package.NoCcl.ps1` builds a separate Stage 3 core and bridge with `NoCcl=true` from the `3.2.1-dev` line, using the verified 3.2.0 ZIP for shared assets. The no-CCL implementation, player README and tests are in `6b9c4f47`. The requested 3.2.0.1 version is in `3b953ef0` and supersedes the earlier 3.2.1 No CCL candidate. The 3.2.0 ZIP retains SHA256 `6232567C…`. The no-CCL UMM manifest requires LocoMeshSplitter and DVCarChanger. The installed Car Changer requires DVLangHelper. Neither candidate DLL references a CCL assembly.
+
+The no-CCL UMM panel greys out Short and Venti and omits the CCL tender sweep. The radio and automatic spawns resolve older Short/Venti preferences to Regular without rewriting them on load. The native Regular and supported Powered choices remain available. An existing Short or Venti vehicle in a world save retains its custom ID. Replace or remove every such vehicle with the full edition active and save before dropping the packs and CCL. Multiplayer peers should use the same edition and version. The existing runtime fingerprint distinguishes these builds by their core DLL hashes.
+
+`release/3.2.0.1-no-ccl/Rearranged S282 B99 Fork 3.2.0.1 - No CCL.zip`, SHA256 `4205B03109CA9ED9230BAA60C0B9805E7274203EC741B9D4AE8C637B3BCA144A`. All 40 entries are under `RearrangedS282/`, including core `65C456ED…` and bridge `673F9EA4…`. Both DLLs and the UMM manifest report 3.2.0.1. Version, options and archive contents were checked against the preceding candidate. The renumbered build compiled with zero warnings and errors. The tender code is unchanged since both editions passed 736 radio/settings checks. The pre-change SpawnOwnership baseline passed 108 checks. No-CCL gameplay awaits James. On a save with a stock tender and CCL absent, confirm UMM activation, Short/Venti disabled, radio reapply with Regular and a supported Powered layout, then save and reload. The ZIP is local and awaits any install or publication instruction.
+
+The packaged 3.2.0.1 core passed all 1,946 checks in the private native BodyRestore fixture.
+
+## 11 December 2026 · 3.2.0 CCL Short tender duplicate registration
+
+The supplied `Player.log ccl tender error.log` records CCL 3.1.12 successfully registering `RearrangedS282_ShortenedTender` during activation of the main `RearrangedS282` mod (1127–1129), then refusing the standalone Short bundle's registration because the car ID is already in game (1145–1148). Long imports successfully (1135–1139). CCL scans recursively for `ccl_bundle` under each active mod's folder, and the generic failure dialog uses “exception thrown” even for this duplicate-ID refusal. A Short bundle under the affected installation's main mod folder is the leading explanation. The log omits the first bundle's path.
+
+James's downloaded 3.2.0 archive matches the local release (6232567C…) and contains exactly two CCL bundles, one in each standalone tender folder and none below the main mod folder. Keep the three folders as siblings directly below Mods and move the extra bundle outside Mods after identifying it. Preserve the Short car/livery ID for saves. Diagnosis only.
+
+Rechecked against the installed CCL 3.1.12 and UMM 0.32.4 implementations, matching the versions in the report. UMM logs Active, then synchronously calls CCL with that specific mod entry. CCL searches that entry's directory recursively. The two attempts therefore occurred during scans of two sibling paths. That establishes duplicate discovery through those paths, but the log does not establish whether the disk has two physical files or a linked path, or how they got there. The first release ZIP offers no evidence of an older pack left behind. Verify the affected player's paths before asking them to move files.
+
+## 11 December 2026 · 3.2.1 installed for James's tender test
+
+Installed `3.2.1-dev` commit `d2cfe890` with Derail Valley closed. Both DLLs and Info.json match the candidate build by SHA256. Settings.xml is byte-identical before and after (424A6496…). The existing 3.2.0 release ZIP was verified against the three previous installed files and remains the reinstall source. James will test the Maroon Short spawn and save/reload.
 
 ## 11 December 2026 · 3.2.1-dev tender fix built from a2020a81
 

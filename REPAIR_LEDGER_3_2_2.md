@@ -1,6 +1,42 @@
 # 3.2.2 repair ledger · 13 December 2026
 
-## 1. Two-axle carrying trucks · implemented in 3.2.2, awaiting James's curve test
+## Current repair order · 13 December
+
+### Installed follow-up · check in game
+
+Single carriers now slide across their own moving engine at a fixed longitudinal station. The B99 upper seat follows that engine and the bore follows the wheel without spin. Only the connecting web changes shape. Missing track or derailment centres the assembly on its engine. Switching restores native meshes and local poses. The original two-axle pivot path remains intact. If export fails look for “Carrying support will follow axle without seat correction”.
+
+Local build/3.2.2-mounts/test.log, Unity 2019.4.40f1. 10,864 reconstructed single axle poses across four sampled curves in both directions passed. Maximum planar centre error below 0.001 mm and vertex error below 0.003 mm relative to intended anchors. Four paired-truck checks passed. Fixture uses native vertex data, simulated engine poses, sampled planar rails and edit-mode immediate mesh disposal. Verified bundled exporter separately at 208 and 46 triangles. The first fixture still expected the superseded offset and used runtime disposal in edit mode. Corrected fixture only. This does not measure actual frame contact, clearance, gradients or runtime stress.
+
+Compare RigidStress armed/read/cleared in Player.log and Player-prev.log on the same curve at matched speeds. Read lines come from the native stress reads and include mean sampled curvature expressed as radius, raw stress, lateral x, weight, weighted result, gate and current buildup before increment. Logging samples once per second while moving and on threshold crossings. Registration alone cannot confirm weighting. No calibration change. James to verify front and rear through entry, apex, exit, reload and layout switch.
+
+### L-040 2-10-10-2 · 17:17 derailment and reload
+
+Player-prev.log 9169, 9172 and 9175 show stress buildup 0.6992302 at 10.19982 km/h and both bogies derailed together. Native TrainStress logs velocity magnitude times 3.6. The first two photos are after derailment, when SingleCarrier.Reset centres wheels relative to turned bogies and restores body supports independently. Do not use those poses as on-track measurements.
+
+Player-prev.log 2526/8241, Player.log 2526/7091–7092 and UMM 2223/4117 confirm patch registration and the five-axle group in both sessions. The saved settings hash stayed 424A6496… with curveDrag enabled. Offline authority, curvature sampled every 0.1 s. Full weighting would multiply lateral stress by 2.22 at 10.2 and 1.63 at 18 km/h. Native buildup includes decay and a random check. Neither live weighting nor the forces were captured. Compare actual raw and weighted stress, curvature, buildup and speed at the same track span before attributing to reload or retuning.
+
+The 17:35:43 stopped view is the on-rail reference. Saves on either side are consistent with CP A-03-L. The installed code moves the whole hanger with the axle, including its top. Local build/3.2.2-single/compare.py uses the earlier sampled curve and engine poses. At the 2-10-10-2 axle stations the maximum slide relative to a theoretical engine-mounted guide is 275 mm front and 399 mm rear. Current front longitudinal mismatch relative to that engine reaches 134 mm. These are model estimates. Measure the real mounting surfaces, anchor the upper seat to its actual frame and allow the lower carrier to swing or slide. Test upper attachment, lower axle fit and rail error together, including derail/reseat. Keep stress tuning separate.
+
+James confirmed the two-axle boxes work on the curve and the pilot was fine on reload. Preserve the installed c381b77f baseline. See [measured curves](evidence/coal-curve-3.2.2/README.md).
+
+1. Move each articulated single carrying axle's visible support and detail levels with its wheelset, excluding wheel spin.
+2. Resolve the 400 mm travel limit on Simple Simon and the 2-10-10-2. Check both directions, transitions and return to straight track.
+3. Give the 2-10-10-2 receiver enough compression travel for the CP loading loop while retaining engagement at extension.
+4. Retain and regression test the working two-axle pivots. James owns game tests. Leave the animated cab control next in the queue.
+
+### First implementation · installed for James's test
+
+Installed after Steam and an unsandboxed process check confirmed shutdown. All 44 files verified against the single-axle build ZIP. Settings unchanged. Source uncommitted.
+
+* The articulated single axles now project a lateral slide at their authored longitudinal station. The support and front LOD follow the axle centre and heading without wheel spin. Projection failure, derailment and arrangement teardown restore neutral poses. The native bogies and physical joints remain unchanged.
+* Two tangent corrections replace the 400 mm clamp for these singles. Reject invalid projections outside 1.5 m or 20° yaw. Those are projection safeguards, not proven mechanical clearances. The largest fixture slide was 1.362 m. Inspect the support-to-chassis connection, both sides of the wheels and cylinder clearance in the game before accepting it.
+* The 2-10-10-2 receiver now has a 280 mm sleeve with the original 110 mm neutral insertion. On CP A-03-L the compression reserve changed from −50.4 mm to +29.6 mm. On Road 24 the receiver itself retained 82.3 mm. The other slip joint limits combined reserve there to 60 mm.
+* In build/3.2.2-single, Stage 3 compiled without warnings. The Unity 2019 fixture exercised the production steering source against sampled centrelines with synthetic bogies and support transforms. All 10,864 single-axle poses were within 1 mm on both rail and support alignment. The four paired-truck regression cases passed. The pipe lab reran 11,640 poses on 15 reconstructed layouts with positive sleeve reserves throughout. These checks exclude runtime track sampling, mesh contacts and physics. No install or gameplay test.
+
+Next test after a separately authorised install with DV closed. James to run Simple Simon and the 2-10-10-2 through Road 24 and CP A-03-L, return to straight track and switch back to Fat Fellow. Confirm support attachment at the top as well as at the axle, receiver compression, no stale offsets and unchanged paired trucks. Retain the earlier powered driver errors as an open observation.
+
+## 1. Two-axle carrying trucks · James confirmed on curve
 
 AddLittleBoyTruckFrame now binds both Fat Fellow and Little Boy trucks and each optional framed trailing pair. Easy Rider already centres its frames on native pivots. CarryingTruck uses up to three projection corrections per frame with the existing 20° steering bound. The old independent 400 mm lateral clamp no longer affects paired axles. No new physical joints or save changes.
 

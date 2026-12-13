@@ -80,7 +80,7 @@ namespace RearrangedS282
                 // Derail stress follows the drag option and only the simulation authority derails.
                 curveDerailDeltaKmh = drag && MultiplayerSync.IsSimulationAuthority
                     ? (float)(CurveDragModel.DerailDeltaKmh(curveRigidAxles) * CurveDragModel.DerailCurveRamp(curveCurvature)) : 0f;
-                LongRigidDerail.Set(car, curveDerailDeltaKmh);
+                LongRigidDerail.Set(car, curveDerailDeltaKmh, currentWA, curveRigidAxles, curveRigidWheelbaseM, curveCurvature);
             }
             CurveExtraN = Smooth(CurveExtraN, curveTargetN, dt);
             CurveSqueal = Smooth(CurveSqueal, curveSquealTarget, dt);

@@ -455,7 +455,10 @@ namespace RearrangedS282
             // saddle casting between the LP chests (the casting carries the
             // LP steam to both chests; see FrontSaddle).
             var saddle = FrontSaddle(input, design);
-            float sleeve = .20f;
+            // The 2-10-10-2 receiver compresses 140 mm on CP A-03-L.
+            // Extend the sleeve aft while retaining the original 110 mm insertion
+            // and fixed saddle end. Increasing the insertion would consume travel.
+            float sleeve = input.Id == 46 ? .28f : .20f;
             // Gland flange stays behind the boiler saddle shoulders (z9.31) as it swings.
             float sleeveFront = Math.Min(saddle.Z - .32f, SaddlePanelRearZ - .17f);
             var mouth = new Vector3(0f, y, sleeveFront - sleeve);
@@ -463,7 +466,7 @@ namespace RearrangedS282
                 Points = new[] { new Vector3(0f, y, sleeveFront - .02f), new Vector3(0f, y, sleeveFront + .10f), new Vector3(0f, saddle.Y, saddle.Z) } });
             design.Castings.Add(new Casting { Name = "receiver packed sleeve", Owner = Owner.Front, Centre = mouth, Axis = Vector3.forward, Stations = Gland(r, sleeve) });
             design.Slips.Add(new Slip { Name = "receiver barrel", A = Owner.Body, B = Owner.Front, RestA = pinBall, RestB = mouth, Radius = r,
-                SleeveRadius = r * 1.2f, SleeveLength = sleeve, BarrelLength = (mouth - pinBall).magnitude + sleeve * .55f, SleeveSwings = false });
+                SleeveRadius = r * 1.2f, SleeveLength = sleeve, BarrelLength = (mouth - pinBall).magnitude + .11f, SleeveSwings = false });
         }
 
         // Native boiler-fixed ironwork between the front cylinders (LMS LOD0,

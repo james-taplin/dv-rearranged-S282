@@ -1,5 +1,6 @@
 #if B99_ALL_STANDARD
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace RearrangedS282
@@ -36,10 +37,13 @@ namespace RearrangedS282
             if (bogie == null || bogie.track == null) steer = false;
             var truck = bogieCar == frontBogie ? frontTruck : rearTruck;
             truck?.Steer(bogieCar, steer ? bogie : null);
+            var single = bogieCar == frontBogie ? leadCarrier : tailCarrier;
+            single?.Steer(bogieCar, bogie, steer);
             var up = bogieCar.up;
             for (int i = 0; i < bogieCar.childCount; i++)
             {
                 var axle = bogieCar.GetChild(i);
+                if (single != null && axle == single.Axle) continue;
                 if (truck != null && truck.Contains(axle)) continue;
                 if (!axle.gameObject.activeSelf || !axle.name.StartsWith("[axle]", StringComparison.Ordinal) ||
                     axle.name.IndexOf("drive", StringComparison.Ordinal) >= 0) continue;
@@ -67,10 +71,155 @@ namespace RearrangedS282
             }
         }
 
+        private SingleCarrier leadCarrier, tailCarrier;
+
+        private void BindSingleCarriers()
+        {
+            if (!ArticulatedGeometryActive) return;
+            if (frontTruck == null && firstFrontAxle.gameObject.activeSelf && !secondFrontAxle.gameObject.activeSelf)
+                leadCarrier = new SingleCarrier(transform, MalletBody, articulatedFrontRoot, firstFrontAxle, firstFrontAxleSupport, firstFrontAxleSupportLOD);
+            if (rearTruck == null && secondRearAxle.gameObject.activeSelf && !thirdRearAxle.gameObject.activeSelf)
+                tailCarrier = new SingleCarrier(transform, MalletBody, articulatedRearRoot, secondRearAxle, secondRearAxleSupport);
+        }
+
+        // The native hanger is one mesh. Its bore is at the origin, but its seat
+        // belongs to the engine. Only the web between the two can change shape.
+        private sealed class CarrierMount
+        {
+            private readonly Transform part;
+            private readonly Vector3 position;
+            private readonly Quaternion rotation;
+            private readonly MeshFilter filter;
+            private readonly Mesh original, mesh;
+            private readonly Vector3[] vertices, seat;
+            private readonly int[] upper;
+
+            internal CarrierMount(Transform part, Transform neutral)
+            {
+                this.part = part;
+                position = part.localPosition;
+                rotation = part.localRotation;
+                filter = part.GetComponent<MeshFilter>();
+                if (filter == null || filter.sharedMesh == null) return;
+                original = filter.sharedMesh;
+                try
+                {
+                    var source = MeshFinder.Instance.ReadableBodyMesh(original);
+                    vertices = source.vertices;
+                    // B99 LOD0 bore ends at .131 m, upper web starts at .276 m.
+                    // LOD1 also has no intermediate ring.
+                    upper = Enumerable.Range(0, vertices.Length).Where(i => vertices[i].y > .2f).ToArray();
+                    var toEngine = neutral.worldToLocalMatrix * part.localToWorldMatrix;
+                    seat = Array.ConvertAll(upper, i => toEngine.MultiplyPoint3x4(vertices[i]));
+                    mesh = UnityEngine.Object.Instantiate(source);
+                    mesh.MarkDynamic();
+                    filter.sharedMesh = mesh;
+                }
+                catch (Exception e)
+                {
+                    Main.Logger.Warning("Carrying support will follow axle without seat correction: " + e.Message);
+                }
+            }
+
+            internal void Place(Transform engine, Vector3 centre, Quaternion heading)
+            {
+                part.SetPositionAndRotation(centre, heading * rotation);
+                if (mesh == null) return;
+                var toSocket = part.worldToLocalMatrix * engine.localToWorldMatrix;
+                for (int i = 0; i < upper.Length; i++)
+                    vertices[upper[i]] = toSocket.MultiplyPoint3x4(seat[i]);
+                mesh.vertices = vertices;
+                mesh.RecalculateBounds();
+                mesh.RecalculateNormals();
+            }
+
+            internal void Release()
+            {
+                if (part != null) { part.localPosition = position; part.localRotation = rotation; }
+                if (mesh == null) return;
+                if (filter != null && filter.sharedMesh == mesh) filter.sharedMesh = original;
+                UnityEngine.Object.Destroy(mesh);
+            }
+        }
+
+        private sealed class SingleCarrier
+        {
+            internal readonly Transform Axle;
+            private readonly Transform body, neutral, engine;
+            private readonly Vector3 rest;
+            private readonly CarrierMount[] supports;
+
+            internal SingleCarrier(Transform body, Transform neutral, Transform engine, Transform axle, params Transform[] parts)
+            {
+                this.body = body;
+                this.neutral = neutral;
+                this.engine = engine;
+                Axle = axle;
+                rest = new Vector3(0f, axle.localPosition.y, axle.localPosition.z);
+                supports = Array.ConvertAll(parts, t => new CarrierMount(t, neutral));
+            }
+
+            internal void Release()
+            {
+                if (Axle != null) { Axle.localPosition = rest; Turn(Axle, 0f); }
+                foreach (var support in supports) support.Release();
+            }
+
+            internal void Steer(Transform parent, Bogie pivot, bool steer)
+            {
+                // Evaluate the slide at the engine's station, not along the
+                // distant native bogie tangent. Retain native wheel height and spin.
+                if (pivot == null || engine == null) return;
+                var origin = engine.TransformPoint(neutral.InverseTransformPoint(body.TransformPoint(pivot.startingLocalPosition + rest)));
+                var centre = origin;
+                var forward = engine.forward;
+                if (steer && Axle.gameObject.activeSelf && TrySlide(pivot, origin, out var point, out var tangent))
+                {
+                    centre = point;
+                    forward = tangent;
+                }
+                var local = parent.InverseTransformPoint(centre);
+                local.y = rest.y;
+                Axle.localPosition = local;
+                float yaw = Vector3.SignedAngle(parent.forward, Vector3.ProjectOnPlane(forward, parent.up), parent.up);
+                Turn(Axle, yaw);
+                var heading = parent.rotation * Quaternion.AngleAxis(yaw, Vector3.up);
+                foreach (var support in supports) support.Place(engine, Axle.position, heading);
+            }
+
+            private bool TrySlide(Bogie bogie, Vector3 origin, out Vector3 point, out Vector3 tangent)
+            {
+                point = origin;
+                tangent = engine.forward;
+                var half = engine.forward * .5f;
+                float slide = 0f;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    if (!Sample(point, out var rail) || !Sample(point + half, out var ahead) ||
+                        !Sample(point - half, out var behind)) return false;
+                    tangent = ahead - behind;
+                    var dir = engine.InverseTransformDirection(tangent);
+                    var delta = engine.InverseTransformDirection(rail - point);
+                    if (!(dir.z > .5f) || Mathf.Abs(delta.z) > .5f ||
+                        Mathf.Abs(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg) > CarryingSteerMaxYawDeg) return false;
+                    slide += delta.x - delta.z * dir.x / dir.z;
+                    if (Mathf.Abs(slide) > 1.5f) return false;
+                    point = origin + engine.right * slide;
+                }
+                return true;
+
+                bool Sample(Vector3 at, out Vector3 rail) =>
+                    EasyRiderBogiePlacement.Project(bogie, at, engine.up, out _, out _, out rail) < 2.25f;
+            }
+        }
+
         private CarryingTruck frontTruck, rearTruck;
 
         private void ReleaseCarryingTrucks()
         {
+            leadCarrier?.Release();
+            tailCarrier?.Release();
+            leadCarrier = tailCarrier = null;
             frontTruck?.Place(0f);
             rearTruck?.Place(0f);
             frontTruck = rearTruck = null;

@@ -411,6 +411,7 @@ namespace RearrangedS282
                         !ArticulatedEffects.IsOwnedPresentation(r.transform)));
                 BodyLengthPresentation.RefreshGadgetContacts(loco);
                 ApplyAirLines();
+                if (WheelArrangement.IsArticulatedId(id)) BindSingleCarriers();
 #if B99_TURBINE_TRIAL
                 if (currentWA == WheelArrangementType.s686Turbine)
                     turbineDrive = TurbineDrive.Bind(loco, sim.drivingForce, MainSteamEngine());
