@@ -1,3 +1,9 @@
+## 13 December 2026 · 3.2.2 articulated engine alignment
+
+The Angus and other articulated layouts now fit complete engine frames to the projected rail at their powered axle stations. The fit shares a lateral coordinate at each hinge and carries each physical hinge position forward through the chain. The Erie powered tender fits separately. DV retains its physical bogies, joints and travellers. The original constraints resume if projection fails or the locomotive derails. Switching layouts clears the fit.
+
+Stage 3 compiled cleanly. In build/3.2.2-articulation/test.log the Unity 2019 fixture ran the steering source with synthetic rail samples and seven representative layouts. Angus peak lateral error at 250 m radius fell from 94.85 to 9.75 mm. Both curve directions, straightening, hinge continuity, projection failure and derailment fallback passed. The new 44-file ZIP in build/3.2.2-articulation (SHA256 6A13839F…) supersedes the earlier shovel-only 3.2.2. Both shovel checks still pass. James owns DV testing, especially turnouts, triplex hinges and arrangement changes.
+
 ## 13 December 2026 · 3.2.2 desktop coal pickup
 
 Short and Venti 1.0.7 now pair the physical layer 12 shovel trigger with the stock layer 22 child for desktop aiming. Both colliders are registered on the parent item-use target. The previous check incorrectly required only one collider. The revised check rejects the old Venti bundle and verifies both targets on both new exports against the stock tender.

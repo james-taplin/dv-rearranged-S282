@@ -193,6 +193,7 @@ namespace RearrangedS282
         private void LateUpdate()
         {
             if (loco == null) return;
+            SteerArticulatedEngines();
             SteerCarryingAxles();
             if (loco.derailed) return;
 #if B99_TURBINE_TRIAL

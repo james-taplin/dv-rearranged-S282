@@ -48,7 +48,7 @@ namespace RearrangedS282
         internal Transform ArticulatedMiddleRoot => articulatedMiddleRoot != null && articulatedMiddleRoot.gameObject.activeInHierarchy ? articulatedMiddleRoot : null;
         internal bool ArticulatedGeometryActive => articulatedFrontFrame != null &&
             articulatedFrontFrame.gameObject.activeInHierarchy && articulatedPosition != null &&
-            articulatedPosition.constraintActive && articulatedAim != null && articulatedAim.constraintActive &&
+            (railSteering || (articulatedPosition.constraintActive && articulatedAim != null && articulatedAim.constraintActive)) &&
             articulatedRearRoot != null && articulatedRearRoot.gameObject.activeInHierarchy;
 
         // Skeleton only: a missing optional asset must never prevent a standard
@@ -681,6 +681,8 @@ namespace RearrangedS282
 
         private void SuspendArticulatedGeometry()
         {
+            RestoreEngineSteering();
+            engineRail = null;
             SuspendFranklinDriverPins();
             ReleaseMalletDriverPitch();
             // Rod retargeting saved the articulated LOD layout when it was bound;

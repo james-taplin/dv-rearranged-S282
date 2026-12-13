@@ -204,6 +204,11 @@ namespace RearrangedS282
                 drive.gameObject.SetActive(true);
             }
 
+            tenderRail = new EngineRail();
+            for (int i = 1; i <= 4; i++)
+                tenderRail.Add(0, offset + s * RequireArticulatedPart(tenderDriveL, "s282_wheels_driving_" + i).localPosition.z);
+            tenderRail.Prepare();
+
             // Cylinders, guides, brakes and springs: the rear engine's, moved by
             // the rear-to-tender engine offset (body frame = tender frame axes).
             var body = MalletBody;
@@ -282,6 +287,7 @@ namespace RearrangedS282
 
         private void DetachTenderEngine()
         {
+            tenderRail = null;
             bool hadOilMounts=tenderEngineRoot!=null;
             if(hadOilMounts)ClearBigEndCups();
             if(tenderEngineCar!=null)tenderEngineCar.GetComponent<BodyMassPhysics>()?.SetEnabled(false);
