@@ -31,9 +31,10 @@ meshes and water mesh. The Short coal meshes fit the shortened bunker,
 and the Long water mesh spans the extended tank. The stock indicator
 types read the tender's own resource levels.
 
-In 1.0.6 both tenders use the stock shovel trigger at the cab-facing coal
-opening. The body cuts are behind that opening. The export preserves the
-trigger's rotation, local offset, interior layer and item-use reference.
+In 1.0.7 both tenders use the two stock shovel triggers at the cab-facing
+coal opening. The physical trigger uses layer 12 and its coincident child
+uses layer 22 for desktop aiming. Both belong to the same item-use target.
+The body cuts are behind that opening.
 
 ## Local authoring and export
 

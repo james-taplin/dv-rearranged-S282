@@ -86,7 +86,7 @@ public static class ExtendedTenderBuild
         var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{id}_cartype.asset");
         var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{id}_livery.asset");
         var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{id}_pack.asset");
-        pack.Version = "1.0.6";
+        pack.Version = "1.0.7";
         EditorUtility.SetDirty(pack);
         type.wheelRadius = geometry.radius;
         type.mass = geometry.shortened ? 22000f : 31000f;
@@ -337,7 +337,15 @@ public static class ExtendedTenderBuild
             var coal = shovelTrigger.gameObject;
             coal.layer = (int)DVLayer.Train_Interior;
             coal.AddComponent<InteriorNonStandardLayerProxy>().Layer = DVLayer.Train_Interior;
-            coal.AddComponent<ItemUseTargetProxy>().targetColliders = new Collider[] { shovelTrigger };
+            // Desktop item use raycasts Inventory, skipping the physical Train_Interior trigger.
+            var desktop = Child(coal.transform, "coal pile trigger interactablelayer", Vector3.zero).gameObject;
+            desktop.layer = (int)DVLayer.Inventory;
+            desktop.AddComponent<InteriorNonStandardLayerProxy>().Layer = DVLayer.Inventory;
+            var desktopTrigger = desktop.AddComponent<BoxCollider>();
+            desktopTrigger.center = shovelTrigger.center;
+            desktopTrigger.size = shovelTrigger.size;
+            desktopTrigger.isTrigger = true;
+            coal.AddComponent<ItemUseTargetProxy>().targetColliders = new Collider[] { shovelTrigger, desktopTrigger };
             Set(AddProxy(coal, "Controls.ShovelCoalPileProxy"), "coalChunkMass", 48f);
             BuildResourceIndicators(root.transform, spec, meshes, placeholder);
             BuildWaterHatch(root.transform, spec, meshes, placeholder);

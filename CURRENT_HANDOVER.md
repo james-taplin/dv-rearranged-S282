@@ -1,3 +1,9 @@
+## 13 December 2026 · 3.2.2 desktop coal pickup
+
+Short and Venti 1.0.7 now pair the physical layer 12 shovel trigger with the stock layer 22 child for desktop aiming. Both colliders are registered on the parent item-use target. The previous check incorrectly required only one collider. The revised check rejects the old Venti bundle and verifies both targets on both new exports against the stock tender.
+
+Unity export and the broader serialized tender checks passed. Both Stage 3 DLLs compiled without warnings or errors. Installed build/3.2.2/Rearranged S282 B99 Fork 3.2.2.zip (SHA256 CD99020E…) with all 44 files verified and Settings.xml unchanged. James will test desktop pickup and firebox transfer on both tenders.
+
 ## 11 December 2026 · 3.2.1 unified build with optional CCL
 
 The main mod and both 1.0.6 tender manifests use optional UMM load ordering for CCL. With the loader absent the data-only packs remain unread and UMM can activate the main mod. The runtime enables Short and Venti independently only when CCL is active and the corresponding prefab is registered. Existing preferences resolve to Regular while their tender is unavailable, and the stored choices remain available when CCL and the pack return. Saved Short or Long vehicles still need CCL and their respective pack.
