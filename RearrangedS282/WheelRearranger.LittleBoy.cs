@@ -73,7 +73,10 @@ namespace RearrangedS282
         private void AddLittleBoyTruckFrame(Transform bogie, Transform a, Transform b)
         {
             float half = System.Math.Abs(a.localPosition.z - b.localPosition.z) * .5f;
-            AddInspectionTruckFrame(bogie, half, a.localPosition.y, (a.localPosition.z + b.localPosition.z) * .5f);
+            var frame = AddInspectionTruckFrame(bogie, half, a.localPosition.y, (a.localPosition.z + b.localPosition.z) * .5f);
+            var truck = new CarryingTruck(frame, a, b);
+            if (bogie == frontBogie) frontTruck = truck;
+            else rearTruck = truck;
         }
     }
 }

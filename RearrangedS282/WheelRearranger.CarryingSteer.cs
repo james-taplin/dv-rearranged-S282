@@ -34,10 +34,13 @@ namespace RearrangedS282
             if (bogieCar == null) return;
             var bogie = bogieCar.GetComponentInParent<Bogie>();
             if (bogie == null || bogie.track == null) steer = false;
+            var truck = bogieCar == frontBogie ? frontTruck : rearTruck;
+            truck?.Steer(bogieCar, steer ? bogie : null);
             var up = bogieCar.up;
             for (int i = 0; i < bogieCar.childCount; i++)
             {
                 var axle = bogieCar.GetChild(i);
+                if (truck != null && truck.Contains(axle)) continue;
                 if (!axle.gameObject.activeSelf || !axle.name.StartsWith("[axle]", StringComparison.Ordinal) ||
                     axle.name.IndexOf("drive", StringComparison.Ordinal) >= 0) continue;
                 var local = axle.localPosition;
@@ -61,6 +64,93 @@ namespace RearrangedS282
                 float yaw = Mathf.Clamp(Vector3.SignedAngle(bogieCar.forward, tangent, up), -CarryingSteerMaxYawDeg, CarryingSteerMaxYawDeg);
                 axle.localPosition = new Vector3(lateral, local.y, local.z);
                 Turn(axle, yaw);
+            }
+        }
+
+        private CarryingTruck frontTruck, rearTruck;
+
+        private void ReleaseCarryingTrucks()
+        {
+            frontTruck?.Place(0f);
+            rearTruck?.Place(0f);
+            frontTruck = rearTruck = null;
+        }
+
+        // A framed pair has one degree of freedom. Keep the [axle] transforms directly
+        // under bogie_car for DV and apply the same rigid swing to all three siblings.
+        private sealed class CarryingTruck
+        {
+            private readonly Transform frame, a, b;
+            private readonly Vector3 pin, frameArm, armA, armB;
+            private readonly Quaternion frameRest;
+
+            internal CarryingTruck(Transform frame, Transform a, Transform b)
+            {
+                this.frame = frame;
+                this.a = a;
+                this.b = b;
+                var first = a.localPosition;
+                var second = b.localPosition;
+                first.x = second.x = 0f; // clear any previous independent steering
+                // For a circular rail tangent at the native pivot, the two swung
+                // stations lie on the same circle when (a-p)(b-p) = p*p.
+                // A centred truck already turns with its native pivot.
+                float p = first.z * second.z > 0f ? first.z * second.z / (first.z + second.z) : 0f;
+                pin = Vector3.forward * p;
+                armA = first - pin;
+                armB = second - pin;
+                frameArm = frame.localPosition - pin;
+                frameRest = frame.localRotation;
+                Place(0f);
+            }
+
+            internal bool Contains(Transform axle) => axle == a || axle == b;
+
+            internal void Steer(Transform parent, Bogie bogie)
+            {
+                float yaw = 0f;
+                if (bogie != null && armA.z * armB.z > 0f &&
+                    a.gameObject.activeSelf && b.gameObject.activeSelf)
+                {
+                    // Balance signed errors at the two axle centres on transitions.
+                    // Reproject after rotating since the wheel stations also move in Z.
+                    float lever = armA.z + armB.z;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var turn = Quaternion.AngleAxis(yaw, Vector3.up);
+                        if (!Error(parent, bogie, turn * armA, out float left) ||
+                            !Error(parent, bogie, turn * armB, out float right))
+                        {
+                            yaw = 0f;
+                            break;
+                        }
+                        float correction = (left + right) / lever * Mathf.Rad2Deg;
+                        if (Mathf.Abs(correction) < .001f) break;
+                        yaw = Mathf.Clamp(yaw + correction, -CarryingSteerMaxYawDeg, CarryingSteerMaxYawDeg);
+                    }
+                }
+                Place(yaw);
+            }
+
+            private bool Error(Transform parent, Bogie bogie, Vector3 arm, out float error)
+            {
+                var point = parent.TransformPoint(pin + arm);
+                float distanceSq = EasyRiderBogiePlacement.Project(bogie, point, parent.up, out _, out _, out var rail);
+                var delta = parent.InverseTransformVector(rail - point);
+                error = delta.x;
+                return distanceSq < 2.25f && Mathf.Abs(delta.z) < .4f;
+            }
+
+            internal void Place(float yaw)
+            {
+                var turn = Quaternion.AngleAxis(yaw, Vector3.up);
+                if (frame != null)
+                {
+                    frame.localPosition = pin + turn * frameArm;
+                    frame.localRotation = turn * frameRest;
+                }
+                if (a != null) { a.localPosition = pin + turn * armA; Turn(a, yaw); }
+                if (b != null) { b.localPosition = pin + turn * armB; Turn(b, yaw); }
             }
         }
 
