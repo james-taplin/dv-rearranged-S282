@@ -92,17 +92,21 @@ namespace RearrangedS282
             }
             catch{owner.Suspend();throw;}
         }
-        // James, 10 Dec 2026: on lengthened layouts the stock trailing axle's plate and webbing no longer hide
-        // the open space under the cab, above the ash pan. A chassis-coloured plate fills it between the cradle
-        // webs (x +-.52), rigid with the cab. Side profile from James's marked render (stock car z, y): down from
-        // under the cab to the ash pan's lowest point, back along it, then sloping up under the cab floor.
-        // Its colour is the body texel at a cradle vertex.
-        internal const float CoverHalfWidth=.52f;
-        internal static readonly Vector2[] CoverProfile={new Vector2(1.17f,1.25f),new Vector2(-.18f,1.25f),
-            new Vector2(-.18f,1.01f),new Vector2(.90f,.17f),new Vector2(1.17f,.17f)};
+        // Back the openings from inside the native cradle webs (x ±.54). These
+        // stations are behind the first stretch cut, so the same profile can
+        // follow the cab on both shortened and lengthened bodies.
+        private const float CoverHalfWidth = .20f;
+        private static readonly Vector2[] CoverProfile =
+        {
+            new Vector2(1.29f, 1.43f), new Vector2(.27f, 1.43f),
+            new Vector2(.36f, 1.10f), new Vector2(.88f, .72f), new Vector2(1.24f, .72f)
+        };
         private void CoverUnderCab(TrainCar car,Transform root,BodyLengthLayout layout)
         {
-            if(layout.Delta<=0f)return;
+            if(layout.Delta==0f)return;
+#if B99_STIRLING_SINGLE
+            if(StirlingContactGeometry.Applies(layout))return;
+#endif
 #if B99_TURBINE_TRIAL
             if(layout.Arrangement==(int)WheelArrangementType.s686Turbine)return;
 #endif
@@ -120,7 +124,7 @@ namespace RearrangedS282
             var uv=uvs[best];
             var go=new GameObject("Rearranged under-cab cover");
             go.transform.SetParent(root,false);
-            var toLocal=bodyFilter.transform.parent==root?root.worldToLocalMatrix*car.transform.localToWorldMatrix:root.worldToLocalMatrix*car.transform.localToWorldMatrix;
+            var toLocal=root.worldToLocalMatrix*car.transform.localToWorldMatrix;
             // The convex side profile extruded across the webs. Each face has its own vertices (flat normals);
             // every triangle is wound outward from the prism's centre in car space, then mapped to the root.
             int n=CoverProfile.Length;

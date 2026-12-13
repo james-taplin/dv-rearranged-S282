@@ -25,7 +25,7 @@ namespace RearrangedS282
             {
                 var bounds = island.Item2;
                 bool tank = Reservoir(bounds), pipe = ReservoirPipe(bounds), ashpan = Ashpan(bounds);
-                if (!tank && !pipe && !ashpan && (ObsoleteContact(bounds) || FrontGrabRail(bounds))) { removed++; continue; }
+                if (ashpan || !tank && !pipe && (ObsoleteContact(bounds) || FrontGrabRail(bounds))) { removed++; continue; }
                 retained++;
                 foreach (int i in island.Item1)
                 {
@@ -37,7 +37,6 @@ namespace RearrangedS282
                         // Same body/fitting map as the visible donor, preserving Z.
                         if (points[i].y > 1.55f && Mathf.Abs(points[i].x) < 1.06f && points[i].z > 3f)
                             points[i] = StirlingPresentation.NarrowPoint(points[i]);
-                        if (ashpan) points[i] = LiftAshpan(points[i]);
                     }
                 }
             }
@@ -52,6 +51,11 @@ namespace RearrangedS282
             var input = source.triangles;
             for (int i = 0; i < input.Length; i += 3)
                 if (kept[input[i]]) { triangles.Add(Index(input[i])); triangles.Add(Index(input[i + 1])); triangles.Add(Index(input[i + 2])); }
+
+            var firebox = StirlingFirebox.Shape();
+            int fireboxStart = vertices.Count;
+            vertices.AddRange(firebox.Vertices);
+            triangles.AddRange(firebox.Triangles.Select(i => i + fireboxStart));
 
             var prefab = StirlingBodywork.ContactPrefab;
             int kit = 0;
@@ -104,10 +108,9 @@ namespace RearrangedS282
             var points = mesh.vertices.Select(toCar.MultiplyPoint3x4).ToArray(); var remove = new bool[points.Length];
             foreach (var island in Islands(points, mesh.triangles))
             {
-                if (Ashpan(island.Item2)) foreach (int i in island.Item1) points[i] = LiftAshpan(points[i]);
-                else if (ObsoleteLowerBody(island.Item2)) foreach (int i in island.Item1) remove[i] = true;
+                if (Ashpan(island.Item2) || ObsoleteLowerBody(island.Item2))
+                    foreach (int i in island.Item1) remove[i] = true;
             }
-            var fromCar = toCar.inverse; mesh.vertices = points.Select(fromCar.MultiplyPoint3x4).ToArray();
             for (int sub = 0; sub < mesh.subMeshCount; sub++)
             {
                 var input = mesh.GetTriangles(sub); var output = new List<int>();
@@ -115,14 +118,11 @@ namespace RearrangedS282
                     if (!remove[input[i]]) { output.Add(input[i]); output.Add(input[i + 1]); output.Add(input[i + 2]); }
                 mesh.SetTriangles(output, sub);
             }
-            mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
         }
 
         private static bool Ashpan(Bounds b) => b.min.x < -.50f && b.max.x > .50f &&
             Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) < .56f && b.min.y < .20f && b.max.y > 2f &&
             b.min.z > 2.1f && b.max.z < 4.9f;
-        private static Vector3 LiftAshpan(Vector3 p) => new Vector3(p.x,
-            Mathf.LerpUnclamped(1.05f, 2.199f, (p.y - .152f) / (2.199f - .152f)), p.z);
         // The native gear-light housing (stock Mikado LMS body: |X| 1.167..1.218, Y 1.140..1.265, Z .380..518,
         // plus its rim and mounting details). Shortening the Super Single carries it to Z 2.38..2.52, where the
         // lower-body cleanup below would delete it while the bulb is still drawn there.

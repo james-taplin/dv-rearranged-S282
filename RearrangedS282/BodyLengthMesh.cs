@@ -514,7 +514,7 @@ namespace RearrangedS282
             }
         }
 
-        private static Mesh Merge(List<Mesh> pieces,int materials)
+        internal static Mesh Merge(List<Mesh> pieces,int materials)
         {
             var slots=new List<Mesh>();var result=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             try

@@ -219,8 +219,27 @@ namespace RearrangedS282
                 var point = toCar.MultiplyPoint3x4(vertices[i]);
                 vertices[i] = fromCar.MultiplyPoint3x4(map(point));
             }
-            copy.vertices = vertices; copy.RecalculateNormals(); copy.RecalculateTangents(); copy.RecalculateBounds();
-            if (filter.name == "s282a_body") StirlingContactGeometry.StripObsoleteBody(copy, toCar);
+            copy.vertices = vertices;
+            if (filter.name == "s282a_body")
+            {
+                StirlingContactGeometry.StripObsoleteBody(copy, toCar);
+                var shape = StirlingFirebox.Shape();
+                var mesh = new Mesh { name = "Stirling lower firebox" };
+                try
+                {
+                    mesh.SetVertices(shape.Vertices.Select(fromCar.MultiplyPoint3x4).ToList());
+                    var frame = new ThreeCylinderParts.Patch(.098f, .978f, .004f, .010f);
+                    mesh.SetUVs(0, shape.Uv.Select(frame.Map).ToList());
+                    mesh.subMeshCount = copy.subMeshCount;
+                    mesh.SetTriangles(shape.Triangles, 0);
+                    var fitted = BodyLengthMesh.Merge(new List<Mesh> { copy, mesh }, copy.subMeshCount);
+                    meshes[meshes.Count - 1] = fitted;
+                    Object.DestroyImmediate(copy);
+                    copy = fitted;
+                }
+                finally { Object.DestroyImmediate(mesh); }
+            }
+            copy.RecalculateNormals(); copy.RecalculateTangents(); copy.RecalculateBounds();
             copy.name = "Stirling narrow " + filter.name;
             restore.Add(() => { if (filter != null) filter.sharedMesh = original; });
             filter.sharedMesh = copy;

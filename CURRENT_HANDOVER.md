@@ -1,3 +1,35 @@
+## 13 December 2026 · Shared Stirling lower firebox and ashpan
+
+James reported the recessed standard filler suits the Mogul, Fat Fellow and other normal arrangements. Both Singles still showed openings and a bulky donor firebox. The fitted 2-2-2 native export confirmed that the old S282 ashpan still had 38 open boundary edges after being lifted, with the stock pieces that normally cover it removed.
+
+Both Stirling layouts now replace the donor cradle with one closed, tapered lower firebox and ashpan. Its upper rim fits inside the existing rounded wrapper. Its y1.33 floor clears the rear wheel flange envelope by 224 mm. Both detailed split meshes use the native body material and frame atlas. The player/item/camera contacts derive from the same shape. The generic recessed filler is bypassed for the two Stirling layouts. The original upper wrapper, cab backhead and firebox simulation are retained.
+
+The rebuilt Stirling fixture first needed its missing LegacyWalkableProbe include. The installed-build 2-2-2 baseline and first candidate each passed 47,615 checks, including contact and restoration. The detached 4-2-2 rear-body fixture passed 294 checks. Both candidate exports contain the same 44 outward-facing triangles and 66 paired welded edges. The first 4-2-2 fixture attempt fell through to a Mallet helper, so the rear-body fixture calls the native presentation directly. The Blender before/after previews use the initial candidate geometry. The final build releases intermediate meshes immediately, compiled with zero warnings or errors, and passed the same 47,615 2-2-2 checks. The final fixture exported byte-identical visible geometry to the rendered candidate.
+
+Cumulative test ZIP build/3.2.2-stirling-firebox/Rearranged S282 B99 Fork 3.2.2.zip SHA256 323DEBB7…, core C328BED0…, all 44 files verified. Installed core remains 51A8E3D9…. Awaiting low side and front-quarter gameplay checks on the 2-2-2 and 4-2-2, including with the fire lit.
+
+## 13 December 2026 · Recessed under-cab filler installed
+
+James authorized installing the cumulative 3.2.2 build with the smaller filler. A live process check confirmed Derail Valley was closed. Installed from build/3.2.2-undercab (ZIP 2D4CCD35…). Updated both DLLs and the changelog, verified all 44 installed files, and confirmed Settings.xml stayed byte-identical (424A6496…). Installed core 51A8E3D9…. Previous cumulative fixes are included. Awaiting James's low-angle gap check on the Mogul and one lengthened layout.
+
+## 13 December 2026 · Recessed under-cab filler for both length directions
+
+James reported that the earlier filler was too large and that the openings looked the same on short and long bodies. Refit the existing one-piece cab-relative mesh from the drawn native LMS LOD0 geometry. Its half-width is .20 m (old .52 m), its stock z extent .27..1.29 and its lower edge y .72 (old .17). It backs the sightlines inside the cradle instead of following the ashpan outline. The entire profile lies behind the earliest extension cut at z2.16. The Mogul, Berkshire and Fat Fellow all take the same mesh with their own RearShift of +2.156, −.50 and −4.392 m respectively. Zero-length conversions and the Turbine with its authored ashpan do not get a filler.
+
+Offline fit used the native B99 LMS split triangles, with the stock trailing suspension absent to expose the cradle. The three-view comparison in build/3.2.2-undercab/fit.png shows the exposed native reference, prior filler, and new filler. It uses bare geometry and approximate cameras and cannot certify the screenshot sightline, the final material or running-gear occlusion. The standard synthetic BodyLength checks passed (71,569). The first build with structural diagnostics disabled hit existing missing members in the diagnostic partials. The normal Stage 3 build of both DLLs passed with zero warnings and errors. Package build/3.2.2-undercab/Rearranged S282 B99 Fork 3.2.2.zip SHA256 2D4CCD35… contains 44 verified files. Installed core remains 3019D5E2…. James to check the low under-cab view on the Mogul and a longer layout, then return to the stock Mikado.
+
+## 13 December 2026 · Rear firebox openings on resized bodies
+
+James reported the same triangular openings on the BR Green 2-6-0 Mogul as on stretched layouts. Player-prev.log records L-069 changing from s686 to s260. The installed 3.2.2 core SHA256 3019D5E2… matches build/3.2.2-windows, and its decompiled CoverUnderCab skips nonpositive Delta and the Turbine.
+
+Native LMS LOD0 drawn triangles put the trailing suspension at car z −.041..1.390, the cradle at .236..2.758 and the stepped firebox skirt at .823..2.296. BodyLengthPresentation leaves the separate suspension meshes out of both the span and cab moves. The Mogul has Delta −2.156 m: its cab, skirt and cradle all travel forward 2.156 m because the first shortening cut is at z5.65. The shifted cradle begins at z2.392, over 1 m ahead of the rear suspension's forward end. The Mogul also leaves the stock trailing axle disabled. Stock Mikado retains the native overlap and can show the original trailing axle. The Berkshire instead shifts the rear body back .50 m and uses two replacement axles. The Fat Fellow shifts its rear back 4.392 m and has its existing cradle transition treatment.
+
+The leading cause is exposed space between the native under-cab pieces after their stock overlap is lost. The Mogul's rear section translates rigidly, and the old filler never runs on it. The filler is attached under LOD0 and covers its marked profile only, at native z −.18..1.17, x ±.52, following the cab. Which drawn edges outline each opening and whether that profile covers both sightlines on positive Delta remain unverified. Investigation only. No code, assets or install changed. For a future repair verify the sightlines on a stock Mikado, Mogul and a lengthened layout before changing the filler gate or profile.
+
+## 13 December 2026 · Cumulative 3.2.2 installed
+
+James released the install hold. Installed 08e6757c from build/3.2.2-windows after checking Steam exit and live processes. Only both DLLs and CHANGELOG.txt differed. All 44 installed files matched the ZIP and Settings.xml stayed byte-identical (424A6496…). Awaiting James's gameplay checks.
+
 ## 13 December 2026 · Cab window capture · stage only
 
 Latest cumulative ZIP in build/3.2.2-windows (13D3AD75…, 44 entries verified). Stage 3 built cleanly. BodyLengthCab already moved WindowL/R including WindowSim and the internal area trigger. B99 WindowDropletsGrabPass uses that trigger at RainQualityIndex >= 2 and enables the separate [grabpass hack] renderer at stock car origin. It now follows RearShift to keep native transparent sorting distances. No material or weather changes. Offline Unity transform fixture passed across stock, extension, shortening and restore. This does not prove the cause of the haze. James to compare the same view after stock → Simple Simon → stock at unchanged weather and quality. If still opaque check rain quality and glass reflections before further changes. Install held.
