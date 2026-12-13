@@ -354,6 +354,9 @@ namespace RearrangedS282
                     Main.Logger.Log($"Driver weight: {fraction * mass / 1000f:F1} t on {powered.Length} driven axles " +
                         $"(equal share {(float)powered.Length / total * mass / 1000f:F1} t of {mass / 1000f:F0} t).");
                     currentWA = (WheelArrangementType)id;
+                    // Measure the final presented drivers, including pitch replacements and engine clones.
+                    try { ClearDriverGuidePlates(id); }
+                    catch (Exception ex) { Main.Logger.LogException("Could not check crosshead guide clearance", ex); }
                     if (WheelArrangement.IsArticulatedId(id)) articulatedSimulation.Apply(id);
                     if (powered.Length != 0 && !WheelArrangement.IsSingleDriver(id))
                     {

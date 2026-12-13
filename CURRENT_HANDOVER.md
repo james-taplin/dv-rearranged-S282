@@ -1,3 +1,9 @@
+## 13 December 2026 · 3.2.2 crosshead guide plates
+
+Replaced three estimated front plate moves with a conversion-time check in each engine frame. It checks the drawn plate webs against the swept driver radii after cylinder and pitch mapping, including conventional guides and articulated clones. Easy Rider removes its plates, the singles use custom slidebars and the turbine has no reciprocating drivers. Only private guide meshes change. Existing restoration handles switches.
+
+Unity 2019 fixture in build/3.2.2-guides used native split guide vertices and representative driver transforms. All 36 cases passed including both sides, both mesh detail levels, restoration and unchanged wheel/frame poses. The Angus example moved 292 mm back from the uncorrected position. All seven synthetic steering checks passed again. Stage 3 built cleanly and all 44 ZIP entries verified in build/3.2.2-guides (SHA256 519D50A6…). Staged only. Full in-game fleet coverage and moving linkage clearance await James.
+
 ## 13 December 2026 · 3.2.2 articulated engine alignment
 
 The Angus and other articulated layouts now fit complete engine frames to the projected rail at their powered axle stations. The fit shares a lateral coordinate at each hinge and carries each physical hinge position forward through the chain. The Erie powered tender fits separately. DV retains its physical bogies, joints and travellers. The original constraints resume if projection fails or the locomotive derails. Switching layouts clears the fit.

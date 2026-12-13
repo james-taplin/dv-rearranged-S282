@@ -109,18 +109,91 @@ namespace RearrangedS282
             }
         }
 
-        // James, 8 Dec 2026 (Fat Fellow and 0-6-6-0): the front engine's rear plate comes back 10 cm
-        // clear of its lead driver, into the gap before the second. The rear engine's guides are separate.
-        private const float FrontEngineGuidePlateBackM = .10f;
-        // The 0-8-8-0's smaller drivers clip less.
-        private const float AngusFrontGuidePlateBackM = .06f;
-
-        private void MoveFrontEngineGuidePlate(int id)
+        // The cylinder and driver maps can differ. Measure in each engine's own
+        // frame after mapping, so a curve cannot change the result.
+        private void ClearDriverGuidePlates(int id)
         {
-            float back = id == (int)WheelArrangementType.s08880 ? AngusFrontGuidePlateBackM
-                : WheelArrangement.IsFatFellow(id) || id == (int)WheelArrangementType.s0660 ? FrontEngineGuidePlateBackM : 0f;
-            if (back == 0f) return;
-            foreach (var guide in NativeCrossheadGuides().ToList()) MoveGuidePlate(guide, -back);
+            if (EasyRiderBogiePlacement.IsSelected(id) || WheelArrangement.IsSingleDriver(id)) return;
+#if B99_TURBINE_TRIAL
+            if (id == (int)WheelArrangementType.s686Turbine) return;
+#endif
+            foreach (var group in DescribeDriverGroups())
+            {
+                var frame = group.EngineRoot;
+                if (frame == null || group.Wheels.Length == 0) continue;
+                // Native split parts include both LODs. Articulated engines own
+                // their own guide copies as direct children (including Franklin).
+                var guides = frame == group.Body ? NativeCrossheadGuides() :
+                    frame.Cast<Transform>().Where(t => t == rearGuideL || t == rearGuideR ||
+                        t.name.EndsWith("s282a_crosshead_guide_l", StringComparison.Ordinal) ||
+                        t.name.EndsWith("s282a_crosshead_guide_r", StringComparison.Ordinal));
+                foreach (var guide in guides)
+                    if (guide.gameObject.activeSelf) ClearDriverGuidePlate(group, guide);
+            }
+        }
+
+        private void ClearDriverGuidePlate(DriverGroup group, Transform guide)
+        {
+            var mesh = guide.GetComponent<MeshFilter>()?.sharedMesh;
+            if (mesh == null || !mesh.isReadable || !DrawnMesh.TryZRange(mesh, out float rear, out _)) return;
+            var frame = group.EngineRoot;
+            var map = frame.worldToLocalMatrix * guide.localToWorldMatrix;
+            var vertices = mesh.vertices;
+            var indices = mesh.triangles;
+            // Native swept radii measured at the flange and blind tyre. Both
+            // use the actual presentation scale, independent of wheel phase.
+            var wheels = group.Wheels.Select(axle => (
+                hub: frame.InverseTransformPoint(axle.wheel.position),
+                radius: (axle.flanged ? .759f : .718f) *
+                    frame.InverseTransformVector(axle.wheel.TransformVector(Vector3.up)).magnitude)).ToArray();
+            float back = float.NegativeInfinity, forward = float.PositiveInfinity;
+            float centre = map.MultiplyPoint3x4(new Vector3(0, 0, rear + GuideRearPlateM * .5f)).z;
+            // Only the upper and lower webs cross the tyre. A bounding box of
+            // the complete bracket includes the empty opening at axle height.
+            for (int i = 0; i < indices.Length; i += 3)
+            {
+                var a = vertices[indices[i]];
+                var b = vertices[indices[i + 1]];
+                var c = vertices[indices[i + 2]];
+                if (Mathf.Max(a.z, Mathf.Max(b.z, c.z)) > rear + GuidePlateSlabM) continue;
+                a = map.MultiplyPoint3x4(a);
+                b = map.MultiplyPoint3x4(b);
+                c = map.MultiplyPoint3x4(c);
+                var lo = Vector3.Min(a, Vector3.Min(b, c));
+                var hi = Vector3.Max(a, Vector3.Max(b, c));
+                // Native wheel half-width stations, including the inside flange.
+                if (lo.x > .91f || hi.x < -.91f || (lo.x > -.68f && hi.x < .68f)) continue;
+                foreach (var (hub, radius) in wheels)
+                {
+                    float dy = hub.y - Mathf.Clamp(hub.y, lo.y, hi.y);
+                    if (Mathf.Abs(dy) >= radius) continue;
+                    float reach = Mathf.Sqrt(radius * radius - dy * dy);
+                    if (hub.z > centre) forward = Mathf.Min(forward, hub.z - reach - hi.z);
+                    else back = Mathf.Max(back, hub.z + reach - lo.z);
+                }
+            }
+            if (back <= 0f && forward >= 0f) return;
+            if (back > forward)
+            {
+                Main.Logger.Warning($"No gap for {group.Name} guide {guide.name} between drivers.");
+                return;
+            }
+            float move = float.IsNegativeInfinity(back) ? forward - GuideDriverClearanceM :
+                float.IsPositiveInfinity(forward) ? back + GuideDriverClearanceM : (back + forward) * .5f;
+            if (move > 0f)
+            {
+                // Keep the plate behind the first stationary bar section.
+                float cut = rear + GuidePlateSlabM;
+                float end = indices.Select(i => vertices[i].z).Where(z => z <= cut).Max();
+                float next = indices.Select(i => vertices[i].z).Where(z => z > cut).DefaultIfEmpty(end).Min();
+                move = Mathf.Min(move, (next - end) * map.MultiplyVector(Vector3.forward).z - .005f);
+                if (move <= back)
+                {
+                    Main.Logger.Warning($"Insufficient slide bar length for {group.Name} guide {guide.name}.");
+                    return;
+                }
+            }
+            MoveGuidePlate(guide, move, frame);
         }
 
         // Car z of the middle of the guide's rear plate.
@@ -134,12 +207,12 @@ namespace RearrangedS282
         }
 
         // Moves the plate end of one guide mesh along the car (negative is rearward) on a private copy.
-        private void MoveGuidePlate(Transform guide, float move)
+        private void MoveGuidePlate(Transform guide, float move, Transform frame = null)
         {
             var filter = guide.GetComponent<MeshFilter>();
             var source = filter != null ? filter.sharedMesh : null;
             if (!DrawnMesh.TryZRange(source, out float meshRear, out _)) return;
-            var offset = guide.InverseTransformVector(transform.TransformVector(Vector3.forward * move));
+            var offset = guide.InverseTransformVector((frame ?? transform).TransformVector(Vector3.forward * move));
             var vertices = source.vertices;
             // Drawn vertices only: LOD1 guides carry the whole LOD1 body buffer.
             var drawn = new HashSet<int>(Enumerable.Range(0, source.subMeshCount).SelectMany(source.GetTriangles));
