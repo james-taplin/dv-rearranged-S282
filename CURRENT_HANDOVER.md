@@ -1,3 +1,9 @@
+## 13 December 2026 · Fat Fellow front exhaust · built, awaiting next install
+
+The 13:49 Fat Fellow and 17:02 Simple Simon screenshots show different front exhaust positions. Both had a riser. Fat Fellow used the stock window at z9.66 despite the 2.03 m smokebox advance. SteamPipePresentation now passes that advance to ArticulatedSteamRoute for the frame opening, saddle, chest arms and upper ball. Both native welded shell LODs measure y1.8177 at native z9.10 before 75 mm widening. The reconstructed lower and upper exhaust joints now sit at z10.98 and 11.13. Retain the separate body and front engine owners.
+
+Local build/3.2.2-fat-exhaust contains baseline and revised pipe lab results, native measurements and the verified 44-entry Stage 3 ZIP (67535948…). Four sampled bends in both directions, 776 poses per layout, 9,320 checks passed. Simple Simon result unchanged. Fat Fellow minimum modelled slip margin 54.8 mm. Reconstructed geometry cannot certify live mesh clearance. James to check the riser, both branches and frame on straight and curved track after the next install. Live build remains b3d3fa7a.
+
 ## 13 December 2026 · 3.2.2 engine-mounted carriers and stress telemetry installed
 
 Latest package in build/3.2.2-mounts (ZIP SHA256 20B3FDC7…). Steam exit 17:42:38 and a live process check confirmed DV closed. All 44 entries matched after install. Settings.xml unchanged (424A6496…). Stage 3 release built with zero warnings/errors. Includes the earlier receiver and carrier work. See [repair ledger](REPAIR_LEDGER_3_2_2.md) for fixture limits. James to compare L-040 on CP A-03-L before and after reload, including RigidStress read lines. Leave calibration unchanged pending those results. Angus firebox control remains queued.

@@ -573,6 +573,7 @@ namespace RearrangedS282
             float radius = .1016f * Math.Max(MinimumVisualScale, cylinders.Max(c => c.Scale));
             var input = new ArticulatedSteamRoute.Input { Id = layout.Id, Compound = layout.Compound, BoardClear = layout.BoardClear, RockerLeanM = layout.RockerLeanM, Radius = radius, MapZ = layout.MapZ,
                 FrontPin = undo[ArticulatedSteamRoute.Owner.Front].MultiplyPoint3x4(BodyFrom(layout.FrontPin).MultiplyPoint3x4(Vector3.zero)) };
+            input.BoilerAdvance = layout.BoilerAdvance;
             if (frames.ContainsKey(ArticulatedSteamRoute.Owner.Middle))
                 input.MiddlePin = undo[ArticulatedSteamRoute.Owner.Middle].MultiplyPoint3x4(BodyFrom(layout.MiddlePin).MultiplyPoint3x4(Vector3.zero));
             var pairs = new List<(Cylinder Cylinder, ArticulatedSteamRoute.Chest Chest)>();

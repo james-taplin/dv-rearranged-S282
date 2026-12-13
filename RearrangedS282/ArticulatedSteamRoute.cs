@@ -46,7 +46,7 @@ namespace RearrangedS282
         {
             internal int Id;
             internal bool Compound, BoardClear;
-            internal float Radius, RockerLeanM;
+            internal float Radius, RockerLeanM, BoilerAdvance;
             internal List<Chest> Chests = new List<Chest>();
             internal Vector3 FrontPin;
             internal Vector3? MiddlePin;
@@ -96,7 +96,7 @@ namespace RearrangedS282
         {
             internal string Family;
             internal float FixedX, FixedY, LinkY, ReceiverY, Radius, RockerLeanM;
-            internal float FrontPinZ;
+            internal float FrontPinZ, BoilerAdvance;
             internal readonly List<Run> Runs = new List<Run>();
             internal readonly List<Casting> Castings = new List<Casting>();
             internal readonly List<Joint> Joints = new List<Joint>();
@@ -131,7 +131,7 @@ namespace RearrangedS282
             bool front = false;
             void Point(Vector3 p, float r)
             {
-                if (p.y + r < FrameBoxBottom || p.y - r > FrameBoxTop || p.z + r < FrameBoxRear + .6f || p.z - r > FrameBoxFront) return;
+                if (p.y + r < FrameBoxBottom || p.y - r > FrameBoxTop || p.z + r < FrameBoxRear + .6f || p.z - r > FrameBoxFront + design.BoilerAdvance) return;
                 float x = Math.Abs(p.x);
                 if (x - r >= FrameBoxHalfWidth) return;
                 cut = Math.Min(cut, p.z - r - FrameOpeningMargin);
@@ -179,7 +179,7 @@ namespace RearrangedS282
         {
             if (input == null || input.Chests.Count < 4) throw new ArgumentException("Articulated steam route needs at least two chests per side.");
             float r = input.Radius;
-            var design = new Design { Radius = r, FrontPinZ = input.FrontPin.z, RockerLeanM = input.RockerLeanM };
+            var design = new Design { Radius = r, FrontPinZ = input.FrontPin.z, RockerLeanM = input.RockerLeanM, BoilerAdvance = input.BoilerAdvance };
             var swinging = input.Chests.Where(c => c.Owner == Owner.Front || c.Owner == Owner.Middle).ToArray();
             var fixedChests = input.Chests.Where(c => c.Owner == Owner.Body || c.Owner == Owner.Rear).ToArray();
             if (swinging.Length == 0 || fixedChests.Length == 0) throw new ArgumentException("Articulated steam route needs fixed and swinging chests.");
@@ -490,12 +490,17 @@ namespace RearrangedS282
         {
             var front = input.Chests.Where(c => c.Owner == Owner.Front).ToArray();
             float rc = Math.Min(design.Radius * ExhaustRatio * 1.1f, (AirPumpRunBottom - .012f - FrontFrameTop - .02f) * .5f);
-            float frontZ = front.Average(c => c.Face.z);
+            // Fat Fellow advances the smokebox farther than the cylinders. Compare
+            // measured chest positions with the window in native smokebox space.
+            float frontZ = front.Average(c => c.Face.z) - input.BoilerAdvance;
             // Chests well behind the window (Little Boy) keep the saddle at the chests,
             // behind the bracket and air-pump pipe, straddling the frame plates.
-            float z = frontZ < SaddleWindowRear - .35f ? frontZ : Math.Max(SaddleWindowRear, Math.Min(SaddleWindowFront, frontZ));
+            // Keep Fat Fellow in its advanced window even if a resized chest
+            // falls just behind the stock Little Boy cutoff.
+            float z = input.BoilerAdvance == 0f && frontZ < SaddleWindowRear - .35f
+                ? frontZ : Math.Max(SaddleWindowRear, Math.Min(SaddleWindowFront, frontZ));
             float y = FrontFrameTop + .02f + rc;
-            return new Saddle { Z = z, Y = y, Radius = rc };
+            return new Saddle { Z = z + input.BoilerAdvance, Y = y, Radius = rc };
         }
 
         private static void AddFrontExhaust(Input input, Design design)
@@ -503,7 +508,8 @@ namespace RearrangedS282
             var front = input.Chests.Where(c => c.Owner == Owner.Front).ToArray();
             var saddle = FrontSaddle(input, design);
             float r = design.Radius * ExhaustRatio, ball = r * BallRatio, rc = saddle.Radius;
-            if (saddle.Y + rc > Math.Min(AirPumpRunBottom - .012f, SaddlePanelBottom(Math.Max(SaddlePanelRearZ, saddle.Z)) - .02f) + .001f)
+            float advance = input.BoilerAdvance;
+            if (saddle.Y + rc > Math.Min(AirPumpRunBottom - .012f, SaddlePanelBottom(Math.Max(SaddlePanelRearZ, saddle.Z - advance)) - .02f) + .001f)
                 design.Notes.Add("front saddle casting is tight under the boiler saddle/air-pump pipe");
             var centre = new Vector3(0f, saddle.Y, saddle.Z);
             const float armX = .45f;
@@ -512,9 +518,9 @@ namespace RearrangedS282
                 int side = chest.Side;
                 float halfLength = .25f * chest.Scale;
                 // Never forward of the window: the air-pump delivery pipe drops to y1.01 at z9.8.
-                float rootZ = Math.Max(chest.Face.z - 1.6f * halfLength, Math.Min(Math.Min(chest.Face.z + halfLength, SaddleWindowFront), saddle.Z));
+                float rootZ = Math.Max(chest.Face.z - 1.6f * halfLength, Math.Min(Math.Min(chest.Face.z + halfLength, SaddleWindowFront + advance), saddle.Z));
                 Vector3[] points;
-                if (rootZ < FrontBracketFront + .03f)
+                if (rootZ < FrontBracketFront + advance + .03f)
                 {
                     // Chest behind the window: leave the chest high, clear over
                     // the right-hand bracket (x.21-.71, y.92-1.145, z8.69-8.85)
@@ -542,7 +548,10 @@ namespace RearrangedS282
             // receiver neck entering the same casting from behind.
             float lean = input.Compound ? .20f : 0f;
             float underside = SmokeboxSaddleUnderside;
-            var upper = new Vector3(0f, underside - .035f - 1.1f * ball, Math.Max(SmokeboxSaddleRearZ, saddle.Z + lean));
+#if B99_TURBINE_TRIAL
+            if (input.Id == 57) underside -= WideBoilerBarrel.RadialGrowth;
+#endif
+            var upper = new Vector3(0f, underside - .035f - 1.1f * ball, Math.Max(SmokeboxSaddleRearZ + advance, saddle.Z + lean));
             var lower = new Vector3(0f, saddle.Y + rc + .3f * ball, saddle.Z + lean);
             if (upper.y - lower.y < .20f) { design.Notes.Add("front exhaust omitted: no rise below the smokebox"); return; }
             if (lean > 0f)
