@@ -1,3 +1,7 @@
+## 13 December 2026 · Rigid slides and front exhaust · stage only
+
+James held installation. Latest 3.2.2 ZIP in build/3.2.2-slides (83009AB1…, all 44 entries verified) includes both Fat Fellow commits and the new articulated visual fixes. Stage 3 built cleanly. See REPAIR_LEDGER_3_2_2.md for offline validation and remaining gameplay checks. Installed DLL still matches b3d3fa7a and settings remain 424A6496…. No calibration change.
+
 ## 13 December 2026 · Fat Fellow toolbox lid · next install
 
 Use build/3.2.2-lid (ZIP 15A9F56D…, 44 entries verified). Includes 7f29385f exhaust. No install during live testing. Native Interactables/Toolbox holds C_Toolbox, both lid meshes, the interaction point and IA_Toolbox. BodyLengthCab moves that parent by the same 2.03 m BodyAdvance as the split box and tracks each root's shift for late joint restoration. Stage 3 release clean. Offline Unity fixture with simulated external roots passed repeated fit, reload, preserved opening angle and restore to Simple Simon and stock. First fixture run could not attach an Editor component, corrected by moving fixture scripts to the runtime assembly. James to check actual grab and closure after reload.

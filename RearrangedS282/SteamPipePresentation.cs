@@ -748,12 +748,18 @@ namespace RearrangedS282
             foreach (var slip in candidate.Slips)
             {
                 var barrel = new SteamDuctMesh.Builder(Template); barrel.Clear();
-                barrel.Tube(new[] { Vector3.zero, Vector3.forward * slip.BarrelLength }, slip.Radius, slip.Radius * 2f);
+                barrel.Tube(new[] { Vector3.zero, Vector3.forward * slip.BarrelLength }, slip.Radius, slip.Radius * 2f,
+                    capStart: slip.SleeveSwings, capEnd: slip.SleeveSwings);
                 moving.Add(new MovingMesh { Name = slip.Name + " barrel", Builder = barrel, Spec = slip });
                 if (slip.SleeveSwings)
                 {
                     var sleeve = new SteamDuctMesh.Builder(Template); sleeve.Clear();
-                    sleeve.Revolve(Vector3.zero, Vector3.forward, ArticulatedSteamRoute.Gland(slip.Radius, slip.SleeveLength));
+                    // Close both annular faces of the swinging gland. The outer
+                    // casting alone leaves daylight around the inserted tube.
+                    var stations = ArticulatedSteamRoute.Gland(slip.Radius, slip.SleeveLength).ToList();
+                    stations.Insert(0, new Vector2(0f, slip.Radius * .95f));
+                    stations.Add(new Vector2(slip.SleeveLength, slip.Radius * .95f));
+                    sleeve.Revolve(Vector3.zero, Vector3.forward, stations);
                     moving.Add(new MovingMesh { Name = slip.Name + " packed sleeve", Builder = sleeve, Spec = slip, Sleeve = true });
                 }
             }
@@ -843,7 +849,18 @@ namespace RearrangedS282
                 float limit = spec.SleeveSwings ? Math.Min(spec.BarrelLength, spec.SleeveLength) : spec.SleeveLength;
                 MinimumGlandEngagementM = Math.Min(MinimumGlandEngagementM, Math.Min(overlap, limit - overlap));
                 poseEngagement = Math.Min(poseEngagement, Math.Min(overlap, limit - overlap));
-                if (s.Barrel != null) Place(s.Barrel, a, b - a, Vector3.up);
+                if (s.Barrel != null)
+                {
+                    Place(s.Barrel, a, b - a, Vector3.up);
+                    // Keep a minimum insertion on extreme poses. Only the plain
+                    // inner tube pays out, never the gland, ball or fixed receiver.
+                    // Retain nominal overlap above for travel diagnostics.
+                    if (spec.SleeveSwings)
+                    {
+                        float length = Mathf.Clamp(spec.BarrelLength, span - spec.SleeveLength + .025f, span);
+                        s.Barrel.localScale = new Vector3(1f, 1f, length / spec.BarrelLength);
+                    }
+                }
                 if (s.Sleeve != null) Place(s.Sleeve, b, a - b, Vector3.up);
             }
             MaximumGapM = Math.Max(MaximumGapM, Math.Max(gap, seatGap));

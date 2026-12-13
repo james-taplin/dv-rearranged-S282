@@ -2,6 +2,20 @@
 
 ## Current repair order · 13 December
 
+### Staged follow-up to L-040 · awaiting James's test
+
+The original bearing, web and shoe now move rigidly. A separate guide stays on the corresponding engine. Both detail levels use the same approach. Front exhaust glands have annular packing at both ends and capped inner tubes. Only the plain inner tube adjusts reach if nominal insertion would fall below 25 mm or extend past the opposite joint. Fixed receivers and stress calibration are unchanged.
+
+Local build/3.2.2-slides Unity fixture passed 10,864 single poses with native vertices rigid and guide position checked, plus the original paired tests. The pipe lab checked rendered mesh ends and alignment across 11,640 reconstructed poses on 15 layouts, with an extra 1.1 m lateral displacement per layout. No live pose capture establishes exactly how much of the screenshot opening was clearance or lost insertion. Inspect the shoe against its guide and the angled exhaust lip on CP entry, apex and exit. Check Fat Fellow toolbox and exhaust after switching. Cab control investigation still queued.
+
+### First instrumented CP test · 18:15–18:19 · b3d3fa7a
+
+L-040 s210102 stopped without derailing. Player.log 8192–8254 and UMM through 5035 agree on 51 reads. Last read at 10.40 km/h, mean R48.0, weight 2.1930, raw 0.25855, weighted 0.56699, pre-increment buildup 0.08097/0.60000. Native TrainStress short-circuits below or at 10 km/h. No read at the reported R36 apex. Leave calibration alone.
+
+1. Screenshot 181549 shows single carrier web shear. The previous endpoint test allowed this by design. Replace vertex stretching with a rigid bearing sliding in a fixed guide. Verify invariant mesh dimensions as well as rail and mount alignment. Preserve paired trucks.
+2. Screenshot 181603 shows daylight at the front exhaust joint. Player 7144 pedestal note concerns HP exhaust elsewhere. No logged presentation failure. Check rendered barrel and gland transforms against both ball centres and inspect actual mesh coverage at tilt. Prior offline reach checks cannot certify visual closure. Fat Fellow changes do not address this 2-10-10-2 issue.
+3. Keep Angus control follow-up queued. No installation after the test.
+
 ### Installed follow-up · check in game
 
 Single carriers now slide across their own moving engine at a fixed longitudinal station. The B99 upper seat follows that engine and the bore follows the wheel without spin. Only the connecting web changes shape. Missing track or derailment centres the assembly on its engine. Switching restores native meshes and local poses. The original two-axle pivot path remains intact. If export fails look for “Carrying support will follow axle without seat correction”.

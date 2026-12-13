@@ -1,6 +1,5 @@
 #if B99_ALL_STANDARD
 using System;
-using System.Linq;
 using UnityEngine;
 
 namespace RearrangedS282
@@ -82,8 +81,8 @@ namespace RearrangedS282
                 tailCarrier = new SingleCarrier(transform, MalletBody, articulatedRearRoot, secondRearAxle, secondRearAxleSupport);
         }
 
-        // The native hanger is one mesh. Its bore is at the origin, but its seat
-        // belongs to the engine. Only the web between the two can change shape.
+        // Keep the entire native bearing, web and circular shoe rigid. A separate
+        // cross-slide in the same renderer carries the shoe under the engine.
         private sealed class CarrierMount
         {
             private readonly Transform part;
@@ -92,9 +91,9 @@ namespace RearrangedS282
             private readonly MeshFilter filter;
             private readonly Mesh original, mesh;
             private readonly Vector3[] vertices, seat;
-            private readonly int[] upper;
+            private readonly int guideStart;
 
-            internal CarrierMount(Transform part, Transform neutral)
+            internal CarrierMount(Transform part, Transform neutral, float axleHeight)
             {
                 this.part = part;
                 position = part.localPosition;
@@ -105,14 +104,41 @@ namespace RearrangedS282
                 try
                 {
                     var source = MeshFinder.Instance.ReadableBodyMesh(original);
-                    vertices = source.vertices;
-                    // B99 LOD0 bore ends at .131 m, upper web starts at .276 m.
-                    // LOD1 also has no intermediate ring.
-                    upper = Enumerable.Range(0, vertices.Length).Where(i => vertices[i].y > .2f).ToArray();
+                    var points = source.vertices;
+                    guideStart = points.Length;
+                    var uv = source.uv;
+                    var triangles = source.triangles;
+                    int index = triangles.Length;
+                    Array.Resize(ref triangles, index + 36);
+                    Array.Resize(ref uv, guideStart + 24);
+                    Array.Resize(ref points, guideStart + 24);
+                    vertices = points;
                     var toEngine = neutral.worldToLocalMatrix * part.localToWorldMatrix;
-                    seat = Array.ConvertAll(upper, i => toEngine.MultiplyPoint3x4(vertices[i]));
+                    var top = toEngine.MultiplyPoint3x4(Vector3.up * source.bounds.max.y);
+                    float bottom = axleHeight + toEngine.MultiplyVector(Vector3.up * source.bounds.max.y).y - .012f;
+                    top.y = Mathf.Max(top.y, bottom + .055f);
+                    // Cover the measured +/- .40 m slide, with a bearing land
+                    // either side. Separate face vertices keep the edges sharp.
+                    var corners = new Vector3[8];
+                    for (int i = 0; i < 8; i++)
+                        corners[i] = new Vector3(top.x + ((i & 1) == 0 ? -.62f : .62f),
+                            (i & 2) == 0 ? bottom : top.y, top.z + ((i & 4) == 0 ? -.23f : .23f));
+                    int[] faces = {0,2,3,1, 4,5,7,6, 0,4,6,2, 1,3,7,5, 0,1,5,4, 2,6,7,3};
+                    seat = Array.ConvertAll(faces, i => corners[i]);
+                    int texel = Array.FindIndex(points, p => p.y > .44f);
+                    var toPart = toEngine.inverse;
+                    for (int i = 0; i < seat.Length; i++)
+                    {
+                        vertices[guideStart + i] = toPart.MultiplyPoint3x4(seat[i]);
+                        uv[guideStart + i] = uv[Math.Max(0, texel)];
+                    }
+                    for (int i = 0; i < 24; i += 4)
+                        foreach (int corner in new[] {0,1,2,0,2,3}) triangles[index++] = guideStart + i + corner;
                     mesh = UnityEngine.Object.Instantiate(source);
                     mesh.MarkDynamic();
+                    mesh.vertices = vertices;
+                    mesh.uv = uv;
+                    mesh.triangles = triangles;
                     filter.sharedMesh = mesh;
                 }
                 catch (Exception e)
@@ -126,8 +152,8 @@ namespace RearrangedS282
                 part.SetPositionAndRotation(centre, heading * rotation);
                 if (mesh == null) return;
                 var toSocket = part.worldToLocalMatrix * engine.localToWorldMatrix;
-                for (int i = 0; i < upper.Length; i++)
-                    vertices[upper[i]] = toSocket.MultiplyPoint3x4(seat[i]);
+                for (int i = 0; i < seat.Length; i++)
+                    vertices[guideStart + i] = toSocket.MultiplyPoint3x4(seat[i]);
                 mesh.vertices = vertices;
                 mesh.RecalculateBounds();
                 mesh.RecalculateNormals();
@@ -156,7 +182,10 @@ namespace RearrangedS282
                 this.engine = engine;
                 Axle = axle;
                 rest = new Vector3(0f, axle.localPosition.y, axle.localPosition.z);
-                supports = Array.ConvertAll(parts, t => new CarrierMount(t, neutral));
+                var pivot = axle.GetComponentInParent<Bogie>();
+                float height = neutral.InverseTransformPoint(pivot != null
+                    ? body.TransformPoint(pivot.startingLocalPosition + rest) : axle.position).y;
+                supports = Array.ConvertAll(parts, t => new CarrierMount(t, neutral, height));
             }
 
             internal void Release()
