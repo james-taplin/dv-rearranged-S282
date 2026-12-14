@@ -1,3 +1,7 @@
+## 14 December 2026 - visible hinges and sliding boiler bearings installed (not pushed or published)
+
+James authorised bringing in 4d28280a (Codex, already on 3.2.1-dev on top of 591e120d) and reinstalling. Stage 3 Release rebuilt from 4d28280a into build/3.2.3-hinges/bin, zero warnings/errors; Validate.ArticulatedPipework 14 cases, 0 failures, 350 checks. [Installed ZIP](<build/3.2.3-hinges/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 b9fc7f71dc034810b9ae9c07763520580f7638fe1818d3f1f50ed87d00e4eaa2 (core DLL 3f1c713d..., MP 5dab4d6b...): the straight-steam archive with both DLLs replaced and one changelog line added: "Girder articulateds (not Little Boy or Fat Fellow) show a fork-and-tongue hinge at each engine split and a sliding boiler bearing with a wear plate." DV was closed. Before installation all 44 files matched the straight-steam ZIP; after it all 44 match the new ZIP; Settings.xml unchanged (424a6496...). Gameplay unverified.
+
 ## 14 December 2026 - straight outboard steam pipes; lab forward compressor; installed (not pushed or published)
 
 James (lab plan of 210102): the expansion sleeves had become articulated. They should only slide; rotation belongs at the smokebox pipes, with a ball at the rear cylinders if needed, never along the pipe; the outboard pipes should not bend in the middle. "Merge all new commits": no other branch had unmerged 3.2.x work (3.X.X-dev's 3.1.2 work is already carried forward), so nothing was merged.
