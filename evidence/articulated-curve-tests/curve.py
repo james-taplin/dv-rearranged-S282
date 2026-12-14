@@ -6,7 +6,7 @@ track; meshes exported once with a transform per pose).
 
 Original notes:
 
-Reads lab.json from LabProgram (production presentation, recorded 3.1.0
+Reads lab.json from LabProgram (production presentation, recorded
 sockets/pins, SYNTHETIC yaw). Obstacles: native LMS body that stays on the
 boiler, reservoirs, compressor plumbing and lubricator; per-engine native
 ironwork (guide yoke, lifting-arm bracket, springs) mapped by each engine's
@@ -159,6 +159,106 @@ for r in np.unique(island):
 fixed_forward = [('boiler/body', tri[~excluded & ~box & ~frames]), ('native main frames', tri[frames])] + list(named_fixed.items())
 box_tri = tri[box]
 
+# ---- manual body mode: the stretched body (BodyLengthPresentation / BodyLengthMesh.Resize) -----
+# CurveLabProgram exports each case's production BoilerStretch maps and BodyPhysicsProfile.Delta.
+# The running gear keeps its place; the body stretches backwards from the fixed smokebox. Per part:
+# the spans stretch through the maps, the cab group takes RearShift, the domes, bell and whistle
+# their own shifts, and every other split fitting (pump, tanks, lubricator, stack, pilot, steps)
+# stays. The split body (the LMS remainder) is ruled per island as Resize does. Vertices are
+# mapped without Resize's plane subdivision, so a triangle across a strip edge is stretched linearly.
+part_of = np.full(len(f), 'body', dtype=object)
+for name, sel in reversed(list(parts.items())):   # first LMS part wins where boxes overlap
+    part_of[sel] = name.replace('get', '').replace('Mesh', '')
+STRETCH_SPANS = {'RunningBoards', 'FrameL', 'FrameR', 'FrameBoxFront', 'SubframeL', 'SubframeR', 'HandrailL', 'HandrailR', 'BellAirLine'}
+CAB_GROUP = {'Cab', 'Dynamo', 'DynamoBracket'}
+SAND_CENTRE, BELL_CENTRE, WHISTLE_CENTRE = 7.1785125, 5.39, 4.49
+body_tris = np.flatnonzero(part_of == 'body')
+bparent = {}
+def bfind(a):
+    while bparent[a] != a: bparent[a] = bparent[bparent[a]]; a = bparent[a]
+    return a
+for k in map(tuple, np.round(tri[body_tris].reshape(-1, 3) * 1e4).astype(int)): bparent.setdefault(k, k)
+for t in np.round(tri[body_tris] * 1e4).astype(int):
+    a, b, c = (bfind(tuple(p)) for p in t)
+    if a != b: bparent[a] = b
+    b = bfind(b); c = bfind(c)
+    if b != c: bparent[b] = c
+body_island = np.array([hash(bfind(tuple(p))) for p in np.round(tri[body_tris, 0] * 1e4).astype(int)])
+body_bounds = {}
+for r in np.unique(body_island):
+    p = tri[body_tris[body_island == r]].reshape(-1, 3); body_bounds[r] = (p.min(0), p.max(0))
+
+def map_z(case, z):
+    """BodyLengthLayout.MapZ (no pilot stretch or body advance off the Fat Fellow)."""
+    z = np.asarray(z, float).copy()
+    for m in case.get('stretchMaps', []):
+        rear, front, dz = m['rear'], m['front'], m['delta']
+        z = np.where(z <= rear, z, np.where(z >= front, z + dz, rear + (z - rear) * (front - rear + dz) / (front - rear)))
+    return z - case.get('bodyDelta', 0.)
+
+def island_rule(case, lo, hi):
+    """BodyLengthMesh.Resize on one split-body island: None to drop it, ('shift', dz), ('scale', s, dz) or 'stretch'."""
+    d = case['bodyDelta']; c = (lo + hi) / 2; size = hi - lo
+    mz = lambda z: float(map_z(case, z))
+    inner, outer = min(abs(lo[0]), abs(hi[0])), max(abs(lo[0]), abs(hi[0])); one_side = lo[0] * hi[0] > 0
+    if case['id'] in GIRDER_IDS:
+        web = inner > .167 and inner < .170 and outer > .449 and outer < .451 and .508 < lo[1] < .512 and 1.926 < hi[1] < 1.930 and size[2] > 6.23
+        seat = .353 < inner < .356 and .378 < outer < .382 and .532 < lo[1] < .536 and .600 < hi[1] < .604
+        rail = one_side and .64 < lo[1] < .66 and .90 < hi[1] < .93 and 3.20 < lo[2] < 3.23 and 11.35 < hi[2] < 11.38 and .20 < size[0] < .22
+        if one_side and lo[2] >= 2.47 and hi[2] <= 8.74 and (web or seat) or rail: return None   # IsInboardDriverSuspension, IsBakedFrameRail
+    rear_underframe = (hi[2] < 2.40 and hi[1] < 1.71 and lo[1] < 1.40 and one_side and outer < .85 and inner > .18 and size[2] < 2.5) or \
+        (hi[2] < 2.40 and lo[2] > .5 and lo[1] > 1.20 and hi[1] < 1.60 and lo[0] < -.5 and hi[0] > .5 and max(-lo[0], hi[0]) < .85)
+    if rear_underframe: return ('shift', mz(c[2]) - c[2])
+    fixed_chassis = (hi[1] < 1.71 and lo[1] < 1.40 and lo[2] > 2.40) or \
+        (hi[1] < 1.71 and lo[1] < 1.40 and one_side and outer < .85 and inner > .18 and size[2] < 2.5) or \
+        (one_side and lo[1] < .60 and hi[1] < 1.95 and lo[2] > 2.40 and hi[2] < 8.80 and size[2] > 6)
+    sand = mz(SAND_CENTRE) - SAND_CENTRE
+    bell = mz(BELL_CENTRE) - BELL_CENTRE if d > 0 else -d + (-.3 if d < -1.5 else 0)
+    if fixed_chassis: return ('shift', 0.)
+    if lo[2] > 6.3 and hi[2] < 8.1 and lo[1] > 3: return ('shift', sand)
+    if lo[2] > 5.2 and hi[2] < 5.56 and lo[1] > 3.4: return ('shift', bell)
+    if lo[2] > 6.45 and hi[2] < 7.9 and lo[1] > 1.5 and hi[1] < 3.07: return ('shift', sand)
+    if lo[2] > 6.9 and hi[2] < 9 and lo[1] > 1.6 and hi[1] < 2.21: return ('shift', 0.)
+    if size[2] < .25: return ('shift', mz(c[2]) - c[2])
+    if d > 0 and .78 < lo[2] < .83 and 3.45 < hi[2] < 3.49 and lo[1] > 3.38 and hi[1] < 4 and lo[0] > .18 and hi[0] < .79:
+        rs, fs = mz(lo[2]) - lo[2], mz(hi[2]) - hi[2]; s = 1 + (fs - rs) / size[2]   # IsCabWhistleCord
+        return ('scale', s, rs + lo[2] * (1 - s))
+    return 'stretch'
+
+_bodies = {}
+def case_body(case):
+    """(triangles, kept mask, rule counts) of the whole LMS body for this case's body recipe."""
+    if case['id'] in _bodies: return _bodies[case['id']]
+    d = case.get('bodyDelta', 0.)
+    if not d:
+        _bodies[case['id']] = (tri, np.ones(len(f), bool), {}); return _bodies[case['id']]
+    t = tri.copy(); keep = np.ones(len(f), bool); counts = {}
+    mz = lambda z: float(map_z(case, z))
+    shifts = {'Cab': -d, 'Dynamo': -d, 'DynamoBracket': -d, 'SandDome': mz(SAND_CENTRE) - SAND_CENTRE,
+              'Bell': mz(BELL_CENTRE) - BELL_CENTRE if d > 0 else -d + (-.3 if d < -1.5 else 0),
+              'Whistle': mz(WHISTLE_CENTRE) - WHISTLE_CENTRE if d > 0 else -d}
+    for name, dz in shifts.items(): t[part_of == name, :, 2] += dz
+    span = np.isin(part_of, list(STRETCH_SPANS))
+    t[span, :, 2] = map_z(case, tri[span, :, 2])
+    for r, (lo, hi) in body_bounds.items():
+        rows = body_tris[body_island == r]; rule = island_rule(case, lo, hi)
+        key = 'dropped' if rule is None else rule if isinstance(rule, str) else rule[0]
+        counts[key] = counts.get(key, 0) + len(rows)
+        if rule is None: keep[rows] = False
+        elif rule == 'stretch': t[rows, :, 2] = map_z(case, tri[rows, :, 2])
+        elif rule[0] == 'shift': t[rows, :, 2] += rule[1]
+        else: t[rows, :, 2] = tri[rows, :, 2] * rule[1] + rule[2]
+    _bodies[case['id']] = (t, keep, counts); return _bodies[case['id']]
+
+def case_fixed_body(case):
+    """The fixed obstacle list and frame box of this case's (stretched) body."""
+    t, keep, _ = case_body(case)
+    out = [('boiler/body', t[keep & ~excluded & ~box & ~frames]), ('native main frames', t[keep & frames])]
+    for name, part in named_fixed.items():
+        if name in STRETCH_SPANS: part = t[parts['get' + name + 'Mesh'] & keep]   # boards and bell air line stretch
+        out.append((name, part))
+    return out, t[keep & box]
+
 def plate_tris(z0, z1):
     out = []
     for side in (-1, 1):
@@ -180,10 +280,12 @@ def case_fixed(case):
     if case['id'] in GIRDER_IDS and o.get('open'):
         # 4d28280a: keep the box behind the rearmost locomotive pin, no support plates.
         o['cutZ'] = min(o['cutZ'], min(girder_pins(case)) - .34); o['plates'] = []
-    fixed = fixed_forward if case['id'] not in NATIVE_PUMP_IDS and '--native-pump' not in sys.argv else [(n, native_pump.get(n, t)) for n, t in fixed_forward]
+    body, box_now = case_fixed_body(case)
+    body = body + [('reservoirs', reservoirs)]
+    fixed = body if case['id'] not in NATIVE_PUMP_IDS and '--native-pump' not in sys.argv else [(n, native_pump.get(n, t)) for n, t in body]
     fixed = fixed + slab_tris(case)
-    if not o.get('open'): return fixed + [('native frame box', box_tri)]
-    kept = box_tri[box_tri[:, :, 2].max(1) <= o['cutZ'] + .005]
+    if not o.get('open'): return fixed + [('native frame box', box_now)]
+    kept = box_now[box_now[:, :, 2].max(1) <= o['cutZ'] + .005]
     # The runtime cut collapses the box onto cutZ: its front faces close the section there.
     z = o['cutZ']; q = [(-.517, .852, z), (.517, .852, z), (.517, 1.946, z), (-.517, 1.946, z)]
     face = np.asarray([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], float)
@@ -197,7 +299,8 @@ tv = np.asarray(clearance['tanks'][0]['vertices']); tf = np.asarray(clearance['t
 tanks = tv[tf]
 if tv[:, 0].min() * tv[:, 0].max() > 0:
     mirror = tv.copy(); mirror[:, 0] *= -1; tanks = np.concatenate([tanks, mirror[tf]])
-fixed_forward.append(('reservoirs', raised_tank(tanks)))
+reservoirs = raised_tank(tanks)   # not a body span: stays with the smokebox end
+fixed_forward.append(('reservoirs', reservoirs))
 engine_parts = {k: tri[s] for k, s in parts.items() if any(t in k for t in ['CrossheadSupport', 'LiftingArmSupport', 'Suspension'])}
 
 def matrix(m):
@@ -341,7 +444,8 @@ def girder_hardware(case):
 
 def slab_tris(case):
     """Boiler slab on every articulated, and the girder wear plate (its underside at y1.66)."""
-    w, rear, rt, front = SLAB_HALF, SLAB_REAR_BOTTOM, SLAB_REAR_TOP, SLAB_FRONT; toe = front - SLAB_SLOPE
+    # ApplySteamConnections passes the slab stations through the body map.
+    w = SLAB_HALF; rear, rt, front = (float(map_z(case, z)) for z in (SLAB_REAR_BOTTOM, SLAB_REAR_TOP, SLAB_FRONT)); toe = front - SLAB_SLOPE
     P = lambda x, y, z: np.array([x, y, z], float)
     quads = [[P(sd * w, SLAB_BOTTOM, rear), P(sd * w, SLAB_TOP, rt), P(sd * w, SLAB_TOP, front), P(sd * w, SLAB_BOTTOM, toe)] for sd in (-1, 1)]
     quads += [[P(-w, SLAB_BOTTOM, rear), P(w, SLAB_BOTTOM, rear), P(w, SLAB_BOTTOM, toe), P(-w, SLAB_BOTTOM, toe)],
@@ -514,9 +618,10 @@ def render_case(case, results, engine_obstacles, outdir):
     for tag, prefix in [('R35-left-steady', 'R35 left steady'), ('R35-right-steady', 'R35 right steady'), ('R35-worst', 'R35'), ('R45-worst', 'R45'), ('R50-worst', 'R50')]:
         i = worst(prefix)
         if i is not None and i not in [k for _, k in picks]: picks.append((tag, i))
-    body_ctx = tri[~excluded & ~box]
-    body_ctx = body_ctx[(body_ctx[:, :, 1].min(1) < 2.9) & (body_ctx[:, :, 2].max(1) > -8)]
-    zlo = min(min(case['railNodes']) - 3.0, -2.0); zhi = 13.2
+    t_body, keep_body, _ = case_body(case)
+    body_ctx = t_body[keep_body & ~excluded & ~box]
+    body_ctx = body_ctx[(body_ctx[:, :, 1].min(1) < 2.9) & (body_ctx[:, :, 2].max(1) > -15)]
+    zlo = min(min(case['railNodes']) - 3.0, -2.0 - max(case.get('bodyDelta', 0.), 0.)); zhi = 13.2
     big, small = font(30), font(22)
     written = []
     for tag, pi in picks:
@@ -595,7 +700,9 @@ def run_case(args):
     engine_obstacles = case_obstacles(case)
     results = [analyse_pose(case, pose, engine_obstacles) for pose in case['poses']]
     if do_render: render_case(case, results, engine_obstacles, outdir)
-    return case['id'], case['name'], [dict(pose=p['pose'], radius=p['radius'], where=p['where'], engineYawDeg=p['engineYawDeg'], railErrorMm=p['railErrorMm'],
+    rules = case_body(case)[2]
+    body = dict(delta=case.get('bodyDelta', 0.), cabZ=float(map_z(case, 0.)), rules=rules)
+    return case['id'], case['name'], body, [dict(pose=p['pose'], radius=p['radius'], where=p['where'], engineYawDeg=p['engineYawDeg'], railErrorMm=p['railErrorMm'],
                                            slips=p['slips'], shoeMarginM=shoe_margin(case, p), contacts=r) for p, r in zip(case['poses'], results)]
 
 def band(radius):
@@ -606,10 +713,14 @@ if __name__ == '__main__':
     data = json.loads((out / 'lab.json').read_text(encoding='utf-8-sig'))
     jobs = [(i, str(out), render) for i in range(len(data['cases']))]
     with Pool(min(len(jobs), 14)) as pool: cases = pool.map(run_case, jobs)
-    lines = ['# Articulated curve clearance (3.2.3 source, 3.1.0 capture geometry)', '',
+    stock = data.get('stockBody')
+    lines = [f"# Articulated curve clearance (3.2.3 source, {data['captureVersion']} capture, {'stock-length bodies' if stock else 'bodies stretched as the manual body mode'})", '',
              'Rail-fitted poses on straight-to-arc track, no easement. Each row is a part pair that crosses in at least one pose; '
-             '"largest radius" is the gentlest curve where it still occurs (straight = always). Counts are crossing segments, a proxy for depth.', '']
-    for cid, name, poses in cases:
+             'columns give the most crossing segments at each radius (a proxy for depth). Body stretch: production BoilerStretch maps and '
+             'BodyPhysicsProfile.Delta, with BodyLengthMesh.Resize island rules on the LMS body (vertices mapped, no strip subdivision).', '']
+    for f in data.get('failures', []):
+        lines += [f"**{f['id']} {f['name']}: the production steam route fails on this body, so it has no poses.** " + f['error'].splitlines()[0], '']
+    for cid, name, body, poses in cases:
         pairs = {}
         for p in poses:
             for c in p['contacts']:
@@ -617,6 +728,8 @@ if __name__ == '__main__':
                 e['radii'].add(p['radius']); e['poses'] += 1
                 if c['count'] > e['worst']: e['worst'], e['worstPose'] = c['count'], p['pose']
         lines += [f'## {cid} {name}', '']
+        if body['delta']:
+            lines += [f"Body {body['delta']:+.3f} m (cab front z{body['cabZ']:.2f}); split-body triangles: " + ', '.join(f'{k} {v}' for k, v in sorted(body['rules'].items())) + '.', '']
         margins = [(p['shoeMarginM'], p['pose']) for p in poses if p.get('shoeMarginM') is not None]
         if margins:
             m, where = min(margins)
@@ -630,8 +743,8 @@ if __name__ == '__main__':
             lines.append(f"| {a} | {b} | " + ' | '.join(str(c) if c else '-' for c in counts) + f" | {e['worstPose']} |")
         lines.append('')
     (out / 'clearance.md').write_text('\n'.join(lines), encoding='utf-8')
-    (out / 'clearance.json').write_text(json.dumps(dict(limits=data['limits'], cases=[dict(id=i, name=n, poses=p) for i, n, p in cases]), indent=1))
-    for cid, name, poses in cases:
+    (out / 'clearance.json').write_text(json.dumps(dict(limits=data['limits'], cases=[dict(id=i, name=n, body=b, poses=p) for i, n, b, p in cases], failures=data.get('failures', [])), indent=1))
+    for cid, name, _, poses in cases:
         n = {band(r): sum(1 for p in poses if p['radius'] == r and p['contacts']) for r in sorted({p['radius'] for p in poses})}
         print(f"{cid:>3} {name}: poses with contacts {n}", flush=True)
     print('Report:', out / 'clearance.md')

@@ -6,8 +6,12 @@
 // ArticulatedRailFit solves each engine line through its powered axles as
 // EngineRail does; the rear root is placed as PlaceRear and the next hinges
 // are carried on it as SteerArticulatedEngines. Axle stations follow the
-// build/3.2.2-coal/sweep.py layout rules on the 3.1.0 capture. Meshes are
-// exported once with a body-frame transform per pose for curve.py.
+// build/3.2.2-coal/sweep.py layout rules on the capture (3.2.3 since 14 Dec
+// 2026). Bodies are stretched as the manual body mode does: the production
+// BodyPhysicsProfile.Delta and BoilerStretch maps give the route its MapZ (as
+// WheelRearranger.ApplySteamConnections) and are exported for curve.py; the
+// running gear does not move with the body. CURVE_LAB_STOCK_BODY=1 keeps the
+// native length. Meshes are exported once with a body-frame transform per pose.
 using System;
 using System.IO;
 using System.Linq;
@@ -54,6 +58,8 @@ internal static class CurveLabProgram
         using var capture = JsonDocument.Parse(File.ReadAllText(args[2]));
         var output = args[3];
         var only = args.Length > 4 ? args[4].Split(',').Select(int.Parse).ToHashSet() : null;
+        bool stockBody = Environment.GetEnvironmentVariable("CURVE_LAB_STOCK_BODY") == "1";
+        bool topSockets = !capture.RootElement.GetProperty("version").GetString().StartsWith("3.1.");
         foreach (string asset in new[] { "steam_manifold", "steam_transfer" })
             Dummiesman.OBJLoader.Assets[asset + ".obj"] = MeshOf(assets.RootElement.GetProperty("meshes").EnumerateArray().Single(m => m.GetProperty("name").GetString() == asset));
         var late = typeof(SteamPipePresentation).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -66,6 +72,16 @@ internal static class CurveLabProgram
             string name = record.GetProperty("name").GetString();
             var steam = record.GetProperty("steamConnections");
             var points = steam.GetProperty("connectionPointsBodyM").EnumerateArray().Select(p => (Side: p.GetProperty("side").GetInt32(), Socket: V(p.GetProperty("cylinder")))).ToArray();
+            // 3.2.x captures record every chest's top socket (3.1.0 recorded the outboard face port of the
+            // swinging chests). The running-gear run sees each pair a few mm out of line (settled engine yaw):
+            // seat each left/right pair symmetrically about the centreline for the straight rest pose.
+            if (topSockets)
+                points = points.Select(p =>
+                {
+                    var pair = points.Where(q => Math.Abs(q.Socket.z - p.Socket.z) < .2f).ToArray();
+                    if (pair.Length != 2 || pair[0].Side == pair[1].Side) return p;
+                    return (p.Side, new Vector3(p.Side * pair.Average(q => Math.Abs(q.Socket.x)), pair.Average(q => q.Socket.y), pair.Average(q => q.Socket.z)));
+                }).ToArray();
             var pin = V(record.GetProperty("linkageFrames").GetProperty("pinBody"));
             float s = record.GetProperty("converted").GetProperty("forceRadius").GetSingle() / .712f;
             bool franklin = Franklin.Contains(id), compound = Compound.Contains(id);
@@ -73,6 +89,11 @@ internal static class CurveLabProgram
             bool triplex = zs.Length == 3;
             var driveL = record.GetProperty("linkageFrames").GetProperty("driveL");
             var (railNodes, samples, middleFromLayout) = Stations(id, pin.z, driveL.GetProperty("scale")[2].GetSingle(), driveL.GetProperty("position")[2].GetSingle());
+            // BodyLengthLayout.MapZ for the arrangement's recipe (no pilot stretch or body advance off the Fat Fellow).
+            float bodyDelta = stockBody ? 0f : BodyPhysicsProfile.Delta(id);
+            var stretchMaps = bodyDelta == 0f ? new BodySectionMap[0] : BoilerStretch.Maps(bodyDelta);
+            Func<float, float> mapZ = bodyDelta == 0f ? null : z => { foreach (var m in stretchMaps) z = m.MapZ(z); return z - bodyDelta; };
+            Console.WriteLine($"{id} body {(bodyDelta == 0f ? "stock length" : $"delta {bodyDelta:+0.000;-0.000} m, cab z{mapZ(0f):0.000}")}");
 
             var car = new GameObject("captured locomotive").AddComponent<TrainCar>(); var body = car.transform.Add("body");
             var lod = body.gameObject.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.5f, new Renderer[] { body.Add("existing").gameObject.AddComponent<MeshRenderer>() }) }); lod.size = 19;
@@ -127,14 +148,14 @@ internal static class CurveLabProgram
                 var local = corrected.Select(v => new Vector3(v.x - top.x, (v.y - top.y) * s, (v.z - top.z) * s)).ToArray();
                 var part = owner.Add(role + " cylinder " + (side > 0 ? "R" : "L"));
                 // 3.1.0 recorded the rear top socket and the measured outboard
-                // face port of every swinging chest; seat the casing on it.
-                var position = role == "rear" ? p.Socket : p.Socket - Face(local, faces, side);
+                // face port of every swinging chest; 3.2.x records every top socket.
+                var position = role == "rear" || topSockets ? p.Socket : p.Socket - Face(local, faces, side);
                 part.position = body.TransformPoint(position);
                 nodes.Add(new SteamPipePresentation.Cylinder { Part = part, Side = side, Scale = Math.Clamp(s, .55f, 1f), Car = car, CasingVertices = local, CasingTriangles = faces });
                 placed.Add(new { role, side, top = new[] { position.x, position.y, position.z }, recorded = new[] { p.Socket.x, p.Socket.y, p.Socket.z } });
             }
             var go = body.Add("pipe presentation").gameObject; var actor = go.AddComponent<SteamPipePresentation>();
-            var layout = new SteamPipePresentation.Articulation { Id = id, Compound = compound, BoardClear = true, RockerLeanM = id == 55 ? .06f : 0f, Front = front, Middle = middle, Rear = rear, FrontPin = frontPin, MiddlePin = middlePin };
+            var layout = new SteamPipePresentation.Articulation { Id = id, Compound = compound, BoardClear = true, RockerLeanM = id == 55 ? .06f : 0f, MapZ = mapZ, Front = front, Middle = middle, Rear = rear, FrontPin = frontPin, MiddlePin = middlePin };
             try { actor.Initialize(body, car, nodes.ToArray(), native, layout); if (actor.Error != null) throw new Exception(actor.Error); }
             catch (Exception error)
             {
@@ -235,7 +256,8 @@ internal static class CurveLabProgram
                     }
             Rest(); late.Invoke(actor, null);
             var opening = ArticulatedSteamRoute.FrameBoxOpening(actor.Design);
-            cases.Add(new { id, name, compound, franklin, triplex, scale = s, pinZ = pin.z, middlePinZ = triplex ? (float?)middlePinZ : null,
+            cases.Add(new { id, name, compound, franklin, triplex, scale = s, pinZ = pin.z, bodyDelta,
+                stretchMaps = stretchMaps.Select(m => new { rear = m.RearZ, front = m.FrontZ, delta = m.DeltaM }).ToArray(), middlePinZ = triplex ? (float?)middlePinZ : null,
                 family = actor.ArticulatedFamily, notes = actor.RouteNotes.ToArray(),
                 corridor = new { actor.Design.FixedX, actor.Design.FixedY, actor.Design.LinkY, actor.Design.ReceiverY },
                 spans = actor.Spans.Select(p => new { p.Name, owner = p.Owner.ToString(), p.LengthM }).ToArray(),
@@ -251,7 +273,7 @@ internal static class CurveLabProgram
             actor.Release();
         }
         File.WriteAllText(output, JsonSerializer.Serialize(new { captureVersion = capture.RootElement.GetProperty("version").GetString(), checks, failures, cases,
-            limits = "Production presentation code with recorded 3.1.0 sockets and pins; casings are native triangles reshaped by the production helper and seated on the recorded ports. Poses are rail fits on an analytic straight-to-arc track (no easement) with the production ArticulatedRailFit and PlaceRear/hinge chain; axle stations from sweep.py layout rules; body chord between bogie pivots z3.2/8.0. 3.1.0 pins are stale for 40/41/52 (0.25 m) and uncertain for 43." },
+            stockBody, limits = "Production presentation code with recorded sockets and pins from the capture named in captureVersion; casings are native triangles reshaped by the production helper and seated on the recorded ports. Poses are rail fits on an analytic straight-to-arc track (no easement) with the production ArticulatedRailFit and PlaceRear/hinge chain; axle stations from sweep.py layout rules; body chord between bogie pivots z3.2/8.0. Body stretch per the manual body mode (production Delta and BoilerStretch) unless stockBody." },
             new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals }));
         Console.WriteLine($"Exported {cases.Count} articulated cases, {failures.Count} failures, {checks} checks");
         if (failures.Count != 0) Environment.Exit(1);
