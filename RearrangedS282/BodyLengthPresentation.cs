@@ -38,18 +38,21 @@ namespace RearrangedS282
                         owner.Shape(car,filter,layout,name);
                     }
 #if B99_TURBINE_TRIAL
-                    if (WheelArrangement.IsFatFellow(layout.Arrangement))
+                    if (WheelArrangement.IsFatFellow(layout.Arrangement) || WheelArrangement.UsesArticulatedGirder(layout.Arrangement))
                     {
-                        foreach (string name in lod == 0
-                            ? new[] { "s282a_pilot_frame", "s282a_pilot_tubes" } : new[] { "s282a_pilot" })
+                        // Leading trucks keep their native deck, steps and handrails.
+                        string[] pilot = lod == 1 ? new[] { "s282a_pilot" } :
+                            WheelArrangement.UsesArticulatedGirder(layout.Arrangement) ? new[] { "s282a_pilot_frame" } :
+                            new[] { "s282a_pilot_frame", "s282a_pilot_tubes" };
+                        foreach (string name in pilot)
                         {
                             var filter = root.GetComponentsInChildren<MeshFilter>(true).SingleOrDefault(f => f.name == name);
-                            if (filter == null) throw new InvalidOperationException("Missing Fat Fellow pilot fitting: " + name);
+                            if (filter == null) throw new InvalidOperationException("Missing articulated pilot fitting: " + name);
                             owner.Shape(car, filter, layout, name);
                         }
                         const string saddle = "s282a_front_boiler_support";
                         var saddleFilter = root.Find(saddle)?.GetComponent<MeshFilter>();
-                        if (saddleFilter == null) throw new InvalidOperationException("Missing Fat Fellow front support: " + saddle);
+                        if (saddleFilter == null) throw new InvalidOperationException("Missing articulated front support: " + saddle);
                         owner.Shape(car, saddleFilter, layout, saddle);
                     }
                     if (layout.Arrangement == (int)WheelArrangementType.s686Turbine)
@@ -194,6 +197,16 @@ namespace RearrangedS282
         internal void Finish(TrainCar car,BodyLengthLayout layout)
         {
             if(arrangement!=layout.Arrangement)throw new InvalidOperationException("Body recipe changed during conversion.");
+#if B99_TURBINE_TRIAL
+            bool girderChest = WheelArrangement.UsesArticulatedGirder(layout.Arrangement) &&
+                               !WheelArrangement.UsesTrucklessGirder(layout.Arrangement);
+            if (girderChest)
+            {
+                var lids = new ThreeCylinderFrontSteps.Result();
+                restore.Add(lids.Restore);
+                ThreeCylinderFrontSteps.HideToolboxLids(car, lids);
+            }
+#endif
             foreach(int lod in new[]{0,1})
             {
                 var container=car.transform.Find("LocoS282A_Body/Static_LOD"+lod);
@@ -202,6 +215,14 @@ namespace RearrangedS282
                     Move(car,root.Find(name),layout.RearShift);
                 Move(car,root.Find("s282a_whistle"),layout.WhistleSectionShift);
 #if B99_TURBINE_TRIAL
+                if (girderChest)
+                    foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (!renderer.name.StartsWith("s282a_toolbox", StringComparison.Ordinal)) continue;
+                        bool enabled = renderer.enabled;
+                        restore.Add(() => { if (renderer != null) renderer.enabled = enabled; });
+                        renderer.enabled = false;
+                    }
                 if (WheelArrangement.IsFatFellow(layout.Arrangement))
                 {
                     // ResetBody has now placed the native fittings. Carry them

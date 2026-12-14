@@ -43,6 +43,7 @@ namespace RearrangedS282
             internal float[] NativePins, PresentedPins;
             internal bool PreserveBosses, HasUv;
             internal bool FixedEndpoint, AnchoredPart;
+            internal Transform NearTarget;    // moving pin for the cab span
             internal Transform LinkTarget;      // far end follows this transform's origin (reverser link between engines)
             internal Transform Anchor;
             internal Matrix4x4 NativeDriveInAnchor;
@@ -131,6 +132,15 @@ namespace RearrangedS282
 
         // A rod whose far end sits on another animated transform's origin (the rear engine's
         // reverse arm), wherever that engine's animation and articulation put it.
+        internal void SeatCabSpan(Transform rod, Transform rearPin)
+        {
+            foreach (var entry in entries)
+                if (entry.FixedEndpoint && entry.LinkTarget == null &&
+                    (entry.Source == rod || entry.Source.parent == rod))
+                    entry.NearTarget = rearPin;
+            LateUpdate();
+        }
+
         internal static DriveRetarget AddLinkedEndpoint(Transform drive, Transform target, string path, Vector3 farPin,
             Transform lodSearchRoot, Func<Mesh, Mesh> readableSource = null)
             => AddEndpointPart(drive, target, Matrix4x4.identity, path, farPin, false, lodSearchRoot, readableSource, target);
@@ -416,13 +426,16 @@ namespace RearrangedS282
                     {
                         var targetPin = e.LinkTarget != null ? e.Source.InverseTransformPoint(e.LinkTarget.position)
                             : anchoredInSource.MultiplyPoint3x4(e.FarPin);
+                        // Keep the native cab pin and measure from the moving rear arm.
+                        var origin = e.NearTarget != null ? e.Source.InverseTransformPoint(e.NearTarget.position) : Vector3.zero;
+                        targetPin -= origin;
                         float span = targetPin.magnitude;
                         e.PresentedPins[1] = span;
                         meshChanged = !e.MeshPoseSet || e.LastSpan != span;
                         if (meshChanged) RodRemesher.RemeshInto(e.NativeVertices, e.NativePins, e.PresentedPins, e.WorkVertices, e.BossWidth);
                         e.LastSpan = span;
                         // Both ends slide by the same outboard amount, so the span and its aim are unchanged.
-                        e.Proxy.localPosition = e.Outboard != 0f ? e.Source.InverseTransformVector(drive.TransformVector(e.Outboard, 0f, 0f)) : Vector3.zero;
+                        e.Proxy.localPosition = e.Outboard != 0f ? e.Source.InverseTransformVector(drive.TransformVector(e.Outboard, 0f, 0f)) : origin;
                         // Apply the native basis first, keeping its roll when the
                         // span swings under cutoff or articulated front-engine yaw.
                         e.Proxy.localRotation = Quaternion.FromToRotation(e.FarPin.normalized, targetPin.normalized) * e.PinBasis;

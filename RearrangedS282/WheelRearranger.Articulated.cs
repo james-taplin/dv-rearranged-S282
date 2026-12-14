@@ -495,6 +495,17 @@ namespace RearrangedS282
                             }
                             else split=remaining;
                             if(split.triangles.Length==0) continue;
+#if B99_TURBINE_TRIAL
+                            if (piece == 0 && WheelArrangement.UsesArticulatedGirder(id))
+                            {
+                                // Both rails use the same car-space seat. Carry one continuous
+                                // crossmember on the left slice, under the same moving root.
+                                split = ArticulatedFrameClipper.BoxFront(split,
+                                    transform.worldToLocalMatrix * source.localToWorldMatrix,
+                                    name == ArticulatedSplitFrames[0]);
+                                articulatedMeshes.Add(split);
+                            }
+#endif
                             var part=Object.Instantiate(source.gameObject,source.parent).transform;
                             part.name="[Rearranged "+owners[piece].label+" frame "+id+"] "+name;
                             part.GetComponent<MeshFilter>().sharedMesh=split;
@@ -793,6 +804,60 @@ namespace RearrangedS282
         }
 
 #if B99_TURBINE_TRIAL
+        // The LMS bar frames are open at the pilot end. Terminate both inside
+        // a closed transverse beam below the fixed centre box (bottom y .852).
+        // Car metres, straight pose. The original rail section is y .649..915.
+        internal static Mesh BoxFront(Mesh rail, Matrix4x4 toCar, bool addBeam)
+        {
+            const float shoulder = 10.80f, seat = 11.005f;
+            var local = toCar.inverse;
+            var forward = toCar.transpose.MultiplyVector(Vector3.forward).normalized;
+            var start = local.MultiplyPoint3x4(Vector3.forward * shoulder);
+            var end = local.MultiplyPoint3x4(Vector3.forward * seat);
+            return Rewrite(rail, (triangle, emit) =>
+            {
+                emit(ClipPolygon(triangle, start, -forward));
+                var tip = ClipPolygon(ClipPolygon(triangle, start, forward), end, -forward);
+                for (int i = 0; i < tip.Count; i++)
+                {
+                    var v = tip[i];
+                    var p = toCar.MultiplyPoint3x4(v.position);
+                    // Drop the upper flange into the beam without lowering the bottom.
+                    p.y -= .085f * Mathf.InverseLerp(shoulder, seat, p.z) *
+                        Mathf.InverseLerp(.649f, .915f, p.y);
+                    v.position = local.MultiplyPoint3x4(p);
+                    tip[i] = v;
+                }
+                emit(tip);
+                if (!addBeam) return;
+                addBeam = false;
+                // Reuse the rail material, UV channels and vertex colour.
+                var centre = new Vector3(0f, .741f, 11.025f);
+                var x = Vector3.right * .615f;
+                var y = Vector3.up * .099f;
+                var z = Vector3.forward * .040f;
+                void Face(Vector3 offset, Vector3 u, Vector3 v)
+                {
+                    var normal = toCar.transpose.MultiplyVector(offset).normalized;
+                    var tangent = local.MultiplyVector(u).normalized;
+                    bool mirrored = toCar.determinant < 0f;
+                    Vertex Corner(Vector3 delta)
+                    {
+                        var vertex = triangle[0];
+                        vertex.position = local.MultiplyPoint3x4(centre + offset + delta);
+                        vertex.normal = normal;
+                        vertex.tangent = new Vector4(tangent.x,tangent.y,tangent.z,mirrored ? -1f : 1f);
+                        return vertex;
+                    }
+                    if (mirrored) v = -v;
+                    emit(new[] { Corner(-u-v), Corner(u-v), Corner(u+v), Corner(-u+v) });
+                }
+                Face(x,y,z); Face(-x,-y,z);
+                Face(y,z,x); Face(-y,-z,x);
+                Face(z,x,y); Face(-z,-x,y);
+            }, " closed front frame");
+        }
+
         internal static Mesh SubdivideAtZ(Mesh source, IReadOnlyList<float> stations)
         {
             // Keep both sides, cutting before the radial deformation so long

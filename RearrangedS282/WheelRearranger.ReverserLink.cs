@@ -72,8 +72,12 @@ namespace RearrangedS282
                     // origin of the rear engine's own reach-rod transform, which is that engine's arm pin
                     // under its animation and articulation. The native rod mesh points rearwards, as the
                     // link must, so it needs no flip.
-                    DriveRetarget.AddLinkedEndpoint(front, rearArm, ReachPath + "/" + ReverserLinkName,
+                    var owner = DriveRetarget.AddLinkedEndpoint(front, rearArm, ReachPath + "/" + ReverserLinkName,
                         new Vector3(0f, 0f, ReachRodFarPinZ), transform, MeshFinder.Instance.ReadableRetargetMesh);
+#if B99_TURBINE_TRIAL
+                    // Cab -> rear arm -> front arm. Only the inter-engine link crosses the joint.
+                    if (WheelArrangement.UsesArticulatedGirder(id)) owner.SeatCabSpan(rod, rearArm);
+#endif
                 }
             }
             catch { SuspendHiddenNativeLinkages(); SuspendReverserLinks(); throw; }

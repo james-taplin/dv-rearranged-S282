@@ -23,7 +23,7 @@ namespace RearrangedS282
             internal int[][] Triangles;
         }
 
-        internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes)
+        internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes, bool insetPump = false)
         {
             var result = new ThreeCylinderBodyCut.Result();
             tubes = 0;
@@ -37,6 +37,7 @@ namespace RearrangedS282
                     var root = level != null ? level.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) : null;
                     if (root == null) continue;
                     var filters = root.GetComponentsInChildren<MeshFilter>(true);
+                    if (insetPump) FitTrucklessPump(car, filters, result);
                     Source Read(string name) => ReadSource(car, filters.FirstOrDefault(f => f.name == name));
 
                     var rear = new Dictionary<float, Vector3>();
@@ -76,6 +77,79 @@ namespace RearrangedS282
                 return result;
             }
             catch { result.Restore(); throw; }
+        }
+
+        // B99 truckless articulateds. Work in car space on the drawn meshes. Keep the
+        // inlet transform (the external rotary's reference) and valve seat fixed.
+        private static void FitTrucklessPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result)
+        {
+            const float inset = .160f, drop = .105f;
+            foreach (string name in new[] { "s282a_air_pump", "s282a_air_pump_input_pipe", Output })
+            {
+                var filter = filters.Single(f => f.name == name);
+                var original = filter.sharedMesh;
+                var toCar = car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                var local = toCar.inverse;
+                Mesh copy;
+                if (name == Output)
+                {
+                    // The stock delivery run has no rings between z9.067 and 10.003.
+                    // Turn in after the last frame plate, then down beyond the exhaust.
+                    var cuts = new List<float>();
+                    foreach (var span in new[] { (9.50f,9.82f), (9.85f,9.99f) })
+                        for (int j = 0; j <= 8; j++)
+                            cuts.Add(local.MultiplyPoint3x4(Vector3.forward * Mathf.Lerp(span.Item1, span.Item2, j/8f)).z);
+                    cuts.Sort();
+                    copy = ArticulatedFrameClipper.SubdivideAtZ(original, cuts);
+                }
+                else copy = Object.Instantiate(original);
+                result.Add(() => { if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original; Object.Destroy(copy); });
+                var vertices = copy.vertices;
+                var normals = copy.normals;
+                var tangents = copy.tangents;
+                foreach (int i in copy.triangles.Distinct())
+                {
+                    var p = toCar.MultiplyPoint3x4(vertices[i]);
+                    if (name == Output)
+                    {
+                        if (p.z < 9.499f) continue;
+                        float u = Mathf.InverseLerp(9.50f,9.82f,p.z), v = Mathf.InverseLerp(9.85f,9.99f,p.z);
+                        var centre = new Vector3(.5685f,1.1751f,p.z);
+                        var tangent = new Vector3(-6f*inset*u*(1f-u)/.32f,-6f*drop*v*(1f-v)/.14f,1f);
+                        var turn = Quaternion.FromToRotation(Vector3.forward,tangent);
+                        p = centre + turn * (p-centre);
+                        if (normals.Length != 0)
+                            normals[i] = toCar.transpose.MultiplyVector(turn * local.transpose.MultiplyVector(normals[i])).normalized;
+                        if (tangents.Length != 0)
+                        {
+                            var t = local.MultiplyVector(turn * toCar.MultiplyVector(tangents[i])).normalized;
+                            tangents[i] = new Vector4(t.x,t.y,t.z,tangents[i].w);
+                        }
+                        p.x -= Mathf.SmoothStep(0f,inset,u);
+                        p.y -= Mathf.SmoothStep(0f,drop,v);
+                    }
+                    else if (name == "s282a_air_pump")
+                    {
+                        // Retain the inner bracket feet. Seat the forward lug on the
+                        // surviving smokebox support after the steam frame-box cut.
+                        if (p.x > .30f) p.x -= inset;
+                        else if (p.z > 10.46f) p.z += .024f;
+                        p.y -= drop;
+                    }
+                    else
+                    {
+                        if (p.z < 10.06f || p.y > 1.81f) continue;
+                        if (p.x < .80f) p.x -= inset;
+                        p.y -= drop;
+                    }
+                    vertices[i] = local.MultiplyPoint3x4(p);
+                }
+                copy.vertices = vertices;
+                if (normals.Length != 0) copy.normals = normals;
+                if (tangents.Length != 0) copy.tangents = tangents;
+                copy.RecalculateBounds();
+                filter.sharedMesh = copy;
+            }
         }
 
         // Null for a part that is absent or not drawn.
@@ -181,7 +255,7 @@ namespace RearrangedS282
             SuspendAirLines();
             try
             {
-                airLines = AirLineJoiner.Apply(loco, out int tubes);
+                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesTrucklessGirder((int)currentWA));
                 if (tubes > 0) Main.Logger.Log($"Air lines: {tubes} tube(s) run to the reservoir ends across both detail levels.");
             }
             catch (Exception ex) { Main.Logger.LogException("Air lines could not be joined to the reservoirs", ex); }

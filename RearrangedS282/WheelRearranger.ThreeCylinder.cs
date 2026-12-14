@@ -234,7 +234,7 @@ namespace RearrangedS282
 
         // James, 3 Dec 2026 (3.1.2): every layout without a leading truck (0-x-x and 0-x-x-x) gets the
         // three-cylinder front: steps forward by their own depth, running board stretched to meet them and
-        // the front vertical grab rails removed, contacts included. The gear chest stays. Undone with the
+        // the front vertical grab rails removed, contacts included. The gear chest stays except on the girder layouts. Undone with the
         // rest of the front on every switch (SuspendThreeCylinder > RestoreFrontBoilerSupport).
         internal static bool HasNoLeadingTruck(int id) => WheelArrangement.LocomotiveWheels(id)[0] == 0;
         // James, 3 Dec 2026 (3.1.2): the 4-6-0 briefly took these too; with its cylinders back at the native face it
@@ -244,7 +244,8 @@ namespace RearrangedS282
         private void ApplyNoLeadingTruckFront(int id)
         {
             if (structuralNativeStock || !WheelArrangement.IsSupportedId(id) || !UsesMovedFrontSteps(id)) return;
-            threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, ThreeCylinderFrontSteps.StepShiftM, hide: false, gearChest: false);
+            threeCylinderFrontSteps = ThreeCylinderFrontSteps.Apply(loco, ThreeCylinderFrontSteps.StepShiftM,
+                hide: false, gearChest: WheelArrangement.UsesTrucklessGirder(id));
             var steps = threeCylinderFrontSteps; var contacts = steps.Edit;
             Main.Logger.Log($"No leading truck ({WheelArrangement.WheelArrangementNames[id]}): front steps {steps.Steps} moved {ThreeCylinderFrontSteps.StepShiftM:F3} m forward; " +
                 $"running board stretched on {steps.Boards} LOD(s); {steps.Rails} front grab rail renderer(s) hidden; {steps.Contacts} contact mesh(es): " +

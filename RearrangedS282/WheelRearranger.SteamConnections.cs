@@ -159,10 +159,10 @@ namespace RearrangedS282
                 steamSuspended = false;
                 if (articulated)
                 {
-                    OpenFrameBoxForSteam();
+                    OpenFrameBoxForSteam(id);
                     Func<float, float> map = BodyLayout != null ? (Func<float, float>)BodyLayout.MapZ : z => z;
                     steamBoilerSlab = ThreeCylinderBodyCut.AddSlab(loco, map(ThreeCylinderBodyCut.SlabRearBottomZ),
-                        map(ThreeCylinderBodyCut.SlabRearTopZ), map(ThreeCylinderBodyCut.SlabFrontZ));
+                        map(ThreeCylinderBodyCut.SlabRearTopZ), map(ThreeCylinderBodyCut.SlabFrontZ), WheelArrangement.UsesArticulatedGirder(id));
                     Main.Logger.Log($"Steam connections: boiler slab z{map(ThreeCylinderBodyCut.SlabRearBottomZ):F2}..{map(ThreeCylinderBodyCut.SlabFrontZ):F2} on {steamBoilerSlab.Plates} body LOD(s).");
                 }
                 explosionMaterials?.Refresh(steamPresentation.Renderers);
@@ -174,7 +174,7 @@ namespace RearrangedS282
             catch { SuspendSteamConnections(); throw; }
         }
 
-        private void OpenFrameBoxForSteam()
+        private void OpenFrameBoxForSteam(int id)
         {
             var design = steamPresentation.Design;
             if (design == null) return;
@@ -183,6 +183,8 @@ namespace RearrangedS282
             float CarZ(float z) => loco.transform.InverseTransformPoint(steamBody.TransformPoint(new Vector3(0f, 1f, z))).z;
             float cutZ = CarZ(opening.CutZ);
             var plates = opening.Plates.Select(p => (CarZ(p.Rear), CarZ(p.Front))).ToList();
+            // Inspection build. Expose the pipes and webbing beneath the girder.
+            if (WheelArrangement.UsesArticulatedGirder(id)) plates.Clear();
             steamFrameCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plates, trapezoids: true);
             if (steamFrameCut.Cut == 0) Main.Logger.Warning("Steam connections: the native frame box was not found to open for the articulated pipework (already opened or reshaped).");
             else Main.Logger.Log($"Steam connections: frame box opened ahead of z{cutZ:F3} on {steamFrameCut.Cut} body LOD(s); {steamFrameCut.Plates} trapezoid boiler support(s)" +

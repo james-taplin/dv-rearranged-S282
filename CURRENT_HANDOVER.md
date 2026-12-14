@@ -1,3 +1,55 @@
+## 14 December 2026 - moving front frame correction, commit only
+
+James explicitly held installation. The installed boxed pilot ZIP below still has the incorrect fixed beam. No replacement ZIP or install. The previous test checked the pilot instead of the open LMS frame rails exposed when the engine turned. Removed that pilot infill. BindSplitArticulatedFrame now boxes the moving front slice on the same 13 layouts. Both rail tips seat 20 mm inside a closed crossmember carried by the front root. Little Boy and Fat Fellow excluded.
+
+Stage 3 Release passed. Unity offline BoxFront export from native LMS frame triangles confirmed both tips inside the beam and all 12 beam triangles wound outwards with two faces per edge. 776 poses per layout put the forward limit at z11.0854 or less, behind the shortened ribs at z11.101. See build/3.2.3-frame-only/frame.png and below.png. This is an offline geometry check, not in-game acceptance. Await James before installation.
+
+## 14 December 2026 - 3.2.3 boxed pilot installed
+
+[Installed ZIP](<build/3.2.3-boxed/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 66778af9375f63e981d4987a43b6c8b7356cc07e7b802c2efd8d40201409ac16, core 3c2bae6a9c73b9efc747e4016573b514aa303719a40820435b0ba7fbe9194f7b. All 44 files matched. Settings preserved. Prior 3.2.3-articulated archive is the preceding test.
+
+Same 13 IDs, excluding Little Boy and Fat Fellow. BodyLengthMesh steps crown behind door, adds sealed beam and shortens pilot returns on leading-truck layouts too. Removes baked inner suspension via TurbineBodyFit classifier and duplicate rigid frame bars. Driven springs and moving frames retained. DriveRetarget.SeatCabSpan routes the Walschaerts cab span to the animated rear arm with existing link to front. Franklin has separate gear, no native reach rod active. Unity NoseFit .boxed matched 10/48 body islands and 5 pilot islands per level. Prior crown intersected reconstructed native door, new one clear. 0660 passed 776 curves and five pipe poses. James to check linkage motion, pilot and wheel clearance in DV. Preview build/3.2.3-boxed/pilot.png is partial and uses inspection colours.
+
+## 14 December 2026 - superseding 3.2.3 articulated test installed
+
+James requested the same version. [Current ZIP](<build/3.2.3-articulated/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 7c2455cf3e2812b3ca6c85c7b28a6c94bffa082e0630a6ab6698a806729c7843, core ab68076fd02a1423c73059dbbfa5b162bf8bfd3ea493e7fcefe050ecbb2f07f8. Previous build/3.2.3 ZIP matched prior install. Earlier three-layout scope and hashes below are historical.
+
+UsesArticulatedGirder verified in compiled DLL for 31,32,37,38,40,41,42,43,45,46,47,52,55 only. Little Boy and Fat Fellow excluded. Clear fixed trapezoids, keep frame cut and slab, allow drawn wall material fallback for the second LOD. New ten use saddle only with chest and lid removed, preserving native deck, steps and pump. Truckless fitting retained. No axle or steering changes. Build clean, all 44 files verified and settings unchanged. James to inspect Great Northern wheel clearance, pilot seat and leading truck travel. Check logs for zero trapezoids and slab on both LODs. No gameplay acceptance yet.
+
+[Claude handover for the installed 3.2.3 build](CLAUDE_HANDOVER_3.2.3.md)
+
+## 14 December 2026 - 3.2.3 installed
+
+James approved installation after seating the girder. Supersedes the hold below. Continuous 390 mm foot reaches y0.980 and z11.195. Unity .seated exports intersect both the centre box and pilot deck at both split levels. Matching contact and coarse geometry. Stage 3 Release clean. Straight plus 776 offline curve poses per layout cleared casings against the girder (40 and 41 reconstructed with approximate dimensions). 52 also passed pilot and five steam poses. Preview in build/3.2.3/seat.png.
+
+Installed from build/3.2.3/Rearranged S282 B99 Fork 3.2.3.zip (SHA256 838497061388c1a5e693026f6874f5c898a8ea2f2ea5d7c334dddfa04b693eb9). All 44 files verified. Settings unchanged. Previous 3.2.2 girder ZIP matched prior install. James to test exposed wheel webbing and potential Triplex pump contact. DV not launched.
+
+## 14 December 2026 · Truckless girder inspection build
+
+James liked the installed 0660. Player.log recorded L-061 as 0-6-6-0 and four trapezoids over two LODs. No tagged mod failure found. Installed build remains the 13 Dec girder ZIP below. Hold installation for James's render review.
+
+Stage 3 Release build/3.2.2-truckless/bin passed cleanly. IDs 40/41/52 share the curved recessed pilot web, slab overlap, pump fit and chest removal. Empty plate spans deliberately retain the frame cut and slab for wheel inspection. The stud adjustment remains 52 only. No wheel or steering changes. Unity NoseFit exported .rounded meshes, identical across both detail levels, LOD2 and player/item contacts. NoseClearance0660.py with 'girder' extension redirected to 'rounded' passed 776 poses plus straight and five pipe poses. Blender previews in build/3.2.2-truckless use diagnostic colours and partial assemblies.
+
+Angus and Triplex straight and two lateral extrema showed no casing crossings with pilot or girder in approximate offline checks. Triplex Franklin bridge crosses the pump base in that reconstruction (.910 historical scale, not a runtime capture). Raising the entire pump 45 mm also hits the native upper body. Leave control and pipes alone pending review. Inspect inboard webbing and wheel sweep in DV after approval. James owns gameplay testing.
+
+## 13 December 2026 · Articulated nose clearance study
+
+Latest installed 0-6-6-0 girder test supersedes the tapered saddle below. DV closed, all 44 files verified and Settings.xml unchanged. build/3.2.2-0660-girder ZIP 1A22663C…, core DE8D1A18…, MP 0A2F719B…. Prior build/3.2.2-0660-test ZIP matched the prior install. [Girder notes](ARTICULATED_CLEARANCE_PLAN.md). Await James's view of web clearance, toolbox/lid, support continuity, pipes and control on the same curve before any fleet work.
+
+James's 23:42–23:44 gameplay views show improvement but remaining driver/web interference. The stud check only covered that fitting. Inspect the fixed trapezoids separately from the moving bar frames. Proposed 0-6-6-0 study only, no replacement built. Extend the existing upper slab to a narrow pilot upright, leave a passage around the front exhaust connection at z9.86, keep the pump seat and consider the existing gearChest removal path. Preserve engine steering. See the red side-view markup. Installed test remains 26F14ECD.
+
+Installed cumulative 3.2.2 0-6-6-0 test with DV closed. ZIP build/3.2.2-0660-test/Rearranged S282 B99 Fork 3.2.2.zip A979B06F…, core 26F14ECD…, MP 2EE7EC64…. Both DLLs and CHANGELOG changed. Verified all 44 files and unchanged Settings.xml. Includes the Stirling firebox. Previous installation matched build/3.2.2-undercab. See the [final offline checks](ARTICULATED_CLEARANCE_PLAN.md). Await James's curve and compressor control test before fleet changes.
+
+Checkpoint 4 supersedes the earlier pilot and saddle studies. 0-6-6-0 only. The fixed beam now has a recessed outboard deck and shorter returns. The support webs incline inward around the unchanged compressor seat. Stage 3 core and MP in build/3.2.2-0660-nose/bin compiled cleanly. Native export fixture and Tools/NoseClearance0660.py --nose-fit passed both sides and split detail levels on straight and 776 reconstructed poses. See the [clearance plan](ARTICULATED_CLEARANCE_PLAN.md) for limits. No package or install. The separate leading-driver fastener correction is still an offline trial.
+
+Checkpoint 3 supersedes the aft pump trial. Working source AirLineJoiner fits only the 0-6-6-0 pump 160 mm inboard and 105 mm down, upright. Keeps the modded control reference and tank ends. Stage 3 compiled and the isolated Unity fit and restore passed. See [trial evidence and limits](ARTICULATED_CLEARANCE_PLAN.md). No install. Next implement the pilot and saddle while retaining the forward mounting seat and check the complete steam route. Deck, saddle and fitting edits remain offline only.
+
+James flagged the modelled lines and control wheel. See the compressor section of the plan before moving the pump. First check whether the existing valve and control can stay fixed with only the pump ends rerouted. The 2-12-x outlet stretch does not fit this trial displacement.
+
+Checkpoint 2 in the plan records the first offline clearance trial. Preserve the split bars. A small transverse body fitting intersects the right front driver in reconstruction. Aft-only pump movement hits that driver too. Validate the raised pump against the fitted boiler, steam supports, guide and lines before adopting any geometry. Paused for James before production edits.
+
+James accepts the wheel alignment and reports pilot, frame and compressor clipping on the 0-6-6-0 and related layouts. [Clearance plan and prototype references](ARTICULATED_CLEARANCE_PLAN.md). Preserve the fitted running gear. Measure straight overlap separately from curve sweep, then trial a front-engine lower frame and relieved deck around the native coupling. Full beam movement depends on coupling and contact alignment. Planning only, installed 3.2.2 core 51A8E3D9 unchanged.
+
 ## 13 December 2026 · Shared Stirling lower firebox and ashpan
 
 James reported the recessed standard filler suits the Mogul, Fat Fellow and other normal arrangements. Both Singles still showed openings and a bulky donor firebox. The fitted 2-2-2 native export confirmed that the old S282 ashpan still had 38 open boundary edges after being lifted, with the stock pieces that normally cover it removed.

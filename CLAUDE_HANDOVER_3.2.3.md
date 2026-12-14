@@ -1,0 +1,113 @@
+## 14 December 2026 - moving front frame correction, commit only
+
+James explicitly held installation. The installed boxed pilot ZIP below still has the incorrect fixed beam. No replacement ZIP or install. The previous test checked the pilot instead of the open LMS frame rails exposed when the engine turned. Removed that pilot infill. BindSplitArticulatedFrame now boxes the moving front slice on the same 13 layouts. Both rail tips seat 20 mm inside a closed crossmember carried by the front root. Little Boy and Fat Fellow excluded.
+
+Stage 3 Release passed. Unity offline BoxFront export from native LMS frame triangles confirmed both tips inside the beam and all 12 beam triangles wound outwards with two faces per edge. 776 poses per layout put the forward limit at z11.0854 or less, behind the shortened ribs at z11.101. See build/3.2.3-frame-only/frame.png and below.png. This is an offline geometry check, not in-game acceptance. Await James before installation.
+
+## 14 December 2026 - 3.2.3 boxed pilot installed
+
+[Installed ZIP](<build/3.2.3-boxed/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 66778af9375f63e981d4987a43b6c8b7356cc07e7b802c2efd8d40201409ac16, core 3c2bae6a9c73b9efc747e4016573b514aa303719a40820435b0ba7fbe9194f7b. All 44 files matched. Settings preserved. Prior 3.2.3-articulated archive is the preceding test.
+
+Same 13 IDs, excluding Little Boy and Fat Fellow. BodyLengthMesh steps crown behind door, adds sealed beam and shortens pilot returns on leading-truck layouts too. Removes baked inner suspension via TurbineBodyFit classifier and duplicate rigid frame bars. Driven springs and moving frames retained. DriveRetarget.SeatCabSpan routes the Walschaerts cab span to the animated rear arm with existing link to front. Franklin has separate gear, no native reach rod active. Unity NoseFit .boxed matched 10/48 body islands and 5 pilot islands per level. Prior crown intersected reconstructed native door, new one clear. 0660 passed 776 curves and five pipe poses. James to check linkage motion, pilot and wheel clearance in DV. Preview build/3.2.3-boxed/pilot.png is partial and uses inspection colours.
+
+## 14 December 2026 - superseding 3.2.3 articulated test installed
+
+James requested the same version. [Current ZIP](<build/3.2.3-articulated/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 7c2455cf3e2812b3ca6c85c7b28a6c94bffa082e0630a6ab6698a806729c7843, core ab68076fd02a1423c73059dbbfa5b162bf8bfd3ea493e7fcefe050ecbb2f07f8. Previous build/3.2.3 ZIP matched prior install. Earlier three-layout scope and hashes below are historical.
+
+UsesArticulatedGirder verified in compiled DLL for 31,32,37,38,40,41,42,43,45,46,47,52,55 only. Little Boy and Fat Fellow excluded. Clear fixed trapezoids, keep frame cut and slab, allow drawn wall material fallback for the second LOD. New ten use saddle only with chest and lid removed, preserving native deck, steps and pump. Truckless fitting retained. No axle or steering changes. Build clean, all 44 files verified and settings unchanged. James to inspect Great Northern wheel clearance, pilot seat and leading truck travel. Check logs for zero trapezoids and slab on both LODs. No gameplay acceptance yet.
+
+# Claude handover | Rearranged S282 B99 Fork 3.2.3
+
+14 December 2026 · James Taplin · Derail Valley B99 · Windows
+
+## Start here
+
+**3.2.3 is installed and verified. James owns the next gameplay test.** He reviewed the renders and explicitly authorised installation after the pilot joint was corrected. This supersedes the earlier hold. No pending install, rebuild or publication. James liked the 3.2.2 0-6-6-0 girder in game. That feedback predates this three-layout build.
+
+James wants to see precisely what still catches the front drivers on the tightest curve. Wheel alignment already looked good to him. Preserve steering, wheel fitting, carrying wheels, coupling locations and the working compressor control. Start with his next screenshots and corresponding logs. Identify the offending part before proposing further changes.
+
+## Working state
+
+- Repository · `B:\GitHub repo\rearranged-s282-multiplayer`
+- Branch · `3.2.1-dev` at `f073da27b4f719c04b5a9a082c16d650bd922ee6`. The installed work lives in the **uncommitted working tree**. HEAD alone lacks these changes. Preserve local edits, untracked tools, experiments and ignored build evidence. Do not reset, clean or stage everything.
+- Game · `B:\SteamLibrary\steamapps\common\Derail Valley`. Main install in `Mods\RearrangedS282`. ExtendedTender and ShortenedTender retain their own versions.
+- [Installed ZIP](<build/3.2.3/Rearranged S282 B99 Fork 3.2.3.zip>) · local inspection package. No Nexus upload or Git release.
+- [Previous verified 3.2.2 ZIP](<build/3.2.2-0660-girder/Rearranged S282 B99 Fork 3.2.2.zip>) · matched all 44 files before upgrading. Use for authorised rollback. Several 3.2.2 tests exist, so the directory matters. No duplicate backups.
+- [Project history](CURRENT_HANDOVER.md) and [clearance study](ARTICULATED_CLEARANCE_PLAN.md) cover earlier trials. Older proposed steps and installation holds are historical.
+
+At handover all 44 archive entries again matched disk byte for byte. Only the two DLLs, Info.json, README.txt, CHANGELOG.txt and UMM_OPTIONS.txt needed replacing. Settings.xml stayed outside the package and unchanged. Both DLLs report 3.2.3.0, product version 3.2.3.
+
+| SHA-256 | Value |
+|---|---|
+| ZIP | `838497061388c1a5e693026f6874f5c898a8ea2f2ea5d7c334dddfa04b693eb9` |
+| Core | `9A12CDD594AE4F43A037A3B739F642661DAADB60BEAE9AAF52AA5EE71BD58040` |
+| Multiplayer adapter | `3FA7DB539190DF7ADB2568F8C6783D6A3F445EED9AD612DB35FC8465CC3A47A8` |
+| Settings at handover | `424a649637e466888666b8415085ed47b1956b94407dfebaa368e28074cc7b52` |
+
+## Design and scope
+
+On the tight curve the front cylinder entered the fixed pilot and toolbox, and supports crossed the drivers. James sketched a narrow rigid backbone from the pilot up to the smokebox and back under the boiler into the rigid machinery. The front engine swings beneath. This work changes visual and contact meshes. Steering, axle layout and propulsion remain unchanged.
+
+| ID | Arrangement | Specific considerations |
+|---|---|---|
+| 52 · s0660 | 0-6-6-0 | Original test engine. Its shortened leading-driver stud, bearing and stay fit remain exclusive to 52. |
+| 41 · s08880 | 0-8-8-0 Angus | Uses the shared front treatment with Angus dimensions. The enum spelling is intentional here. |
+| 40 · s02220 | 0-2-2-2-0 compact Triplex | Franklin cylinders and three engine frames. Check the pump separately. |
+
+Only these three share the new treatment. The trapezoids are **temporarily absent for inspection**. Do not automatically restore them or strip the remaining moving frames.
+
+### Source map
+
+Paths relative to `RearrangedS282/`.
+
+- `WheelArrangement.cs` · `UsesTrucklessGirder` selects 40, 41 and 52. Preserve save IDs and radio order.
+- `BodyLengthPresentation.cs` · processes pilot and front support on both split detail levels. `BodyLengthMesh.cs` · `FitTrucklessNose` reshapes native deck, ribs and braces and replaces the saddle island. `BuildTrucklessGirder` generates a flanged, recessed curved web in car metres, X lateral, Y up, Z forward. Pickup starts at z8.32 to overlap the different boiler slabs. Twin webs pass around the exhaust boss near z9.86. Rear flange receives the pump lug. Keep `Fit0660Stud` specific to 52.
+- Earlier curved toe sat at y1.075 above a deck at y1.0387. In **3.2.3** a continuous 390 mm sole spans x ±0.195, z10.520–11.195 at y0.980. It intentionally intersects the centre box and deck. Both cheeks blend into the bevel. Preserve this overlap. They remain separate meshes.
+- `WheelRearranger.ThreeCylinder.cs` · `ApplyNoLeadingTruckFront` uses existing gear chest removal for these three. Retains moved steps, extended boards and associated contact treatment.
+- `WheelRearranger.SteamConnections.cs` · `OpenFrameBoxForSteam` clears generated plate spans before `ThreeCylinderBodyCut.Apply`. The frame opening and `AddSlab` still run. Do not skip the whole method. `ArticulatedSteamRoute.cs` supplies opening geometry.
+- `AirLineJoiner.cs` · `FitTrucklessPump` moves the vertical pump 160 mm inboard and 105 mm down, retains bracket feet and seats the lug. Delivery line is subdivided and turned around the exhaust. Inlet geometry follows the pump while its valve-side reference stays put. James previously had trouble moving the working control wheel. Treat inlet, outlet, brackets, reservoir ends, control and label as one installation. No horizontal conversion.
+- Geometry references · `WheelRearranger.BigMallet.cs`, `WheelRearranger.Triplex.cs`, `WheelRearranger.CylinderCasings.cs` and `CylinderCasingShape.cs`. Avoid copying 0660 offsets across arrangements.
+- Version sources · root `Info.json`, `RearrangedS282/RearrangedS282.csproj` Stage 3 and `RearrangedS282.Multiplayer/RearrangedS282.Multiplayer.csproj`.
+
+## Evidence and limits
+
+Release build completed with zero warnings and errors. Unity 2019.4.40f1 ran the isolated NoseFit fixture using the source mesh helper. Replacement girder matched across LOD0, LOD1, coarse LOD2 and player/item contact exports. Triangle crossings confirmed a seat across the full width on both pilot detail levels.
+
+- 0660 · both casing sides against pilot and girder on straight and 776 reconstructed curve poses at both split levels. Five steam poses passed. Minimum measured clearance for **the leading stud only** was 5.85 mm and 4.18 mm at LOD0 and LOD1. This does not cover all tyres, rods or webbing.
+- Angus and compact Triplex · both casing sides cleared the final girder on straight and 776 reconstructed poses each. Earlier pilot checks covered straight and two lateral extremes. Approximate face positions and scales. No equivalent full steam or wheel acceptance for these two. Extra sweeps were ad hoc Python checks outside the 0660 script.
+- **Open issue** · reconstructed Triplex Franklin transverse bridge crossed the bottom of the compressor on straight and both sampled extremes. Historical scale 0.910. Confirm with current game evidence. Girder clearance does not resolve this separate pair. Raising the whole pump 45 mm crossed the native upper body in a trial. No speculative pump change shipped.
+- No post-install gameplay, multiplayer session, save/reload or live control acceptance established by Codex.
+
+### Local evidence
+
+[Final 3.2.3 seated foot](build/3.2.3/seat.png) · [Earlier curved front](build/3.2.2-truckless/assembly.png) · [Earlier underside cutaway](build/3.2.2-truckless/cutaway.png) · [Triplex interference study](build/3.2.2-truckless/triplex.png)
+
+Blender used partial assemblies. Orange marks the girder, teal the pump and air lines, copper the steam runs. Earlier renders predate the seated toe. The cutaway deliberately hides parts. James's original curve views under `C:\Users\james\Pictures\Screenshots` dated 2026-12-13 around 21:45–21:49 and 23:42–23:44 predate 3.2.3.
+
+- `build/3.2.2-0660-pump/test/Assets/Editor/NoseFit.cs` and `Pump.cs` are isolated copies. Check against production before reusing after edits. Current girder outputs use **.seated** in the pump directory. Earlier .girder and .rounded files are different versions. Pilot and pump .out exports were reused because their shapes did not change.
+- `build/3.2.2-coal/poses.json` contains tracks 663 and 817. Front X, Z and yaw occupy zero-based columns 6–8 for 41/52 and 9–11 for 40. `build/3.2.2-0660-nose/steam.json0` through `steam.json4` are the 0660 pipe exports.
+- `build/3.2.3/render.py` generated the final preview. Local ignored assets are required. A fresh clone alone cannot reproduce this evidence.
+
+## Resume with James
+
+1. Check the latest report first. Logs live in `C:\Users\james\AppData\LocalLow\Altfuture\Derail Valley`. At handover the 01:51 session had rotated to `Player-prev.log`. It recorded L-061 as 0660 with four trapezoid supports across two levels and L-030 as Angus. Those are **pre-upgrade** observations. The 09:08 Player.log contained no RearrangedS282 tag or 3.2.3 string. Neither establishes a 3.2.3 run. Check timestamps and loaded version.
+2. Search for `Restored/assigned`, `No leading truck`, `frame box opened`, `trapezoid boiler support`, `boiler slab` and relevant exception stacks. Expect zero generated trapezoids on the three layouts when the frame opening succeeds. A missing line alone is inconclusive.
+3. James tests in DV. Useful views are the same tight curve from both sides at wheel height, underneath the front engine, then straight. Identify fixed boiler web, moving bar frame, cylinder bridge, stud, air or steam pipe before choosing a fix. Check the seat at different distances and pump connections. Prioritise the Triplex bridge if he sees contact there.
+4. Keep changes local to the confirmed part. Preserve rail fit. Avoid fleet-wide changes, new hooks or a validation project. Give regular updates and show renders before installation when requested. Only install subsequent builds when authorised. Do not launch DV, select profiles or automate gameplay. Follow AGENTS.md.
+
+## Reproduction
+
+No rebuild needed for handoff. For future authorised changes use the repo root and a fresh output directory with existing restored dependencies.
+
+```powershell
+& 'C:/Program Files/dotnet/dotnet.exe' build RearrangedS282.Multiplayer/RearrangedS282.Multiplayer.csproj -c Release -p:Stage=3 --no-restore -o build/next-candidate/bin
+```
+
+To repeat the 0660 check against saved exports, redirect the literal file extension in memory. Keep the command-line switch unchanged.
+
+```powershell
+$check = (Get-Content Tools/NoseClearance0660.py -Raw).Replace("'girder'","'seated'")
+$check | & 'C:\Users\james\AppData\Local\Python\pythoncore-3.14-64\python.exe' - --girder
+```
+
+This checks saved exports, not a newly compiled DLL. The installed ZIP was assembled from the verified previous 44-entry archive with six replacements. The standard Nexus script has separate clean-commit, receipt and release-copy requirements. Do not claim that publication workflow ran. Keep settings, debug symbols, probes and local evidence out of player packages.

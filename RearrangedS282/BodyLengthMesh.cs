@@ -22,6 +22,163 @@ namespace RearrangedS282
                 b.min.z < 9.82f && b.max.z > 11.35f && b.max.z < 11.38f;
         }
 
+        // Measured B99 islands shared by the split pilot, LOD2 and exterior contacts.
+        // Everything is in car metres, before the body is returned to mesh space.
+        private static bool IsBakedFrameRail(Bounds b) =>
+            b.min.x*b.max.x > 0f && b.min.y > .64f && b.min.y < .66f &&
+            b.max.y > .90f && b.max.y < .93f && b.min.z > 3.20f && b.min.z < 3.23f &&
+            b.max.z > 11.35f && b.max.z < 11.38f && b.size.x > .20f && b.size.x < .22f;
+
+        private static bool FitTrucklessNose(Mesh mesh, Bounds b, bool mirrored, bool keepDeck = false)
+        {
+            bool rib = IsTurbinePilotRib(b);
+            bool deck = b.min.x < -1.15f && b.max.x > 1.15f && b.min.z > 10.69f && b.min.z < 10.73f &&
+                        b.max.z > 11.66f && b.max.z < 11.69f && b.max.y < 1.17f;
+            bool saddle = b.min.x < -.69f && b.max.x > .69f && b.min.z > 10.47f && b.max.z < 10.56f &&
+                          b.min.y > 1.03f && b.max.y > 1.92f;
+            bool brace = b.min.x*b.max.x > 0f && b.min.z > 11f && b.max.z < 11.081f &&
+                         b.min.y > .88f && b.max.y < 1.02f && b.size.x > .33f;
+            if (keepDeck && !saddle && !rib && !brace) return false;
+            if (!(rib || deck || saddle || brace)) return false;
+            if (saddle)
+            {
+                BuildTrucklessGirder(mesh, mirrored);
+                return true;
+            }
+            var v = mesh.vertices;
+            for (int i = 0; i < v.Length; i++)
+            {
+                float x = Mathf.Abs(v[i].x), z = v[i].z;
+                if (brace) v[i].z += .115f;
+                else if (rib)
+                {
+                    // Shorten the long rear return, keeping the lower pilot and
+                    // forward beam attachment at their stock positions.
+                    if (z < 10f) v[i].z = 11.10f + (z - 9.80f)*.17f;
+                    else if (z < 11.095f) v[i].z += .09f;
+                    else if (z < 11.18f) v[i].z = 11.19f + (z - 11.10f)*.49f;
+                }
+                else if (x > .41f)
+                {
+                    // Retain the rear lip bevel and the landing under the moved steps.
+                    if (z < 10.75f) v[i].z += .388f;
+                    else if (z < 11.095f) v[i].z += x < .50f ? .05f : .09f;
+                }
+            }
+            mesh.vertices = v;
+            mesh.RecalculateBounds();
+            return true;
+        }
+
+        // Replace the entire saddle island, including its player/item and camera
+        // counterparts. Keep the original material slot and sample the plate finish.
+        private static void BuildTrucklessGirder(Mesh mesh, bool mirrored)
+        {
+            int slots = mesh.subMeshCount;
+            int slot = Enumerable.Range(0,slots).First(s => mesh.GetIndexCount(s)>0);
+            var finish = mesh.uv;
+            var color = mesh.colors;
+            var points = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var tangents = new List<Vector4>();
+            var faces = new List<int>();
+            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = points.Count;
+                var n = Vector3.Cross(b-a,c-a).normalized;
+                var t = (b-a).normalized;
+                foreach (var p in new[] { a,b,c,d })
+                {
+                    points.Add(p);
+                    normals.Add(n);
+                    tangents.Add(new Vector4(t.x,t.y,t.z,mirrored ? -1f : 1f));
+                }
+                foreach (int k in mirrored ? new[]{0,2,1,0,3,2} : new[]{0,1,2,0,2,3}) faces.Add(i+k);
+            }
+            void Section(float left,float right,float rear,float front,float bottom,float top,float fall=0f)
+            {
+                var a=new Vector3(left,bottom,rear); var b=new Vector3(right,bottom,rear);
+                var c=new Vector3(right,top,rear); var d=new Vector3(left,top,rear);
+                var e=new Vector3(left,bottom,front); var f=new Vector3(right,bottom,front);
+                var g=new Vector3(right,top-fall,front); var h=new Vector3(left,top-fall,front);
+                Face(a,d,c,b); Face(e,f,g,h); Face(a,e,h,d);
+                Face(b,c,g,f); Face(a,b,f,e); Face(d,h,g,c);
+            }
+            // Pick up the sloping end of the existing longitudinal boiler slab.
+            // Twin webs straddle the exhaust boss at z9.86. The pump is on +X.
+            Section(-.355f,.355f,8.32f,9.57f,1.705f,1.89f);
+            Section(-.385f,.385f,8.34f,9.58f,1.675f,1.71f);
+            Section(-.355f,-.21f,9.57f,10.16f,1.69f,1.885f);
+            Section(.21f,.231f,9.57f,10.16f,1.69f,1.885f);
+            // Step behind the door rim while retaining the boiler bearing.
+            Section(-.204f,.204f,10.16f,10.525f,1.675f,1.86f);
+            Section(-.353f,.23f,10.16f,10.20f,1.68f,1.88f);
+            // Preserve the pump seat. Sweep a recessed web and two raised
+            // cheeks from the pilot foot around the radius to the crown.
+            Section(-.23f,.23f,10.49f,10.525f,1.08f,1.718f);
+            void Sweep(float left, float right, float lip)
+            {
+                const float rear = 10.52f;
+                // Sink the continuous sole into the centre box (top y1.000)
+                // and pilot deck (top y1.039), carrying both cheeks onto the deck.
+                float y = .980f, z = 11.195f;
+                Vector3 Point(float x, float h, float depth) => new Vector3(x,h,depth);
+                Face(Point(left,y,rear),Point(right,y,rear),Point(right,y,z),Point(left,y,z));
+                void Rise(float height, float depth)
+                {
+                    var a = Point(left,y,rear); var b = Point(right,y,rear);
+                    var c = Point(left,y,z); var d = Point(right,y,z);
+                    var e = Point(left,height,rear); var f = Point(right,height,rear);
+                    var g = Point(left,height,depth); var h = Point(right,height,depth);
+                    Face(a,c,g,e); Face(b,f,h,d); Face(c,d,h,g); Face(a,e,f,b);
+                    y = height;
+                    z = depth;
+                }
+                Rise(1.062f,z);
+                Rise(1.083f,11.169f);
+                Rise(1.114f,11.095f+lip);
+                Rise(1.132f,11.066f+lip);
+                for (int i=1; i<=16; i++)
+                {
+                    float angle = i*Mathf.PI/32f;
+                    Rise(1.566f-.434f*Mathf.Cos(angle),11.066f+lip-.364f*Mathf.Sin(angle));
+                }
+                Rise(1.630f,10.62f+lip);
+                Rise(1.691f,10.535f);
+                Face(Point(left,y,rear),Point(left,y,z),Point(right,y,z),Point(right,y,rear));
+            }
+            Sweep(-.154f,.154f,0f);
+            Sweep(-.195f,-.154f,.035f);
+            Sweep(.154f,.195f,.035f);
+            mesh.Clear();
+            mesh.SetVertices(points);
+            mesh.SetNormals(normals);
+            mesh.SetTangents(tangents);
+            if (finish.Length>0) mesh.uv=Enumerable.Repeat(finish[0],points.Count).ToArray();
+            if (color.Length>0) mesh.colors=Enumerable.Repeat(color[0],points.Count).ToArray();
+            mesh.subMeshCount=slots;
+            mesh.SetTriangles(faces,slot);
+            mesh.RecalculateBounds();
+        }
+
+        // The right leading-driver stud, bearing and two stays share a fixed
+        // transverse axis. Both split levels have the same assembly in car space.
+        private static void Fit0660Stud(Mesh section, Bounds b)
+        {
+            if (b.min.z < 8.65f || b.max.z > 8.86f || b.min.y < .91f || b.max.y > 1.14f ||
+                b.min.x < .20f || b.max.x < .54f || b.max.x > .71f) return;
+            var vertices = section.vertices;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                // Keep the inner anchorage, draw the stays and bearing in 40 mm,
+                // and take another 50 mm out of the exposed shank before the nut.
+                if (vertices[i].x > .65f) vertices[i].x -= .09f;
+                else if (vertices[i].x > .54f) vertices[i].x -= .04f;
+            }
+            section.vertices = vertices;
+            section.RecalculateBounds();
+        }
+
         private static void SeatTurbineStackHood(Mesh mesh)
         {
             var vertices = mesh.vertices;
@@ -71,7 +228,11 @@ namespace RearrangedS282
                 int relievedRibs = 0;
                 int coarseStacks = 0;
                 int widenedShells = 0;
-                islands |= turbinePilot;
+                bool keepDeck = !WheelArrangement.UsesTrucklessGirder(layout.Arrangement);
+                bool girderNose = WheelArrangement.UsesArticulatedGirder(layout.Arrangement) &&
+                    (part == "s282a_pilot_frame" || part == "s282a_pilot" || part == "s282a_front_boiler_support" ||
+                     part == "s282_locomotive_body_LOD2" || part == "s282_body_player_collider" || part == "s282_body_item_collider");
+                islands |= turbinePilot || girderNose;
                 if (WheelArrangement.IsFatFellow(layout.Arrangement) && part == "s282a_smokebox_door")
                 {
                     WideBoilerBarrel.Widen(input);
@@ -120,6 +281,14 @@ namespace RearrangedS282
                         // the cab whether the body is stretched or squashed; the Turbine authors its own rear end.
                         bool followsRear=RearUnderframe(bounds);
 #if B99_TURBINE_TRIAL
+                        // Remove baked pedestals and LOD1 copies of the bar frames.
+                        // The separate driven springs and moving frame meshes stay.
+                        if (WheelArrangement.UsesArticulatedGirder(layout.Arrangement) &&
+                            (part == "s282a_body" || part == "s282_locomotive_body_LOD2") &&
+                            (TurbineBodyFit.IsInboardDriverSuspension(bounds) ||
+                             IsBakedFrameRail(bounds))) continue;
+#endif
+#if B99_TURBINE_TRIAL
                         followsRear&=!turbineBody;
                         // James, 9 Dec 2026: the Fat Fellow's 6.4 m stretch sheared the firebox cradle, its low bars
                         // and its bolt heads through three strips (steep, rigid, steep) under the cab front. Their part
@@ -134,7 +303,7 @@ namespace RearrangedS282
                         if ((turbinePilot || turbineCoarse) && TurbineBodyFit.IsSlattedPilot(bounds) ||
                             turbineCoarse && TurbineBodyFit.IsFrontStep(bounds))
                             continue;
-                        if (turbineComposite && ThreeCylinderFrontSteps.IsToolboxIsland(bounds.min, bounds.max))
+                        if ((turbineComposite || girderNose && keepDeck) && ThreeCylinderFrontSteps.IsToolboxIsland(bounds.min, bounds.max))
                             continue;
                         if (turbineBody && part == "s282a_body" &&
                             (TurbineBodyFit.IsSupersededRearRigging(bounds) || TurbineBodyFit.IsOrphanedFrontLinkage(bounds)))
@@ -149,6 +318,13 @@ namespace RearrangedS282
                         else if(bounds.size.z<.25f)shift=layout.MapBodyZ(bounds.center.z)-bounds.center.z;
                         var section=reader.Extract(group.Item1);owned.Add(section);
 #if B99_TURBINE_TRIAL
+                        if (layout.Arrangement == (int)WheelArrangementType.s0660 && part == "s282a_body")
+                            Fit0660Stud(section, bounds);
+                        if (girderNose && FitTrucklessNose(section, bounds, toCar.determinant < 0f, keepDeck))
+                        {
+                            pieces.Add(section);
+                            continue;
+                        }
                         if(cabUnderframe==CabUnderframeBolt)
                             shift=EvenCabStretch(layout,CradleFrontZ,bounds.center.z)-bounds.center.z;
                         else if(cabUnderframe!=0)

@@ -98,7 +98,7 @@ namespace RearrangedS282
         // The rear end leans with it, a few centimetres inside. Sides stand 2 mm proud of the frame box.
         internal const float SlabHalfWidth = BoxHalfWidth + .002f;
 
-        internal static Result AddSlab(TrainCar car, float rear, float rearTop, float front)
+        internal static Result AddSlab(TrainCar car, float rear, float rearTop, float front, bool girder = false)
         {
             var result = new Result();
             var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
@@ -110,7 +110,7 @@ namespace RearrangedS282
                 var filter = root != null ? root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_body") : null;
                 var original = filter != null ? filter.sharedMesh : null;
                 if (original == null || !original.isReadable) continue;
-                var copy = Slab(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, rear, rearTop, front);
+                var copy = Slab(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, rear, rearTop, front, girder);
                 if (copy == null) continue;
                 filter.sharedMesh = copy;
                 result.Plates++;
@@ -119,7 +119,7 @@ namespace RearrangedS282
             return result;
         }
 
-        private static Mesh Slab(Mesh source, Matrix4x4 toCar, float rear, float rearTop, float front)
+        private static Mesh Slab(Mesh source, Matrix4x4 toCar, float rear, float rearTop, float front, bool girder)
         {
             var vertices = source.vertices;
             // The frame box's side wall gives the finish (the cut keeps its rear part on every layout).
@@ -128,6 +128,20 @@ namespace RearrangedS282
             {
                 var p = toCar.MultiplyPoint3x4(vertices[i]);
                 if (Mathf.Abs(Mathf.Abs(p.x) - BoxHalfWidth) < .01f && Mathf.Abs(p.y - BoxBottom) < Tolerance) sample = i;
+            }
+            // Split meshes can retain unused vertices. With no added plates,
+            // sample a drawn frame wall if the first corner has no material.
+            if (girder && (sample < 0 || !source.triangles.Contains(sample)))
+            {
+                sample = -1;
+                foreach (int index in source.triangles)
+                {
+                    var point = toCar.MultiplyPoint3x4(vertices[index]);
+                    if (Mathf.Abs(Mathf.Abs(point.x) - BoxHalfWidth) >= .01f ||
+                        point.y < BoxBottom - Tolerance || point.y > BoxTop + Tolerance) continue;
+                    sample = index;
+                    break;
+                }
             }
             if (sample < 0) return null;
             int sub = -1;

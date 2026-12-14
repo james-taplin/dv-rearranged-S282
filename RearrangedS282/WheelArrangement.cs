@@ -73,6 +73,13 @@ namespace RearrangedS282
 
 	public static class WheelArrangement
 	{
+		internal static bool UsesArticulatedGirder(int id) =>
+			IsArticulatedId(id) && id != (int)WheelArrangementType.s4664LittleBoy && !IsFatFellow(id);
+
+		internal static bool UsesTrucklessGirder(int id) =>
+			id == (int)WheelArrangementType.s0660 || id == (int)WheelArrangementType.s08880 ||
+			id == (int)WheelArrangementType.s02220;
+
 		// Legacy numeric IDs and name-table positions are save compatibility data.
 		// IDs 31/32/37/38/40-43/45/46 identify articulated conversions; ID 33 is the unpowered novelty.
 		// New conventional IDs are appended; never insert into the legacy range.
