@@ -446,6 +446,19 @@ namespace RearrangedS282
             articulatedPosition.constraintActive=true; articulatedAim.constraintActive=true;
         }
 
+        // Anchor locals stay in the straight body frame even when refreshing steam on a bend.
+        private float FrontBearingZ()
+        {
+            var axles = articulatedPoweredAnchors.Where(a => a.generated.parent == articulatedFrontRoot)
+                .Select(a => a.generated.localPosition.z).OrderBy(z => z).ToArray();
+            int gap = axles.Length / 2;
+            float station = gap == 0 ? axles[0] + .39f : (axles[gap - 1] + axles[gap]) * .5f;
+            return BodyStationInCar(station);
+        }
+
+        private float BodyStationInCar(float z) =>
+            transform.InverseTransformPoint(articulatedFrontFrame.parent.TransformPoint(Vector3.forward * z)).z;
+
         private void BindSplitArticulatedFrame(int id, Vector3 worldPin)
         {
             int key=id+(BodyLayout!=null?1000:0);
@@ -464,6 +477,9 @@ namespace RearrangedS282
                     if(ArticulatedSimulation.IsTriplexId(id) && triplex!=null)
                     { pins.Add(articulatedFrontFrame.parent.TransformPoint(new Vector3(0f,0f,triplex.MiddlePinZ))); owners.Add((articulatedMiddleRoot,"middle")); }
                     owners.Add((articulatedRearRoot,"rear"));
+                    bool bearing = WheelArrangement.UsesArticulatedGirder(id);
+                    var pinStations = pins.Select(p => transform.InverseTransformPoint(p).z).ToArray();
+                    float bearingZ = bearing ? FrontBearingZ() : 0f;
                     foreach(string name in ArticulatedSplitFrames)
                     {
                         var source=RequireArticulatedPart(splitLoco,name);
@@ -494,18 +510,27 @@ namespace RearrangedS282
                                 remaining=rest;
                             }
                             else split=remaining;
-                            if(split.triangles.Length==0) continue;
 #if B99_TURBINE_TRIAL
-                            if (piece == 0 && WheelArrangement.UsesArticulatedGirder(id))
+                            if (bearing)
                             {
-                                // Both rails use the same car-space seat. Carry one continuous
-                                // crossmember on the left slice, under the same moving root.
-                                split = ArticulatedFrameClipper.BoxFront(split,
-                                    transform.worldToLocalMatrix * source.localToWorldMatrix,
-                                    name == ArticulatedSplitFrames[0]);
+                                var toCar = transform.worldToLocalMatrix * source.localToWorldMatrix;
+                                bool left = name == ArticulatedSplitFrames[0];
+                                if (piece == 0)
+                                {
+                                    split = ArticulatedFrameClipper.BoxFront(split, toCar, left);
+                                    articulatedMeshes.Add(split);
+                                }
+                                // A short rear slice still needs its fork. Use the native rail
+                                // only as a material donor in that case.
+                                bool empty = split.triangles.Length == 0;
+                                if (empty && !left) continue;
+                                split = ArticulatedFrameClipper.FitJoints(empty ? mesh : split, toCar,
+                                    pinStations, piece, bearingZ, left, empty,
+                                    id == (int)WheelArrangementType.s2442 || id == (int)WheelArrangementType.s4444);
                                 articulatedMeshes.Add(split);
                             }
 #endif
+                            if(split.triangles.Length==0) continue;
                             var part=Object.Instantiate(source.gameObject,source.parent).transform;
                             part.name="[Rearranged "+owners[piece].label+" frame "+id+"] "+name;
                             part.GetComponent<MeshFilter>().sharedMesh=split;
@@ -856,6 +881,110 @@ namespace RearrangedS282
                 Face(y,z,x); Face(-y,-z,x);
                 Face(z,x,y); Face(-z,-x,y);
             }, " closed front frame");
+        }
+
+        // Bake into the cached split rails, so LOD, paint, steering and disposal
+        // follow the engine that owns each half. Pin stations run front to rear.
+        internal static Mesh FitJoints(Mesh rail, Matrix4x4 toCar, float[] pins, int piece,
+            float bearingZ, bool addHardware, bool donorOnly, bool lowPin)
+        {
+            var local = toCar.inverse;
+            var forward = toCar.transpose.MultiplyVector(Vector3.forward).normalized;
+            bool mirrored = toCar.determinant < 0f;
+            bool tongue = piece < pins.Length, fork = piece > 0;
+            var aft = local.MultiplyPoint3x4(Vector3.forward * (tongue ? pins[piece] + .115f : 0f));
+            var fore = local.MultiplyPoint3x4(Vector3.forward * (fork ? pins[piece - 1] - .115f : 0f));
+            return Rewrite(rail, (triangle, emit) =>
+            {
+                if (!donorOnly)
+                {
+                    IReadOnlyList<Vertex> section = triangle;
+                    if (tongue) section = ClipPolygon(section, aft, forward);
+                    if (fork && section.Count >= 3) section = ClipPolygon(section, fore, -forward);
+                    emit(section);
+                }
+                if (!addHardware) return;
+                addHardware = false;
+                void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+                {
+                    var normal = toCar.transpose.MultiplyVector(Vector3.Cross(b-a, c-a).normalized).normalized;
+                    var t = local.MultiplyVector(b-a).normalized;
+                    Vertex V(Vector3 p)
+                    {
+                        var v = triangle[0];
+                        v.position = local.MultiplyPoint3x4(p);
+                        v.normal = normal;
+                        v.tangent = new Vector4(t.x, t.y, t.z, mirrored ? -1f : 1f);
+                        return v;
+                    }
+                    emit(mirrored ? new[] { V(a), V(d), V(c), V(b) } : new[] { V(a), V(b), V(c), V(d) });
+                }
+                void Box(float x, float y, float z, float width, float height, float depth)
+                {
+                    var p = new Vector3(x,y,z);
+                    var u = Vector3.right * (.5f * width);
+                    var v = Vector3.up * (.5f * height);
+                    var w = Vector3.forward * (.5f * depth);
+                    void Pair(Vector3 a, Vector3 b, Vector3 c)
+                    {
+                        Face(p+a-b-c,p+a+b-c,p+a+b+c,p+a-b+c);
+                        Face(p-a-b-c,p-a-b+c,p-a+b+c,p-a+b-c);
+                    }
+                    Pair(u,v,w); Pair(v,w,u); Pair(w,u,v);
+                }
+                void Boss(float y, float z, float radius, float height)
+                {
+                    var p = new Vector3(0f,y,z);
+                    var h = Vector3.up * (.5f * height);
+                    var a = Vector3.right * radius;
+                    for (int i=1; i<=16; i++)
+                    {
+                        double angle = Math.PI * i / 8;
+                        var b = new Vector3((float)Math.Cos(angle),0f,(float)Math.Sin(angle)) * radius;
+                        Face(p+a-h,p+a+h,p+b+h,p+b-h);
+                        Face(p+h,p+b+h,p+a+h,p+h);
+                        Face(p-h,p+a-h,p+b-h,p-h);
+                        a = b;
+                    }
+                }
+                void Hinge(float z, bool isFork)
+                {
+                    float sign = isFork ? -1f : 1f;
+                    // The duplex rear cylinder bridge occupies y .659..1.066.
+                    float y = lowPin ? .475f : .78f;
+                    float seat = z + sign * .145f;
+                    Box(0f,y,seat,1.035f,.218f,.08f);
+                    foreach (float side in new[] { -.506f,.506f })
+                        Box(side,lowPin ? .644f : .782f,seat,.217f,lowPin ? .56f : .278f,.084f);
+                    void Lug(float level)
+                    {
+                        Box(0f,level,z+sign*.071f,.184f,.062f,.144f);
+                        // Recess the circular cheek slightly so its caps don't
+                        // fight the flat tongue where the two surfaces overlap.
+                        Boss(level,z,.092f,.060f);
+                    }
+                    if (isFork) { Lug(y-.074f); Lug(y+.074f); }
+                    else
+                    {
+                        Lug(y);
+                        Boss(y,z,.052f,.235f);
+                        foreach (float dy in new[] { -.128f,.128f })
+                            Boss(y+dy,z,.079f,.036f);
+                    }
+                }
+                if (fork) Hinge(pins[piece-1],true);
+                if (tongue) Hinge(pins[piece],false);
+                if (piece != 0) return;
+                // Leave a clear 520 mm centre passage for the swinging receiver.
+                Box(0f,.94f,bearingZ,.99f,.14f,.23f);
+                foreach (float x in new[] { -.32f,.32f })
+                {
+                    Box(x,1.305f,bearingZ,.12f,.61f,.16f);
+                    Box(x,1.04f,bearingZ,.15f,.08f,.19f);
+                    Box(x,1.57f,bearingZ,.14f,.07f,.18f);
+                    Box(x,1.63f,bearingZ,.14f,.06f,.19f);
+                }
+            }, " articulated bearings");
         }
 
         internal static Mesh SubdivideAtZ(Mesh source, IReadOnlyList<float> stations)

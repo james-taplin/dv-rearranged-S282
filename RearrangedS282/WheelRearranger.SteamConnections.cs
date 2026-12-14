@@ -161,8 +161,10 @@ namespace RearrangedS282
                 {
                     OpenFrameBoxForSteam(id);
                     Func<float, float> map = BodyLayout != null ? (Func<float, float>)BodyLayout.MapZ : z => z;
+                    bool girder = WheelArrangement.UsesArticulatedGirder(id);
                     steamBoilerSlab = ThreeCylinderBodyCut.AddSlab(loco, map(ThreeCylinderBodyCut.SlabRearBottomZ),
-                        map(ThreeCylinderBodyCut.SlabRearTopZ), map(ThreeCylinderBodyCut.SlabFrontZ), WheelArrangement.UsesArticulatedGirder(id));
+                        map(ThreeCylinderBodyCut.SlabRearTopZ), map(ThreeCylinderBodyCut.SlabFrontZ), girder,
+                        girder ? FrontBearingZ() : (float?)null);
                     Main.Logger.Log($"Steam connections: boiler slab z{map(ThreeCylinderBodyCut.SlabRearBottomZ):F2}..{map(ThreeCylinderBodyCut.SlabFrontZ):F2} on {steamBoilerSlab.Plates} body LOD(s).");
                 }
                 explosionMaterials?.Refresh(steamPresentation.Renderers);
@@ -183,8 +185,14 @@ namespace RearrangedS282
             float CarZ(float z) => loco.transform.InverseTransformPoint(steamBody.TransformPoint(new Vector3(0f, 1f, z))).z;
             float cutZ = CarZ(opening.CutZ);
             var plates = opening.Plates.Select(p => (CarZ(p.Rear), CarZ(p.Front))).ToList();
-            // Inspection build. Expose the pipes and webbing beneath the girder.
-            if (WheelArrangement.UsesArticulatedGirder(id)) plates.Clear();
+            // A steam-only opening can leave solid bodywork through the hinge and shoes.
+            // Keep the box behind the rearmost locomotive pin, including on a triplex.
+            if (WheelArrangement.UsesArticulatedGirder(id))
+            {
+                var first = ArticulatedMiddleRoot ?? articulatedFrontRoot;
+                cutZ = Mathf.Min(cutZ, BodyStationInCar(-first.localPosition.z) - .34f);
+                plates.Clear();
+            }
             steamFrameCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plates, trapezoids: true);
             if (steamFrameCut.Cut == 0) Main.Logger.Warning("Steam connections: the native frame box was not found to open for the articulated pipework (already opened or reshaped).");
             else Main.Logger.Log($"Steam connections: frame box opened ahead of z{cutZ:F3} on {steamFrameCut.Cut} body LOD(s); {steamFrameCut.Plates} trapezoid boiler support(s)" +

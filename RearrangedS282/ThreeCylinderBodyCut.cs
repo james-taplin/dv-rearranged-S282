@@ -98,7 +98,7 @@ namespace RearrangedS282
         // The rear end leans with it, a few centimetres inside. Sides stand 2 mm proud of the frame box.
         internal const float SlabHalfWidth = BoxHalfWidth + .002f;
 
-        internal static Result AddSlab(TrainCar car, float rear, float rearTop, float front, bool girder = false)
+        internal static Result AddSlab(TrainCar car, float rear, float rearTop, float front, bool girder = false, float? bearingZ = null)
         {
             var result = new Result();
             var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
@@ -110,7 +110,7 @@ namespace RearrangedS282
                 var filter = root != null ? root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_body") : null;
                 var original = filter != null ? filter.sharedMesh : null;
                 if (original == null || !original.isReadable) continue;
-                var copy = Slab(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, rear, rearTop, front, girder);
+                var copy = Slab(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, rear, rearTop, front, girder, bearingZ);
                 if (copy == null) continue;
                 filter.sharedMesh = copy;
                 result.Plates++;
@@ -119,7 +119,7 @@ namespace RearrangedS282
             return result;
         }
 
-        private static Mesh Slab(Mesh source, Matrix4x4 toCar, float rear, float rearTop, float front, bool girder)
+        private static Mesh Slab(Mesh source, Matrix4x4 toCar, float rear, float rearTop, float front, bool girder, float? bearingZ)
         {
             var vertices = source.vertices;
             // The frame box's side wall gives the finish (the cut keeps its rear part on every layout).
@@ -157,7 +157,7 @@ namespace RearrangedS282
             var faces = new List<int>(source.GetTriangles(sub));
             var toMesh = toCar.inverse;
             var normalToMesh = toCar.transpose;
-            foreach (var quad in SlabQuads(rear, rearTop, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized))
+            foreach (var quad in SlabQuads(rear, rearTop, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized, bearingZ))
             {
                 var tangent = toMesh.MultiplyVector(Mathf.Abs(quad.CarNormal.x) > .5f ? Vector3.forward : Vector3.right).normalized;
                 int start = list.Count;
@@ -184,7 +184,7 @@ namespace RearrangedS282
             return copy;
         }
 
-        internal static List<PlateQuad> SlabQuads(float rear, float rearTop, float front, Func<Vector3, Vector3> toMesh, Func<Vector3, Vector3> normalToMesh)
+        internal static List<PlateQuad> SlabQuads(float rear, float rearTop, float front, Func<Vector3, Vector3> toMesh, Func<Vector3, Vector3> normalToMesh, float? bearingZ = null)
         {
             var quads = new List<PlateQuad>();
             void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 carNormal)
@@ -205,6 +205,18 @@ namespace RearrangedS282
                 new Vector3(0f, rearTop - rear, SlabBottom - SlabTop).normalized);
             Quad(P(-w, SlabBottom, toe), P(w, SlabBottom, toe), P(w, SlabTop, front), P(-w, SlabTop, front),
                 new Vector3(0f, -SlabSlope, SlabTop - SlabBottom).normalized);
+            if (bearingZ.HasValue)
+            {
+                // Fixed wear plate. Its top is seated inside the slab, the shoes
+                // on the moving front frame run against its underside at y 1.66.
+                float a = bearingZ.Value - .36f, b = bearingZ.Value + .36f;
+                const float x = .51f, y = 1.66f, top = SlabBottom;
+                Quad(P(-x,y,a), P(x,y,a), P(x,y,b), P(-x,y,b), Vector3.down);
+                foreach (float side in new[] { -x, x })
+                    Quad(P(side,y,a), P(side,top,a), P(side,top,b), P(side,y,b), Vector3.right * Math.Sign(side));
+                foreach (float end in new[] { a, b })
+                    Quad(P(-x,y,end), P(-x,top,end), P(x,top,end), P(x,y,end), end == a ? Vector3.back : Vector3.forward);
+            }
             return quads;
         }
 
