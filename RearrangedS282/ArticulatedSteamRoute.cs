@@ -52,6 +52,7 @@ namespace RearrangedS282
             internal Vector3? MiddlePin;
             internal Vector3[] NeckStart = new Vector3[2], NeckDirection = new Vector3[2]; // index 0 left (-X), 1 right
             // Native body z -> presented body z (BodyLengthLayout.MapZ); identity on the stock body.
+            // The route's own frame stations (pedestal windows) do not use it: that frame never moves.
             internal Func<float, float> MapZ;
         }
 
@@ -418,11 +419,14 @@ namespace RearrangedS282
             }
         }
 
-        // Native pedestal frame inside the bar frames (s282a_body island, |x| .168..45, z2.48..8.72;
-        // body-length layouts stretch it with the boiler): solid from the frame bottom to its top
+        // Native pedestal frame inside the bar frames (s282a_body island, |x| .168..45, z2.48..8.72):
+        // solid from the frame bottom to its top
         // rail (y1.55..1.63) at the stock axle pedestals, open below the rail between them. The
         // axle slots inside each pedestal pair carry the native spring hangers, so only the
-        // openings between pairs are used. Native (stock body) car z.
+        // openings between pairs are used. Native car z on every body: body-length layouts keep this
+        // island in place (BodyLengthMesh.FixedChassis) or, on girder layouts, drop it
+        // (TurbineBodyFit.IsInboardDriverSuspension), so the windows are never mapped. Mapping them
+        // moved them up to 2.6 m back on the 2-10-10-2 (James's stretched curve lab, 14 Dec 2026).
         internal static readonly (float Rear, float Front)[] PedestalWindows = { (3.65f, 4.30f), (5.20f, 5.85f), (6.75f, 7.55f) };
         // Axle slots inside each pedestal pair (leg faces measured on the runtime LOD0 body). The
         // native spring hangers in them belong to the relocated suspension parts, so they are
@@ -433,14 +437,13 @@ namespace RearrangedS282
         // pedestal frame through an opening.
         internal static bool PedestalCrossing(Input input, float wanted, float half, float slotHalf, float earliest, float latest, out float z, out bool slot)
         {
-            var map = input.MapZ ?? (v => v);
             z = wanted; slot = false;
             foreach (var (openings, h) in new[] { (PedestalWindows, half), (PedestalSlots, slotHalf) })
             {
                 float best = float.PositiveInfinity;
                 foreach (var (rear, front) in openings)
                 {
-                    float lo = Math.Max(map(rear) + h, earliest), hi = Math.Min(map(front) - h, latest);
+                    float lo = Math.Max(rear + h, earliest), hi = Math.Min(front - h, latest);
                     if (lo > hi) continue;
                     float c = Math.Max(lo, Math.Min(hi, wanted));
                     if (Math.Abs(c - wanted) < best) { best = Math.Abs(c - wanted); z = c; }

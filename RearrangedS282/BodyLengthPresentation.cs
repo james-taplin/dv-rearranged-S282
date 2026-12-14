@@ -484,7 +484,21 @@ namespace RearrangedS282
         }
         private Mesh WarpGlass(TrainCar car,MeshFilter filter,Mesh source,bool wide,bool fatFellow)
         {
-            var mesh=source.isReadable?Object.Instantiate(source):MeshFinder.Instance.ReadableRetargetMesh(source);
+            // A lamp kit may name the native glass (s282_headlight_glass, GPU-only) as its custom mesh:
+            // read it with the body exporter, as the 2-2-2 does, never the rod exporter, and copy the
+            // cached result. Glass is presentation only: an unreadable one stays unfitted rather than
+            // refusing the whole body conversion (James's 3.2.3 structural run, L-029, 14 Dec 2026).
+            Mesh mesh;
+            if(source.isReadable)mesh=Object.Instantiate(source);
+            else
+            {
+                try{mesh=Object.Instantiate(MeshFinder.Instance.ReadableBodyMesh(source));}
+                catch(InvalidOperationException error)
+                {
+                    Main.Logger?.Log("Body length: headlight glass "+source.name+" left at its stock place ("+error.Message+").");
+                    return null;
+                }
+            }
             var vertices=mesh.vertices;
             var toCar=car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
             var toLocal=toCar.inverse;

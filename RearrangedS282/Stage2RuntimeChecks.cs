@@ -264,9 +264,16 @@ namespace RearrangedS282
             // (ArticulatedFrameClipper.AllowedFrameEndGap). A lengthened body
             // stretches the frame past the hinge, giving the normal rear slice.
             bool compactStockFrame = (id == 47 || id == 46) && ((float?)row["bodyFrameStretchM"] ?? 0f) <= 0f;
+            // Girder layouts still give that empty rear slice its fork on the left rail
+            // (4d28280a, ArticulatedFrameClipper.FitJoints donorOnly): one piece, not none.
+#if B99_TURBINE_TRIAL
+            int compactRearPieces = WheelArrangement.UsesArticulatedGirder(id) ? 1 : 0;
+#else
+            int compactRearPieces = 0;
+#endif
             if ((int?)row["frontFramePieces"] != (articulated ? 2 : 0) ||
                 (int?)row["middleFramePieces"] != (triplex ? 2 : 0) ||
-                (int?)row["rearFramePieces"] != (articulated && !compactStockFrame ? 2 : 0))
+                (int?)row["rearFramePieces"] != (!articulated ? 0 : compactStockFrame ? compactRearPieces : 2))
                 throw new InvalidOperationException("Visible bar-frame pieces disagree with the selected engine groups.");
             if (id != 33 && (int?)row["activeLocomotiveEngines"] != (triplex ? 3 : articulated ? 2 : 1))
                 throw new InvalidOperationException("Active locomotive engine count disagrees with the selected arrangement.");
