@@ -151,6 +151,11 @@ for r in np.unique(island):
 box &= ~excluded
 # Other vertical native ironwork between |x| .2 and .53 below the running gear: the main frames.
 frames = (~excluded) & (~box) & (((np.abs(nrm[:, 0]) > .95) | (np.abs(nrm[:, 2]) > .95)) & (np.abs(cen[:, 0]) > .2) & (np.abs(cen[:, 0]) < .53) & (cen[:, 1] < 1.7))
+# The bar frames themselves (s282a_frame_left/right: one island each, |x| .17..45, z2.5..8.7). In game
+# they are the rails split between the engines; count them whole as frames, not boiler/body.
+for r in np.unique(island):
+    m = island == r; t = tri[m].reshape(-1, 3); lo, hi = t.min(0), t.max(0)
+    if hi[2] - lo[2] > 5 and min(abs(lo[0]), abs(hi[0])) > .15 and max(abs(lo[0]), abs(hi[0])) < .47 and lo[0] * hi[0] > 0 and hi[1] < 2: frames |= m & ~excluded & ~box
 fixed_forward = [('boiler/body', tri[~excluded & ~box & ~frames]), ('native main frames', tri[frames])] + list(named_fixed.items())
 box_tri = tri[box]
 
@@ -171,8 +176,12 @@ def plate_tris(z0, z1):
     return np.asarray(out, float).reshape(-1, 3, 3)
 
 def case_fixed(case):
-    o = case.get('frameOpening') or {}
+    o = dict(case.get('frameOpening') or {})
+    if case['id'] in GIRDER_IDS and o.get('open'):
+        # 4d28280a: keep the box behind the rearmost locomotive pin, no support plates.
+        o['cutZ'] = min(o['cutZ'], min(girder_pins(case)) - .34); o['plates'] = []
     fixed = fixed_forward if case['id'] not in NATIVE_PUMP_IDS and '--native-pump' not in sys.argv else [(n, native_pump.get(n, t)) for n, t in fixed_forward]
+    fixed = fixed + slab_tris(case)
     if not o.get('open'): return fixed + [('native frame box', box_tri)]
     kept = box_tri[box_tri[:, :, 2].max(1) <= o['cutZ'] + .005]
     # The runtime cut collapses the box onto cutZ: its front faces close the section there.
@@ -273,6 +282,88 @@ def rail_lines(pose):
 def owner_of_curve(name):
     return owner_of(name)
 
+# ---- 4d28280a girder hardware (ArticulatedFrameClipper.FitJoints, ThreeCylinderBodyCut.SlabQuads)
+GIRDER_IDS = {31, 32, 37, 38, 40, 41, 42, 43, 45, 46, 47, 52, 55}   # UsesArticulatedGirder (not 50 Little Boy)
+LOW_PIN_IDS = {31, 32}
+SLAB_BOTTOM, SLAB_TOP, SLAB_REAR_BOTTOM, SLAB_REAR_TOP, SLAB_FRONT, SLAB_SLOPE, SLAB_HALF = 1.70, 1.92, 2.50, 2.62, 9.05, .28, .519
+
+def box_tris(x, y, z, w, h, d):
+    lo, hi = np.array([x - w / 2, y - h / 2, z - d / 2]), np.array([x + w / 2, y + h / 2, z + d / 2])
+    c = np.array([[lo[0] if i & 1 == 0 else hi[0], lo[1] if i & 2 == 0 else hi[1], lo[2] if i & 4 == 0 else hi[2]] for i in range(8)])
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return np.array([[c[a], c[b], c[e]] for a, b, e, f in quads] + [[c[a], c[e], c[f]] for a, b, e, f in quads])
+
+def boss_tris(y, z, radius, height, sides=16):
+    out = []
+    ring = [np.array([np.cos(a) * radius, 0, np.sin(a) * radius]) for a in np.linspace(0, 2 * np.pi, sides, endpoint=False)]
+    lo, hi = np.array([0, y - height / 2, z]), np.array([0, y + height / 2, z])
+    for k in range(sides):
+        a, b = ring[k], ring[(k + 1) % sides]
+        out += [[lo + a, hi + a, hi + b], [lo + a, hi + b, lo + b], [hi, hi + a, hi + b], [lo, lo + b, lo + a]]
+    return np.array(out)
+
+def front_bearing_z(case):
+    """WheelRearranger.FrontBearingZ: between the middle front drivers, or 390 mm ahead of a single driver."""
+    last = len(case['railNodes']) - 2
+    pins = [z for z in [case['pinZ'], case['middlePinZ']] if z is not None]
+    axles = sorted(z for z, e in zip(case['samples'], case['engineOf']) if e == last and all(abs(z - p) > 1e-3 for p in pins))
+    gap = len(axles) // 2
+    return axles[0] + .39 if gap == 0 else (axles[gap - 1] + axles[gap]) / 2
+
+def girder_pins(case):
+    return sorted([z for z in [case['pinZ'], case['middlePinZ']] if z is not None], reverse=True)   # front to rear
+
+def girder_hardware(case):
+    """Per engine role: (label, triangles) in the straight car frame. Pieces run front to rear;
+    each piece carries the tongue of the pin behind it and the fork of the pin ahead."""
+    if case['id'] not in GIRDER_IDS: return {}
+    pins = girder_pins(case); low = case['id'] in LOW_PIN_IDS
+    roles = ['front', 'middle', 'rear'] if case['triplex'] else ['front', 'rear']
+    out = {r: [] for r in roles}
+    def hinge(z, fork, k):
+        sign = -1 if fork else 1; y = .475 if low else .78; seat = z + sign * .145
+        parts = [box_tris(0, y, seat, 1.035, .218, .08)]
+        parts += [box_tris(side, .644 if low else .782, seat, .217, .56 if low else .278, .084) for side in (-.506, .506)]
+        def lug(level): return [box_tris(0, level, z + sign * .071, .184, .062, .144), boss_tris(level, z, .092, .060)]
+        if fork: parts += lug(y - .074) + lug(y + .074)
+        else: parts += lug(y) + [boss_tris(y, z, .052, .235)] + [boss_tris(y + dy, z, .079, .036) for dy in (-.128, .128)]
+        return (f"girder {'fork' if fork else 'tongue'} pin{k + 1}", np.concatenate(parts))
+    for piece, role in enumerate(roles):
+        if piece > 0: out[role].append(hinge(pins[piece - 1], True, piece - 1))
+        if piece < len(pins): out[role].append(hinge(pins[piece], False, piece))
+    bz = front_bearing_z(case)
+    parts = [box_tris(0, .94, bz, .99, .14, .23)]
+    for x in (-.32, .32):
+        parts += [box_tris(x, 1.305, bz, .12, .61, .16), box_tris(x, 1.04, bz, .15, .08, .19), box_tris(x, 1.57, bz, .14, .07, .18)]
+    out['front'].append(('girder bearing post', np.concatenate(parts)))
+    out['front'].append(('girder bearing shoes', np.concatenate([box_tris(x, 1.63, bz, .14, .06, .19) for x in (-.32, .32)])))
+    return out
+
+def slab_tris(case):
+    """Boiler slab on every articulated, and the girder wear plate (its underside at y1.66)."""
+    w, rear, rt, front = SLAB_HALF, SLAB_REAR_BOTTOM, SLAB_REAR_TOP, SLAB_FRONT; toe = front - SLAB_SLOPE
+    P = lambda x, y, z: np.array([x, y, z], float)
+    quads = [[P(sd * w, SLAB_BOTTOM, rear), P(sd * w, SLAB_TOP, rt), P(sd * w, SLAB_TOP, front), P(sd * w, SLAB_BOTTOM, toe)] for sd in (-1, 1)]
+    quads += [[P(-w, SLAB_BOTTOM, rear), P(w, SLAB_BOTTOM, rear), P(w, SLAB_BOTTOM, toe), P(-w, SLAB_BOTTOM, toe)],
+              [P(-w, SLAB_TOP, rt), P(w, SLAB_TOP, rt), P(w, SLAB_TOP, front), P(-w, SLAB_TOP, front)],
+              [P(-w, SLAB_BOTTOM, rear), P(w, SLAB_BOTTOM, rear), P(w, SLAB_TOP, rt), P(-w, SLAB_TOP, rt)],
+              [P(-w, SLAB_BOTTOM, toe), P(w, SLAB_BOTTOM, toe), P(w, SLAB_TOP, front), P(-w, SLAB_TOP, front)]]
+    q = lambda qs: np.array([[a, b, c] for a, b, c, d in qs] + [[a, c, d] for a, b, c, d in qs])
+    out = [('boiler slab', q(quads))]
+    if case['id'] in GIRDER_IDS:
+        bz = front_bearing_z(case); a, b = bz - .36, bz + .36
+        out.append(('wear plate', box_tris(0, (1.66 + SLAB_BOTTOM) / 2, bz, 1.02, SLAB_BOTTOM - 1.66, .72)))
+    return out
+
+def shoe_margin(case, pose):
+    """Least distance (m) of a posed shoe pad corner inside the wear plate edge; negative = off the plate."""
+    if case['id'] not in GIRDER_IDS: return None
+    rest = matrix(case['poses'][0]['engines']['front']); cur = matrix(pose['engines']['front'])
+    bz = front_bearing_z(case)
+    pads = np.concatenate([box_tris(x, 1.63, bz, .14, .06, .19) for x in (-.32, .32)]).reshape(-1, 3)
+    p = apply(pads, rest, cur)
+    return float(min((.51 - np.abs(p[:, 0])).min(), (.36 - np.abs(p[:, 2] - bz)).min()))
+
 def case_obstacles(case):
     s = case['scale']; engine_obstacles = {}
     pins = sorted(x for x in [case['pinZ'], case['middlePinZ']] if x is not None)
@@ -290,6 +381,8 @@ def case_obstacles(case):
             if m[:, :, 2].max() < lo + .1 or m[:, :, 2].min() > hi - .1: continue
             items.append((name.replace('get', '').replace('Mesh', ''), m))
         engine_obstacles[role] = items
+    for role, items in girder_hardware(case).items():
+        engine_obstacles.setdefault(role, []).extend(items)
     return engine_obstacles
 
 def posed_scene(case, pose, engine_obstacles):
@@ -385,6 +478,20 @@ def analyse_pose(case, pose, engine_obstacles):
             if label in ('boiler/body',) and a_owner in ('body', 'rear'): continue
             hit = crossings(a, obstacle)
             if len(hit): found.append(dict(part=f'{a_owner} casing {"R" if a_side > 0 else "L"}', obstacle=label, count=len(hit), at=hit[:40].round(3).tolist()))
+    # 4d28280a girder hardware against the fixed body and the other engines' parts. The
+    # rails it is baked into are the native main frames here; fork and tongue of one pin
+    # interlock; the shoes run on the wear plate (see shoe margin).
+    for role, label, m in iron:
+        if not label.startswith('girder'): continue
+        for flabel, obstacle in case_fixed(case):
+            if flabel in ('native main frames',) or (flabel == 'wear plate' and 'shoes' in label): continue
+            hit = crossings(m, obstacle)
+            if len(hit): found.append(dict(part=f'{role} {label}', obstacle=flabel, count=len(hit), at=hit[:40].round(3).tolist()))
+        for orole, olabel, om in iron:
+            if orole == role or (olabel.startswith('girder') and olabel.split()[-1] == label.split()[-1] and 'bearing' not in label + olabel): continue
+            if olabel.startswith('girder') and (orole, olabel) < (role, label): continue
+            hit = crossings(m, om)
+            if len(hit): found.append(dict(part=f'{role} {label}', obstacle=f'{orole} {olabel}', count=len(hit), at=hit[:40].round(3).tolist()))
     return split_owner_hits(found, case, pose)
 
 COLOURS = {'body': (205, 207, 210), 'fixed': (184, 187, 192), 'iron': (128, 120, 108), 'casing': (150, 154, 160),
@@ -415,7 +522,9 @@ def render_case(case, results, engine_obstacles, outdir):
     for tag, pi in picks:
         pose = poses[pi]; found = results[pi]
         pipes, casings, iron = posed_scene(case, pose, engine_obstacles)
-        groups = [(body_ctx, COLOURS['body'])] + [(t, COLOURS['fixed']) for _, t in case_fixed(case)[1:]]
+        fixed_now = case_fixed(case)[1:]
+        groups = [(body_ctx, COLOURS['body'])] + [(t, COLOURS['fixed']) for _, t in fixed_now]
+        slab_ids = {id(t) for n, t in fixed_now if n == 'boiler slab'}
         groups += [(m, COLOURS['iron']) for _, _, m in iron] + [(c, COLOURS['casing']) for _, _, c in casings]
         groups += [(p, COLOURS['moving'] if o == 'moving' else COLOURS['neck'] if o == 'neck' else COLOURS['pipe']) for _, o, p in pipes]
         pairs = sorted({(f['part'], f['obstacle']) for f in found})
@@ -434,7 +543,8 @@ def render_case(case, results, engine_obstacles, outdir):
         for label, cam, up, keep, fit, h in strips:
             draw.text((16, y), label, font=small, fill=(40, 44, 48))
             rails = rail_lines(pose) if abs(cam[1]) > .5 else []
-            draw_view(draw, [(keep(t), c) for t, c in groups], cam, up, fit, (10, y + 30), (W - 20, h), marks, rails, small)
+            plan_above = cam[1] > .5
+            draw_view(draw, [(keep(t), c) for t, c in groups if not (plan_above and id(t) in slab_ids)], cam, up, fit, (10, y + 30), (W - 20, h), marks, rails, small)
             y += h + 40
         for k, (a, b) in enumerate(pairs):
             draw.text((16 + (k % 2) * 1480, y + 10 + (k // 2) * 34), f"{k + 1}. {a}  x  {b}", font=small, fill=(170, 20, 20))
@@ -486,7 +596,7 @@ def run_case(args):
     results = [analyse_pose(case, pose, engine_obstacles) for pose in case['poses']]
     if do_render: render_case(case, results, engine_obstacles, outdir)
     return case['id'], case['name'], [dict(pose=p['pose'], radius=p['radius'], where=p['where'], engineYawDeg=p['engineYawDeg'], railErrorMm=p['railErrorMm'],
-                                           slips=p['slips'], contacts=r) for p, r in zip(case['poses'], results)]
+                                           slips=p['slips'], shoeMarginM=shoe_margin(case, p), contacts=r) for p, r in zip(case['poses'], results)]
 
 def band(radius):
     return 'straight' if radius == 0 else f'R{radius:.0f}'
@@ -507,6 +617,10 @@ if __name__ == '__main__':
                 e['radii'].add(p['radius']); e['poses'] += 1
                 if c['count'] > e['worst']: e['worst'], e['worstPose'] = c['count'], p['pose']
         lines += [f'## {cid} {name}', '']
+        margins = [(p['shoeMarginM'], p['pose']) for p in poses if p.get('shoeMarginM') is not None]
+        if margins:
+            m, where = min(margins)
+            lines += [f'Bearing shoes: least margin inside the wear plate edge {m * 1000:.0f} mm ({where}).', '']
         if not pairs: lines += ['No crossings in any pose.', '']; continue
         radii = sorted({p['radius'] for p in poses}, key=lambda r: (r != 0, -r))
         lines += ['| Part | Against | ' + ' | '.join(band(r) for r in radii) + ' | Worst pose |', '|---|---|' + '---|' * len(radii) + '---|']
