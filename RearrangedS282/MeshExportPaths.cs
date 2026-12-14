@@ -31,7 +31,12 @@ namespace RearrangedS282
             ExportDirectory = Path.Combine(ModDirectory, "assets");
         }
 
-        internal ProcessStartInfo CreateStartInfo(string meshName)
+        // UMM's Mods folder: other mods' Car Changer bundles (<mod>/change_bundle) live beside ours.
+        internal string ModsDirectory => Directory.GetParent(ModDirectory).FullName;
+
+        internal ProcessStartInfo CreateStartInfo(string meshName) => CreateStartInfo(meshName, Resources, ExportDirectory);
+
+        internal ProcessStartInfo CreateStartInfo(string meshName, string source, string exportDirectory)
         {
             if (string.IsNullOrWhiteSpace(meshName) || meshName.Any(c => !(char.IsLetterOrDigit(c) || c == '_')))
                 throw new ArgumentException("Invalid native mesh export name.", nameof(meshName));
@@ -41,12 +46,13 @@ namespace RearrangedS282
                     string.Join(", ", missing) + ". Reinstall the complete Nexus ZIP through UMM, including the " +
                     ToolFolder + " folder. If files disappear after extraction, check antivirus quarantine history.",
                     Path.Combine(ToolDirectory, missing[0]));
-            if (!File.Exists(Resources))
-                throw new FileNotFoundException("Cannot find the running Derail Valley installation's native mesh resources.", Resources);
-            Directory.CreateDirectory(ExportDirectory);
+            if (!File.Exists(source))
+                throw new FileNotFoundException(source == Resources ? "Cannot find the running Derail Valley installation's native mesh resources."
+                    : "Cannot find the mesh source " + source + ".", source);
+            Directory.CreateDirectory(exportDirectory);
             return new ProcessStartInfo {
                 FileName = Executable, WorkingDirectory = ToolDirectory,
-                Arguments = "\"" + Resources + "\" -o \"" + ExportDirectory + "\" -t mesh --filter-by-name \"" + meshName + "\"",
+                Arguments = "\"" + source + "\" -o \"" + exportDirectory + "\" -t mesh --filter-by-name \"" + meshName + "\"",
                 CreateNoWindow = true, UseShellExecute = false
             };
         }

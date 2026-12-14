@@ -45,24 +45,7 @@ namespace RearrangedS282
                 throw new InvalidOperationException("Unmeasured unreadable body mesh: "+name);
             if(bodyExports.TryGetValue(name,out var cached))return cached;
             generateMeshFromGameFiles(name);
-            var readable=new OBJLoader().Load(Path.Combine(exportPathFull,name+".obj"));
-            if(readable==null||!readable.isReadable||readable.vertexCount==0)
-                throw new InvalidOperationException("Native body export is unavailable: "+name);
-            // The exporter writes one OBJ triangle per native triangle. Index counts and
-            // bounds remain available on the GPU-only native mesh, so a truncated or
-            // foreign export is refused here instead of becoming a partial collider.
-            long nativeIndices=0,exportIndices=0;
-            for(int s=0;s<mesh.subMeshCount;s++)nativeIndices+=mesh.GetIndexCount(s);
-            for(int s=0;s<readable.subMeshCount;s++)exportIndices+=readable.GetIndexCount(s);
-            if(exportIndices!=nativeIndices)
-            {UnityEngine.Object.Destroy(readable);throw new InvalidOperationException("Native body export "+name+" has "+exportIndices/3+" triangles; the game mesh has "+nativeIndices/3+".");}
-            // Restore AssetStudio's X reflection while retaining imported hard
-            // edge normals and UVs. Never change the production Read/Write flag.
-            var vv=readable.vertices;for(int i=0;i<vv.Length;i++)vv[i].x=-vv[i].x;readable.vertices=vv;
-            var nn=readable.normals;for(int i=0;i<nn.Length;i++)nn[i].x=-nn[i].x;readable.normals=nn;
-            for(int s=0;s<readable.subMeshCount;s++)
-            {var tt=readable.GetTriangles(s);for(int i=0;i<tt.Length;i+=3){int t=tt[i];tt[i]=tt[i+2];tt[i+2]=t;}readable.SetTriangles(tt,s);}
-            readable.RecalculateTangents();readable.RecalculateBounds();
+            var readable=LoadExport(Path.Combine(exportPathFull,name+".obj"),mesh,"Native body export "+name);
             // Every vertex of the two player/item contact exports is referenced, so their
             // bounds must equal the native mesh's (measured 30 Nov 2026).
             if(name=="s282_body_player_collider"||name=="s282_body_item_collider")
@@ -73,6 +56,81 @@ namespace RearrangedS282
             }
             readable.name=name;
             UnityEngine.Object.DontDestroyOnLoad(readable);bodyExports.Add(name,readable);return readable;
+        }
+
+        // Load one AssetStudio OBJ as a readable copy of a GPU-only mesh, or refuse it.
+        private static Mesh LoadExport(string path,Mesh mesh,string label)
+        {
+            var readable=File.Exists(path)?new OBJLoader().Load(path):null;
+            if(readable==null||!readable.isReadable||readable.vertexCount==0)
+                throw new InvalidOperationException(label+" is unavailable.");
+            // The exporter writes one OBJ triangle per native triangle. Index counts and
+            // bounds remain available on the GPU-only native mesh, so a truncated or
+            // foreign export is refused here instead of becoming a partial collider.
+            long nativeIndices=0,exportIndices=0;
+            for(int s=0;s<mesh.subMeshCount;s++)nativeIndices+=mesh.GetIndexCount(s);
+            for(int s=0;s<readable.subMeshCount;s++)exportIndices+=readable.GetIndexCount(s);
+            if(exportIndices!=nativeIndices)
+            {UnityEngine.Object.Destroy(readable);throw new InvalidOperationException(label+" has "+exportIndices/3+" triangles; the game mesh has "+nativeIndices/3+".");}
+            // Restore AssetStudio's X reflection while retaining imported hard
+            // edge normals and UVs. Never change the production Read/Write flag.
+            var vv=readable.vertices;for(int i=0;i<vv.Length;i++)vv[i].x=-vv[i].x;readable.vertices=vv;
+            var nn=readable.normals;for(int i=0;i<nn.Length;i++)nn[i].x=-nn[i].x;readable.normals=nn;
+            for(int s=0;s<readable.subMeshCount;s++)
+            {var tt=readable.GetTriangles(s);for(int i=0;i<tt.Length;i+=3){int t=tt[i];tt[i]=tt[i+2];tt[i+2]=t;}readable.SetTriangles(tt,s);}
+            readable.RecalculateTangents();readable.RecalculateBounds();
+            return readable;
+        }
+
+        // Other mods' meshes (Car Changer lamp kits: S282 Extra Lamps ships its own 294-triangle
+        // s282_headlight_glass in S282ExtraLamps/change_bundle) are GPU-only too. Read the game's own
+        // mesh when it is that, else the installed <mod>/change_bundle whose export matches this mesh's
+        // index count, submeshes and bounds. Once per mesh per session; a miss is remembered.
+        private readonly Dictionary<Mesh,Mesh> addOnExports=new Dictionary<Mesh,Mesh>();
+        internal Mesh ReadableAddOnMesh(Mesh mesh)
+        {
+            if(mesh==null)throw new ArgumentNullException(nameof(mesh));
+            if(mesh.isReadable)return mesh;
+            string name=mesh.name.Replace(" Instance","").Replace("(Clone)","").Trim();
+            if(addOnExports.TryGetValue(mesh,out var known))
+                return known!=null?known:throw new InvalidOperationException("No installed mesh source matches "+name+".");
+            var refusals=new List<string>();
+            try
+            {
+                var native=ReadableBodyMesh(mesh);
+                addOnExports.Add(mesh,native);return native;
+            }
+            catch(Exception error) when(error is InvalidOperationException||error is IOException){refusals.Add(error.Message);}
+            if(name.Length!=0&&name.All(c=>char.IsLetterOrDigit(c)||c=='_')&&Directory.Exists(exportPaths.ModsDirectory))
+                foreach(var bundle in Directory.GetDirectories(exportPaths.ModsDirectory).OrderBy(d=>d,StringComparer.OrdinalIgnoreCase)
+                    .Select(d=>Path.Combine(d,"change_bundle")).Where(File.Exists))
+                {
+                    string mod=Path.GetFileName(Path.GetDirectoryName(bundle));
+                    string folder=Path.Combine(exportPathFull,"add-ons",mod,name);
+                    Mesh readable=null;
+                    try
+                    {
+                        if(Directory.Exists(folder))Directory.Delete(folder,true);
+                        runExporter(exportPaths.CreateStartInfo(name,bundle,folder));
+                        // Bundle exports are grouped by container path (assets/carchanger/<kit>/name.obj).
+                        var found=Directory.Exists(folder)?Directory.GetFiles(folder,name+".obj",SearchOption.AllDirectories):new string[0];
+                        if(found.Length!=1)throw new InvalidOperationException(mod+" has "+found.Length+" meshes named "+name+".");
+                        readable=LoadExport(found[0],mesh,mod+" export of "+name);
+                        var a=readable.bounds;var b=mesh.bounds;
+                        if(readable.subMeshCount!=mesh.subMeshCount||(a.center-b.center).magnitude>.005f||(a.size-b.size).magnitude>.005f)
+                            throw new InvalidOperationException(mod+" export of "+name+" differs from the loaded mesh ("+a+" against "+b+").");
+                    }
+                    catch(Exception error) when(error is InvalidOperationException||error is IOException||error is UnauthorizedAccessException)
+                    {
+                        if(readable!=null)UnityEngine.Object.Destroy(readable);
+                        refusals.Add(error.Message);continue;
+                    }
+                    readable.name=name;UnityEngine.Object.DontDestroyOnLoad(readable);
+                    Main.Logger.Log("Read "+name+" from "+mod+"/change_bundle for body fitting.");
+                    addOnExports.Add(mesh,readable);return readable;
+                }
+            addOnExports.Add(mesh,null);
+            throw new InvalidOperationException("No installed mesh source matches "+name+": "+string.Join("; ",refusals));
         }
 #endif
 
@@ -303,7 +361,12 @@ namespace RearrangedS282
 				catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 				{ Main.Logger.Warning("Could not remove the earlier mesh export " + stale + ": " + ex.Message); }
 			}
-			using var process = new System.Diagnostics.Process { StartInfo = exportPaths.CreateStartInfo(meshName) };
+			runExporter(exportPaths.CreateStartInfo(meshName));
+		}
+
+		private static void runExporter(System.Diagnostics.ProcessStartInfo start)
+		{
+			using var process = new System.Diagnostics.Process { StartInfo = start };
 			try { process.Start(); }
 			catch (Win32Exception ex)
 			{

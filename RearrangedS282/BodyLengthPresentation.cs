@@ -484,15 +484,16 @@ namespace RearrangedS282
         }
         private Mesh WarpGlass(TrainCar car,MeshFilter filter,Mesh source,bool wide,bool fatFellow)
         {
-            // A lamp kit may name the native glass (s282_headlight_glass, GPU-only) as its custom mesh:
-            // read it with the body exporter, as the 2-2-2 does, never the rod exporter, and copy the
-            // cached result. Glass is presentation only: an unreadable one stays unfitted rather than
-            // refusing the whole body conversion (James's 3.2.3 structural run, L-029, 14 Dec 2026).
+            // Lamp kits load GPU-only glass: S282 Extra Lamps ships its own 294-triangle mesh under the
+            // native name s282_headlight_glass. Read it from the game or the kit's change_bundle
+            // (MeshFinder.ReadableAddOnMesh) and copy the cached result. Glass is presentation only: an
+            // unreadable one stays unfitted rather than refusing the whole body conversion (James's
+            // 3.2.3 structural run, L-029, 14 Dec 2026).
             Mesh mesh;
             if(source.isReadable)mesh=Object.Instantiate(source);
             else
             {
-                try{mesh=Object.Instantiate(MeshFinder.Instance.ReadableBodyMesh(source));}
+                try{mesh=Object.Instantiate(MeshFinder.Instance.ReadableAddOnMesh(source));}
                 catch(InvalidOperationException error)
                 {
                     Main.Logger?.Log("Body length: headlight glass "+source.name+" left at its stock place ("+error.Message+").");
