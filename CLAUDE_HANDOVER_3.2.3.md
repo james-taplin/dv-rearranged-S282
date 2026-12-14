@@ -1,3 +1,17 @@
+## 14 December 2026 - compound outboard steam swing, build and commit only
+
+James held installation. Installed mod remains the forward compressor ZIP (70a63354...). James's 2-10-10-2 (L-040) screenshots on a tight curve showed the outboard live-steam elbow parted from the HP cylinder. Cause: since 3.2.2 EngineSteer.PlaceRear yaws and shifts the rear engine root under the boiler every frame. The rear chest manifold rides on that root while the fixed run was body-owned. The rear engine is unhinged, but it still moves relative to the boiler.
+
+ArticulatedSteamRoute.SwingFixedRun, compound layouts only (37, 41, 42, 43, 45, 46, 52): neck and turn stay on the boiler. A ball just behind the smokebox collar carries the existing swinging slip (as the front exhaust) to a ball on the rear engine, which carries the descent and the original manifold collar. The packed gland (MouthGland, 0.36 m) sits a quarter-span from the rear ball. At mid-span its flange met the front engine LiftingArmSupports at z7.0-7.4 on 37/42/45/52. Simple layouts carry the front link tee on this run and are unchanged. Trial: rear-carried tee and socket made 31/50/55 rockers open 33-67 mm at 8 deg relative yaw, and 32/38/40/47 have the tee within 0.12 m of the descent bend. Not shipped.
+
+Stage 3 Release clean, build/3.2.3-steam-swing/bin. Validate.ArticulatedPipework (front yaw only): 14 cases, 0 failures, 350 checks. A local copy (build/3.2.3-steam-swing/rearlab) also places the rear like PlaceRear (35% opposite yaw about rearmost station plus 90 mm lateral, hinge carried) with 0 failures. Outboard sleeve span change <=0.12 m at +-12 deg, against 0.216 m rest insertion. Remaining crossings: the left barrel on the pre-existing centreline through boiler/body triangles on 45/52 (the old full-radius run crossed them too, previously exempted as body-owned). Barrel against its own sleeve on 41/46 and 52 sleeve against support plates only at 9-12 deg, beyond the 8 deg design. Synthetic poses, not runtime capture. No package or install; gameplay unverified.
+
+Changelog line for the next 3.2.3 package: "Compound articulateds: the outboard live-steam pipes now swing from the smokebox collar through an expansion sleeve, so they stay connected to the rear cylinders on tight curves."
+
+## 14 December 2026 - forward compressor installed
+
+James authorised installation of 8026ed2a after the build-only request below. [Installed 3.2.3 ZIP](<build/3.2.3-forward-pump/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 70a63354e5e8a76487deb8600b8cbb400e80fcb0fb371b5f0e4e3b598b7f1795. All 44 files verified, settings unchanged. Previous braced archive matched prior installation. Await James's gameplay test.
+
 ## 14 December 2026 - forward compressor, build and commit only
 
 James requested no installation. Installed DLL remains the braced build below. Release 3.2.3 binaries in build/3.2.3-forward-pump/bin. UsesArticulatedGirder selects 13 layouts, excluding Little Boy and Fat Fellow. Pump translated from native by (-.176,+.015,+.810) m with remounted feet and return. Valve stays fixed. AirLineRoute replaces the inlet below y2.06 with rounded bends inboard of the stock steps. Delivery pipe extends at the pump end.
@@ -32,16 +46,14 @@ UsesArticulatedGirder verified in compiled DLL for 31,32,37,38,40,41,42,43,45,46
 
 ## Start here
 
-**3.2.3 is installed and verified. James owns the next gameplay test.** He reviewed the renders and explicitly authorised installation after the pilot joint was corrected. This supersedes the earlier hold. No pending install, rebuild or publication. James liked the 3.2.2 0-6-6-0 girder in game. That feedback predates this three-layout build.
-
-James wants to see precisely what still catches the front drivers on the tightest curve. Wheel alignment already looked good to him. Preserve steering, wheel fitting, carrying wheels, coupling locations and the working compressor control. Start with his next screenshots and corresponding logs. Identify the offending part before proposing further changes.
+**The dated entries above supersede this body.** It describes the first 3.2.3 install (three layouts, uncommitted tree). The 3.2.3 work is now committed on `3.2.1-dev` and applies to 13 articulated layouts. The installed build is the forward compressor ZIP. The sections below remain as design and evidence history.
 
 ## Working state
 
 - Repository · `B:\GitHub repo\rearranged-s282-multiplayer`
-- Branch · `3.2.1-dev` at `f073da27b4f719c04b5a9a082c16d650bd922ee6`. The installed work lives in the **uncommitted working tree**. HEAD alone lacks these changes. Preserve local edits, untracked tools, experiments and ignored build evidence. Do not reset, clean or stage everything.
+- Branch · `3.2.1-dev`. Historical: the first 3.2.3 install was built from an uncommitted tree at `f073da27`. That work is now committed. Preserve untracked tools, experiments and ignored build evidence. Do not reset, clean or stage everything.
 - Game · `B:\SteamLibrary\steamapps\common\Derail Valley`. Main install in `Mods\RearrangedS282`. ExtendedTender and ShortenedTender retain their own versions.
-- [Installed ZIP](<build/3.2.3/Rearranged S282 B99 Fork 3.2.3.zip>) · local inspection package. No Nexus upload or Git release.
+- [First 3.2.3 ZIP](<build/3.2.3/Rearranged S282 B99 Fork 3.2.3.zip>) · superseded; see dated entries for the installed ZIP. No Nexus upload or Git release.
 - [Previous verified 3.2.2 ZIP](<build/3.2.2-0660-girder/Rearranged S282 B99 Fork 3.2.2.zip>) · matched all 44 files before upgrading. Use for authorised rollback. Several 3.2.2 tests exist, so the directory matters. No duplicate backups.
 - [Project history](CURRENT_HANDOVER.md) and [clearance study](ARTICULATED_CLEARANCE_PLAN.md) cover earlier trials. Older proposed steps and installation holds are historical.
 

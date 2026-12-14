@@ -89,6 +89,7 @@ namespace RearrangedS282
             internal string Name; internal Owner A, B; internal Vector3 RestA, RestB;
             internal float Radius, SleeveRadius, SleeveLength, BarrelLength;
             internal bool SleeveSwings; // ball at B: sleeve follows the span; otherwise bolted to B's owner
+            internal float GlandLength; // swinging sleeve only: >0 keeps a plain tube from B with the gland at its mouth
             internal float RestLength => (RestB - RestA).magnitude;
         }
 
@@ -237,6 +238,7 @@ namespace RearrangedS282
                     }
                 }
                 else foreach (var chest in swinging.Where(c => c.Side == side)) design.Sockets.Add((side, chest.Owner, chest.Face));
+                if (input.Compound && rear.Owner != Owner.Body) SwingFixedRun(design, side, body, rear.Owner);
             }
             if (input.Compound) AddReceiver(input, design);
             AddFrontExhaust(input, design);
@@ -274,6 +276,54 @@ namespace RearrangedS282
                 points.Add(lead); points.Add(inlet);
             }
             return new Run { Name = (side > 0 ? "right" : "left") + " fixed live-steam run", Owner = Owner.Body, Points = points.ToArray(), Radius = design.Radius };
+        }
+
+        // James, 14 Dec 2026 (2-10-10-2 on an extreme curve): since 3.2.2 rail
+        // steering yaws and shifts the rear engine root under the boiler, and the
+        // rear chest manifold rides on it, so a body-fixed outboard run parts from
+        // it. Compound only: keep the neck and its turn on the boiler, swing the
+        // straight run on a ball just behind the smokebox collar through a packed
+        // expansion sleeve between them, to a ball carried by the rear engine that
+        // feeds its descent into the manifold. Same swinging slip as the front
+        // exhaust. Simple layouts carry their front link tee on this run and are
+        // unchanged.
+        internal const float GlandSleeveLength = .36f;
+        private static void SwingFixedRun(Design design, int side, Run body, Owner rearOwner)
+        {
+            var p = body.Points;
+            if (p.Length < 5) { design.Notes.Add($"{SideName(side)} outboard run too short to swing; left fixed"); return; }
+            float r = body.Radius, ball = r * BallRatio, housing = HousingDepth * ball, elbow = r * 2.25f + .03f;
+            var turn = p[2]; var next = p[3];
+            var dir = Unit(next - turn);
+            var collarEnd = turn + dir * elbow; var a = collarEnd + dir * housing;
+            var rearEnd = next - dir * elbow; var b = rearEnd - dir * housing;
+            float span = Vector3.Dot(b - a, dir);
+            if (span < 1.0f) { design.Notes.Add($"{SideName(side)} outboard run has {span:0.00} m for an expansion sleeve; left fixed"); return; }
+            design.Runs.Remove(body);
+            design.Runs.Add(new Run { Name = SideName(side) + " live-steam collar run", Owner = Owner.Body, Points = new[] { p[0], p[1], turn, collarEnd }, Radius = r });
+            var tail = new List<Vector3> { rearEnd };
+            for (int i = 3; i < p.Length; i++) tail.Add(p[i]);
+            // Keeps the name that seats the original rear feed collar on the manifold.
+            design.Runs.Add(new Run { Name = SideName(side) + " fixed live-steam run", Owner = rearOwner, Points = tail.ToArray(), Radius = r });
+            design.Joints.Add(new Joint { Name = SideName(side) + " smokebox collar ball", Owner = Owner.Body, Centre = a, Axis = -dir, PipeRadius = r });
+            design.Joints.Add(new Joint { Name = SideName(side) + " rear feed ball", Owner = rearOwner, Centre = b, Axis = dir, PipeRadius = r });
+            // Gland a quarter-span from the rear ball: at mid-span its flange met
+            // the front engine's lifting-arm supports (z7.0-7.4 on 37/42/45/52).
+            float sleeve = Math.Min(span * .5f, Math.Max(GlandSleeveLength + .15f, span * .25f));
+            design.Slips.Add(new Slip { Name = SideName(side) + " outboard live-steam slip", A = Owner.Body, B = rearOwner, RestA = a, RestB = b, Radius = r * .92f,
+                SleeveRadius = r * .92f * 1.32f, SleeveLength = sleeve, GlandLength = GlandSleeveLength,
+                BarrelLength = span - sleeve + .6f * GlandSleeveLength, SleeveSwings = true });
+        }
+        private static string SideName(int side) => side > 0 ? "right" : "left";
+        // Swinging sleeve with a plain tube from its ball and the packed gland
+        // at its mouth (x = length); bore 10% over the barrel as Gland.
+        internal static Vector2[] MouthGland(float pipe, float length, float gland)
+        {
+            float tube = pipe * 1.10f, body = pipe * 1.32f, flange = pipe * 1.56f, g = length - gland;
+            return new[] {
+                new Vector2(0f, tube), new Vector2(g - .006f, tube), new Vector2(g, flange), new Vector2(g + .03f, flange), new Vector2(g + .036f, body * 1.02f),
+                new Vector2(g + .046f, body), new Vector2(length - .05f, body), new Vector2(length - .04f, flange), new Vector2(length - .004f, flange),
+                new Vector2(length, tube) };
         }
 
         internal const float DesignYawDeg = 8f, ReachReserveM = .03f;
