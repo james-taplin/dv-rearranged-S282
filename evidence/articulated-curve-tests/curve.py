@@ -60,6 +60,69 @@ for name, sel in parts.items():
         elif 'Lubricator' in name: part[:, :, 1] += LUBRICATOR_LIFT
         named_fixed[name.replace('get', '').replace('Mesh', '')] = part
         excluded |= sel
+
+# James, 14 Dec 2026 (8026ed2a): articulated layouts carry the compressor forward
+# (AirLineJoiner.FitArticulatedPump) and re-run its steam inlet (AirLineRoute.MovePumpInlet).
+# Car space here equals the lab frame (pump at +x). The inlet replacement is approximated
+# from the LMS mesh: same polyline as production, radius from the cut ring.
+PUMP_INSET, PUMP_LIFT, PUMP_ADVANCE = .176, .015, .810
+PUMP_SHIFT = np.array([-PUMP_INSET, PUMP_LIFT, PUMP_ADVANCE])
+def smoothstep(a, b, t):
+    t = np.clip(t, 0, 1); t = t * t * (3 - 2 * t); return a + (b - a) * t
+def forward_pump(t):
+    p = t.reshape(-1, 3).copy()
+    inboard = p[:, 0] < .30
+    nose = inboard & (p[:, 2] > 10.30)
+    rest = inboard & ~nose
+    p[nose, 0] -= .038; p[nose, 2] += .158
+    p[rest, 2] += np.where(p[rest, 1] > 1.5, .365, .635); p[rest, 0] = .181
+    p[inboard, 1] += PUMP_LIFT
+    p[~inboard] += PUMP_SHIFT
+    return p.reshape(t.shape)
+def rotation_to(d):
+    d = d / np.linalg.norm(d); z = np.array([0., 0, 1]); v = np.cross(z, d); c = z @ d
+    if np.linalg.norm(v) < 1e-9: return np.eye(3)
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + k + k @ k / (1 + c)
+def forward_delivery(t):
+    p = t.reshape(-1, 3).copy()
+    for i, q in enumerate(p):
+        if q[2] < 9.499: continue
+        u = np.clip((q[2] - 9.50) / .32, 0, 1); v = np.clip((q[2] - 9.85) / .14, 0, 1)
+        centre = np.array([.5685, 1.1751, q[2]])
+        tangent = np.array([-6 * PUMP_INSET * u * (1 - u) / .32, 6 * PUMP_LIFT * v * (1 - v) / .14, 1.])
+        q = centre + rotation_to(tangent) @ (q - centre)
+        q[0] -= smoothstep(0, PUMP_INSET, u); q[1] += smoothstep(0, PUMP_LIFT, v); q[2] += PUMP_ADVANCE * v
+        p[i] = q
+    return p.reshape(t.shape)
+def tube(points, radius, sides=10):
+    out = []
+    for a, b in zip(points[:-1], points[1:]):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        R = rotation_to(b - a)
+        ring = [R @ np.array([np.cos(k), np.sin(k), 0.]) * radius for k in np.linspace(0, 2 * np.pi, sides, endpoint=False)]
+        for k in range(sides):
+            p0, p1 = ring[k], ring[(k + 1) % sides]
+            out += [[a + p0, b + p0, b + p1], [a + p0, b + p1, a + p1]]
+    return np.asarray(out, float)
+def forward_inlet(t):
+    # The LMS copy has no ring at the production cut (y2.06): its vertical feed runs
+    # unbroken from y1.99 to a ring at y2.166, so the lab cuts there.
+    feed = (t[:, :, 2].min(1) > 9.69) & (t[:, :, 1].min(1) < 2.10)
+    v = t[feed].reshape(-1, 3)
+    low = v[v[:, 1] < 1.80]
+    x = low[:, 0].min(); ring = low[low[:, 0] < x + .001]
+    port = (ring.min(0) + ring.max(0)) / 2 + PUMP_SHIFT
+    cut = t.reshape(-1, 3); cut = cut[(np.abs(cut[:, 1] - 2.166) < .004) & (cut[:, 2] > 9.95)]  # the feed above the pump, not the 9.73 ring
+    start = np.array([cut[:, 0].mean(), cut[:, 1].mean(), cut[:, 2].mean()])
+    radius = 1.03 * np.median(np.hypot(cut[:, 0] - start[0], cut[:, 2] - start[2]))
+    line = [start,[start[0], port[1], start[2]], [start[0], port[1], 10.29], [.705, port[1], 10.51], [.705, port[1], port[2]], port - [.012, 0, 0]]
+    return np.concatenate([t[~feed], tube(line, radius)])
+native_pump = {k: named_fixed[k] for k in ['AirPump', 'AirPumpOutputPipe', 'AirPumpInputPipe']}
+named_fixed['AirPump'] = forward_pump(named_fixed['AirPump'])
+named_fixed['AirPumpOutputPipe'] = forward_delivery(named_fixed['AirPumpOutputPipe'])
+named_fixed['AirPumpInputPipe'] = forward_inlet(named_fixed['AirPumpInputPipe'])
+NATIVE_PUMP_IDS = {50}  # WheelArrangement.UsesArticulatedGirder: not Little Boy (or Fat Fellow)
 # The native frame box between the frames (s282a_body island, x +/-.517, y .852..1.946,
 # inner walls at |x| .219). The articulated pipework opens it per case as the runtime
 # does (ArticulatedSteamRoute.FrameBoxOpening + ThreeCylinderBodyCut): box kept behind
@@ -88,7 +151,7 @@ for r in np.unique(island):
 box &= ~excluded
 # Other vertical native ironwork between |x| .2 and .53 below the running gear: the main frames.
 frames = (~excluded) & (~box) & (((np.abs(nrm[:, 0]) > .95) | (np.abs(nrm[:, 2]) > .95)) & (np.abs(cen[:, 0]) > .2) & (np.abs(cen[:, 0]) < .53) & (cen[:, 1] < 1.7))
-fixed = [('boiler/body', tri[~excluded & ~box & ~frames]), ('native main frames', tri[frames])] + list(named_fixed.items())
+fixed_forward = [('boiler/body', tri[~excluded & ~box & ~frames]), ('native main frames', tri[frames])] + list(named_fixed.items())
 box_tri = tri[box]
 
 def plate_tris(z0, z1):
@@ -109,6 +172,7 @@ def plate_tris(z0, z1):
 
 def case_fixed(case):
     o = case.get('frameOpening') or {}
+    fixed = fixed_forward if case['id'] not in NATIVE_PUMP_IDS and '--native-pump' not in sys.argv else [(n, native_pump.get(n, t)) for n, t in fixed_forward]
     if not o.get('open'): return fixed + [('native frame box', box_tri)]
     kept = box_tri[box_tri[:, :, 2].max(1) <= o['cutZ'] + .005]
     # The runtime cut collapses the box onto cutZ: its front faces close the section there.
@@ -124,7 +188,7 @@ tv = np.asarray(clearance['tanks'][0]['vertices']); tf = np.asarray(clearance['t
 tanks = tv[tf]
 if tv[:, 0].min() * tv[:, 0].max() > 0:
     mirror = tv.copy(); mirror[:, 0] *= -1; tanks = np.concatenate([tanks, mirror[tf]])
-fixed.append(('reservoirs', raised_tank(tanks)))
+fixed_forward.append(('reservoirs', raised_tank(tanks)))
 engine_parts = {k: tri[s] for k, s in parts.items() if any(t in k for t in ['CrossheadSupport', 'LiftingArmSupport', 'Suspension'])}
 
 def matrix(m):

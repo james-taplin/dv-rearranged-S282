@@ -283,30 +283,39 @@ namespace RearrangedS282
         // rear chest manifold rides on it, so a body-fixed outboard run parts from
         // it. Compound only: keep the neck and its turn on the boiler, swing the
         // straight run on a ball just behind the smokebox collar through a packed
-        // expansion sleeve between them, to a ball carried by the rear engine that
-        // feeds its descent into the manifold. Same swinging slip as the front
+        // expansion sleeve between them, to a ball on the rear chest at its
+        // manifold inlet. Same swinging slip as the front
         // exhaust. Simple layouts carry their front link tee on this run and are
         // unchanged.
-        internal const float GlandSleeveLength = .36f;
+        internal const float GlandSleeveLength = .36f, ChestRiseM = .30f;
         private static void SwingFixedRun(Design design, int side, Run body, Owner rearOwner)
         {
             var p = body.Points;
             if (p.Length < 5) { design.Notes.Add($"{SideName(side)} outboard run too short to swing; left fixed"); return; }
             float r = body.Radius, ball = r * BallRatio, housing = HousingDepth * ball, elbow = r * 2.25f + .03f;
-            var turn = p[2]; var next = p[3];
-            var dir = Unit(next - turn);
+            // James, 14 Dec 2026: the pipe must not bend along its length. One straight
+            // line from the collar turn to a ball on the rear chest itself, at the last
+            // bend before the manifold inlet (or the drop onto the chest-top boss); the
+            // sleeve only slides on that line.
+            var turn = p[2]; var inlet = p[p.Length - 1]; var corner = p[p.Length - 2];
+            // A manifold inlet sits above the corridor: rising the whole line to it met a
+            // native body bracket at z7.15 on the left (37/41/42/45/52, curve lab). Keep
+            // the line level and seat the ball just ahead of the chest, which carries the
+            // short rise into the manifold.
+            bool rise = Math.Abs(corner.y - turn.y) > .02f && Math.Abs(Unit(inlet - corner).y) < .5f;
+            var b = rise ? new Vector3(corner.x, turn.y, corner.z + ChestRiseM) : corner;
+            var dir = Unit(b - turn); var stub = rise ? Unit(corner - b) : Unit(inlet - corner);
             var collarEnd = turn + dir * elbow; var a = collarEnd + dir * housing;
-            var rearEnd = next - dir * elbow; var b = rearEnd - dir * housing;
             float span = Vector3.Dot(b - a, dir);
             if (span < 1.0f) { design.Notes.Add($"{SideName(side)} outboard run has {span:0.00} m for an expansion sleeve; left fixed"); return; }
             design.Runs.Remove(body);
             design.Runs.Add(new Run { Name = SideName(side) + " live-steam collar run", Owner = Owner.Body, Points = new[] { p[0], p[1], turn, collarEnd }, Radius = r });
-            var tail = new List<Vector3> { rearEnd };
-            for (int i = 3; i < p.Length; i++) tail.Add(p[i]);
-            // Keeps the name that seats the original rear feed collar on the manifold.
-            design.Runs.Add(new Run { Name = SideName(side) + " fixed live-steam run", Owner = rearOwner, Points = tail.ToArray(), Radius = r });
+            // Short stub from the ball into the chest. Keeps the name that seats the
+            // original rear feed collar on the manifold.
+            design.Runs.Add(new Run { Name = SideName(side) + " fixed live-steam run", Owner = rearOwner, Points = rise ? new[] { b, corner, inlet } : new[] { b, inlet }, Radius = r });
             design.Joints.Add(new Joint { Name = SideName(side) + " smokebox collar ball", Owner = Owner.Body, Centre = a, Axis = -dir, PipeRadius = r });
-            design.Joints.Add(new Joint { Name = SideName(side) + " rear feed ball", Owner = rearOwner, Centre = b, Axis = dir, PipeRadius = r });
+            // Cup seat (clear of the pipe on the far side at any angle) unless straight through.
+            design.Joints.Add(new Joint { Name = SideName(side) + " rear feed ball", Owner = rearOwner, Centre = b, Axis = stub, PipeRadius = r, Cup = Vector3.Dot(stub, dir) < .97f });
             // Gland a quarter-span from the rear ball: at mid-span its flange met
             // the front engine's lifting-arm supports (z7.0-7.4 on 37/42/45/52).
             float sleeve = Math.Min(span * .5f, Math.Max(GlandSleeveLength + .15f, span * .25f));
