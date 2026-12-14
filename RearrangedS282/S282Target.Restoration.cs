@@ -1,5 +1,6 @@
 using System;
 using DV.LocoRestoration;
+using DV.Utils;
 
 namespace RearrangedS282
 {
@@ -8,6 +9,7 @@ namespace RearrangedS282
         internal static bool CanModify(TrainCar car)
         {
             if (!IsCanonical(car)) return false;
+            bool serviced = false, loading = false;
             foreach (var restoration in LocoRestorationController.allLocoRestorationControllers)
             {
                 if (restoration == null || !ReferenceEquals(restoration.locoLivery, car.carLivery)) continue;
@@ -18,10 +20,16 @@ namespace RearrangedS282
                 if (restoration.loco == car || sameGuid)
                     return restoration.loadingDone &&
                         restoration.State >= LocoRestorationController.RestorationState.S9_LocoServiced;
+                loading |= !restoration.loadingDone;
+                serviced |= restoration.garageSpawner != null &&
+                    SingletonBehaviour<LicenseManager>.Instance?.IsGarageUnlocked(restoration.garageSpawner.garageType) == true;
             }
-            // Unknown unique vehicles fail closed; a late ownership flag change
-            // never bypasses a matching restoration controller above.
-            return IsNormal(car);
+            // Unknown unique vehicles fail closed, with one evidenced exception. MoreDemoLocos
+            // copies the S282 restoration controller under the game's single save key, so after a
+            // reload the record follows the copy and the serviced demonstrator is left unclaimed.
+            // Its garage stays unlocked (the game unlocks it only on servicing). A controller's
+            // own unfinished locomotive is still refused above.
+            return IsNormal(car) || serviced && !loading && !UniqueSpawnInProgress;
         }
     }
 }

@@ -121,6 +121,25 @@ static class Program {
         Console.WriteLine(checks);
         File.WriteAllText(args[0],new JObject{["passed"]=true,["checks"]=checks,["limitations"]="Managed train/registry/coroutine stand-ins; actual production ownership and save-hook bodies, no Unity runtime"}.ToString());
     }
+    // MoreDemoLocos: after a reload the one restoration record follows its unfinished copy.
+    static void RecordlessDemonstratorChecks() {
+        var serviced=Car();serviced.uniqueCar=true;serviced.CarGUID="serviced";
+        var wreck=Car();wreck.uniqueCar=true;wreck.CarGUID="copy";
+        var garage=new DV.ThingTypes.GarageType_v2();
+        var record=new DV.LocoRestoration.LocoRestorationController {locoLivery=wreck.carLivery,loco=wreck,saveData=new JObject{["loco"]="copy"},
+            loadingDone=true,State=DV.LocoRestoration.LocoRestorationController.RestorationState.S0_Initialized,garageSpawner=new(){garageType=garage}};
+        DV.LocoRestoration.LocoRestorationController.allLocoRestorationControllers.Add(record);
+        Check(!S282Target.CanModify(serviced),"Unclaimed unique S282 is refused while the demonstrator was never serviced");
+        LicenseManager.Instance.Unlocked.Add(garage);
+        Check(S282Target.CanModify(serviced),"Serviced demonstrator whose record was taken over is accepted");
+        Check(!S282Target.CanModify(wreck),"The record's own unfinished locomotive is still refused");
+        record.loadingDone=false;Check(!S282Target.CanModify(serviced),"Nothing unclaimed is accepted while a restoration is loading");record.loadingDone=true;
+        var scope=typeof(S282Target).GetField("UniqueSpawnInProgress",Private);
+        scope.SetValue(null,true);Check(!S282Target.CanModify(serviced),"Nothing unclaimed is accepted during a unique spawn");scope.SetValue(null,false);
+        LicenseManager.Instance.Unlocked.Clear();
+        DV.LocoRestoration.LocoRestorationController.allLocoRestorationControllers.Clear();
+        Check(!S282Target.CanModify(serviced),"Unclaimed unique S282 stays refused without any restoration controller");
+    }
     static void RandomTenderSelection()
     {
         var previous=RearrangedS282.Main.settings;
@@ -225,5 +244,6 @@ static class Program {
         var cleanup=Car();ConventionalSpawn.RecordApplied(cleanup,34);var gear=cleanup.gameObject.AddComponent<WheelRearranger>();cleanup.uniqueCar=true;
         Hook("ReturningToPool","Prefix",cleanup);Check(gear.Reset==1,"Flag change cannot disable existing running-gear cleanup");
         DV.LocoRestoration.LocoRestorationController.allLocoRestorationControllers.Clear();
+        RecordlessDemonstratorChecks();
     }
 }

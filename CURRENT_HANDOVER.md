@@ -1,3 +1,11 @@
+## 14 December 2026 - demonstrator S282 refused by the rearranger with MoreDemoLocos (commit only; not installed)
+
+Bug report on 3.2.2: the radio would not target any demonstrator S282; naturally spawned ones worked. MoreDemoLocos 1.02.2 copies the S282 LocoRestorationController, the game saves restoration state under the livery id (one slot), and the copy wins. After a reload the only controller tracks the unfinished copy and the serviced demonstrator is a unique car with no record. The reporter's logs match: S282Relic (also S060/DE6/DE2) garages unlocked, which the game does only at S9, yet those restorations load at S1-S3.
+
+S282Target.CanModify now also accepts an unclaimed unique S282 when the S282 restoration garage is unlocked and every matching controller has loaded. A controller's own locomotive still needs S9, so unfinished demonstrators (including a fresh save's wreck) stay refused by design. With more than one S282 copy (slider above 1), unclaimed copies are accepted too once that garage is unlocked, as the game already treats them as ordinary locos. Not fixed here: MoreDemoLocos still loses the original's restoration record and switches off a copy's cab controls when making it without switching them back on; report to its author.
+
+Spawn ownership 114 checks and radio/settings 736 per CCL state passed; Stage 3 Release in build/3.2.3-orphan-demonstrator/bin, zero warnings/errors. Gameplay unverified; version stays 3.2.3.
+
 ## 14 December 2026 - S282 Extra Lamps glass read from its own bundle; installed (not pushed or published)
 
 James's rerun of the structural test on the d8c0a51d install passed (L-029, 3.2.3: 106 running-gear cases, 6 Erie returns and 156 body conversions, all passed; report copied to build/release-3.2.3/runs/stage2-runtime-checks-20261214-2242.json). Player.log showed the lamp-glass fallback 150 times: L-029's S282 Extra Lamps (Wiz, 1.0.0, Car Changer; James's download S282ExtraLamps-1051-v1-0-0-1734219659.zip is byte-identical to the installed change_bundle) ships its own s282_headlight_glass with 294 triangles (plus _centre and _lower variants; buffer-beam and crown lamps), so the native export (98) was refused and the glass stayed unfitted. James asked to fix compatibility.
