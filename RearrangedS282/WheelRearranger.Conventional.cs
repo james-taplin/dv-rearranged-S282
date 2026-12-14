@@ -147,6 +147,7 @@ namespace RearrangedS282
             try
             {
                 // The joined air lines sit on top of every other body change: take them off first.
+                ReleaseArticulatedPilot();
                 SuspendAirLines();
 #if B99_STIRLING_SINGLE
                 // Release the overlay before the body owner restores/destroys
@@ -411,7 +412,11 @@ namespace RearrangedS282
                         !ArticulatedEffects.IsOwnedPresentation(r.transform)));
                 BodyLengthPresentation.RefreshGadgetContacts(loco);
                 ApplyAirLines();
-                if (WheelArrangement.IsArticulatedId(id)) BindSingleCarriers();
+                if (WheelArrangement.IsArticulatedId(id))
+                {
+                    BindSingleCarriers();
+                    BindArticulatedPilot(id);
+                }
 #if B99_TURBINE_TRIAL
                 if (currentWA == WheelArrangementType.s686Turbine)
                     turbineDrive = TurbineDrive.Bind(loco, sim.drivingForce, MainSteamEngine());
@@ -471,6 +476,7 @@ namespace RearrangedS282
 
         private void RestoreConventionalStock(float? quarteringCycle = null)
         {
+            ReleaseArticulatedPilot();
             SuspendAirLines();
             SuspendThreeCylinder();
 #if B99_STIRLING_SINGLE

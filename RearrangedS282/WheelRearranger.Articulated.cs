@@ -717,6 +717,7 @@ namespace RearrangedS282
 
         private void SuspendArticulatedGeometry()
         {
+            ReleaseArticulatedPilot();
             RestoreEngineSteering();
             engineRail = null;
             SuspendFranklinDriverPins();

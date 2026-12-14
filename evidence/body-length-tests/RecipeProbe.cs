@@ -283,6 +283,12 @@ public static partial class BodyRecipeProbe
         harmony.Patch(T("S282Target").GetMethod("IsCanonical",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
         includeLegacyWalkable=(bool?)config["legacyWalkableOnly"]==true;
         var template=Template();Call("BodyLengthRecipe","RegisterNative",template);Mark("template ready");
+        if (!string.IsNullOrEmpty((string)config["pilotLab"]))
+        {
+            var pilot = RunPilotCases(template, (string)config["pilotLab"], output);
+            while (pilot.MoveNext()) yield return pilot.Current;
+            yield break;
+        }
         if(includeLegacyWalkable)
         {
             var legacy=RunLegacyWalkableCases(template);while(legacy.MoveNext())yield return legacy.Current;

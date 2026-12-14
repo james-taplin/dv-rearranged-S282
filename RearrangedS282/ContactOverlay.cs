@@ -43,9 +43,22 @@ namespace RearrangedS282
         }
 
         // edit returns a new readable mesh, or null for no change. Returns whether an edit is shown.
-        internal static bool Set(MeshCollider collider, Func<Mesh, Mesh> edit)
+        internal static bool Set(MeshCollider collider, Func<Mesh, Mesh> edit, bool append = false)
         {
             if (collider == null) return false;
+            // The pilot split follows the truckless step edit. Both are
+            // retired on the same conversion and replayed on a new base.
+            if (append && Active(collider, out var layer))
+            {
+                var first = layer.Edit;
+                var next = edit;
+                edit = source =>
+                {
+                    var intermediate = first(source);
+                    try { return next(intermediate != null ? intermediate : source); }
+                    finally { if (intermediate != null) Object.Destroy(intermediate); }
+                };
+            }
             Clear(collider);
             var source = collider.sharedMesh;
             var shown = Build(edit, source);

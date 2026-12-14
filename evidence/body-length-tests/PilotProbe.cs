@@ -1,0 +1,185 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+// Validate.BodyRecipes.ps1 -PilotLab <absolute path to Validate.ArticulatedCurves lab.json>
+public static partial class BodyRecipeProbe
+{
+    // 57 is body-only and absent from the running-gear capture. Use its actual
+    // measured layout and production solver on steady arcs through both bogies.
+    static IEnumerable<(Vector3, Quaternion)> FatPilotPoses(Component runner)
+    {
+        var layout = Call(runner.GetType(), "MeasureBigMallet", runner, Enum.ToObject(T("WheelArrangementType"), 57), false);
+        float pin = (float)Get(layout, "PinZ"), scale = (float)Get(layout, "Scale");
+        float[] drivers = { 3.2f, 4.7495f, 6.3f, 8f };
+        float[] Axles(string field) => drivers.Select(z => (float)Get(layout, field) + scale * z).ToArray();
+        var groups = new[] { Axles("RearOffset"), Axles("FrontOffset") };
+        var nodes = new[] { groups[0].First(), pin, groups[1].Last() };
+        Mark("Fat Fellow nodes " + string.Join(",", nodes));
+        var type = T("ArticulatedRailFit");
+        var fit = Activator.CreateInstance(type, F, null, new object[] { nodes }, null);
+        yield return (Vector3.zero, Quaternion.identity);
+        foreach (float radius in new[] { 35f, -35f, 45f, -45f, 50f, -50f })
+        {
+            Call(type, "Clear", fit);
+            float d = Mathf.Sqrt(radius * radius - 2.4f * 2.4f);
+            for (int k = 0; k < 2; ++k)
+                foreach (float z in groups[k])
+                {
+                    float x = Mathf.Sign(radius) * d * (Mathf.Abs(radius) / Mathf.Sqrt(d*d + (z-5.6f)*(z-5.6f)) - 1f);
+                    Call(type, "Sample", fit, k, z, x);
+                }
+            Check((bool)Call(type, "Solve", fit), "Fat Fellow rail fit");
+            Quaternion Turn(int k) => Quaternion.AngleAxis(Mathf.Asin((float)Call(type, "Sine", fit, k)) * Mathf.Rad2Deg, Vector3.up);
+            var hinge = new Vector3((float)Call(type, "Lateral", fit, 0), 0, nodes[0]) + Turn(0) * Vector3.forward * (pin - nodes[0]);
+            yield return (hinge - Turn(1) * Vector3.forward * pin, Turn(1));
+        }
+    }
+
+    static IEnumerator RunPilotCases(GameObject template, string lab, string output)
+    {
+        var cases = JObject.Parse(File.ReadAllText(lab))["cases"].ToDictionary(c => (int)c["id"]);
+        var results = new JArray();
+        var type = T("WheelRearranger");
+        foreach (int id in Enumerable.Range(0, 58).Where(i => (bool)Call("WheelArrangement", "IsArticulatedId", i)))
+        {
+            Mark("Pilot " + id);
+            var car = Rig(template);
+            var recipe = Call("BodyLengthRecipe", "Native", id);
+            var owner = Call("BodyLengthRestoration", "RestoreEarly", car, recipe);
+            var layout = Get(recipe, "Layout");
+            var presentation = Call("BodyLengthPresentation", "Begin", car, layout);
+            var runner = id == 57 ? Gear(car, owner, id) : car.gameObject.AddComponent(type);
+            Set(runner, "loco", car);
+            var level = car.transform.Find("LocoS282A_Body/Static_LOD0");
+            var split = level.Find("s282a_split_body(Clone)");
+            Set(runner, "splitLoco", split);
+            var frame = id == 57 ? (Transform)Get(runner,"articulatedFrontFrame") :
+                Child(car.transform.Find("LocoS282A_Body/MovingParts_LOD0"), "pin");
+            var engine = Child(frame, "front");
+            Set(runner, "articulatedFrontFrame", frame);
+            Set(runner, "articulatedFrontRoot", engine);
+            var buffers = car.transform.Find("[buffers]");
+            var stems = level.Find("s282_buffer_stems");
+            if (id == 57) // LMS MovePilot's visual offsets. The recipe owns the anchor and interior mounts.
+                foreach (var part in new[] { buffers, stems }) part.localPosition += Vector3.forward * 2.55f;
+            Call(type, "FinishBodyFittings", runner, presentation, layout);
+            bool truckless = (bool)Call("WheelArrangement", "UsesTrucklessGirder", id);
+            if (truckless) Call(type, "ApplyNoLeadingTruckFront", runner, id);
+            var pilot = split.Find("s282a_pilot");
+            var rails = level.parent.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r => r.name == "s282a_handrail_f").ToDictionary(r => r, r => r.enabled);
+            var sideRail = split.Find("s282a_handrail_l").GetComponent<MeshRenderer>();
+            bool sideEnabled = sideRail.enabled;
+            var beam = pilot.Find("s282a_pilot_frame").GetComponent<MeshFilter>();
+            var saddle = split.Find("s282a_front_boiler_support");
+            var box = split.Find("s282a_frame_box_front");
+            var step = split.Find("s282a_steps_l");
+            var original = step.GetComponent<MeshFilter>().sharedMesh;
+            var chain = car.frontCoupler.visualCoupler.chain;
+            var hose = car.frontCoupler.visualCoupler.hoses;
+            var chainLocal = chain.localPosition;
+            var hoseLocal = hose.localPosition;
+            var anchor = car.FrontCouplerAnchor.localPosition;
+            var fixedPoint = saddle.position;
+            var rest = new[] { pilot, box, step, split.Find("s282a_steps_r"),
+                buffers.Find("Buffer_FL"), buffers.Find("Buffer_FR"), stems }.ToDictionary(p => p, p => p.position);
+            var nose = UsedBounds(beam.sharedMesh, beam.transform, car.transform);
+            var directions = rest.Keys.ToDictionary(t => t, t => t.forward);
+            Check(nose.max.z > (id == 57 ? 14.1f : 11.6f), "Actual pilot deck " + id + " " + nose);
+            var reference = new Vector3(0, 1.039f, nose.max.z);
+            var local = pilot.InverseTransformPoint(reference);
+            var poses = id == 57 ? FatPilotPoses(runner).ToList() : cases[id]["poses"].Select(p => {
+                var m = p["engines"]["front"];
+                return (new Vector3((float)m[12], (float)m[13], (float)m[14]),
+                    Quaternion.LookRotation(new Vector3((float)m[8], (float)m[9], (float)m[10])));
+            }).ToList();
+            Check(poses.Count == (id == 57 ? 7 : 79), "Missing curve poses");
+            var pivot = Vector3.forward * (id == 57 ? (float)Get(Call(type, "MeasureBigMallet", runner,
+                Enum.ToObject(T("WheelArrangementType"), id), false), "PinZ") : (float)cases[id]["pinZ"]);
+            frame.localPosition = pivot; engine.localPosition = -pivot;
+            Call(type, "BindArticulatedPilot", runner, id);
+            Check(rails.Count == 2 && rails.Keys.All(r => !r.enabled) && sideRail.enabled == sideEnabled,
+                "Front rails hidden in both split LODs, side rail unchanged");
+            var contacts = car.interior.GetComponentsInChildren<MeshCollider>(true).Where(c => c.name == "[Pilot contact]").ToArray();
+            Check(contacts.Length == 2 && contacts.All(c => c.sharedMesh != null && c.sharedMesh.vertexCount > 100), "Pilot contact pair");
+            float advance = id == 57 ? 2.03f : 0f;
+            foreach (var c in contacts)
+            {
+                var b = UsedBounds(c.sharedMesh, c.transform, car.interior);
+                Check(b.max.y > 2.13f && b.max.y < 2.18f && b.max.z > 12.2f + advance && b.min.y < .1f,
+                    "Steps, buffers and cowcatcher, no uprights " + b);
+                var fixedPart = c.transform.parent.parent.Find("MeshCollider");
+                foreach (var part in new[] { c.transform, fixedPart })
+                {
+                    var mesh = part.GetComponent<MeshCollider>().sharedMesh;
+                    var v = mesh.vertices;
+                    var toCar = car.interior.worldToLocalMatrix * part.localToWorldMatrix;
+                    // Fat Fellow's footplate stretch also reaches the headlight
+                    // contacts above y3.31. Check the measured rail bands only.
+                    var front = mesh.triangles.Select(i => toCar.MultiplyPoint3x4(v[i]))
+                        .Where(p => p.z > 10.97f + advance).ToArray();
+                    Check(!front.Any(p => p.y > 2.5f && p.y < 2.70f || p.y > 2.04f && p.y < 2.11f),
+                        "No front rail contact on " + part.name);
+                    if (id == 57 && part == fixedPart)
+                        Check(front.Any(p => p.y > 3.3f), "Fixed headlight contact retained");
+                }
+            }
+            var boxFilter = box.GetComponent<MeshFilter>();
+            var support = saddle.GetComponent<MeshFilter>();
+            var seat = UsedBounds(boxFilter.sharedMesh, box, car.transform);
+            var sole = UsedBounds(support.sharedMesh, saddle, car.transform);
+            Check(seat.max.y < sole.min.y, "Centre box vs saddle " + id + " " + seat.max.y + " >= " + sole.min.y);
+            float worst = 0, sweep = 0;
+            foreach (var (offset, turn) in poses)
+            {
+                frame.localPosition = offset + turn * pivot;
+                frame.localRotation = turn;
+                Call(type, "PosePilotInterior", runner);
+                var target = offset + turn * reference;
+                worst = Mathf.Max(worst, (target - pilot.TransformPoint(local)).magnitude);
+                sweep = Mathf.Max(sweep, Mathf.Abs(target.x));
+                foreach (var pair in rest)
+                {
+                    Near((pair.Key.position - (offset + turn * pair.Value)).magnitude, 0, "Pilot fitting " + pair.Key.name);
+                    Near((pair.Key.forward - turn * directions[pair.Key]).magnitude, 0, "Rotation " + pair.Key.name);
+                }
+                foreach (var mount in new[] { chain, hose })
+                {
+                    var v = mount == chain ? chainLocal : hoseLocal;
+                    Near((mount.localPosition - v).magnitude, 0, "Native mount local");
+                    Near((car.interior.InverseTransformPoint(mount.position) - (offset + turn * v)).magnitude, 0, "Interior tracking");
+                }
+                foreach (var c in contacts)
+                    Near((c.transform.TransformPoint(reference) - target).magnitude, 0, "Contact pose");
+                Check(car.FrontCouplerAnchor.localPosition == anchor && saddle.position == fixedPoint, "Fixed anchor and support");
+            }
+            Check(worst < .001f && sweep > .05f, "Deck tracks front frame");
+            Call(owner.GetType(), "AssertCommitted", owner);
+            // BeforeArrangement restores the physical recipe ahead of the visual
+            // unwind. In particular the +2.55 m interior offset must stay cleared.
+            if (id == 57) Call(owner.GetType(), "RestoreStock", owner);
+            Call(type, "ReleaseArticulatedPilot", runner);
+            if (id == 57) Near(chain.localPosition.z, chainLocal.z - 2.55f, "Stock chain after Fat Fellow");
+            Check(rails.All(p => p.Key.enabled == p.Value), "Rail state restored");
+            Check(pilot.parent == split && buffers.parent == car.transform && chain.parent == car.interior &&
+                hose.parent == car.interior && step.GetComponent<MeshFilter>().sharedMesh == original, "Restore parents and meshes");
+            foreach (var pair in rest) Near((pair.Key.position - pair.Value).magnitude, 0, "Restored " + pair.Key.name);
+            if (truckless) Call(type, "SuspendThreeCylinder", runner);
+            Call("BodyLengthPresentation", "Suspend", car);
+            Call(owner.GetType(), "RestoreStock", owner);
+            Near(car.FrontCouplerAnchor.localPosition.z, 12.225f, "Stock front anchor");
+            results.Add(new JObject { ["id"]=id, ["poses"]=poses.Count, ["maxSweepM"]=sweep, ["maxErrorM"]=worst,
+                ["boxGapM"]=sole.min.y-seat.max.y, ["deckFrontM"]=nose.max.z });
+            UnityEngine.Object.Destroy(car.interior.gameObject);
+            UnityEngine.Object.Destroy(car.gameObject);
+            yield return null;
+        }
+        Check(results.Count == 15, "All articulated layouts");
+        File.WriteAllText(output, new JObject { ["passed"]=true, ["checks"]=checks, ["layouts"]=results }.ToString());
+    }
+}

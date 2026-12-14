@@ -195,6 +195,7 @@ namespace RearrangedS282
         {
             if (loco == null) return;
             SteerArticulatedEngines();
+            PosePilotInterior();
             SteerCarryingAxles();
             if (loco.derailed) return;
 #if B99_TURBINE_TRIAL

@@ -123,9 +123,9 @@ namespace RearrangedS282
             void Sweep(float left, float right, float lip)
             {
                 const float rear = 10.52f;
-                // Sink the continuous sole into the centre box (top y1.000)
-                // and pilot deck (top y1.039), carrying both cheeks onto the deck.
-                float y = .980f, z = 11.195f;
+                // The boiler now slides above the moving centre box and deck
+                // (top y1.039). Leave a 6 mm running gap below the sole.
+                float y = 1.045f, z = 11.195f;
                 Vector3 Point(float x, float h, float depth) => new Vector3(x,h,depth);
                 Face(Point(left,y,rear),Point(right,y,rear),Point(right,y,z),Point(left,y,z));
                 void Rise(float height, float depth)
@@ -595,7 +595,7 @@ namespace RearrangedS282
 
         // Weld only for connected-component classification, preserving every
         // original hard edge/UV seam in the actual output vertex attributes.
-        private static IEnumerable<Tuple<HashSet<int>,Bounds>> Islands(Mesh source)
+        internal static IEnumerable<Tuple<HashSet<int>,Bounds>> Islands(Mesh source)
         {
             var v=source.vertices;var parent=Enumerable.Range(0,v.Length).ToArray();
             int Root(int i){while(parent[i]!=i){parent[i]=parent[parent[i]];i=parent[i];}return i;}
