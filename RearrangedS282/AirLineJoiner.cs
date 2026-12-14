@@ -23,7 +23,7 @@ namespace RearrangedS282
             internal int[][] Triangles;
         }
 
-        internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes, bool insetPump = false)
+        internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes, bool forwardPump = false)
         {
             var result = new ThreeCylinderBodyCut.Result();
             tubes = 0;
@@ -37,7 +37,7 @@ namespace RearrangedS282
                     var root = level != null ? level.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) : null;
                     if (root == null) continue;
                     var filters = root.GetComponentsInChildren<MeshFilter>(true);
-                    if (insetPump) FitTrucklessPump(car, filters, result);
+                    if (forwardPump) FitArticulatedPump(car, filters, result);
                     Source Read(string name) => ReadSource(car, filters.FirstOrDefault(f => f.name == name));
 
                     var rear = new Dictionary<float, Vector3>();
@@ -79,12 +79,13 @@ namespace RearrangedS282
             catch { result.Restore(); throw; }
         }
 
-        // B99 truckless articulateds. Work in car space on the drawn meshes. Keep the
+        // B99 girder-equipped articulateds. Work in car space on the drawn meshes. Keep the
         // inlet transform (the external rotary's reference) and valve seat fixed.
-        private static void FitTrucklessPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result)
+        private static void FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result)
         {
-            const float inset = .160f, drop = .105f;
-            foreach (string name in new[] { "s282a_air_pump", "s282a_air_pump_input_pipe", Output })
+            const float inset = .176f, lift = .015f, advance = .810f;
+            var shift = new Vector3(-inset, lift, advance);
+            foreach (string name in new[] { "s282a_air_pump", Output })
             {
                 var filter = filters.Single(f => f.name == name);
                 var original = filter.sharedMesh;
@@ -94,7 +95,7 @@ namespace RearrangedS282
                 if (name == Output)
                 {
                     // The stock delivery run has no rings between z9.067 and 10.003.
-                    // Turn in after the last frame plate, then down beyond the exhaust.
+                    // Keep the reservoir end fixed, bend inboard, then extend to the new port.
                     var cuts = new List<float>();
                     foreach (var span in new[] { (9.50f,9.82f), (9.85f,9.99f) })
                         for (int j = 0; j <= 8; j++)
@@ -115,7 +116,7 @@ namespace RearrangedS282
                         if (p.z < 9.499f) continue;
                         float u = Mathf.InverseLerp(9.50f,9.82f,p.z), v = Mathf.InverseLerp(9.85f,9.99f,p.z);
                         var centre = new Vector3(.5685f,1.1751f,p.z);
-                        var tangent = new Vector3(-6f*inset*u*(1f-u)/.32f,-6f*drop*v*(1f-v)/.14f,1f);
+                        var tangent = new Vector3(-6f*inset*u*(1f-u)/.32f,6f*lift*v*(1f-v)/.14f,1f);
                         var turn = Quaternion.FromToRotation(Vector3.forward,tangent);
                         p = centre + turn * (p-centre);
                         if (normals.Length != 0)
@@ -126,21 +127,28 @@ namespace RearrangedS282
                             tangents[i] = new Vector4(t.x,t.y,t.z,tangents[i].w);
                         }
                         p.x -= Mathf.SmoothStep(0f,inset,u);
-                        p.y -= Mathf.SmoothStep(0f,drop,v);
-                    }
-                    else if (name == "s282a_air_pump")
-                    {
-                        // Retain the inner bracket feet. Seat the forward lug on the
-                        // surviving smokebox support after the steam frame-box cut.
-                        if (p.x > .30f) p.x -= inset;
-                        else if (p.z > 10.46f) p.z += .024f;
-                        p.y -= drop;
+                        p.y += Mathf.SmoothStep(0f,lift,v);
+                        p.z += advance * v;
                     }
                     else
                     {
-                        if (p.z < 10.06f || p.y > 1.81f) continue;
-                        if (p.x < .80f) p.x -= inset;
-                        p.y -= drop;
+                        // Tie the two inboard feet and flanged return into the
+                        // curved upright. Carry the compressor itself rigidly.
+                        if (p.x < .30f)
+                        {
+                            if (p.z > 10.30f)
+                            {
+                                p.x -= .038f;
+                                p.z += .158f;
+                            }
+                            else
+                            {
+                                p.x = .181f;
+                                p.z += p.y > 1.5f ? .365f : .635f;
+                            }
+                            p.y += lift;
+                        }
+                        else p += shift;
                     }
                     vertices[i] = local.MultiplyPoint3x4(p);
                 }
@@ -150,14 +158,20 @@ namespace RearrangedS282
                 copy.RecalculateBounds();
                 filter.sharedMesh = copy;
             }
+
+            var inlet = ReadSource(car, filters.Single(f => f.name == "s282a_air_pump_input_pipe"), includeHidden: true);
+            if (inlet == null) throw new InvalidOperationException("Missing compressor inlet mesh.");
+            var route = new AirLineRoute(inlet.Car, inlet.Triangles, 8);
+            route.MovePumpInlet(shift);
+            Show(inlet, route, result);
         }
 
         // Null for a part that is absent or not drawn.
-        private static Source ReadSource(TrainCar car, MeshFilter filter)
+        private static Source ReadSource(TrainCar car, MeshFilter filter, bool includeHidden = false)
         {
-            if (filter == null || !filter.gameObject.activeSelf || filter.sharedMesh == null) return null;
+            if (filter == null || (!includeHidden && !filter.gameObject.activeSelf) || filter.sharedMesh == null) return null;
             var renderer = filter.GetComponent<Renderer>();
-            if (renderer == null || !renderer.enabled) return null;
+            if (renderer == null || (!includeHidden && !renderer.enabled)) return null;
             var source = new Source { Filter = filter, Original = filter.sharedMesh };
             if (!source.Original.isReadable)
             {
@@ -255,7 +269,7 @@ namespace RearrangedS282
             SuspendAirLines();
             try
             {
-                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesTrucklessGirder((int)currentWA));
+                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesArticulatedGirder((int)currentWA));
                 if (tubes > 0) Main.Logger.Log($"Air lines: {tubes} tube(s) run to the reservoir ends across both detail levels.");
             }
             catch (Exception ex) { Main.Logger.LogException("Air lines could not be joined to the reservoirs", ex); }

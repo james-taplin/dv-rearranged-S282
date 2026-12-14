@@ -169,9 +169,31 @@ namespace RearrangedS282
             sample = ring[0];
         }
 
-        // Drop everything of the line forward of z = cut, splitting the triangles that cross it.
-        private bool Cut(HashSet<int> line, float cut, out Vector3 centre, out float radius, out int submesh)
+        // Keep the valve and vertical feed through the running board. Both B99
+        // LODs have a single lower elbow, with a 5 mm difference in port station.
+        internal void MovePumpInlet(Vector3 shift)
         {
+            var line = islands.Single(group => group.Any(i => car[i].z > 10.08f && car[i].y < 1.80f));
+            float x = line.Min(i => car[i].x);
+            var ring = line.Where(i => car[i].x < x + .001f).ToArray();
+            Box(car, ring, out var min, out var max);
+            var port = (min + max) * .5f + shift;
+            if (!Cut(line, -2.06f, out var start, out float radius, out int sub, true))
+                throw new InvalidOperationException("No vertical compressor feed at the inlet cut.");
+            Tube(new[] {
+                start + Vector3.up * .012f,
+                new Vector3(start.x, port.y, start.z),
+                new Vector3(start.x, port.y, 10.29f),
+                new Vector3(.705f, port.y, 10.51f),
+                new Vector3(.705f, port.y, port.z),
+                port - Vector3.right * .012f
+            }, radius * 1.03f, ring[0], sub);
+        }
+
+        // Drop everything of the line forward of z = cut, splitting the triangles that cross it.
+        private bool Cut(HashSet<int> line, float cut, out Vector3 centre, out float radius, out int submesh, bool downward = false)
+        {
+            float Station(int index) => downward ? -car[index].y : car[index].z;
             var section = new List<Vector3>();
             var edges = new Dictionary<(int, int), int>();
             submesh = -1;
@@ -182,7 +204,7 @@ namespace RearrangedS282
                 for (int i = 0; i + 2 < source.Count; i += 3)
                 {
                     int a = source[i], b = source[i + 1], c = source[i + 2];
-                    if (!line.Contains(a) || car[a].z <= cut && car[b].z <= cut && car[c].z <= cut)
+                    if (!line.Contains(a) || Station(a) <= cut && Station(b) <= cut && Station(c) <= cut)
                     { kept.Add(a); kept.Add(b); kept.Add(c); continue; }
                     submesh = s;
                     var polygon = new List<int>(4);
@@ -190,12 +212,12 @@ namespace RearrangedS282
                     for (int k = 0; k < 3; k++)
                     {
                         int from = triangle[k], to = triangle[(k + 1) % 3];
-                        if (car[from].z <= cut) polygon.Add(from);
-                        if (car[from].z <= cut == car[to].z <= cut) continue;
+                        if (Station(from) <= cut) polygon.Add(from);
+                        if (Station(from) <= cut == Station(to) <= cut) continue;
                         int low = Math.Min(from, to), high = Math.Max(from, to);
                         if (!edges.TryGetValue((low, high), out int made))
                         {
-                            float t = (cut - car[low].z) / (car[high].z - car[low].z);
+                            float t = (cut - Station(low)) / (Station(high) - Station(low));
                             made = car.Length + Vertices.Count;
                             Vertices.Add(new Added { A = low, B = high, T = t });
                             edges.Add((low, high), made);
@@ -213,7 +235,7 @@ namespace RearrangedS282
             Vector3 min = section[0], max = section[0];
             foreach (var p in section) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
             centre = (min + max) * .5f;
-            radius = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * .5f, .012f, .024f);
+            radius = Mathf.Clamp(Mathf.Max(max.x - min.x, downward ? max.z - min.z : max.y - min.y) * .5f, .012f, .024f);
             return true;
         }
 

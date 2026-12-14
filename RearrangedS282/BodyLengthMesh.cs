@@ -95,11 +95,11 @@ namespace RearrangedS282
                 }
                 foreach (int k in mirrored ? new[]{0,2,1,0,3,2} : new[]{0,1,2,0,2,3}) faces.Add(i+k);
             }
-            void Section(float left,float right,float rear,float front,float bottom,float top,float fall=0f)
+            void Section(float left,float right,float rear,float front,float bottom,float top,float fall=0f,float bottomFall=0f)
             {
                 var a=new Vector3(left,bottom,rear); var b=new Vector3(right,bottom,rear);
                 var c=new Vector3(right,top,rear); var d=new Vector3(left,top,rear);
-                var e=new Vector3(left,bottom,front); var f=new Vector3(right,bottom,front);
+                var e=new Vector3(left,bottom-bottomFall,front); var f=new Vector3(right,bottom-bottomFall,front);
                 var g=new Vector3(right,top-fall,front); var h=new Vector3(left,top-fall,front);
                 Face(a,d,c,b); Face(e,f,g,h); Face(a,e,h,d);
                 Face(b,c,g,f); Face(a,b,f,e); Face(d,h,g,c);
@@ -111,11 +111,15 @@ namespace RearrangedS282
             Section(-.355f,-.21f,9.57f,10.16f,1.69f,1.885f);
             Section(.21f,.231f,9.57f,10.16f,1.69f,1.885f);
             // Step behind the door rim while retaining the boiler bearing.
-            Section(-.204f,.204f,10.16f,10.525f,1.675f,1.86f);
+            Section(-.204f,.204f,10.16f,10.545f,1.675f,1.86f);
             Section(-.353f,.23f,10.16f,10.20f,1.68f,1.88f);
             // Preserve the pump seat. Sweep a recessed web and two raised
             // cheeks from the pilot foot around the radius to the crown.
-            Section(-.23f,.23f,10.49f,10.525f,1.08f,1.718f);
+            Section(-.23f,.23f,10.49f,10.525f,1.08f,1.785f);
+            // Twin diagonal stays between the back of the upright and the
+            // underside of the saddle, inside the pump and ahead of the exhaust.
+            foreach (float side in new[] { -.155f, .155f })
+                Section(side-.035f,side+.035f,10.173f,10.510f,1.692f,1.792f,.290f,.290f);
             void Sweep(float left, float right, float lip)
             {
                 const float rear = 10.52f;
@@ -143,8 +147,11 @@ namespace RearrangedS282
                     float angle = i*Mathf.PI/32f;
                     Rise(1.566f-.434f*Mathf.Cos(angle),11.066f+lip-.364f*Mathf.Sin(angle));
                 }
-                Rise(1.630f,10.62f+lip);
-                Rise(1.691f,10.535f);
+                // Pull the shoulder in below the door, then rise behind its
+                // rearmost face (z10.571) into the smokebox bearing.
+                Rise(1.660f,10.62f+lip);
+                Rise(1.719f,10.552f);
+                Rise(1.815f,10.540f);
                 Face(Point(left,y,rear),Point(left,y,z),Point(right,y,z),Point(right,y,rear));
             }
             Sweep(-.154f,.154f,0f);

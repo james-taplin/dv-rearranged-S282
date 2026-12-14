@@ -1,3 +1,13 @@
+## 14 December 2026 - forward compressor, build and commit only
+
+James requested no installation. Installed DLL remains the braced build below. Release 3.2.3 binaries in build/3.2.3-forward-pump/bin. UsesArticulatedGirder selects 13 layouts, excluding Little Boy and Fat Fellow. Pump translated from native by (-.176,+.015,+.810) m with remounted feet and return. Valve stays fixed. AirLineRoute replaces the inlet below y2.06 with rounded bends inboard of the stock steps. Delivery pipe extends at the pump end.
+
+Unity PumpFit.Test two-pass restore passed. Both .forward LOD exports have both ports connected and retain valve and reservoir ends. Sampled steps in stock and advanced positions, reconstructed door, girder and pilot. LOD0 right casing vs pump and pipes passed straight and 776 reconstructed curve poses each for 52, 41 and 40 (approximate dimensions). Remaining layouts and gameplay unverified. Diagnostic partial assembly in build/3.2.3-forward-pump/pump.png. Earlier .out files describe the previous fit.
+
+## 14 December 2026 - 3.2.3 braced support installed
+
+James authorised installation, superseding the hold below. [Current package](<build/3.2.3-braced/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 dacfe6a8e8fc3b9aacf442445764570a5887d3851c607c028cfea634706885e8. Includes 17b26450 moving crossbeam plus working-tree BodyLengthMesh twin stays and raised shoulder behind the smokebox door. Same 13 layouts. All 44 files verified, settings unchanged. Prior boxed ZIP matched previous install. Unity .braced exports verified both stays intersect their seats, bearing touches barrel and clears reconstructed door. 0660 passed 776 curve and five steam poses. Offline cutaway build/3.2.3-braced/support.png. James to inspect in game.
+
 ## 14 December 2026 - moving front frame correction, commit only
 
 James explicitly held installation. The installed boxed pilot ZIP below still has the incorrect fixed beam. No replacement ZIP or install. The previous test checked the pilot instead of the open LMS frame rails exposed when the engine turned. Removed that pilot infill. BindSplitArticulatedFrame now boxes the moving front slice on the same 13 layouts. Both rail tips seat 20 mm inside a closed crossmember carried by the front root. Little Boy and Fat Fellow excluded.
