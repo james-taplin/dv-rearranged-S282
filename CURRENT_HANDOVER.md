@@ -1,3 +1,7 @@
+## 14 December 2026 - 4-14-4 front lead axle smaller and further back (commit only; not installed)
+
+James asked for 8% smaller wheels on the lead axle, 7 cm further back, and chose the front axle only with the cylinders unmoved. The front lead axle is at z10.795 (was 10.865) at 0.92 wheel scale, lowered to stay on the rail and spun at its own radius; its support frames move back with it. Rear lead axle, cylinders, drivers and trailing truck unchanged. Stage 3 Release in build/3.2.3-fourteen-lead/bin, zero warnings/errors; structural matrix 106 cases / 5992 checks passed. Gameplay unverified; version stays 3.2.3.
+
 ## 14 December 2026 - structural test, lamp glass and pedestal window fixes; installed (not pushed or published)
 
 James authorised fixing the two structural-test failures and the pedestal-window mapping found by the stretched curve lab, then installing. Version stays 3.2.3.

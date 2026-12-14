@@ -206,6 +206,7 @@ namespace RearrangedS282
                 SteerInspectionSingle(inspectionTailPin, loco.RearBogie, InspectionTailLinkM);
                 SpinLeadingWheels(InspectionPonyRadiusM);
             }
+            else if (currentWA == WheelArrangementType.s4144) SpinWheel(firstFrontAxle, FourteenFrontLeadRollingRadiusM);
             else if (CentresFourCoupledCylinders((int)currentWA)) SpinLeadingWheels(FourCoupledLeadRollingRadiusM);
             else if (currentWA == WheelArrangementType.s4444) SpinLeadingWheels(FourFourFourFourLeadRollingRadiusM);
             else if (UsesSmallerEightCoupledLeadWheels((int)currentWA)) SpinLeadingWheels(EightCoupledLeadRollingRadiusM);
@@ -216,11 +217,15 @@ namespace RearrangedS282
 
         private void SpinLeadingWheels(float radius)
         {
+            SpinWheel(firstFrontAxle, radius);
+            SpinWheel(secondFrontAxle, radius);
+        }
+
+        private void SpinWheel(Transform axle, float radius)
+        {
             float slide = loco.adhesionController?.wheelSlide ?? 0f;
             float spin = loco.GetForwardSpeed() * (1f - Mathf.Clamp01(slide)) * Mathf.Rad2Deg * Time.deltaTime / radius;
-            var rotation = Quaternion.AngleAxis(spin, Vector3.right);
-            firstFrontAxle.localRotation *= rotation;
-            secondFrontAxle.localRotation *= rotation;
+            axle.localRotation *= Quaternion.AngleAxis(spin, Vector3.right);
         }
 
         private void SteerInspectionSingle(Transform pin, Bogie reference, float link)

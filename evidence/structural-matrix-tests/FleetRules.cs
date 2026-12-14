@@ -25,6 +25,7 @@ internal static class FleetRules
         internal float? CylRear, CylFront;
         internal float GuideAdvance;
         internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock, CylindersMidAxles;
+        internal float FrontLeadSetBack;
         internal bool LeadCentredOnPilot; internal float ExpectDriverDiameter; internal float? LeadTreadDiameter; internal float ExpectLeadTread = .65f;
         internal float? ExpectCylRear, ShortGapAllowed;
         internal float Off, Scale = 1; internal bool GuideMapped;
@@ -384,6 +385,9 @@ internal static class FleetRules
                 // 23 Nov 2026: the cylinders then advance until their middle is midway between the two lead axles.
                 float mid = (L.Lead[0].Z + L.Lead[1].Z) * .5f, cylMid = (L.CylRear.Value + L.CylFront.Value) * .5f;
                 L.CylRear += mid - cylMid; L.CylFront += mid - cylMid; L.CylindersMidAxles = true;
+                // 14 Dec 2026: then only the front lead axle shrinks and moves back; the cylinders stay.
+                L.FrontLeadSetBack = Const("FourteenFrontLeadBackM");
+                L.Lead[0] = new Wheel(L.Lead[0].Z - L.FrontLeadSetBack, .36f * Const("FourteenFrontLeadWheelScale"));
                 break;
             }
             case 31:
@@ -788,7 +792,7 @@ internal static class FleetRules
                     if (L.CylinderAtStock && L.CylFront is float cfs)
                     {   // James, 20 Nov 2026: lead truck rear axle .41 m behind the 4-14-4 cylinders' rear face. 23 Nov 2026: the cylinders
                         // sit midway between the two lead axles (they were at the stock face, z10.22).
-                        float cmid = (cfs + cr) * .5f, amid = (L.Lead[0].Z + L.Lead[1].Z) * .5f;
+                        float cmid = (cfs + cr) * .5f, amid = (L.Lead[0].Z + L.Lead[1].Z + L.FrontLeadSetBack) * .5f;
                         row["cylMiddleVsAxleMiddle"] = R3(cmid - amid);
                         if (L.CylindersMidAxles && Math.Abs(cmid - amid) > .003f) faults.Add($"cylinder middle is {R3(cmid - amid)} m from the middle of the lead axles");
                         if (cr - rearAxle < .41f - .005f) faults.Add($"rear lead axle only {R3(cr - rearAxle)} m behind the cylinders (needs .41)");

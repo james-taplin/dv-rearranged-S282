@@ -31,6 +31,10 @@ namespace RearrangedS282
         private const float FourteenLeadBackM = .02f;
         private const float FourteenLeadBehindCylinderM = .41f;
         private const float NativeCylinderRearZ = 8.803f;
+        // James, 14 Dec 2026: the foremost lead axle only has 8% smaller wheels and sits 7 cm further back.
+        // The cylinders stay at the datum taken between the two previous axle positions.
+        private const float FourteenFrontLeadWheelScale = .92f, FourteenFrontLeadBackM = .07f;
+        private const float FourteenFrontLeadRollingRadiusM = .355f * FourteenFrontLeadWheelScale;
         // Drivers (and everything that turns with them) sit this far behind the
         // cylinders' native-scaled position; the crosshead side stays with the
         // cylinders and the main and radius rods are lengthened (DriveRetarget).
@@ -109,7 +113,8 @@ namespace RearrangedS282
             ResetBody(); ResetToFourCoupled(); HideLeadingWheels(); HideTrailingWheels();
             ShowFourLeadingWheels();
             ShowFourTrailingWheelsFor10Coupled();
-            MoveTruckAxle(frontBogie, firstFrontAxle, layout.Lead1, firstFrontAxleSupport, firstFrontAxleSupportLOD);
+            MoveTruckAxle(frontBogie, firstFrontAxle, layout.Lead1 - FourteenFrontLeadBackM, firstFrontAxleSupport, firstFrontAxleSupportLOD);
+            Shrink4144FrontLeadAxle();
             MoveTruckAxle(frontBogie, secondFrontAxle, layout.Lead2, secondFrontAxleSupport, secondFrontAxleSupportLOD);
             MoveTruckAxle(rearBogie, secondRearAxle, layout.Trail1, secondRearAxleSupport);
             MoveTruckAxle(rearBogie, thirdRearAxle, layout.Trail2);
@@ -186,7 +191,7 @@ namespace RearrangedS282
             float leadingGap = layout.Lead2 - MalletTrailingRadius - (layout.Drivers[0] + layout.Radius);
             float trailingGap = layout.Drivers[6] - layout.Radius - (layout.Trail1 + MalletTrailingRadius);
             Main.Logger.Log($"4-14-4: scale {s:0.000}, {2f * layout.Radius:0.00} m drivers {layout.Drivers[0]:0.00}..{layout.Drivers[6]:0.00}, " +
-                $"leading {layout.Lead1:0.00}/{layout.Lead2:0.00}, trailing {layout.Trail1:0.00}/{layout.Trail2:0.00} (body z).");
+                $"leading {layout.Lead1 - FourteenFrontLeadBackM:0.00}/{layout.Lead2:0.00}, trailing {layout.Trail1:0.00}/{layout.Trail2:0.00} (body z).");
             Main.Logger.Log($"4-14-4 spacing: front/rear tyre gaps {leadingGap:0.00}/{trailingGap:0.00} m; " +
                 "cylinders and carrying trucks retain their fitted positions.");
         }
@@ -208,6 +213,18 @@ namespace RearrangedS282
         {
             var cup = drive.Find("s282_mech_push_rod/Oiling1");
             if (cup != null) cup.localPosition += cup.parent.InverseTransformVector(worldShift);
+        }
+
+        // HideLeadingWheels resets the scale and height on every switch.
+        private void Shrink4144FrontLeadAxle()
+        {
+            firstFrontAxle.localScale = new Vector3(1f, FourteenFrontLeadWheelScale, FourteenFrontLeadWheelScale);
+            var position = firstFrontAxle.localPosition;
+            position.y *= FourteenFrontLeadWheelScale; // the smaller wheel stays on the rail
+            firstFrontAxle.localPosition = position;
+            // Spun at its own radius in UpdateMethod; GeometryState restores the native array on a switch.
+            foreach (var rotater in transform.Find("[wheel rotation]").GetComponents<WheelRotationViaCode>())
+                rotater.transformsToRotate = rotater.transformsToRotate.Where(t => t != firstFrontAxle).ToArray();
         }
 
         // Moves a truck axle to a body-frame Z and its support frame by the same amount.

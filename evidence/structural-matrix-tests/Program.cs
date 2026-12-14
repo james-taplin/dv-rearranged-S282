@@ -80,7 +80,7 @@ internal static class Program {
    // James, 23 Nov 2026: the 4-14-4 cylinders' middle is placed midway between its two lead axles (computed from the layout at run time).
    Check(all.Contains("layout.Offset = stockOffset + (layout.Lead1 + layout.Lead2) * .5f - cylinderMiddle")&&Math.Abs((float)fourteen["cylMiddleVsAxleMiddle"])<.003f,"4-14-4 cylinders sit midway between the lead axles");
    Check(Math.Abs(BodyPhysicsProfile.Delta(39)-3.77f)<.001f,"4-14-4 body delta stays at 3.77 m");
-   Check(((JArray)fourteen["leadZ"]).Values<float>().SequenceEqual(new[]{8.747f,10.865f}),"4-14-4 leading axle positions are retained");
+   Check(((JArray)fourteen["leadZ"]).Values<float>().SequenceEqual(new[]{8.747f,10.795f}),"4-14-4 front lead axle is 7 cm back, rear lead axle retained");
    Check(Math.Abs((float)fourteen["cabVsTrailingMid"])<.001f,"4-14-4 trailing truck stays centred under its cab");
    File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"fleet-rules.json"),fleet.ToString());
    foreach(JObject row in fleet)foreach(var fault in (JArray)row["faults"])Console.WriteLine("FLEET "+row["id"]+" "+row["name"]+": "+fault);
