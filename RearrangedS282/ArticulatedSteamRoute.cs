@@ -312,7 +312,9 @@ namespace RearrangedS282
             float sleeve = Math.Min(span * .5f, Math.Max(GlandSleeveLength + .15f, span * .25f));
             design.Slips.Add(new Slip { Name = SideName(side) + " outboard live-steam slip", A = Owner.Body, B = rearOwner, RestA = a, RestB = b, Radius = r * .92f,
                 SleeveRadius = r * .92f * 1.32f, SleeveLength = sleeve, GlandLength = GlandSleeveLength,
-                BarrelLength = span - sleeve + .6f * GlandSleeveLength, SleeveSwings = true });
+                // Half the sleeve inserted at rest: R35 stretches the 2-10-10-2 outer run
+                // 319 mm and compresses the inner 65 mm (articulated curve lab).
+                BarrelLength = span - sleeve + Math.Max(.6f * GlandSleeveLength, .5f * sleeve), SleeveSwings = true });
         }
         private static string SideName(int side) => side > 0 ? "right" : "left";
         // Swinging sleeve with a plain tube from its ball and the packed gland

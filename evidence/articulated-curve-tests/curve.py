@@ -1,0 +1,459 @@
+"""3.2.3 articulated curve lab: clearance review and renders (local evidence).
+
+Setup and crossing tests copied from articulated-pipework-tests/lab.py. Reads
+lab.json from CurveLabProgram (rail-fitted poses on R35-R50 straight-to-arc
+track; meshes exported once with a transform per pose).
+
+Original notes:
+
+Reads lab.json from LabProgram (production presentation, recorded 3.1.0
+sockets/pins, SYNTHETIC yaw). Obstacles: native LMS body that stays on the
+boiler, reservoirs, compressor plumbing and lubricator; per-engine native
+ironwork (guide yoke, lifting-arm bracket, springs) mapped by each engine's
+scale and recorded chest; the production casings exported per pose.
+Non-coplanar triangle crossings are findings for review, not proof of
+separation; renders are flat-shaded geometry, not Unity materials.
+"""
+import sys, json, re
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw
+
+root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / 'evidence/cylinder-casing-tests'))
+from extract_native import obj
+
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+render = '--no-render' not in sys.argv
+
+# ---- native LMS body, split as check_clearance.py does --------------------
+v, f = obj(Path(r'B:\SteamLibrary\steamapps\common\Derail Valley\Mods\LocoMeshSplitter\assets') / 's282_locomotive_body.obj')
+v = np.asarray(v, float); f = np.asarray(f, int)
+ref = (root / 'evidence/cylinder-casing-tests/LMS_LOD0.reference.txt').read_text(encoding='utf-8-sig')
+ranges = {n: (float(lo.rstrip('f')), float(hi.rstrip('f'))) for n, lo, hi in re.findall(r'RangeFloat\s+(\w+)\s*=\s*new MeshSplittersUtil.RangeFloat\(([-.\df]+),\s*([-.\df]+)\)', ref)}
+parts = {}
+for name, body in re.findall(r'private static Mesh (get\w+Mesh)\([^)]*\)\s*\{(.*?)\n\t\}', ref, re.S):
+    sel = np.zeros(len(f), bool)
+    for box in re.findall(r'markPartOfMesh\(val.vertices,\s*array\d*,\s*(\w+),\s*(\w+),\s*(\w+)\)', body):
+        mask = np.ones(len(v), bool)
+        for a, n in enumerate(box):
+            lo, hi = ranges[n]; mask &= (v[:, a] >= lo) & (v[:, a] <= hi)
+        sel |= mask[f].all(axis=1)
+    if sel.any(): parts[name] = sel
+w = v.copy(); w[:, 0] *= -1; w[:, 2] += 4.88
+tri = w[f]
+TANK_LIFT, TANK_OUTBOARD, LUBRICATOR_LIFT = .49, .14, .426
+def raised_tank(t):
+    t = t.copy(); t[:, :, 1] += TANK_LIFT; t[:, :, 0] += np.sign(t[:, :, 0]) * TANK_OUTBOARD; return t
+moved = ['Cylinder', 'DryPipe', 'CrossheadSupport', 'LiftingArmSupport', 'Caliper', 'Suspension', 'Frame', 'Subframe',
+         'ReachRodSupport', 'LubricatorSupport', 'OilLines', 'Pilot', 'Steps', 'FrontHandrail', 'Toolbox', 'CylinderCocks']
+excluded = np.zeros(len(f), bool)
+for name, sel in parts.items():
+    if any(k in name for k in moved): excluded |= sel
+named_fixed = {}
+for name, sel in parts.items():
+    if any(k in name for k in ['AirTank', 'AirPump', 'Lubricator', 'RunningBoards', 'BellAirLine']) and 'Support' not in name:
+        part = tri[sel].copy()
+        # James, 7 Dec 2026: multiplex layouts seat the tanks and lubricator on the boards
+        # (WheelRearranger.RaiseReservoirsOntoBoard / SeatLubricatorOnBoard). Pump pipes stay.
+        if 'AirTank' in name: part = raised_tank(part)
+        elif 'Lubricator' in name: part[:, :, 1] += LUBRICATOR_LIFT
+        named_fixed[name.replace('get', '').replace('Mesh', '')] = part
+        excluded |= sel
+# The native frame box between the frames (s282a_body island, x +/-.517, y .852..1.946,
+# inner walls at |x| .219). The articulated pipework opens it per case as the runtime
+# does (ArticulatedSteamRoute.FrameBoxOpening + ThreeCylinderBodyCut): box kept behind
+# the cut, thin outer plates (x .492..517, y .86..1.91) from the cut to plateFrontZ.
+nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nrm /= np.linalg.norm(nrm, axis=1)[:, None] + 1e-12
+cen = tri.mean(1)
+parent = np.arange(len(v))
+def find(a):
+    while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
+    return a
+for t in f:
+    for b in t[1:]:
+        ra, rb = find(t[0]), find(b)
+        if ra != rb: parent[ra] = rb
+seen = {}
+for i, k in enumerate(map(tuple, np.round(v * 1e4).astype(int))):
+    if k in seen:
+        ra, rb = find(i), find(seen[k])
+        if ra != rb: parent[ra] = rb
+    else: seen[k] = i
+island = np.array([find(i) for i in range(len(v))])[f[:, 0]]
+box = np.zeros(len(f), bool)
+for r in np.unique(island):
+    m = island == r; t = tri[m].reshape(-1, 3); lo, hi = t.min(0), t.max(0)
+    if abs(lo[0] + .517) < .03 and abs(hi[0] - .517) < .03 and abs(lo[1] - .852) < .03 and abs(hi[1] - 1.946) < .03: box |= m
+box &= ~excluded
+# Other vertical native ironwork between |x| .2 and .53 below the running gear: the main frames.
+frames = (~excluded) & (~box) & (((np.abs(nrm[:, 0]) > .95) | (np.abs(nrm[:, 2]) > .95)) & (np.abs(cen[:, 0]) > .2) & (np.abs(cen[:, 0]) < .53) & (cen[:, 1] < 1.7))
+fixed = [('boiler/body', tri[~excluded & ~box & ~frames]), ('native main frames', tri[frames])] + list(named_fixed.items())
+box_tri = tri[box]
+
+def plate_tris(z0, z1):
+    out = []
+    for side in (-1, 1):
+        a, b = side * .492, side * .517
+        corners = lambda x0, x1: None
+        for (x0, x1) in [(a, a), (b, b)]:
+            q = [(x0, .86, z0), (x0, 1.91, z0), (x1, 1.91, z1), (x1, .86, z1)]
+            out += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+        for y in (.86, 1.91):
+            q = [(a, y, z0), (b, y, z0), (b, y, z1), (a, y, z1)]
+            out += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+        for z in (z0, z1):
+            q = [(a, .86, z), (b, .86, z), (b, 1.91, z), (a, 1.91, z)]
+            out += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+    return np.asarray(out, float).reshape(-1, 3, 3)
+
+def case_fixed(case):
+    o = case.get('frameOpening') or {}
+    if not o.get('open'): return fixed + [('native frame box', box_tri)]
+    kept = box_tri[box_tri[:, :, 2].max(1) <= o['cutZ'] + .005]
+    # The runtime cut collapses the box onto cutZ: its front faces close the section there.
+    z = o['cutZ']; q = [(-.517, .852, z), (.517, .852, z), (.517, 1.946, z), (-.517, 1.946, z)]
+    face = np.asarray([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], float)
+    extra = [('native frame box (cut)', kept), ('frame box end face', face)]
+    spans = [plate_tris(a, b) for a, b in o.get('plates', []) if b > a + .1]
+    if spans: extra.append(('boiler support plates', np.concatenate(spans)))
+    return fixed + extra
+
+clearance = json.loads((root / 'evidence/wheel-clearance-tests/native-clearance.json').read_text())
+tv = np.asarray(clearance['tanks'][0]['vertices']); tf = np.asarray(clearance['tanks'][0]['triangles'])
+tanks = tv[tf]
+if tv[:, 0].min() * tv[:, 0].max() > 0:
+    mirror = tv.copy(); mirror[:, 0] *= -1; tanks = np.concatenate([tanks, mirror[tf]])
+fixed.append(('reservoirs', raised_tank(tanks)))
+engine_parts = {k: tri[s] for k, s in parts.items() if any(t in k for t in ['CrossheadSupport', 'LiftingArmSupport', 'Suspension'])}
+
+def matrix(m):
+    m = np.asarray(m, float).reshape(4, 4)   # System.Numerics row-vector layout
+    return m[:3, :3], m[3, :3]
+
+def apply(points, rest, current):
+    r0, t0 = rest; r1, t1 = current
+    return ((points - t0) @ np.linalg.inv(r0)) @ r1 + t1
+
+def segment_hits(start, end, t):
+    d = end - start; e1 = t[:, 1] - t[:, 0]; e2 = t[:, 2] - t[:, 0]
+    h = np.cross(d, e2); det = (e1 * h).sum(1)
+    ok = np.abs(det) > 1e-10; inv = np.zeros_like(det); inv[ok] = 1 / det[ok]
+    s = start - t[:, 0]; u = inv * (s * h).sum(1); q = np.cross(s, e1)
+    b = inv * (d * q).sum(1); tt = inv * (e2 * q).sum(1)
+    ok &= (u > 1e-7) & (b > 1e-7) & (u + b < 1 - 1e-7) & (tt > 1e-7) & (tt < 1 - 1e-7)
+    return start[ok] + d[ok] * tt[ok, None]
+
+def crossings(a, b):
+    if not len(a) or not len(b): return np.empty((0, 3))
+    amin, amax = a.min(1), a.max(1); bmin, bmax = b.min(1), b.max(1)
+    use = ((bmax >= amin.min(0) - 1e-6) & (bmin <= amax.max(0) + 1e-6)).all(1)
+    b, bmin, bmax = b[use], bmin[use], bmax[use]
+    use = ((amax >= bmin.min(0) - 1e-6) & (amin <= bmax.max(0) + 1e-6)).all(1) if len(b) else np.zeros(len(a), bool)
+    a, amin, amax = a[use], amin[use], amax[use]
+    hits = []
+    for t, lo, hi in zip(a, amin, amax):
+        c = b[((bmax >= lo - 1e-6) & (bmin <= hi + 1e-6)).all(1)]
+        if not len(c): continue
+        for i, j in [(0, 1), (1, 2), (2, 0)]:
+            hits.extend(segment_hits(np.repeat(t[None, i], len(c), 0), np.repeat(t[None, j], len(c), 0), c))
+            hits.extend(segment_hits(c[:, i], c[:, j], np.repeat(t[None], len(c), 0)))
+    return np.unique(np.round(hits, 4), axis=0) if hits else np.empty((0, 3))
+
+assert len(crossings(np.array([[[0., 0, 0], [1, 0, 0], [0, 1, 0]]]), np.array([[[.2, .2, -1], [.2, .2, 1], [.8, .2, .1]]]))) > 0
+
+def owner_of(name):
+    n = name.lower()
+    for key in ['front', 'middle', 'rear', 'body']:
+        if n.startswith('[rearranged steam] ' + key + ' steam castings'): return key
+    if 'link' in n or 'rocker' in n or 'barrel' in n or 'packed sleeve' in n: return 'moving'
+    if 'manifold' in n: return 'rear'
+    if 'boiler fitting' in n: return 'neck'
+    return 'body'
+
+
+# ---- curve lab ---------------------------------------------------------------
+GAUGE = 1.435
+
+def tris(vertices, triangles, m=None):
+    v = np.asarray(vertices, float)
+    if m is not None:
+        r, t = matrix(m); v = v @ r + t
+    return v[np.asarray(triangles, int).reshape(-1, 3)]
+
+def track_point(t, radius, sign, entry):
+    curved = t > 0 if entry else t < 0
+    if not curved: return np.array([0., t])
+    a = t / radius
+    return np.array([-sign * radius * (1 - np.cos(a)), radius * np.sin(a)])
+
+def rail_lines(pose):
+    """Track centreline and both rails in the body frame (x, z), as CurveLabProgram."""
+    if pose['radius'] == 0:
+        z = np.linspace(-9, 14, 40); return [np.stack([np.full_like(z, o), z], 1) for o in (0, -GAUGE / 2, GAUGE / 2)]
+    R, sg, entry, c = pose['radius'], pose['sign'], pose['where'] != 'exit', pose['c']
+    a, b = track_point(c + 2.4, R, sg, entry), track_point(c - 2.4, R, sg, entry)
+    f = (a - b) / np.linalg.norm(a - b); x = np.array([f[1], -f[0]]); o = (a + b) / 2 - f * 5.6
+    lines = []
+    for off in (0, -GAUGE / 2, GAUGE / 2):
+        pts = []
+        for z in np.linspace(-9, 14, 60):
+            p = track_point(c + z - 5.6, R, sg, entry)
+            d = track_point(c + z - 5.6 + .01, R, sg, entry) - track_point(c + z - 5.6 - .01, R, sg, entry)
+            n = np.array([d[1], -d[0]]) / np.linalg.norm(d)
+            q = p + n * off; rel = q - o
+            pts.append([rel @ x, rel @ f])
+        lines.append(np.asarray(pts))
+    return lines
+
+def owner_of_curve(name):
+    return owner_of(name)
+
+def case_obstacles(case):
+    s = case['scale']; engine_obstacles = {}
+    pins = sorted(x for x in [case['pinZ'], case['middlePinZ']] if x is not None)
+    for role in ['front', 'middle', 'rear']:
+        chest = [p for p in case['placed'] if p['role'] == role]
+        if not chest: continue
+        z = np.mean([p['top'][2] for p in chest]) if role == 'rear' else np.mean([p['recorded'][2] for p in chest])
+        off = z - s * 9.49695
+        lo, hi = {'front': (pins[-1], 1e9), 'middle': (pins[0], pins[-1]), 'rear': (-1e9, pins[0])}[role]
+        items = []
+        for name, t in engine_parts.items():
+            if case['franklin'] and 'LiftingArm' in name: continue
+            if 'Trailing' in name: continue
+            m = t.copy(); m[:, :, 1] *= s; m[:, :, 2] = m[:, :, 2] * s + off
+            if m[:, :, 2].max() < lo + .1 or m[:, :, 2].min() > hi - .1: continue
+            items.append((name.replace('get', '').replace('Mesh', ''), m))
+        engine_obstacles[role] = items
+    return engine_obstacles
+
+def posed_scene(case, pose, engine_obstacles):
+    rest = {k: matrix(m) for k, m in case['poses'][0]['engines'].items() if m}
+    current = {k: matrix(m) for k, m in pose['engines'].items() if m}
+    rebuilt = {r['mesh']: r['vertices'] for r in pose.get('rebuilt', [])}
+    pipes = []
+    for i, m in enumerate(case['meshes']):
+        pipes.append((m['name'].replace('[Rearranged steam] ', ''), owner_of_curve(m['name']), tris(rebuilt.get(i, m['vertices']), m['triangles'], pose['meshMatrices'][i])))
+    casings = [(c['owner'].lower(), c['side'], tris(c['vertices'], c['triangles'], pose['casingMatrices'][i])) for i, c in enumerate(case['casings'])]
+    iron = []
+    for role, items in engine_obstacles.items():
+        for n, m in items:
+            if role in current and role in rest: m = apply(m.reshape(-1, 3), rest[role], current[role]).reshape(-1, 3, 3)
+            iron.append((role, n, m))
+    return pipes, casings, iron
+
+def route_elements(case, pose):
+    """Route centrelines posed with their owner, to name which run/joint/casting a hit is on."""
+    rest = {k: matrix(m) for k, m in case['poses'][0]['engines'].items() if m}
+    current = {k: matrix(m) for k, m in pose['engines'].items() if m}
+    def posed(owner, pts):
+        pts = np.asarray(pts, float).reshape(-1, 3); o = owner.lower()
+        return apply(pts, rest[o], current[o]) if o in current and o in rest else pts
+    els = []
+    for r in case['route']['runs']: els.append((r['owner'].lower(), r['name'], posed(r['owner'], r['points'])))
+    for j in case['route']['joints'] + case['route']['castings']: els.append((j['owner'].lower(), j['name'], posed(j['owner'], [j['centre']])))
+    return els
+
+def seg_distance(p, pts):
+    if len(pts) == 1: return np.linalg.norm(p - pts[0], axis=1)
+    best = np.full(len(p), np.inf)
+    for a, b in zip(pts[:-1], pts[1:]):
+        d = b - a; t = np.clip(((p - a) @ d) / max(d @ d, 1e-12), 0, 1)
+        best = np.minimum(best, np.linalg.norm(p - (a + t[:, None] * d), axis=1))
+    return best
+
+def split_owner_hits(found, case, pose):
+    """'<owner> steam castings and runs' is one mesh per engine: attribute hits to route elements."""
+    els = None; out = []
+    for f in found:
+        m = re.match(r'(front|middle|rear|body) steam castings and runs$', f['part'])
+        if not m: out.append(f); continue
+        if els is None: els = route_elements(case, pose)
+        mine = [e for e in els if e[0] == m.group(1)]
+        at = np.asarray(f['at'])
+        if not mine: out.append(f); continue
+        idx = np.argmin(np.stack([seg_distance(at, e[2]) for e in mine]), axis=0)
+        for k in np.unique(idx):
+            sel = at[idx == k]
+            out.append(dict(part=f"{m.group(1)}: {mine[k][1]}", obstacle=f['obstacle'], count=len(sel), at=sel.tolist()))
+    return out
+
+def analyse_pose(case, pose, engine_obstacles):
+    pipes, casings, iron = posed_scene(case, pose, engine_obstacles)
+    found = []
+    for name, owner, p in pipes:
+        if owner == 'neck': continue
+        for label, obstacle in case_fixed(case):
+            hit = crossings(p, obstacle)
+            if label == 'boiler/body' and len(hit) and owner == 'body': hit = hit[:0]
+            if len(hit): found.append(dict(part=name, obstacle=label, count=len(hit), at=hit[:40].round(3).tolist()))
+        for role, label, obstacle in iron:
+            hit = crossings(p, obstacle)
+            if len(hit): found.append(dict(part=name, obstacle=role + ' ' + label, count=len(hit), at=hit[:40].round(3).tolist()))
+        for c_owner, side, casing in casings:
+            if owner == c_owner or (owner == 'rear' and c_owner in ('rear', 'body')): continue
+            hit = crossings(p, casing)
+            if len(hit): found.append(dict(part=name, obstacle=f'{c_owner} casing {"R" if side > 0 else "L"}', count=len(hit), at=hit[:40].round(3).tolist()))
+    for name, owner, p in pipes:
+        if owner != 'moving': continue
+        verts = p.reshape(-1, 3)
+        for other, o_owner, q in pipes:
+            if other == name or o_owner == 'neck': continue
+            hit = crossings(p, q)
+            if len(hit):
+                centre = verts.mean(0); axis = np.linalg.svd(verts - centre, full_matrices=False)[2][0]
+                along = (verts - centre) @ axis
+                ends = np.array([centre + axis * along.min(), centre + axis * along.max()])
+                hit = hit[np.linalg.norm(hit[:, None, :] - ends[None], axis=2).min(1) > .26]
+                if len(hit): found.append(dict(part=name, obstacle='pipe ' + other, count=len(hit), at=hit[:40].round(3).tolist()))
+    # Casings against the other engines' casings and ironwork (engine against engine).
+    for i, (a_owner, a_side, a) in enumerate(casings):
+        for b_owner, b_side, b in casings[i + 1:]:
+            if a_owner == b_owner: continue
+            hit = crossings(a, b)
+            if len(hit): found.append(dict(part=f'{a_owner} casing {"R" if a_side > 0 else "L"}', obstacle=f'{b_owner} casing {"R" if b_side > 0 else "L"}', count=len(hit), at=hit[:40].round(3).tolist()))
+        for role, label, obstacle in iron:
+            if role == a_owner: continue
+            hit = crossings(a, obstacle)
+            if len(hit): found.append(dict(part=f'{a_owner} casing {"R" if a_side > 0 else "L"}', obstacle=role + ' ' + label, count=len(hit), at=hit[:40].round(3).tolist()))
+        for label, obstacle in case_fixed(case):
+            if label in ('boiler/body',) and a_owner in ('body', 'rear'): continue
+            hit = crossings(a, obstacle)
+            if len(hit): found.append(dict(part=f'{a_owner} casing {"R" if a_side > 0 else "L"}', obstacle=label, count=len(hit), at=hit[:40].round(3).tolist()))
+    return split_owner_hits(found, case, pose)
+
+COLOURS = {'body': (205, 207, 210), 'fixed': (184, 187, 192), 'iron': (128, 120, 108), 'casing': (150, 154, 160),
+           'moving': (122, 70, 44), 'pipe': (52, 56, 60), 'neck': (95, 98, 102)}
+
+def font(size):
+    from PIL import ImageFont
+    try: return ImageFont.truetype('arial.ttf', size)
+    except OSError: return ImageFont.load_default()
+
+def render_case(case, results, engine_obstacles, outdir):
+    """One image per selected pose: four full-width strips (both sides, plan
+    from above with the boiler removed, view from below), every lab part,
+    track gauge in the plan views, numbered markers keyed to the pair list."""
+    poses = case['poses']
+    def worst(prefix):
+        cands = [i for i, p in enumerate(poses) if p['pose'].startswith(prefix)]
+        return max(cands, key=lambda i: (sum(c['count'] for c in results[i]), i)) if cands else None
+    picks = [('straight', 0)]
+    for tag, prefix in [('R35-left-steady', 'R35 left steady'), ('R35-right-steady', 'R35 right steady'), ('R35-worst', 'R35'), ('R45-worst', 'R45'), ('R50-worst', 'R50')]:
+        i = worst(prefix)
+        if i is not None and i not in [k for _, k in picks]: picks.append((tag, i))
+    body_ctx = tri[~excluded & ~box]
+    body_ctx = body_ctx[(body_ctx[:, :, 1].min(1) < 2.9) & (body_ctx[:, :, 2].max(1) > -8)]
+    zlo = min(min(case['railNodes']) - 3.0, -2.0); zhi = 13.2
+    big, small = font(30), font(22)
+    written = []
+    for tag, pi in picks:
+        pose = poses[pi]; found = results[pi]
+        pipes, casings, iron = posed_scene(case, pose, engine_obstacles)
+        groups = [(body_ctx, COLOURS['body'])] + [(t, COLOURS['fixed']) for _, t in case_fixed(case)[1:]]
+        groups += [(m, COLOURS['iron']) for _, _, m in iron] + [(c, COLOURS['casing']) for _, _, c in casings]
+        groups += [(p, COLOURS['moving'] if o == 'moving' else COLOURS['neck'] if o == 'neck' else COLOURS['pipe']) for _, o, p in pipes]
+        pairs = sorted({(f['part'], f['obstacle']) for f in found})
+        marks = [(k + 1, np.concatenate([np.asarray(f['at']) for f in found if (f['part'], f['obstacle']) == pr])) for k, pr in enumerate(pairs)]
+        W = 3000; side_h, plan_h = 520, 640
+        strips = [('LEFT SIDE (front to the right)', np.array([-1., 0, 0]), np.array([0., 1, 0]), lambda t: t[t[:, :, 0].mean(1) < .25], np.array([[-2.5, .1, zlo], [2.5, 3.3, zhi]]), side_h),
+                  ('RIGHT SIDE (front to the left)', np.array([1., 0, 0]), np.array([0., 1, 0]), lambda t: t[t[:, :, 0].mean(1) > -.25], np.array([[-2.5, .1, zlo], [2.5, 3.3, zhi]]), side_h),
+                  ('PLAN FROM ABOVE, boiler removed (front to the right, right side up)', np.array([0., 1, 0]), np.array([1., 0, 0]), lambda t: t[t[:, :, 1].min(1) < 1.95], np.array([[-2.6, 0, zlo], [2.6, 3, zhi]]), plan_h),
+                  ('FROM BELOW (front to the right, left side up)', np.array([0., -1, 0]), np.array([-1., 0, 0]), lambda t: t, np.array([[-2.6, 0, zlo], [2.6, 3, zhi]]), plan_h)]
+        legend_h = 60 + 34 * ((len(pairs) + 1) // 2)
+        H = 70 + sum(h + 40 for *_, h in strips) + legend_h
+        image = Image.new('RGB', (W, H), (236, 238, 240)); draw = ImageDraw.Draw(image)
+        yaws = ' '.join(f'{v:+.1f}' for v in pose['engineYawDeg'])
+        draw.text((16, 14), f"{case['id']} {case['name']} | {pose['pose']} | engine yaw rear to front [{yaws}] deg | rail misfit {pose['railErrorMm']:.0f} mm | {len(pairs)} contact pairs", font=big, fill=(20, 24, 28))
+        y = 70
+        for label, cam, up, keep, fit, h in strips:
+            draw.text((16, y), label, font=small, fill=(40, 44, 48))
+            rails = rail_lines(pose) if abs(cam[1]) > .5 else []
+            draw_view(draw, [(keep(t), c) for t, c in groups], cam, up, fit, (10, y + 30), (W - 20, h), marks, rails, small)
+            y += h + 40
+        for k, (a, b) in enumerate(pairs):
+            draw.text((16 + (k % 2) * 1480, y + 10 + (k // 2) * 34), f"{k + 1}. {a}  x  {b}", font=small, fill=(170, 20, 20))
+        path = Path(outdir) / f"curve-{case['id']}-{tag}.png"
+        image.save(path); written.append(path.name)
+    return written
+
+def draw_view(draw, groups, camera, up, fit, origin, size, marks, rails, label_font):
+    camera = camera / np.linalg.norm(camera)
+    right = np.cross(up, camera); right /= np.linalg.norm(right); vert = np.cross(camera, right)
+    corners = np.array([[a, b, c] for a in fit[:, 0] for b in fit[:, 1] for c in fit[:, 2]])
+    px, py = corners @ right, corners @ vert
+    lo, hi = (px.min(), py.min()), (px.max(), py.max())
+    scale = min(size[0] / (hi[0] - lo[0]), size[1] / (hi[1] - lo[1]))
+    centre = (np.asarray(lo) + np.asarray(hi)) / 2
+    def screen(pts):
+        xy = np.stack([pts @ right, pts @ vert], -1)
+        return (xy - centre) * np.array([scale, -scale]) + np.array([origin[0] + size[0] / 2, origin[1] + size[1] / 2])
+    light = np.array([.35, .8, .45]); light /= np.linalg.norm(light)
+    faces = []
+    for triangles, colour in groups:
+        if not len(triangles): continue
+        xy = screen(triangles.reshape(-1, 3)).reshape(-1, 3, 2)
+        n = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+        n /= np.maximum(np.linalg.norm(n, axis=1)[:, None], 1e-12)
+        shade = .45 + .55 * np.abs(n @ light)
+        depth = (triangles.reshape(-1, 3) @ camera).reshape(-1, 3).mean(1)
+        for i in range(len(triangles)):
+            faces.append((depth[i], xy[i], tuple(int(min(255, k * shade[i])) for k in colour)))
+    faces.sort(key=lambda item: item[0])
+    for _, poly, c in faces: draw.polygon([tuple(p) for p in poly], fill=c)
+    for line in rails:
+        pts = np.stack([line[:, 0], np.full(len(line), .02), line[:, 1]], 1)
+        inside = (np.abs(pts[:, 0]) <= fit[1, 0]) & (pts[:, 2] >= fit[0, 2]) & (pts[:, 2] <= fit[1, 2])
+        # Draw each run of points inside this strip's box only.
+        for run in np.split(np.arange(len(pts)), np.where(~inside)[0]):
+            run = run[inside[run]]
+            if len(run) > 1: draw.line([tuple(p) for p in screen(pts[run])], fill=(40, 120, 60), width=2)
+    for number, pts in marks:
+        xy = screen(pts)
+        for p in xy: draw.ellipse((p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5), outline=(220, 0, 0), width=2)
+        c = xy.mean(0); draw.text((c[0] + 8, c[1] - 30), str(number), font=label_font, fill=(200, 0, 0))
+
+def run_case(args):
+    index, outdir, do_render = args
+    data = json.loads((Path(outdir) / 'lab.json').read_text(encoding='utf-8-sig'))
+    case = data['cases'][index]
+    engine_obstacles = case_obstacles(case)
+    results = [analyse_pose(case, pose, engine_obstacles) for pose in case['poses']]
+    if do_render: render_case(case, results, engine_obstacles, outdir)
+    return case['id'], case['name'], [dict(pose=p['pose'], radius=p['radius'], where=p['where'], engineYawDeg=p['engineYawDeg'], railErrorMm=p['railErrorMm'],
+                                           slips=p['slips'], contacts=r) for p, r in zip(case['poses'], results)]
+
+def band(radius):
+    return 'straight' if radius == 0 else f'R{radius:.0f}'
+
+if __name__ == '__main__':
+    from multiprocessing import Pool
+    data = json.loads((out / 'lab.json').read_text(encoding='utf-8-sig'))
+    jobs = [(i, str(out), render) for i in range(len(data['cases']))]
+    with Pool(min(len(jobs), 14)) as pool: cases = pool.map(run_case, jobs)
+    lines = ['# Articulated curve clearance (3.2.3 source, 3.1.0 capture geometry)', '',
+             'Rail-fitted poses on straight-to-arc track, no easement. Each row is a part pair that crosses in at least one pose; '
+             '"largest radius" is the gentlest curve where it still occurs (straight = always). Counts are crossing segments, a proxy for depth.', '']
+    for cid, name, poses in cases:
+        pairs = {}
+        for p in poses:
+            for c in p['contacts']:
+                k = (c['part'], c['obstacle']); e = pairs.setdefault(k, dict(radii=set(), poses=0, worst=0, worstPose=''))
+                e['radii'].add(p['radius']); e['poses'] += 1
+                if c['count'] > e['worst']: e['worst'], e['worstPose'] = c['count'], p['pose']
+        lines += [f'## {cid} {name}', '']
+        if not pairs: lines += ['No crossings in any pose.', '']; continue
+        radii = sorted({p['radius'] for p in poses}, key=lambda r: (r != 0, -r))
+        lines += ['| Part | Against | ' + ' | '.join(band(r) for r in radii) + ' | Worst pose |', '|---|---|' + '---|' * len(radii) + '---|']
+        def peak(k, r): return max((c['count'] for p in poses if p['radius'] == r for c in p['contacts'] if (c['part'], c['obstacle']) == k), default=0)
+        rows = sorted(((([peak(k, r) for r in radii]), k, e) for k, e in pairs.items()), key=lambda x: [-(c > 0) for c in x[0]])
+        for counts, (a, b), e in rows:
+            lines.append(f"| {a} | {b} | " + ' | '.join(str(c) if c else '-' for c in counts) + f" | {e['worstPose']} |")
+        lines.append('')
+    (out / 'clearance.md').write_text('\n'.join(lines), encoding='utf-8')
+    (out / 'clearance.json').write_text(json.dumps(dict(limits=data['limits'], cases=[dict(id=i, name=n, poses=p) for i, n, p in cases]), indent=1))
+    for cid, name, poses in cases:
+        n = {band(r): sum(1 for p in poses if p['radius'] == r and p['contacts']) for r in sorted({p['radius'] for p in poses})}
+        print(f"{cid:>3} {name}: poses with contacts {n}", flush=True)
+    print('Report:', out / 'clearance.md')

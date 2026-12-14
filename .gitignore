@@ -497,6 +497,10 @@ evidence/steam-pipe-tests/*
 !evidence/steam-pipe-tests/*.cs
 !evidence/steam-pipe-tests/*.py
 !evidence/steam-pipe-tests/README.md
+!evidence/articulated-curve-tests/
+evidence/articulated-curve-tests/*
+!evidence/articulated-curve-tests/*.cs
+!evidence/articulated-curve-tests/*.py
 
 !evidence/preliminary-physics-tests/
 evidence/preliminary-physics-tests/*

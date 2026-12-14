@@ -759,8 +759,9 @@ namespace RearrangedS282
                     var stations = (slip.GlandLength > 0f ? ArticulatedSteamRoute.MouthGland(slip.Radius, slip.SleeveLength, slip.GlandLength)
                         : ArticulatedSteamRoute.Gland(slip.Radius, slip.SleeveLength)).ToList();
                     stations.Insert(0, new Vector2(0f, slip.Radius * .95f));
-                    // A mouth gland closes just outside the barrel that runs through it.
-                    stations.Add(new Vector2(slip.SleeveLength, slip.Radius * (slip.GlandLength > 0f ? 1.02f : .95f)));
+                    // A mouth gland closes just outside the barrel that runs through it:
+                    // its faceted inner edge (13 sides) must clear the barrel's corners.
+                    stations.Add(new Vector2(slip.SleeveLength, slip.Radius * (slip.GlandLength > 0f ? 1.06f : .95f)));
                     sleeve.Revolve(Vector3.zero, Vector3.forward, stations);
                     moving.Add(new MovingMesh { Name = slip.Name + " packed sleeve", Builder = sleeve, Spec = slip, Sleeve = true });
                 }
