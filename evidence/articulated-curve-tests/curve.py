@@ -518,7 +518,7 @@ def girder_tines():
 # rear hook mirrored at the front (not on 40/41/52, which lose the front rails). Girder layouts add a
 # second, smaller copy of the 4d28280a bearing: a fixed plate under the smokebox support and two
 # shoes on the pilot centre box. The girder nose itself is not modelled: its sole is a box here.
-STEP_LOWER_TOP, STEP_UPPER_BOTTOM, STEP_SPLIT_Y = 1.42, 1.43, 1.43
+STEP_LOWER_TOP, STEP_UPPER_BOTTOM, STEP_SPLIT_Y = 1.10, 1.10, 1.10   # 15 Dec: the whole step hangs from the board; nothing stays on the deck
 POST_TOP, SMOKEBOX_HOOK_Z = 2.13, 10.455
 NOSE_SHOE_X, NOSE_SHOE_Z, NOSE_SHOE_W, NOSE_SHOE_D, NOSE_SHOE_BOTTOM, NOSE_SHOE_TOP = .12, 10.60, .14, .16, 1.026, 1.041
 NOSE_PLATE_X, NOSE_PLATE_REAR, NOSE_PLATE_FRONT, NOSE_PLATE_BOTTOM, NOSE_PLATE_TOP = .42, 10.33, 10.77, 1.045, 1.065
@@ -572,7 +572,7 @@ def pilot_parts(case):
     """(engine parts, fixed parts) as (label, triangles) in the straight car frame."""
     shift = np.array([0, 0, STEP_SHIFT if case['id'] in TRUCKLESS_IDS else 0.])
     girder = case['id'] in GIRDER_IDS
-    engine = [('lower front steps', _lower_steps + shift), ('pilot deck', _pilot_deck), ('pilot centre box', _pilot_box)]
+    engine = [('pilot deck', _pilot_deck), ('pilot centre box', _pilot_box)]
     fixed = [('upper front steps', _upper_steps + shift), ('smokebox door', door_tris)]
     if case['id'] not in TRUCKLESS_IDS: engine.append(('pilot rail posts', _posts)); fixed.append(('smokebox rails', _smokebox_rails))
     if girder:

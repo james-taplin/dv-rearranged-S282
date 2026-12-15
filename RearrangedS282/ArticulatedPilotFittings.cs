@@ -16,8 +16,9 @@ namespace RearrangedS282
     // (evidence/articulated-curve-tests/curve.py models the same cuts against every curve pose).
     internal static class ArticulatedPilotFittings
     {
-        // Lower stringers stop 10 mm under the hanging ones: the engine only moves in plan.
-        internal const float StepLowerTop = 1.42f, StepUpperBottom = 1.43f, StepSplitY = 1.43f;
+        // James, 15 Dec 2026: the whole step (every tread, the lowest at y1.31) hangs from the running
+        // board; the stringer feet stop 61 mm above the deck top (y1.039) so it swings clear beneath.
+        internal const float StepUpperBottom = 1.10f, StepSplitY = 1.10f;
         // Posts finish just above the crossbar (y2.057..2.095), below the rail's bend (y2.44).
         internal const float PostTop = 2.13f;
         // The boiler handrails also end here, behind the smokebox front ring (z10.571).
@@ -35,28 +36,26 @@ namespace RearrangedS282
         private const float RunBottom = 2.55f, RunFront = 10.78f, RunRing = 10.5f;
         private const float CrossbarBottom = 2.04f, CrossbarTop = 2.11f;
 
-        internal static Mesh LowerSteps(Mesh source, Matrix4x4 toCar) => Steps(source, toCar, true);
-        internal static Mesh UpperSteps(Mesh source, Matrix4x4 toCar) => Steps(source, toCar, false);
-
-        private static Mesh Steps(Mesh source, Matrix4x4 toCar, bool lower)
+        internal static Mesh UpperSteps(Mesh source, Matrix4x4 toCar)
         {
-            var b = new Builder(source, toCar, lower ? "Rearranged lower steps" : "Rearranged upper steps");
+            var b = new Builder(source, toCar, "Rearranged hanging steps");
             foreach (var island in b.Islands())
             {
                 float y0 = island.Min(i => b.Car[i].y), y1 = island.Max(i => b.Car[i].y);
                 if (y1 - y0 < .5f)
                 {
-                    if ((y0 + y1) * .5f < StepSplitY == lower) b.CopyIsland(island);
+                    if ((y0 + y1) * .5f >= StepSplitY) b.CopyIsland(island);
                     continue;
                 }
-                // A stringer: slice it at the cut height, sliding every vertex beyond the cut
+                // A stringer: slice its foot at the cut height, sliding every vertex below the cut
                 // along the stringer onto it (a stretched contact copy has middle rings too).
                 var axis = StringerAxis(b.Car, island);
                 if (axis.y <= 0f) continue;
-                var end = island.Where(i => lower ? b.Car[i].y > StepLowerTop : b.Car[i].y < StepUpperBottom).ToList();
+                var end = island.Where(i => b.Car[i].y < StepUpperBottom).ToList();
+                if (end.Count == 0) { b.CopyIsland(island); continue; }
                 var moved = new HashSet<int>(end);
-                b.CopyIsland(island, i => moved.Contains(i) ? Slide(b.Car[i], axis, lower ? StepLowerTop : StepUpperBottom) : b.Car[i]);
-                b.Cap(end.Select(i => Slide(b.Car[i], axis, lower ? StepLowerTop : StepUpperBottom)).ToList(), end[0], lower ? axis.normalized : -axis.normalized);
+                b.CopyIsland(island, i => moved.Contains(i) ? Slide(b.Car[i], axis, StepUpperBottom) : b.Car[i]);
+                b.Cap(end.Select(i => Slide(b.Car[i], axis, StepUpperBottom)).ToList(), end[0], -axis.normalized);
             }
             return b.Finish();
         }
@@ -130,6 +129,46 @@ namespace RearrangedS282
             for (int s = 0; s < built.subMeshCount; s++) mesh.SetTriangles(built.GetTriangles(s), s);
             mesh.RecalculateBounds();
             Object.Destroy(built);
+        }
+
+        // James, 15 Dec 2026: the four-wheel leading truck (Little Boy, Fat Fellow) showed its bowl
+        // between the bar-frame rails (|x| .403..609, y .649..915). Carry it on a pivot barrel from
+        // the bowl up to a flat plate flush with the rail tops, with webs out to both rails. The
+        // plate stops at the pilot centre box (its underside y boxBottom from boxRear forward);
+        // under the box the barrel rises to the box instead. Car metres, straight pose, built with
+        // the finish of finishSource (the frame box) for its renderer.
+        internal const float FrameRailInner = .403f, FrameRailBottom = .649f, FrameRailTop = .915f;
+        internal static Mesh TruckPivot(Mesh finishSource, Matrix4x4 toCar, Vector3 bowl, float boxRear, float boxBottom)
+        {
+            var b = new Builder(finishSource, toCar, "Rearranged truck pivot");
+            const float plate = .04f, half = .42f, radius = .15f, web = .025f, clear = .04f;
+            float plateBottom = FrameRailTop - plate;
+            bool underBox = bowl.z >= boxRear;
+            float top = underBox ? boxBottom : plateBottom;
+            b.Barrel(new Vector3(0f, bowl.y + .01f, bowl.z), radius, top, 12);
+            float rear = bowl.z - half, front = Mathf.Min(bowl.z + half, boxRear - .01f);
+            if (front > rear + .1f)
+                b.Box(new Vector3(-FrameRailInner - .04f, plateBottom, rear), new Vector3(FrameRailInner + .04f, FrameRailTop, front));
+            // Webs from the barrel to each rail: straight across and diagonally fore and aft.
+            foreach (float side in new[] { -1f, 1f })
+                foreach (float dz in new[] { -.30f, 0f, .30f })
+                {
+                    var end = new Vector3(side * FrameRailInner, 0f, bowl.z + dz);
+                    if (end.z > boxRear - .03f && !underBox) continue;
+                    var along = new Vector3(end.x, 0f, end.z - bowl.z).normalized;
+                    var across = Vector3.Cross(Vector3.up, along) * (web * .5f);
+                    var start = new Vector3(along.x * radius * .9f, 0f, bowl.z + along.z * radius * .9f);
+                    float startBottom = bowl.y + clear, startTop = top, endBottom = FrameRailBottom + .01f, endTop = underBox ? FrameRailTop : plateBottom;
+                    // Corner order as Box: bit 0 across, bit 1 up, bit 2 along (start -> end).
+                    b.Block(new[]
+                    {
+                        new Vector3(start.x, startBottom, start.z) - across, new Vector3(start.x, startBottom, start.z) + across,
+                        new Vector3(start.x, startTop, start.z) - across, new Vector3(start.x, startTop, start.z) + across,
+                        new Vector3(end.x, endBottom, end.z) - across, new Vector3(end.x, endBottom, end.z) + across,
+                        new Vector3(end.x, endTop, end.z) - across, new Vector3(end.x, endTop, end.z) + across,
+                    });
+                }
+            return b.Finish();
         }
 
         // The stringer's direction, foot to top (car metres).
@@ -257,6 +296,51 @@ namespace RearrangedS282
                     faces.AddRange(new[] { ids[0], ids[1], ids[2], ids[0], ids[2], ids[3] });
                     FixWinding(faces, faces.Count - 6, n);
                 }
+            }
+
+            // A solid with eight car-metre corners, indexed as Box (bit 0 x, bit 1 y, bit 2 z).
+            internal void Block(Vector3[] p)
+            {
+                var centre = Mean(p);
+                foreach (var (a, b, c, d) in new[] { (0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5) })
+                {
+                    var faceCentre = (p[a] + p[b] + p[c] + p[d]) * .25f;
+                    var n = Vector3.Cross(p[b] - p[a], p[c] - p[a]);
+                    if (n.sqrMagnitude < 1e-12f) n = Vector3.Cross(p[c] - p[a], p[d] - p[a]);
+                    n = n.normalized;
+                    if (Vector3.Dot(n, faceCentre - centre) < 0f) n = -n;
+                    var nm = toMesh.MultiplyVector(n).normalized;
+                    var tangent = toMesh.MultiplyVector(p[b] - p[a]).normalized;
+                    var ids = new[] { a, b, c, d }.Select(k => Emit(toMesh.MultiplyPoint3x4(p[k]), nm, new Vector4(tangent.x, tangent.y, tangent.z, 1f), 0)).ToArray();
+                    var faces = outFaces[slot];
+                    faces.AddRange(new[] { ids[0], ids[1], ids[2], ids[0], ids[2], ids[3] });
+                    FixWinding(faces, faces.Count - 6, n);
+                }
+            }
+
+            // An upright prism of the given sides about (x, z), from y0 to y1, capped both ends.
+            internal void Barrel(Vector3 foot, float radius, float top, int sides)
+            {
+                var low = new List<Vector3>(); var high = new List<Vector3>();
+                for (int k = 0; k < sides; k++)
+                {
+                    float a = (k + .5f) * 2f * Mathf.PI / sides;
+                    var r = new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius);
+                    low.Add(foot + r); high.Add(new Vector3(foot.x, top, foot.z) + r);
+                }
+                for (int k = 0; k < sides; k++)
+                {
+                    int j = (k + 1) % sides;
+                    var outward = ((low[k] + low[j]) * .5f - foot); outward.y = 0f; outward.Normalize();
+                    var nm = toMesh.MultiplyVector(outward).normalized;
+                    var tangent = toMesh.MultiplyVector(low[j] - low[k]).normalized;
+                    var ids = new[] { low[k], low[j], high[j], high[k] }.Select(q => Emit(toMesh.MultiplyPoint3x4(q), nm, new Vector4(tangent.x, tangent.y, tangent.z, 1f), 0)).ToArray();
+                    var faces = outFaces[slot];
+                    faces.AddRange(new[] { ids[0], ids[1], ids[2], ids[0], ids[2], ids[3] });
+                    FixWinding(faces, faces.Count - 6, outward);
+                }
+                Cap(low, 0, Vector3.down);
+                Cap(high, 0, Vector3.up);
             }
 
             private List<int> FacesOf(int vertex)

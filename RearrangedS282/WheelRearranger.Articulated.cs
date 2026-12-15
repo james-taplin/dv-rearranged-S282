@@ -517,7 +517,7 @@ namespace RearrangedS282
                                 bool left = name == ArticulatedSplitFrames[0];
                                 if (piece == 0)
                                 {
-                                    split = ArticulatedFrameClipper.BoxFront(split, toCar, left);
+                                    split = ArticulatedFrameClipper.BoxFront(split, toCar, left, z => BodyLayout?.MapZ(z) ?? z);
                                     articulatedMeshes.Add(split);
                                 }
                                 // A short rear slice still needs its fork. Use the native rail
@@ -833,9 +833,11 @@ namespace RearrangedS282
         // The LMS bar frames are open at the pilot end. Terminate both inside
         // a closed transverse beam below the fixed centre box (bottom y .852).
         // Car metres, straight pose. The original rail section is y .649..915.
-        internal static Mesh BoxFront(Mesh rail, Matrix4x4 toCar, bool addBeam)
+        // map: stock nose station to car z (BodyLengthLayout.MapZ; the Fat Fellow's nose is 2.03 m
+        // forward and its footplate stretched), so the rails reach that engine's own pilot.
+        internal static Mesh BoxFront(Mesh rail, Matrix4x4 toCar, bool addBeam, Func<float, float> map)
         {
-            const float shoulder = 10.80f, seat = 11.005f;
+            float shoulder = map(10.80f), seat = map(11.005f);
             var local = toCar.inverse;
             var forward = toCar.transpose.MultiplyVector(Vector3.forward).normalized;
             var start = local.MultiplyPoint3x4(Vector3.forward * shoulder);
@@ -858,7 +860,7 @@ namespace RearrangedS282
                 if (!addBeam) return;
                 addBeam = false;
                 // Reuse the rail material, UV channels and vertex colour.
-                var centre = new Vector3(0f, .741f, 11.025f);
+                var centre = new Vector3(0f, .741f, map(11.025f));
                 var x = Vector3.right * .615f;
                 var y = Vector3.up * .099f;
                 var z = Vector3.forward * .040f;

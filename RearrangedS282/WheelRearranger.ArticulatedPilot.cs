@@ -48,6 +48,7 @@ namespace RearrangedS282
             // frame and tubes under one root. Leave the slab and saddle on the boiler.
             CarryPilot(RequireArticulatedPart(splitLoco, "s282a_pilot"), articulatedFrontRoot);
             CarryPilot(box, articulatedFrontRoot);
+            if (frontTruck?.Frame != null) AddTruckPivot(box, frontTruck.Frame);
             foreach (var part in splitLoco.Cast<Transform>().Where(t => t.name == "s282a_steps_l" ||
                 t.name == "s282a_steps_r" ||
                 t.name.StartsWith("s282a_toolbox", StringComparison.Ordinal)).ToArray())
@@ -174,27 +175,54 @@ namespace RearrangedS282
             return p;
         }
 
-        // The native step keeps the bottom tread and stringer feet (it is carried with the
-        // pilot); a copy left on the boiler hangs the upper treads from the running board.
+        // The bar-frame rails' frame box carries a pivot barrel, plate and webs over the
+        // four-wheel leading truck's bowl (ArticulatedPilotFittings.TruckPivot).
+        private void AddTruckPivot(Transform box, Transform truckFrame)
+        {
+            var boxMesh = box.GetComponent<MeshFilter>()?.sharedMesh;
+            if (boxMesh == null || !boxMesh.isReadable) return;
+            var toCar = transform.worldToLocalMatrix * box.localToWorldMatrix;
+            var v = boxMesh.vertices;
+            float boxRear = float.MaxValue, boxBottom = float.MaxValue;
+            foreach (int i in boxMesh.triangles)
+            {
+                var p = toCar.MultiplyPoint3x4(v[i]);
+                boxRear = Mathf.Min(boxRear, p.z); boxBottom = Mathf.Min(boxBottom, p.y);
+            }
+            // The native bogie frame's bowl rim (bogie2_LOD0, y .692 before the truck's scale).
+            var bowl = transform.InverseTransformPoint(truckFrame.TransformPoint(new Vector3(0f, .692f, 0f)));
+            bowl.x = 0f;
+            var mesh = ArticulatedPilotFittings.TruckPivot(boxMesh, toCar, bowl, boxRear, boxBottom);
+            var pivot = Object.Instantiate(box.gameObject, box.parent);
+            pivot.name = "Rearranged truck pivot";
+            foreach (Transform child in pivot.transform) Object.Destroy(child.gameObject);
+            pivot.GetComponent<MeshFilter>().sharedMesh = mesh;
+            pilotUndo.Add(() => { if (pivot != null) { pivot.SetActive(false); Object.Destroy(pivot); } Object.Destroy(mesh); });
+        }
+
+        // James, 15 Dec 2026: the whole step hangs from the running board, its stringer feet
+        // trimmed clear of the swinging deck; the native step (carried with the pilot) is hidden,
+        // so no stump stays on the deck.
         private void DivideSteps(Transform step)
         {
             var filter = step?.GetComponent<MeshFilter>();
-            if (filter == null || filter.sharedMesh == null) return;
+            var renderer = step?.GetComponent<MeshRenderer>();
+            if (filter == null || filter.sharedMesh == null || renderer == null) return;
             var original = filter.sharedMesh;
             var readable = MeshFinder.Instance.ReadableBodyMesh(original);
             var toCar = transform.worldToLocalMatrix * step.localToWorldMatrix;
-            var lower = ArticulatedPilotFittings.LowerSteps(readable, toCar);
             var upper = ArticulatedPilotFittings.UpperSteps(readable, toCar);
             var hanging = Object.Instantiate(step.gameObject, step.parent);
             hanging.name = step.name + " (boiler)";
             hanging.transform.SetSiblingIndex(step.GetSiblingIndex() + 1);
             hanging.GetComponent<MeshFilter>().sharedMesh = upper;
-            filter.sharedMesh = lower;
+            hanging.GetComponent<MeshRenderer>().enabled = renderer.enabled;
+            bool shown = renderer.enabled;
+            renderer.enabled = false;
             pilotUndo.Add(() =>
             {
-                if (filter != null && filter.sharedMesh == lower) filter.sharedMesh = original;
+                if (renderer != null) renderer.enabled = shown;
                 if (hanging != null) { hanging.SetActive(false); Object.Destroy(hanging); }
-                Object.Destroy(lower);
                 Object.Destroy(upper);
             });
         }
@@ -257,27 +285,22 @@ namespace RearrangedS282
                         min.z > 9.79f && min.y < .10f && max.z > 11.34f);
                     if (step)
                     {
-                        // As the visible steps (ArticulatedPilotFittings): the lower tread rides
-                        // the pilot, the upper ones stay; each stringer is in both, shortened.
-                        var car = island.Item1.ToDictionary(i => i, i => toCar.MultiplyPoint3x4(vertices[i]));
+                        // As the visible steps (ArticulatedPilotFittings): the whole step stays on
+                        // the boiler; stringer feet below the cut slide up onto it.
                         if (max.y - min.y < .5f)
                         {
-                            if ((min.y + max.y) * .5f >= ArticulatedPilotFittings.StepSplitY) continue;
-                            foreach (var pair in car) { selected[pair.Key] = true; vertices[pair.Key] = pair.Value; }
+                            if ((min.y + max.y) * .5f < ArticulatedPilotFittings.StepSplitY)
+                                foreach (int i in island.Item1) removed[i] = true;
                             continue;
                         }
+                        var car = island.Item1.ToDictionary(i => i, i => toCar.MultiplyPoint3x4(vertices[i]));
                         var stringer = car.Values.ToList();
                         var axis = ArticulatedPilotFittings.StringerAxis(stringer, Enumerable.Range(0, stringer.Count));
                         if (axis.y <= 0f) continue;
                         var toMesh = toCar.inverse;
                         foreach (var c in car)
-                        {
-                            selected[c.Key] = shared[c.Key] = true;
-                            vertices[c.Key] = c.Value.y > ArticulatedPilotFittings.StepLowerTop
-                                ? ArticulatedPilotFittings.Slide(c.Value, axis, ArticulatedPilotFittings.StepLowerTop) : c.Value;
                             if (c.Value.y < ArticulatedPilotFittings.StepUpperBottom)
                                 hanging[c.Key] = toMesh.MultiplyPoint3x4(ArticulatedPilotFittings.Slide(c.Value, axis, ArticulatedPilotFittings.StepUpperBottom));
-                        }
                         continue;
                     }
                     if (!low) continue;

@@ -261,6 +261,7 @@ namespace RearrangedS282
             private readonly Transform frame, a, b;
             private readonly Vector3 pin, frameArm, armA, armB;
             private readonly Quaternion frameRest;
+            internal Transform Frame => frame;
 
             internal CarryingTruck(Transform frame, Transform a, Transform b)
             {

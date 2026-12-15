@@ -112,14 +112,24 @@ public static partial class BodyRecipeProbe
             foreach (var h in hanging)
             {
                 var b = UsedBounds(h.GetComponent<MeshFilter>().sharedMesh, h, car.transform);
-                Check(b.min.y > 1.425f && b.min.y < 1.44f && b.max.y > 2.18f, "Upper step span " + id + " " + b);
+                // James, 15 Dec 2026: the whole step hangs from the board, feet at y1.10, nothing on the deck.
+                Check(b.min.y > 1.095f && b.min.y < 1.11f && b.max.y > 2.18f, "Hanging step span " + id + " " + b);
             }
             foreach (var name in new[] { "s282a_steps_l", "s282a_steps_r" })
             {
-                var lowerStep = engine.Find(name);
-                Check(lowerStep != null && split.Find(name) == null, "Lower step on the engine " + name);
-                var b = UsedBounds(lowerStep.GetComponent<MeshFilter>().sharedMesh, lowerStep, car.transform);
-                Check(b.max.y > 1.41f && b.max.y < 1.425f && b.min.y < 1.05f, "Lower step span " + id + " " + b);
+                var nativeStep = engine.Find(name);
+                Check(nativeStep != null && split.Find(name) == null && !nativeStep.GetComponent<MeshRenderer>().enabled,
+                    "Native step carried and hidden " + name);
+            }
+            var truckPivot = engine.Find("Rearranged truck pivot");
+            // The rig fits running gear (and so the leading truck) only for 57.
+            bool hasTruck = Get(runner, "frontTruck") != null;
+            Mark("Pilot " + id + " leading truck " + hasTruck);
+            Check((truckPivot != null) == hasTruck, "Truck pivot exactly with a four-wheel leading truck " + id);
+            if (truckPivot != null)
+            {
+                var pb = UsedBounds(truckPivot.GetComponent<MeshFilter>().sharedMesh, truckPivot, car.transform);
+                Check(pb.max.y < .92f && pb.min.y > .3f && Mathf.Abs(pb.center.x) < .01f, "Truck pivot bounds " + id + " " + pb);
             }
             var postRail = engine.Find("Rearranged pilot posts");
             var boxRail = split.Find("Rearranged smokebox rail");
@@ -143,8 +153,8 @@ public static partial class BodyRecipeProbe
             foreach (var c in contacts)
             {
                 var b = UsedBounds(c.sharedMesh, c.transform, car.interior);
-                Check(b.max.y > 1.41f && b.max.y < 1.45f && b.max.z > 12.2f + advance && b.min.y < .1f,
-                    "Lower steps, buffers and cowcatcher, no uprights " + b);
+                Check(b.max.y < 1.30f && b.max.z > 12.2f + advance && b.min.y < .1f,
+                    "Buffers and cowcatcher, no steps or uprights " + b);
                 var fixedPart = c.transform.parent.parent.Find("MeshCollider");
                 foreach (var part in new[] { c.transform, fixedPart })
                 {
@@ -217,7 +227,8 @@ public static partial class BodyRecipeProbe
             if (id == 57) Near(chain.localPosition.z, chainLocal.z - 2.55f, "Stock chain after Fat Fellow");
             Check(rails.All(p => p.Key.enabled == p.Value), "Rail state restored");
             Check(hanging.All(h => !h.gameObject.activeSelf) && (postRail == null || !postRail.gameObject.activeSelf) &&
-                (boxRail == null || !boxRail.gameObject.activeSelf), "Divided fittings retired");
+                (boxRail == null || !boxRail.gameObject.activeSelf) && (truckPivot == null || !truckPivot.gameObject.activeSelf), "Divided fittings retired");
+            Check(new[] { "s282a_steps_l", "s282a_steps_r" }.All(n => split.Find(n)?.GetComponent<MeshRenderer>().enabled == true), "Native steps shown again");
             Check(pilot.parent == split && buffers.parent == car.transform && chain.parent == car.interior &&
                 hose.parent == car.interior && step.GetComponent<MeshFilter>().sharedMesh == original, "Restore parents and meshes");
             foreach (var pair in rest) Near((pair.Key.position - pair.Value).magnitude, 0, "Restored " + pair.Key.name);
