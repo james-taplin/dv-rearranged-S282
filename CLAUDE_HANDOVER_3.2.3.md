@@ -10,7 +10,7 @@ James: fix the air lines on all arrangements. Player.log on Little Boy said "no 
 - Clearances now, axis to surface, at every height: delivery to own pump .011, inlet to own pump .027, inlet to cradle .012, left line to own pump .011, line to line >= .127, pump to cradle bearers .005 (the snug fit).
 - Layouts where only one compressor fits (the exhaust ball leaves no room; logged) have no left line, as before.
 
-Checks on build/3.2.3-air-lines (core A702F49E):
+Checks on build/3.2.3-air-lines (core D8852BE8):
 - Unity pilot rig: 25,973 checks.
 - All 12 offline suites pass; AirLines 1,396 checks, including the new articulated scenario.
 
