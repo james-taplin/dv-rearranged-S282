@@ -45,6 +45,7 @@ namespace RearrangedS282
             CarryPilot(RequireArticulatedPart(splitLoco, "s282a_pilot"), articulatedFrontRoot);
             CarryPilot(box, articulatedFrontRoot);
             if (frontTruck?.Frame != null) AddTruckPivot(box, frontTruck.Frame);
+            if (WheelArrangement.UsesArticulatedGirder(id)) AddSpringFrame(box);
             // James, 15 Dec 2026: the front support's fixed sole bar (BodyLengthMesh.BuildTrucklessGirder)
             // bears on wear plates raised on the frame rails (after the truck pivot, which reads the box).
             if (WheelArrangement.UsesArticulatedGirder(id) && box.GetComponent<MeshFilter>()?.sharedMesh is Mesh seat)
@@ -199,6 +200,38 @@ namespace RearrangedS282
             foreach (Transform child in pivot.transform) Object.Destroy(child.gameObject);
             pivot.GetComponent<MeshFilter>().sharedMesh = mesh;
             pilotUndo.Add(() => { if (pivot != null) { pivot.SetActive(false); Object.Destroy(pivot); } Object.Destroy(mesh); });
+        }
+
+        // James, 15 Dec 2026: with the frame box opened the front engine's leaf-spring units
+        // (s282a_suspension_*, inboard hanger brackets at |x| .20..26, y1.095..1.433) hung from
+        // nothing. Inner frame plates along the units, with a cover over the brackets, carried on
+        // the front engine (ArticulatedPilotFittings.SpringFrame).
+        private void AddSpringFrame(Transform box)
+        {
+            var boxMesh = box.GetComponent<MeshFilter>()?.sharedMesh;
+            if (boxMesh == null || !boxMesh.isReadable) return;
+            float rear = float.MaxValue, front = float.MinValue;
+            foreach (var r in articulatedFrontRoot.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.name.IndexOf("s282a_suspension_", StringComparison.Ordinal) < 0 || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                var f = r.GetComponent<MeshFilter>()?.sharedMesh;
+                if (f == null) continue;
+                var b = f.bounds;
+                for (int k = 0; k < 8; k++)
+                {
+                    var corner = new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y, (k & 4) == 0 ? b.min.z : b.max.z);
+                    float z = transform.InverseTransformPoint(r.transform.TransformPoint(corner)).z;
+                    rear = Mathf.Min(rear, z); front = Mathf.Max(front, z);
+                }
+            }
+            if (!(front > rear + .5f)) { Main.Logger.Log("Articulated pilot: no front-engine spring units found for the inner frame."); return; }
+            var mesh = ArticulatedPilotFittings.SpringFrame(boxMesh, transform.worldToLocalMatrix * box.localToWorldMatrix, rear, front);
+            var plates = Object.Instantiate(box.gameObject, box.parent);
+            plates.name = "Rearranged spring frame";
+            foreach (Transform child in plates.transform) Object.Destroy(child.gameObject);
+            plates.GetComponent<MeshFilter>().sharedMesh = mesh;
+            pilotUndo.Add(() => { if (plates != null) { plates.SetActive(false); Object.Destroy(plates); } Object.Destroy(mesh); });
+            Main.Logger.Log($"Articulated pilot: inner spring frame z{rear:F2}..{front:F2}.");
         }
 
         // James, 15 Dec 2026: the whole step hangs from the running board, its stringer feet

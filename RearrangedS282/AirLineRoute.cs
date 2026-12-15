@@ -240,6 +240,7 @@ namespace RearrangedS282
                 return (min + max) * .5f;
             }
             int sample = line.First();
+            pumpSample = sample; pumpSubmesh = sub;
             var lowRun = Run(false, out float lowRadius);
             var upperRun = Run(true, out float upperRadius);
             if (lowRun == null && upperRun == null) throw new InvalidOperationException("Missing compressor delivery run at the cut.");
@@ -257,6 +258,20 @@ namespace RearrangedS282
                 new Vector3(RiseX, RunY, upperPort.z), new Vector3(RiseX, upperPort.y, upperPort.z),
                 upperPort - Vector3.right * .012f
             }, upperRadius * 1.03f, sample, sub);
+        }
+
+        // James, 15 Dec 2026: the compressors sit in a cradle of small welded pipe
+        // (AirLineJoiner.Cradle), drawn as straight tubes in this delivery line's finish. Each member
+        // runs a radius past its ends so the joints close inside the neighbouring tube.
+        private int pumpSample = -1, pumpSubmesh = -1;
+        internal void Cradle(IEnumerable<(Vector3 A, Vector3 B)> members, float radius)
+        {
+            if (pumpSample < 0) return;
+            foreach (var (a, b) in members)
+            {
+                var along = (b - a).normalized * radius;
+                Tube(new[] { a - along, b + along }, radius, pumpSample, pumpSubmesh);
+            }
         }
 
         // James, 15 Dec 2026: the rear pump (AirLineJoiner.AddRearPump, ports facing left) feeds

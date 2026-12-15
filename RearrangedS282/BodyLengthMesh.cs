@@ -74,6 +74,9 @@ namespace RearrangedS282
         // counterparts. Keep the original material slot and sample the plate finish.
         // The two front support legs (car metres): |x| span and z span.
         internal const float LegInner = .54f, LegOuter = .65f, LegRear = 10.47f, LegFront = 10.535f;
+        internal static float CentreLegX => ArticulatedPilotFittings.MainLegX;
+        // The leaned leg's inner edge (|x|) at height y: from (.48, y1.15) up to (.28, y1.70), as its prism below.
+        internal static float LegInnerAt(float y) => .48f + (.28f - .48f) * (y - 1.15f) / (1.70f - 1.15f);
         // single: no leading truck (WheelArrangement.UsesTrucklessGirder): one centre support instead of two legs.
         private static void BuildTrucklessGirder(Mesh mesh, bool mirrored, bool single)
         {

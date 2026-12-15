@@ -25,8 +25,9 @@ namespace RearrangedS282
 
         // exhaustFront: the foremost stock station of the front exhaust ball under the smokebox (the
         // articulated steam route), or +infinity when unknown; it decides whether a tandem pump fits.
+        // arrangement: the layout id, for the pump's height and the cradle's front connection.
         internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes, bool forwardPump = false, float advance = 0f,
-            float exhaustFront = float.PositiveInfinity)
+            float exhaustFront = float.PositiveInfinity, int arrangement = -1)
         {
             var result = new ThreeCylinderBodyCut.Result();
             tubes = 0;
@@ -40,7 +41,7 @@ namespace RearrangedS282
                     var root = level != null ? level.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) : null;
                     if (root == null) continue;
                     var filters = root.GetComponentsInChildren<MeshFilter>(true);
-                    Vector3? leftPort = forwardPump ? FitArticulatedPump(car, filters, result, advance, exhaustFront) : null;
+                    Vector3? leftPort = forwardPump ? FitArticulatedPump(car, filters, result, advance, exhaustFront, arrangement) : null;
                     Source Read(string name) => ReadSource(car, filters.FirstOrDefault(f => f.name == name));
 
                     var rear = new Dictionary<float, Vector3>();
@@ -89,13 +90,33 @@ namespace RearrangedS282
         // James, 15 Dec 2026: hang the compressor under the smokebox on the centreline, behind
         // the girder's upright web (z10.49) and ahead of the front exhaust ball (to z10.05),
         // under the smokebox seat (bottom y1.675). That bay is 0.43 m deep, so the pump turns a
-        // quarter turn (its stock rear faces right) and is compressed vertically to y1.10, the
-        // lowest the front engines clear (curve lab: x-.32..+.30, y1.10..1.67, z10.08..10.47 clear
-        // on every articulated at R35-R50; below y1.10 the 4-4-4-4 casings reach in). Its
+        // quarter turn (its stock rear faces right) and is compressed vertically to the layout's
+        // PumpBottomFor (first y1.10 for all; below that the 4-4-4-4 casings reach in). Its
         // inboard feet and return are dropped. Both delivery runs and the steam inlet are led
         // to the turned ports along clear corridors (AirLineRoute).
         internal const float PumpDrumX = .569f, PumpDrumZ = 10.175f, PumpCentreZ = 10.25f;
         internal const float PumpTop = 1.675f, PumpBottom = 1.10f, PumpFootX = .30f;
+        // James, 15 Dec 2026: the pumps can come down and lose most of their squash (stock drum
+        // .95 m tall). Measured on the kept pilot-lab capture (every R35..R50 pose, front casings,
+        // ironwork and steam parts posed; no wheels or leading trucks) inside the pump footprint
+        // (|x| <= .32, z10.06..10.47; the tandem rear to z9.68): highest front-engine point 1.066
+        // on 32 (casing; 31's tandem rear the same), .972 on 40, .902 on 38, .896 on 47, nothing
+        // on the others. The bottom stays 5 cm over that (the cradle's sling runs at the bottom).
+        // Little Boy and Fat Fellow clear their truck pivot plate (y.915). 41 and 52 have no
+        // leading truck; the 2- layouts' pony trucks were not modelled, so they keep .85.
+        internal static float PumpBottomFor(int id)
+        {
+            switch (id)
+            {
+                case 31: case 32: return 1.12f;
+                case 40: return 1.02f;
+                case 38: return .95f;
+                case 47: return .95f;
+                case 50: case 57: return .965f;
+                case 41: case 52: return .80f;
+                default: return id < 0 ? PumpBottom : .85f;
+            }
+        }
         // James, 15 Dec 2026: two pumps for two reservoirs, in tandem on the centreline. The fitted
         // pump is the foremost (ports facing right, its lines to the right reservoir); a copy turned
         // half a turn about (x0, z PumpCentreZ) and set TandemPitch behind it faces left and feeds
@@ -107,7 +128,7 @@ namespace RearrangedS282
         // reservoirs travel with it, so the fit works in stock stations behind that move.
         // Returns the rear (left) pump's low delivery port (stock stations), for its line to the left
         // reservoir, or null where only the foremost pump fits.
-        private static Vector3? FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result, float advance, float exhaustFront)
+        private static Vector3? FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result, float advance, float exhaustFront, int arrangement)
         {
             var filter = filters.Single(f => f.name == "s282a_air_pump");
             var original = filter.sharedMesh;
@@ -126,7 +147,8 @@ namespace RearrangedS282
                 foreach (int i in triangles)
                     if (!feet.Contains(i)) { top = Mathf.Max(top, car3[i].y); bottom = Mathf.Min(bottom, car3[i].y); }
             if (top - bottom < .5f) throw new InvalidOperationException("Unexpected compressor mesh.");
-            float squash = (PumpTop - PumpBottom) / (top - bottom);
+            float pumpBottom = PumpBottomFor(arrangement);
+            float squash = (PumpTop - pumpBottom) / (top - bottom);
             var turn = Quaternion.Euler(0f, -90f, 0f);
             Vector3 Place(Vector3 p)
             {
@@ -168,6 +190,7 @@ namespace RearrangedS282
             if (delivery == null) throw new InvalidOperationException("Missing compressor delivery mesh.");
             var lines = new AirLineRoute(delivery.Car, delivery.Triangles, 8);
             lines.MovePumpDelivery(Place(new Vector3(.581f, 1.176f, 10.001f)), Place(new Vector3(.656f, 1.602f, 10.003f)));
+            lines.Cradle(Cradle(pumpBottom, tandem, WheelArrangement.UsesTrucklessGirder(arrangement)), CradleRadius);
             Show(delivery, lines, result);
 
             var inlet = ReadSource(car, filters.Single(f => f.name == "s282a_air_pump_input_pipe"), includeHidden: true, advance: advance);
@@ -222,6 +245,32 @@ namespace RearrangedS282
             left.GetComponent<MeshFilter>().sharedMesh = mesh;
             result.Add(() => { if (left != null) { left.SetActive(false); Object.Destroy(left); } Object.Destroy(mesh); });
             return true;
+        }
+
+        // James, 15 Dec 2026: a simple cradle of small welded pipe around the pump unit: a sling
+        // under the pumps (a cross bar between tandem pumps), four hangers up into the boiler
+        // underside (the smokebox seat and webs), and at the front a tie from each front hanger to
+        // the front support (the two leaned legs, inner edge |x| .43 at the tie, from z10.47, or the single centre leg,
+        // |x| <= .10 from z10.50). Stock stations, car metres. Everything below y1.3 stays inside
+        // the measured clear footprint (|x| <= .32); the ties run at y1.30, above the rail risers.
+        internal const float CradleRadius = .018f, CradleHalfWidth = .31f, CradleFront = 10.46f, CradleTieY = 1.30f, CradleHangerTop = 1.75f;
+        private static IEnumerable<(Vector3, Vector3)> Cradle(float bottom, bool tandem, bool singleSupport)
+        {
+            float w = CradleHalfWidth, y = bottom + .005f, front = CradleFront;
+            float rear = tandem ? PumpCentreZ - TandemPitch - .21f : PumpCentreZ - .19f;
+            Vector3 P(float x, float h, float z) => new Vector3(x, h, z);
+            yield return (P(-w, y, rear), P(w, y, rear));
+            yield return (P(-w, y, front), P(w, y, front));
+            if (tandem) yield return (P(-w, y, PumpCentreZ - .18f), P(w, y, PumpCentreZ - .18f));
+            foreach (float s in new[] { -1f, 1f })
+            {
+                yield return (P(s * w, y, rear), P(s * w, y, front));
+                yield return (P(s * w, y, rear), P(s * w, CradleHangerTop, rear));
+                yield return (P(s * w, y, front), P(s * w, CradleHangerTop, front));
+                yield return singleSupport
+                    ? (P(s * w, CradleTieY, front), P(s * BodyLengthMesh.CentreLegX, CradleTieY, ArticulatedPilotFittings.MainLegRear + .02f))
+                    : (P(s * w, CradleTieY, front), P(s * (BodyLengthMesh.LegInnerAt(CradleTieY) + .01f), CradleTieY, BodyLengthMesh.LegRear + .03f));
+            }
         }
 
         // Null for a part that is absent or not drawn.
@@ -328,7 +377,7 @@ namespace RearrangedS282
             try
             {
                 float advance = BodyLayout?.BodyAdvance ?? 0f;
-                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesArticulatedGirder((int)currentWA), advance, FrontExhaustFront(advance));
+                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesArticulatedGirder((int)currentWA), advance, FrontExhaustFront(advance), (int)currentWA);
                 if (tubes > 0) Main.Logger.Log($"Air lines: {tubes} tube(s) run to the reservoir ends across both detail levels.");
             }
             catch (Exception ex) { Main.Logger.LogException("Air lines could not be joined to the reservoirs", ex); }

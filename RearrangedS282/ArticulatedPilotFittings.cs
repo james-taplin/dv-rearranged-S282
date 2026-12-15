@@ -173,6 +173,26 @@ namespace RearrangedS282
             Object.Destroy(built);
         }
 
+        // Inner frame plates for the front engine's spring units (WheelRearranger.AddSpringFrame):
+        // one each side just inboard of the hanger brackets, from above the axles (y.90) to over the
+        // brackets and a cover flange over them (stopping short of the mid bearing posts at |x| .26).
+        // No cross stays: the compound receiver barrel runs between them (|x| <= .12, y1.24..1.46).
+        // rear..front: the units' extent, car metres.
+        internal const float SpringPlateInner = .180f, SpringPlateOuter = .205f, SpringPlateBottom = .90f, SpringPlateTop = 1.46f;
+        internal const float SpringCoverInner = .16f, SpringCoverOuter = .255f, SpringCoverBottom = 1.435f;
+        internal static Mesh SpringFrame(Mesh finishSource, Matrix4x4 toCar, float rear, float front)
+        {
+            var b = new Builder(finishSource, toCar, "Rearranged spring frame");
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float lo = Mathf.Min(side * SpringPlateInner, side * SpringPlateOuter), hi = Mathf.Max(side * SpringPlateInner, side * SpringPlateOuter);
+                b.Box(new Vector3(lo, SpringPlateBottom, rear), new Vector3(hi, SpringPlateTop, front));
+                float cl = Mathf.Min(side * SpringCoverInner, side * SpringCoverOuter), ch = Mathf.Max(side * SpringCoverInner, side * SpringCoverOuter);
+                b.Box(new Vector3(cl, SpringCoverBottom, rear), new Vector3(ch, SpringPlateTop + .01f, front));
+            }
+            return b.Finish();
+        }
+
         // James, 15 Dec 2026: the four-wheel leading truck (Little Boy, Fat Fellow) showed its bowl
         // between the bar-frame rails (|x| .403..609, y .649..915). Carry it on a pivot barrel from
         // the bowl up to a flat plate flush with the rail tops, with webs out to both rails. The

@@ -121,6 +121,14 @@ public static partial class BodyRecipeProbe
                 Check(nativeStep != null && split.Find(name) == null && !nativeStep.GetComponent<MeshRenderer>().enabled,
                     "Native step carried and hidden " + name);
             }
+            var springFrame = engine.Find("Rearranged spring frame");
+            // James, 15 Dec 2026: inner frame plates over the front engine's spring brackets. The rig's
+            // own front root carries no suspension, so the frame is built only in game; check it if present.
+            if (springFrame != null)
+            {
+                var sf = UsedBounds(springFrame.GetComponent<MeshFilter>().sharedMesh, springFrame, car.transform);
+                Check(sf.min.y > .89f && sf.max.y < 1.48f && sf.size.x > .5f && sf.size.x < .52f && sf.size.z > 1f, "Spring frame bounds " + sf);
+            }
             var truckPivot = engine.Find("Rearranged truck pivot");
             // The rig fits running gear (and so the leading truck) only for 57.
             bool hasTruck = Get(runner, "frontTruck") != null;
@@ -288,7 +296,8 @@ public static partial class BodyRecipeProbe
             if (id == 57) Near(chain.localPosition.z, chainLocal.z - 2.55f, "Stock chain after Fat Fellow");
             Check(rails.All(p => p.Key.enabled == p.Value), "Rail state restored");
             Check(hanging.All(h => !h.gameObject.activeSelf) && (postRail == null || !postRail.gameObject.activeSelf) &&
-                (boxRail == null || !boxRail.gameObject.activeSelf) && (truckPivot == null || !truckPivot.gameObject.activeSelf), "Divided fittings retired");
+                (boxRail == null || !boxRail.gameObject.activeSelf) && (truckPivot == null || !truckPivot.gameObject.activeSelf) &&
+                (springFrame == null || !springFrame.gameObject.activeSelf), "Divided fittings retired");
             Check(new[] { "s282a_steps_l", "s282a_steps_r" }.All(n => split.Find(n)?.GetComponent<MeshRenderer>().enabled == true), "Native steps shown again");
             Check(pilot.parent == split && buffers.parent == car.transform && chain.parent == car.interior &&
                 hose.parent == car.interior && step.GetComponent<MeshFilter>().sharedMesh == original, "Restore parents and meshes");
