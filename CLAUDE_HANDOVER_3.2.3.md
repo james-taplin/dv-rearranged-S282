@@ -23,7 +23,7 @@ Clearances, line axis to surface minus .02:
 Not yet seen in game. The rig ran the production routes on all 15 articulated layouts (Fat Fellow included) on both LODs without a refusal; the coarse LOD was not rendered.
 
 Checks on build/3.2.3-air-routes:
-- Core A3EF113A. The build also contains 342d8be9 (narrower two-axle carrying bogie frame, from the linked session).
+- Core A3EF113A. The build also contains 342d8be9 (narrower two-axle carrying bogie frame) and e6dab120 (spring hanger clamps on the bolt ends), both committed by other sessions.
 - Unity pilot rig: 25,973 checks.
 - All 12 offline suites pass; AirLines 1,570 checks, including the coarse-LOD tee fallback.
 
