@@ -64,7 +64,7 @@ namespace RearrangedS282
                         // Only where the coarse LOD has no separate left pump line.
                         if (left == null && front.TryGetValue(-1f, out var nose)) route.JoinFrontStub(-1f, nose);
                         // The coarse LOD's left pump line is part of the body shell too.
-                        if (left == null && leftPort is Vector3 shellPort && !route.LeadLeftPump(shellPort + Vector3.forward * advance, advance))
+                        if (left == null && leftPort is Vector3 shellPort && !route.LeadLeftPump(shellPort + Vector3.forward * advance, advance, anywhere: true))
                             Main.Logger.Log($"Air lines: no left pump pipe at the tee on LOD{lod}; the left pump is not connected there.");
                         tubes += Show(shell, route, result);
                     }
@@ -98,6 +98,8 @@ namespace RearrangedS282
         // inboard feet and return are dropped. Both delivery runs and the steam inlet are led
         // to the turned ports along clear corridors (AirLineRoute).
         internal const float PumpDrumX = .569f, PumpDrumZ = 10.175f, PumpCentreZ = 10.25f;
+        // The stock pump's upper delivery port (the stock run centre where it leaves the pump rear).
+        internal static readonly Vector3 UpperPort = new Vector3(.656f, 1.602f, 10.003f);
         internal const float PumpTop = 1.675f, PumpBottom = 1.10f, PumpFootX = .30f;
         // James, 15 Dec 2026: the pumps can come down and lose most of their squash (stock drum
         // .95 m tall). Measured on the kept pilot-lab capture (every R35..R50 pose, front casings,
@@ -129,7 +131,7 @@ namespace RearrangedS282
 
         // advance: the boiler's forward move (Fat Fellow BodyAdvance). The pump, its lines and
         // reservoirs travel with it, so the fit works in stock stations behind that move.
-        // Returns the rear (left) pump's low delivery port (stock stations), for its line to the left
+        // Returns the rear (left) pump's upper delivery port (stock stations), for its line to the left
         // reservoir, or null where only the foremost pump fits.
         private static Vector3? FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result, float advance, float exhaustFront, int arrangement)
         {
@@ -204,7 +206,9 @@ namespace RearrangedS282
             var delivery = ReadSource(car, filters.Single(f => f.name == Output), includeHidden: true, advance: advance);
             if (delivery == null) throw new InvalidOperationException("Missing compressor delivery mesh.");
             var lines = new AirLineRoute(delivery.Car, delivery.Triangles, 8);
-            lines.MovePumpDelivery(Place(new Vector3(.581f, 1.176f, 10.001f)), Place(new Vector3(.656f, 1.602f, 10.003f)));
+            // The delivery goes to the upper port (the game's delivery pipe used the low one): a much
+            // shorter drop beside the pump. The low port is left as the stock pump's plain boss.
+            lines.MovePumpDelivery(Place(UpperPort));
             lines.Cradle(Cradle(rim, bodyRear, bodyFront, tandem, WheelArrangement.UsesTrucklessGirder(arrangement)), CradleRadius);
             Show(delivery, lines, result);
 
@@ -214,8 +218,7 @@ namespace RearrangedS282
             route.MovePumpInlet(Place);
             Show(inlet, route, result);
             if (!tandem) return null;
-            var low = Place(new Vector3(.581f, 1.176f, 10.001f));
-            return Behind(low);
+            return Behind(Place(UpperPort));
         }
 
         // The rear pump: the fitted one turned half a turn about the vertical through (0, PumpCentreZ)
@@ -275,11 +278,14 @@ namespace RearrangedS282
         internal const float CradleRadius = .018f, CradleHalfWidth = .19f, CradleBearerX = .10f, CradleTieY = 1.30f, CradleHangerTop = 1.75f;
         internal const float CradlePlugRadius = .10f, CradleBodyRadius = .175f, CradleGap = .016f;
         // James, 15 Dec 2026 (air lines on all arrangements): the right pump's steam inlet comes in to
-        // its port sideways in front of the pump (AirLineRoute.MovePumpInlet, z10.42, x.063..24), where
+        // its port sideways in front of the pump (AirLineRoute.MovePumpInlet, z10.415, x.063..24), where
         // the front hangers stood at |x|.19. The front cross bar now runs out to CradleFrontX and the
         // front hangers (and the ties to the support) stand at its ends, outboard of that inlet and
         // still inside the measured clear footprint (|x| <= .32).
         internal const float CradleFrontX = .29f;
+        // The front hangers stop at CradleFrontTop, where they meet the front support's cradle beam
+        // (|x| <= .30, y1.62..1.78, from z10.44/10.46), so the steam inlet crosses above them.
+        internal const float CradleFrontTop = 1.70f;
         private static IEnumerable<(Vector3, Vector3)> Cradle(float rim, float bodyRear, float bodyFront, bool tandem, bool singleSupport)
         {
             float w = CradleHalfWidth, y = rim - CradleRadius, front = bodyFront + CradleGap;
@@ -297,7 +303,7 @@ namespace RearrangedS282
                 yield return (P(s * w, y, rear), P(s * w, y, front));
                 yield return (P(s * CradleBearerX, y, rear), P(s * CradleBearerX, y, front));
                 yield return (P(s * w, y, rear), P(s * w, CradleHangerTop, rear));
-                yield return (P(s * fw, y, front), P(s * fw, CradleHangerTop, front));
+                yield return (P(s * fw, y, front), P(s * fw, CradleFrontTop, front));
                 if (tandem) yield return (P(s * w, y, mid), P(s * w, CradleHangerTop, mid));
                 yield return singleSupport
                     ? (P(s * fw, CradleTieY, front), P(s * BodyLengthMesh.CentreLegX, CradleTieY, ArticulatedPilotFittings.MainLegRear + .02f))

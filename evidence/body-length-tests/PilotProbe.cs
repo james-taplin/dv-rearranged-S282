@@ -300,6 +300,11 @@ public static partial class BodyRecipeProbe
                 Check(Car(support).Where(p => p.y > 1.12f).All(p => p.z < (float)Get(layout, "BodyAdvance") + 10.6f), "No support over the nose " + id);
                 }
             }
+            // Optional geometry export for offline air-line design (S282_AIR_EXPORT names a folder):
+            // every drawn LOD0 body and pilot mesh near the compressors, in car metres, with the
+            // production air lines applied (AirLineJoiner), and the front frame's curve poses.
+            string airExport = Environment.GetEnvironmentVariable("S282_AIR_EXPORT");
+            if (!string.IsNullOrEmpty(airExport)) ExportAirScene(car, id, (float)Get(layout, "BodyAdvance"), poses, airExport);
             var hangingRest = hanging.ToDictionary(h => h, h => h.position);
             var boxRailRest = boxRail != null ? boxRail.position : Vector3.zero;
             var postRest = postRail != null ? postRail.position : Vector3.zero;
@@ -357,5 +362,67 @@ public static partial class BodyRecipeProbe
         }
         Check(results.Count == 15, "All articulated layouts");
         File.WriteAllText(output, new JObject { ["passed"]=true, ["checks"]=checks, ["layouts"]=results }.ToString());
+    }
+
+    // Exhaust ball front per layout from the curve lab (AirLineJoiner decides the tandem pump on it).
+    static float ExhaustFront(int id)
+    {
+        switch (id)
+        {
+            case 50: return 9.10f; case 31: return 9.49f; case 55: return 9.61f;
+            case 32: case 38: case 40: case 47: return 9.66f;
+            case 37: case 42: case 43: case 45: case 46: return 9.81f;
+            case 41: case 52: return 9.86f;
+            default: return float.PositiveInfinity;
+        }
+    }
+
+    static void ExportAirScene(TrainCar car, int id, float advance, List<(Vector3, Quaternion)> poses, string folder)
+    {
+        object result = null;
+        try
+        {
+            var args = new object[] { car, 0, true, advance, ExhaustFront(id), id };
+            result = Call(T("AirLineJoiner"), "Apply", null, args);
+            Mark("Air export " + id + " tubes " + args[1]);
+        }
+        catch (Exception ex) { Mark("Air export " + id + " apply failed " + ex.Message); }
+        try
+        {
+            var parts = new JArray();
+            var level = car.transform.Find("LocoS282A_Body/Static_LOD0");
+            var filters = level.GetComponentsInChildren<MeshFilter>(true)
+                .Concat(car.transform.Find("LocoS282A_Body/MovingParts_LOD0").GetComponentsInChildren<MeshFilter>(true))
+                .Concat(car.transform.Find("LocoS282A_Body/Static_LOD1").GetComponentsInChildren<MeshFilter>(true).Where(m => m.name == "s282a_body"));
+            foreach (var f in filters)
+            {
+                var r = f.GetComponent<MeshRenderer>();
+                if (f.sharedMesh == null || r == null) continue;
+                var m = f.sharedMesh;
+                if (!m.isReadable) { Mark("Air export unreadable " + f.name); continue; }
+                var w = car.transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                var v = m.vertices.Select(q => w.MultiplyPoint3x4(q)).ToArray();
+                var keep = new List<int>();
+                var tr = m.triangles;
+                for (int k = 0; k + 2 < tr.Length; k += 3)
+                {
+                    var c = (v[tr[k]] + v[tr[k + 1]] + v[tr[k + 2]]) / 3f;
+                    if (c.z > 5.5f + advance && c.z < 11.3f + advance && c.y > .5f && c.y < 2.5f && Mathf.Abs(c.x) < 1.15f)
+                    { keep.Add(tr[k]); keep.Add(tr[k + 1]); keep.Add(tr[k + 2]); }
+                }
+                if (keep.Count == 0) continue;
+                var used = keep.Distinct().ToList();
+                var index = used.Select((i, n) => (i, n)).ToDictionary(t => t.i, t => t.n);
+                string path = f.name; for (var t = f.transform.parent; t != null && t != car.transform; t = t.parent) path = t.name + "/" + path;
+                parts.Add(new JObject { ["name"] = path, ["shown"] = r.enabled && f.gameObject.activeInHierarchy,
+                    ["v"] = new JArray(used.SelectMany(i => new[] { Math.Round(v[i].x, 4), Math.Round(v[i].y, 4), Math.Round(v[i].z, 4) })),
+                    ["t"] = new JArray(keep.Select(i => index[i])) });
+            }
+            var poseArray = new JArray(poses.Select(p => new JArray(p.Item1.x, p.Item1.y, p.Item1.z, p.Item2.x, p.Item2.y, p.Item2.z, p.Item2.w)));
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "air-" + id + ".json"), new JObject { ["id"] = id, ["advance"] = advance, ["parts"] = parts, ["poses"] = poseArray }.ToString(Newtonsoft.Json.Formatting.None));
+        }
+        catch (Exception ex) { Mark("Air export " + id + " write failed " + ex.Message); }
+        finally { if (result != null) Call(result.GetType(), "Restore", result); }
     }
 }

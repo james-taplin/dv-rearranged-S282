@@ -169,17 +169,29 @@ namespace RearrangedS282
             sample = ring[0];
         }
 
-        // Keep the valve and vertical feed through the running board. Both B99
-        // LODs have a single lower elbow, with a 5 mm difference in port station.
-        // James, 15 Dec 2026: the pump hangs under the smokebox (AirLineJoiner.FitArticulatedPump,
-        // place maps a stock pump point to it; the port turns from facing right to facing forward).
-        // Keep the stock drop to y1.80, run forward to z10.42 and across under the smokebox (clear
-        // of the front engines on every articulated in the curve lab), then down beside the pump.
-        // James, 15 Dec 2026 (air lines on all arrangements): the leg in to the port (x.063) runs in
-        // the slot between the pump front (to z10.443) and the supports ahead (z10.44 up). The
-        // cradle's front hangers now stand outboard of it (AirLineJoiner.CradleFrontX), and the drop
-        // is just outside the port boss (to x.213 at y1.55..1.65).
-        internal const float InletRunY = 1.80f, InletRunZ = 10.42f, InletDropX = .24f;
+        // James, 15 Dec 2026 (air lines that follow the body): on every articulated the lines run
+        // high and tucked in, the way a real loco's pipework is clipped to its frame and boiler, not
+        // in long open spans through the front engine. Measured on the production body (pilot rig
+        // export) and the curve lab's front engines over every pose:
+        // - the front engine never rises above y1.63 (any layout, any pose), the fixed steam runs to
+        //   the front cylinders keep to |x| >= .7 and the exhaust to |x| <= .2;
+        // - the smokebox underside is y1.86 at |x|.40 and 1.89 at .45, the girder plates (|x| <= .385,
+        //   y1.675..1.71) end beside it, the left web (x-.355..-.21, y1.69..1.885, z9.57..10.16)
+        //   hangs inboard and the hanging steps start at |x|.84, z10.36.
+        // So each line runs in the corner between the girder side and the smokebox underside
+        // (|x| RunX, y RunY), held up by clips into the smokebox, steps down under the girder to
+        // HugY, comes in beside its pump at |x| RiseX and turns into the pump's upper port.
+        internal const float RunX = .42f, RunY = 1.825f, HugY = 1.635f, RiseX = .30f, CrossZ = 9.02f;
+        internal const float ClipSpacing = .33f, ClipHalfLength = .014f, ClipWrap = .007f;
+        // The smokebox underside over the runs (car metres, either side), for the clips' tops.
+        internal static float SmokeboxUnderside(float x) => 1.86f + .6f * (Mathf.Abs(x) - .40f);
+
+        // Steam inlet: keep the stock drop down the right side to the inlet cut (y2.06), come down to
+        // InletRunY, turn inboard before the hanging steps and run forward beside the delivery
+        // (outboard of it, both under the smokebox), then down to InletCrossY and across the slot in
+        // front of the pump (z InletRunZ, clear of the cradle's front hangers at |x|.29) to the port,
+        // which faces forward. Place maps a stock pump point onto the fitted pump.
+        internal const float InletRunX = .48f, InletRunY = 1.855f, InletCrossY = 1.76f, InletRunZ = 10.415f, InletDropX = .24f;
         internal void MovePumpInlet(Func<Vector3, Vector3> place)
         {
             var line = islands.Single(group => group.Any(i => car[i].z > 10.08f && car[i].y < 1.80f));
@@ -189,79 +201,96 @@ namespace RearrangedS282
             var port = place((min + max) * .5f);
             if (!Cut(line, -2.06f, out var start, out float radius, out int sub, true))
                 throw new InvalidOperationException("No vertical compressor feed at the inlet cut.");
+            radius *= 1.03f;
             Tube(new[] {
                 start + Vector3.up * .012f,
                 new Vector3(start.x, InletRunY, start.z),
-                new Vector3(start.x, InletRunY, InletRunZ),
-                new Vector3(InletDropX, InletRunY, InletRunZ),
+                new Vector3(InletRunX, InletRunY, start.z),
+                new Vector3(InletRunX, InletRunY, InletRunZ),
+                new Vector3(InletRunX, InletCrossY, InletRunZ),
+                new Vector3(InletDropX, InletCrossY, InletRunZ),
                 new Vector3(InletDropX, port.y, InletRunZ),
                 new Vector3(port.x, port.y, InletRunZ),
                 port - Vector3.forward * .012f
-            }, radius * 1.03f, ring[0], sub);
+            }, radius, ring[0], sub);
+            Clips(new Vector3(InletRunX, InletRunY, start.z), new Vector3(InletRunX, InletRunY, InletRunZ), radius, ring[0], sub);
         }
 
-        // James, 15 Dec 2026: the stock delivery mesh holds two runs from the pump rear (z10.0) to
-        // the right reservoir, straight from z9.05 to 9.8 (low x.569 y1.176, upper x.78 y1.52),
-        // where the front right casing swings on some layouts. Cut both at DeliveryCut, keeping
-        // their reservoir ends, drop the rest, and lead each to its turned port (facing right):
-        // up to RunY on an inboard corridor (x.39..48, clear of the girder slab at |x|.385, the
-        // body bracket at x.487 and every front engine in the curve lab), forward, then across
-        // and down beside the pump at RiseX.
-        internal const float DeliveryCut = 9.12f, RunY = 1.745f, LowRunX = .41f, UpperRunX = .458f, RiseX = .30f;
-        internal void MovePumpDelivery(Vector3 lowPort, Vector3 upperPort)
+        // The stock delivery leaves the right reservoir's front nipple (ring x.796 y1.829 z8.929),
+        // drops inboard to a low run (x.569 y1.176) and runs forward to the stock pump. Keep only the
+        // nipple stub (cut DeliveryStub past the pipe's rearmost point), then lead the new line inboard
+        // across the reservoir front at CrossZ (as the native left reservoir pipe crosses), forward in
+        // the corner under the smokebox, down under the girder and in to the pump's upper port, which
+        // faces right.
+        internal const float DeliveryStub = .03f;
+        internal void MovePumpDelivery(Vector3 port)
         {
-            var line = new HashSet<int>();
-            foreach (var island in islands)
-            {
-                Box(car, island, out var min, out var max);
-                if (max.z <= DeliveryCut) continue;
-                if (min.z > DeliveryCut)
-                {
-                    for (int s = 0; s < Faces.Length; s++)
-                    {
-                        var kept = new List<int>(Faces[s].Count);
-                        for (int i = 0; i + 2 < Faces[s].Count; i += 3)
-                            if (!island.Contains(Faces[s][i])) { kept.Add(Faces[s][i]); kept.Add(Faces[s][i + 1]); kept.Add(Faces[s][i + 2]); }
-                        Faces[s] = kept;
-                    }
-                }
-                else line.UnionWith(island);
-            }
+            var line = new HashSet<int>(islands.SelectMany(i => i));
+            float cut = line.Min(i => car[i].z) + DeliveryStub;
             var section = new List<Vector3>();
-            if (!Cut(line, DeliveryCut, out _, out _, out int sub, section: section))
-                throw new InvalidOperationException("No compressor delivery runs at the cut.");
-            // The game's delivery is one pipe: from the reservoir top it drops to the low run,
-            // and only that run crosses the cut (the LMS copy also draws an upper run). Lead
-            // whichever runs are there.
-            Vector3? Run(bool upper, out float radius)
-            {
-                radius = 0f;
-                var ring = section.Where(p => p.y >= 1.35f == upper).ToList();
-                if (ring.Count < 3) return null;
-                Vector3 min = ring[0], max = ring[0];
-                foreach (var p in ring) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
-                radius = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * .5f, .012f, .024f);
-                return (min + max) * .5f;
-            }
+            if (!Cut(line, cut, out _, out _, out int sub, section: section) || section.Count < 3)
+                throw new InvalidOperationException("No compressor delivery stub at the reservoir.");
+            Vector3 min = section[0], max = section[0];
+            foreach (var p in section) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+            var start = (min + max) * .5f;
+            float radius = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * .5f, .012f, .024f) * 1.03f;
             int sample = line.First();
             pumpSample = sample; pumpSubmesh = sub;
-            var lowRun = Run(false, out float lowRadius);
-            var upperRun = Run(true, out float upperRadius);
-            if (lowRun == null && upperRun == null) throw new InvalidOperationException("Missing compressor delivery run at the cut.");
-            // The upper run turns up first (on the 2-4-4-2 the front right casing reaches it below
-            // y1.55 near the reservoir end), outside the low one; their cross legs are apart in z.
-            if (lowRun is Vector3 low) Tube(new[] {
-                low - Vector3.forward * .012f, new Vector3(low.x, low.y, 9.22f),
-                new Vector3(LowRunX, RunY, 9.22f), new Vector3(LowRunX, RunY, lowPort.z),
-                new Vector3(RiseX, RunY, lowPort.z), new Vector3(RiseX, lowPort.y, lowPort.z),
-                lowPort - Vector3.right * .012f
-            }, lowRadius * 1.03f, sample, sub);
-            if (upperRun is Vector3 upper) Tube(new[] {
-                upper - Vector3.forward * .012f, new Vector3(upper.x, upper.y, 9.16f),
-                new Vector3(UpperRunX, RunY, 9.16f), new Vector3(UpperRunX, RunY, upperPort.z),
-                new Vector3(RiseX, RunY, upperPort.z), new Vector3(RiseX, upperPort.y, upperPort.z),
-                upperPort - Vector3.right * .012f
-            }, upperRadius * 1.03f, sample, sub);
+            Tube(Lead(start - Vector3.forward * .012f, new Vector3(start.x, start.y, CrossZ), 1f, port), radius, sample, sub);
+            Clips(new Vector3(RunX, RunY, CrossZ), new Vector3(RunX, RunY, port.z), radius, sample, sub);
+        }
+
+        // From the run's start: along the corner under the smokebox (side +1 right, -1 left) to the
+        // port's station, down under the girder, in beside the pump and into the port, which faces out.
+        private static Vector3[] Lead(Vector3 from, Vector3 turn, float side, Vector3 port)
+        {
+            float run = side * RunX, rise = side * RiseX;
+            return new[] {
+                from, turn,
+                new Vector3(run, RunY, turn.z), new Vector3(run, RunY, port.z),
+                new Vector3(run, HugY, port.z), new Vector3(rise, HugY, port.z),
+                new Vector3(rise, port.y, port.z), port - Vector3.right * (side * .012f)
+            };
+        }
+
+        // Pipe clips along a straight run: a strap round the pipe up into the smokebox underside,
+        // every ClipSpacing, clear of the bends at either end.
+        private void Clips(Vector3 a, Vector3 b, float radius, int sample, int submesh)
+        {
+            float length = (b - a).magnitude;
+            int count = Mathf.FloorToInt((length - 2f * BendRadius) / ClipSpacing) + 1;
+            if (count < 1 || length < 2f * BendRadius) return;
+            float used = (count - 1) * ClipSpacing;
+            for (int k = 0; k < count; k++)
+            {
+                var c = Vector3.Lerp(a, b, (length - used) * .5f / length + k * ClipSpacing / length);
+                float half = radius + ClipWrap, top = SmokeboxUnderside(c.x) + .012f;
+                var along = (b - a).normalized;
+                var across = Vector3.Cross(Vector3.up, along).normalized;
+                Block(c - across * half - along * ClipHalfLength, across * (2f * half), Vector3.up * (top - (c.y - half)), along * (2f * ClipHalfLength),
+                    c.y - half, sample, submesh);
+            }
+        }
+
+        // A closed box from corner o along u, v, w (v vertical): flat faces, normals out. Show winds
+        // tube faces to their normals, so the order here does not matter.
+        private void Block(Vector3 o, Vector3 u, Vector3 v, Vector3 w, float bottom, int sample, int submesh)
+        {
+            o.y = bottom;
+            var faces = Faces[submesh];
+            var centre = o + (u + v + w) * .5f;
+            foreach (var (e0, e1, e2) in new[] { (u, v, w), (v, w, u), (w, u, v) })
+                foreach (float s in new[] { 0f, 1f })
+                {
+                    var corner = o + e2 * s;
+                    var normal = (e2 * (s - .5f)).normalized;
+                    int first = car.Length + Vertices.Count;
+                    foreach (var q in new[] { corner, corner + e0, corner + e0 + e1, corner + e1 })
+                        Vertices.Add(new Added { IsTube = true, Sample = sample, Position = q, Normal = normal });
+                    faces.Add(first); faces.Add(first + 1); faces.Add(first + 2);
+                    faces.Add(first); faces.Add(first + 2); faces.Add(first + 3);
+                }
+            TubeSubmeshes.Add(submesh);
         }
 
         // James, 15 Dec 2026: the compressors sit in a cradle of small welded pipe
@@ -289,13 +318,18 @@ namespace RearrangedS282
         // the left reservoir. The native pump-to-left-tank pipe runs straight across in front of
         // that tank (rings at x-.753 y1.825 and x-.149 y1.763, both z9.023, r.021) into the girder
         // slab (|x| .385). It has no vertices between its ends, so the tee is found by cutting its
-        // long edges with the plane x = TeeX, outside the slab, inside the pipe's window (stock
-        // y1.70..1.90, z8.85..9.10; advance: the boiler's forward move). The coarse LOD draws the
-        // same pipe inside s282a_body; the window keeps the cut to it. From the tee the line
-        // mirrors the right delivery: up to RunY, forward, out and down beside the pump to its port.
-        internal const float TeeX = -.43f;
-        internal bool LeadLeftPump(Vector3 port, float advance = 0f)
+        // long edges with the plane x = TeeX, outside the slab and the cut-away frame box (|x| .517,
+        // which on the coarse LOD takes the pipe's inboard part with it), inside the pipe's window
+        // (stock y1.70..1.90, z8.85..9.10; advance: the boiler's forward move). The coarse LOD draws
+        // the same pipe inside s282a_body; the window keeps the cut to it. From the tee the line
+        // leads forward, in to the run and on as the right delivery does, mirrored, to the rear
+        // pump's upper port.
+        // anywhere: the coarse LOD's converted body keeps only a stub of that pipe, so there the line
+        // may start at the native pipe's axis (TeeY, TeeZ) in the finish of the nearest body vertex.
+        internal const float TeeX = -.55f, TeeY = 1.804f, TeeZ = 9.023f, TeeRadius = .021f;
+        internal bool LeadLeftPump(Vector3 port, float advance = 0f, bool anywhere = false)
         {
+            const float tee = TeeX;
             var ring = new List<Vector3>();
             int sample = -1, sub = -1;
             for (int s = 0; s < Faces.Length; s++)
@@ -305,24 +339,36 @@ namespace RearrangedS282
                         int a = Faces[s][i + k], b = Faces[s][i + (k + 1) % 3];
                         if (a >= car.Length || b >= car.Length) continue;
                         Vector3 p = car[a], q = car[b];
-                        if ((p.x - TeeX) * (q.x - TeeX) >= 0f || Mathf.Abs(q.x - p.x) < .25f) continue;
-                        var c = Vector3.Lerp(p, q, (TeeX - p.x) / (q.x - p.x));
+                        if ((p.x - tee) * (q.x - tee) >= 0f || Mathf.Abs(q.x - p.x) < .25f) continue;
+                        var c = Vector3.Lerp(p, q, (tee - p.x) / (q.x - p.x));
                         if (c.y < 1.70f || c.y > 1.90f || c.z < 8.85f + advance || c.z > 9.10f + advance) continue;
                         ring.Add(c);
                         if (sample < 0) { sample = a; sub = s; }
                     }
-            if (ring.Count < 3) return false;
-            Vector3 min = ring[0], max = ring[0];
-            foreach (var p in ring) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
-            var tee = (min + max) * .5f;
-            float radius = Mathf.Clamp(Mathf.Min(max.y - min.y, max.z - min.z) * .5f, .012f, .024f);
-            float x = TeeX, rise = -RiseX, ahead = max.z + .10f;
-            Tube(new[] {
-                tee, new Vector3(x, tee.y, ahead),
-                new Vector3(x, RunY, ahead), new Vector3(x, RunY, port.z),
-                new Vector3(rise, RunY, port.z), new Vector3(rise, port.y, port.z),
-                port + Vector3.right * .012f
-            }, radius * 1.03f, sample, sub);
+            Vector3 centre;
+            float radius;
+            if (ring.Count >= 3)
+            {
+                Vector3 min = ring[0], max = ring[0];
+                foreach (var p in ring) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+                centre = (min + max) * .5f;
+                radius = Mathf.Clamp(Mathf.Min(max.y - min.y, max.z - min.z) * .5f, .012f, .024f) * 1.03f;
+            }
+            else if (anywhere)
+            {
+                centre = new Vector3(tee, TeeY, TeeZ + advance);
+                radius = TeeRadius * 1.03f;
+                float best = float.MaxValue;
+                for (int s = 0; s < Faces.Length; s++)
+                    foreach (int i in Faces[s])
+                        if (i < car.Length && (car[i] - centre).sqrMagnitude < best) { best = (car[i] - centre).sqrMagnitude; sample = i; sub = s; }
+                if (sample < 0) return false;
+            }
+            else return false;
+            // The tee leaves the cross pipe forward and rises the few centimetres to the run.
+            var lead = Lead(centre, new Vector3(tee, centre.y, centre.z + .10f), -1f, port);
+            Tube(lead, radius, sample, sub);
+            Clips(new Vector3(-RunX, RunY, centre.z + .10f), new Vector3(-RunX, RunY, port.z), radius, sample, sub);
             return true;
         }
 

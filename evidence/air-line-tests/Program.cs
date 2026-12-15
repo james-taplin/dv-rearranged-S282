@@ -235,7 +235,7 @@ internal static class Program
                 cradle.Add((new Vector3(s * w, y, rz), new Vector3(s * w, y, fz)));
                 cradle.Add((new Vector3(s * .10f, y, rz), new Vector3(s * .10f, y, fz)));
                 foreach (float z in new[] { rz, mid }) cradle.Add((new Vector3(s * w, y, z), new Vector3(s * w, 1.75f, z)));
-                cradle.Add((new Vector3(s * fw, y, fz), new Vector3(s * fw, 1.75f, fz)));
+                cradle.Add((new Vector3(s * fw, y, fz), new Vector3(s * fw, 1.70f, fz)));   // AirLineJoiner.CradleFrontTop
                 cradle.Add((new Vector3(s * fw, 1.30f, fz), new Vector3(s * .4355f, 1.30f, 10.50f)));
                 cradle.Add((new Vector3(s * fw, 1.30f, fz), new Vector3(s * .10f, 1.30f, 10.52f)));
             }
@@ -245,22 +245,29 @@ internal static class Program
             var upperPort = Place(new Vector3(.656f, 1.602f, 10.003f));
             var delivery = lods[0]["s282a_air_pump_output_pipe"];
             var dr = new AirLineRoute(delivery.Car, delivery.Triangles, 8);
-            dr.MovePumpDelivery(lowPort, upperPort);
+            dr.MovePumpDelivery(upperPort);
             foreach (var path in dr.Paths) lines.Add(("delivery", path, .02f));
             var inlet = lods[0]["s282a_air_pump_input_pipe"];
             var ir = new AirLineRoute(inlet.Car, inlet.Triangles, 8);
             ir.MovePumpInlet(Place);
             foreach (var path in ir.Paths) lines.Add(("inlet", path, .02f));
-            var leftPort = Behind(lowPort);
+            var leftPort = Behind(upperPort);
             for (int lod = 0; lod < 2; lod++)
             {
                 var part = lod == 0 ? lods[0]["s282a_air_pump_to_air_tank_l_pipe"] : lods[1]["s282a_body"];
                 var lr = new AirLineRoute(part.Car, part.Triangles, 8);
                 Check(lr.LeadLeftPump(leftPort), $"pump bottom {bottom} LOD{lod}: left pump line found its tee");
                 var path = lr.Paths.Last();
-                Check((path[0] - new Vector3(-.43f, 1.792f, 9.025f)).magnitude < .01f, $"pump bottom {bottom} LOD{lod}: tee on the pipe axis {path[0]}");
+                Check((path[0] - new Vector3(-.55f, 1.80f, 9.025f)).magnitude < .01f, $"pump bottom {bottom} LOD{lod}: tee on the pipe axis {path[0]}");
                 Check((path.Last() - (leftPort + Vector3.right * .012f)).magnitude < .001f, $"pump bottom {bottom} LOD{lod}: left line ends in the port");
                 if (lod == 0) lines.Add(("left", path, .02f));
+            }
+            {
+                // A coarse body with no left pipe at the tee: the line starts on the native pipe's axis.
+                var bare = new AirLineRoute(new[] { new Vector3(-.6f, 1.8f, 9f), new Vector3(-.5f, 1.8f, 9f), new Vector3(-.55f, 1.9f, 9f) }, new[] { new[] { 0, 1, 2 } }, 5);
+                Check(!bare.LeadLeftPump(leftPort), $"pump bottom {bottom}: no tee without the pipe");
+                Check(bare.LeadLeftPump(leftPort, 0f, true) && (bare.Paths.Last()[0] - new Vector3(AirLineRoute.TeeX, AirLineRoute.TeeY, AirLineRoute.TeeZ)).magnitude < .001f,
+                    $"pump bottom {bottom}: coarse LOD left line starts on the native pipe axis");
             }
             foreach (var (name, path, _) in lines)
                 for (int i = 2; i < path.Count; i++)
@@ -303,7 +310,17 @@ internal static class Program
             }
             Console.WriteLine($"pump bottom {bottom:F3}: " + string.Join(", ", report.Select(kv => $"{kv.Key} {kv.Value:F3}")));
             foreach (var kv in report) if (kv.Value > .005f) checks++; else tight.Add($"pump bottom {bottom}: {kv.Key} clearance {kv.Value:F3}");
-            output.Add(new { bottom, lines = lines.Select(l => new { l.Item1, p = l.Item2.Select(q => new[] { q.x, q.y, q.z }) }),
+            var solids = new List<float[]>();
+            void Solids(AirLineRoute route, int own)
+            {
+                foreach (var f in route.Faces)
+                    for (int i = 0; i + 2 < f.Count; i += 3)
+                        if (f[i] >= own && f[i + 1] >= own && f[i + 2] >= own && route.Vertices[f[i] - own].IsTube)
+                            solids.Add(new[] { f[i], f[i + 1], f[i + 2] }.SelectMany(k => { var q = route.Vertices[k - own].Position; return new[] { q.x, q.y, q.z }; }).ToArray());
+            }
+            Solids(dr, delivery.Car.Length); Solids(ir, inlet.Car.Length);
+            var lp = lods[0]["s282a_air_pump_to_air_tank_l_pipe"]; var lr0 = new AirLineRoute(lp.Car, lp.Triangles, 8); lr0.LeadLeftPump(leftPort); Solids(lr0, lp.Car.Length);
+            output.Add(new { bottom, solids, rear = rear.Select(q => new[] { q.x, q.y, q.z }), lines = lines.Select(l => new { l.Item1, p = l.Item2.Select(q => new[] { q.x, q.y, q.z }) }),
                 cradle = cradle.Select(m => new[] { new[] { m.Item1.x, m.Item1.y, m.Item1.z }, new[] { m.Item2.x, m.Item2.y, m.Item2.z } }),
                 front = front.Select(q => new[] { q.x, q.y, q.z }) });
         }

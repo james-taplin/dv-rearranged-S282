@@ -1,3 +1,32 @@
+## 15 December 2026 - articulated air lines re-routed along the body (committed; built; packaged; installed; not pushed or published)
+
+James (in-game screenshots): the air lines needed to snake along the boiler and body realistically, without long exposed thin sections or clipping through the frames, on every articulated.
+
+Measured first. The pilot rig gained an optional geometry export: S282_AIR_EXPORT in PilotProbe.ExportAirScene writes every LOD0 body and pilot mesh near the compressors, with production air lines applied. That export was combined with the curve lab's front engines posed over all 79 curve poses (scratchpad airscene.py, airsweep.py, airclear.py; renders in build/3.2.3-air-lines/renders).
+- The front engine never rises above y1.63 on any layout in any pose.
+- The fixed steam runs to the front cylinders keep to |x| >= .7, and the exhaust to |x| <= .2.
+- The smokebox underside is y1.86 at |x|.40 and 1.89 at .45. The girder plates end at |x|.385.
+- The left web is at x-.355..-.21, y1.69..1.885, z9.57..10.16. The hanging steps start at |x|.84, z10.36.
+- The old routes were the problem. The kept native delivery dropped to y1.18 beside the front cylinders (the U at z9.0..9.2), rose diagonally into the open, and the delivery lines then dropped about 80 cm to the pumps' low ports. The steam inlet ran forward at x.906 into the hanging steps.
+
+New routes (AirLineRoute; one set of stations for every articulated):
+- **Right delivery:** only the native nipple stub is kept (cut 3 cm past the pipe's rearmost point). The new line crosses inboard in front of the reservoir at z9.02, as the native left pipe does. It then runs forward in the corner between the girder side and the smokebox underside (|x| .42, y1.825), with a clip strap up into the smokebox every .33 m. It steps down under the girder (y1.635), comes in beside the pump at |x| .30, and enters the pump's upper port. The game's delivery used the low port, so the drop is about 40 cm shorter.
+- **Left line (tandem rear pump):** tees off the native cross pipe at x-.55 (outside the cut-away frame box), steps in to the run at x-.42 and mirrors the delivery to the rear pump's upper port. The coarse LOD keeps only a stub of that pipe, so there the line starts on the native pipe's axis (AirLineRoute.TeeX/TeeY/TeeZ).
+- **Steam inlet:** keeps the stock drop to y2.06 and comes down to 1.855. It turns inboard (x.48) before the steps and runs forward beside the delivery under the smokebox, with a clip. It drops to 1.76 and crosses the slot in front of the pump (z10.415) to the port.
+- **Cradle:** the front hangers stop at y1.70, where they meet the front support's cradle beam, so the inlet crosses above them.
+
+Clearances, line axis to surface minus .02:
+- To the body, girder and steps: at least .022 on every layout. The inlet is .005 from the single-support cradle beam on 40, 41 and 52.
+- To the front engines and steam runs: at least .10 wherever a left line is fitted (tandem: Little Boy, 31).
+- To the pumps and cradle (AirLines suite, all six pump heights): at least .015.
+
+Not yet seen in game. The rig ran the production routes on all 15 articulated layouts (Fat Fellow included) on both LODs without a refusal; the coarse LOD was not rendered.
+
+Checks on build/3.2.3-air-routes:
+- Core A3EF113A. The build also contains 342d8be9 (narrower two-axle carrying bogie frame, from the linked session).
+- Unity pilot rig: 25,973 checks.
+- All 12 offline suites pass; AirLines 1,570 checks, including the coarse-LOD tee fallback.
+
 ## 15 December 2026 - articulated air lines: left pump connected, inlet clear of the cradle (committed; built; packaged; installed; not pushed or published)
 
 James: fix the air lines on all arrangements. Player.log on Little Boy said "no left pump pipe at the tee; the left pump is not connected", so the tandem rear pump had no line to the left reservoir.
