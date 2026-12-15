@@ -1,3 +1,13 @@
+## 15 December 2026 - beefier rail risers and wear plates; inside-out new solids fixed (committed; built; not installed, packaged, pushed or published)
+
+James (screenshot): make the risers and the bearing surfaces on top beefier and more believable, and check the winding of all new meshes because parts were see-through.
+
+- Cause of the see-through parts: ArticulatedPilotFittings.Builder.FixWinding set the winding outward in car space only. On a mesh whose transform is mirrored (negative determinant) Unity culls the other way, so the risers, wear plates (and any other Builder solid or cap: truck pivot, post caps) showed their insides. FixWinding now reverses the target when toCar.determinant < 0. BodyLengthMesh's support mesh already handled mirroring itself.
+- Rail risers: |x| .41..605 over the rail top (rail .403..609), foot z10.33..10.66, head z10.42..10.58, top 1.055; wear plate |x| .395..625, z10.41..10.59, 38 mm thick, top chamfered 8 mm, top still y1.093 (2 mm under the sole bar). Centre riser (no leading truck) unchanged.
+- PilotProbe: every welded island of the support mesh and of the riser solids on the centre box must enclose positive volume under the renderer's winding rule. Before the fix this failed for the risers on layout 31 (volumes -0.0046 and -0.0004); after it passes.
+
+Checks: Stage 3 Release build/3.2.3-support-triangle/bin, 0 warnings/errors. Unity pilot rig passed, 25,958 checks over 15 layouts. Winding is checked numerically, the look is first seen in game. Offline suite and curve lab not re-run.
+
 ## 15 December 2026 - gear chest hidden again and triangular two-leg front support (committed; built; not installed, packaged, pushed or published)
 
 James (screenshot from the deck): hide the front boxes (gear chest and its lid) again on all articulated layouts, and reshape the two-leg support into a triangle that angles in upwards to meet the smokebox underside, whose cradle is sturdy, with a more substantial plate at the bottom.

@@ -30,9 +30,12 @@ namespace RearrangedS282
         // under the legs carries a wear plate up to 2 mm below it. The risers stay outboard of the
         // gear chest's low bracket on the centre box (|x| <= .24 from z10.543) and the chest
         // (|x| <= .361 from z10.694), and below the pumps (y1.10) when the engine swings in.
-        internal const float RiserInner = .45f, RiserOuter = .60f, RiserFootRear = 10.36f, RiserFootFront = 10.63f;
-        internal const float RiserHeadRear = 10.44f, RiserHeadFront = 10.55f, RiserTop = 1.075f;
-        internal const float RiserPlateInner = .43f, RiserPlateOuter = .62f, RiserPlateTop = 1.093f;
+        // James, 15 Dec 2026: beefier. The riser fills the rail top (|x| .41..605, rail .403..609),
+        // splays to a wide foot and carries a 38 mm wear plate (|x| .395..625, z10.41..10.59) with
+        // chamfered top edges; the plate top stays 2 mm under the sole bar.
+        internal const float RiserInner = .41f, RiserOuter = .605f, RiserFootRear = 10.33f, RiserFootFront = 10.66f;
+        internal const float RiserHeadRear = 10.42f, RiserHeadFront = 10.58f, RiserTop = 1.055f;
+        internal const float RiserPlateInner = .395f, RiserPlateOuter = .625f, RiserPlateTop = 1.093f, PlateChamfer = .008f;
         // James, 15 Dec 2026, no leading truck (BodyLengthMesh.BuildTrucklessGirder single): one centre
         // support whose foot rides a wide wear plate on a riser on the pilot centre box (|x| <= .219,
         // top y1.026, from z10.505; the gear chest is hidden on these layouts). The plate is wide
@@ -143,7 +146,15 @@ namespace RearrangedS282
                     new Vector3(lo, FrameRailTop, RiserFootFront + advance), new Vector3(hi, FrameRailTop, RiserFootFront + advance),
                     new Vector3(lo, RiserTop, RiserHeadFront + advance), new Vector3(hi, RiserTop, RiserHeadFront + advance),
                 });
-                b.Box(new Vector3(pl, RiserTop, RiserHeadRear - .01f + advance), new Vector3(ph, RiserPlateTop, RiserHeadFront + .01f + advance));
+                // Wear plate: a block whose top face is inset by the chamfer (corner order as Box).
+                float r0 = RiserHeadRear - .01f + advance, r1 = RiserHeadFront + .01f + advance, c = PlateChamfer;
+                b.Block(new[]
+                {
+                    new Vector3(pl, RiserTop, r0), new Vector3(ph, RiserTop, r0),
+                    new Vector3(pl + c, RiserPlateTop, r0 + c), new Vector3(ph - c, RiserPlateTop, r0 + c),
+                    new Vector3(pl, RiserTop, r1), new Vector3(ph, RiserTop, r1),
+                    new Vector3(pl + c, RiserPlateTop, r1 - c), new Vector3(ph - c, RiserPlateTop, r1 - c),
+                });
             }
             var built = b.Finish();
             mesh.Clear();
@@ -380,9 +391,12 @@ namespace RearrangedS282
                 return outFaces[slot];
             }
 
-            // Make the last triangles face along a car-frame normal.
+            // Make the last triangles face along a car-frame normal. James, 15 Dec 2026: a mesh under a
+            // mirrored transform (negative determinant) is culled the other way round, so its stored
+            // winding must be reversed or the new solids show their inside and look see-through.
             private void FixWinding(List<int> faces, int from, Vector3 carNormal)
             {
+                if (toCar.determinant < 0f) carNormal = -carNormal;
                 for (int k = from; k + 2 < faces.Count; k += 3)
                 {
                     var a = toCar.MultiplyPoint3x4(outPoints[faces[k]]);

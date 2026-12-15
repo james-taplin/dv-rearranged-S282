@@ -185,6 +185,41 @@ public static partial class BodyRecipeProbe
                 Vector3[] Car(MeshFilter f) { var m = f.sharedMesh; var v = m.vertices; var w = car.transform.worldToLocalMatrix * f.transform.localToWorldMatrix; return m.triangles.Select(i => w.MultiplyPoint3x4(v[i])).ToArray(); }
                 var plate = Car(support).Where(p => p.y < 1.135f).ToArray();
                 var shoes = Car(boxFilter).Where(p => p.y > 1.03f).ToArray();
+                // James, 15 Dec 2026: no see-through faces. Every welded island of the new support, and the riser
+                // solids on the centre box, must enclose positive volume with the renderer's winding rule
+                // (a mirrored transform reverses the culling).
+                string Inside(MeshFilter f, bool risersOnly)
+                {
+                    var m = f.sharedMesh; var vs = m.vertices; var tr = m.triangles;
+                    var w = car.transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                    float flip = w.determinant < 0f ? -1f : 1f;
+                    Vector3Int Key(Vector3 q) => new Vector3Int(Mathf.RoundToInt(q.x * 2000f), Mathf.RoundToInt(q.y * 2000f), Mathf.RoundToInt(q.z * 2000f));
+                    var parent = new Dictionary<Vector3Int, Vector3Int>();
+                    Vector3Int Find(Vector3Int k) { while (parent[k] != k) { parent[k] = parent[parent[k]]; k = parent[k]; } return k; }
+                    var pts = tr.Select(i => w.MultiplyPoint3x4(vs[i])).ToArray();
+                    foreach (var q in pts) { var k = Key(q); if (!parent.ContainsKey(k)) parent[k] = k; }
+                    for (int k = 0; k + 2 < pts.Length; k += 3)
+                    {
+                        var r = Find(Key(pts[k]));
+                        for (int j = 1; j < 3; j++) { var o = Find(Key(pts[k + j])); if (o != r) parent[o] = r; }
+                    }
+                    var volume = new Dictionary<Vector3Int, float>(); var lo = new Dictionary<Vector3Int, Vector3>(); var hi = new Dictionary<Vector3Int, Vector3>();
+                    for (int k = 0; k + 2 < pts.Length; k += 3)
+                    {
+                        var r = Find(Key(pts[k]));
+                        volume[r] = (volume.TryGetValue(r, out var v0) ? v0 : 0f) + flip * Vector3.Dot(pts[k], Vector3.Cross(pts[k + 1], pts[k + 2])) / 6f;
+                        for (int j = 0; j < 3; j++)
+                        {
+                            lo[r] = lo.ContainsKey(r) ? Vector3.Min(lo[r], pts[k + j]) : pts[k + j];
+                            hi[r] = hi.ContainsKey(r) ? Vector3.Max(hi[r], pts[k + j]) : pts[k + j];
+                        }
+                    }
+                    var bad = volume.Where(p => p.Value < 1e-7f && (!risersOnly || lo[p.Key].y > .9f && hi[p.Key].y < 1.13f && lo[p.Key].z > 10.3f && (Mathf.Abs(lo[p.Key].x + hi[p.Key].x) * .5f > .3f || hi[p.Key].y > 1.09f)))
+                        .Select(p => "[" + lo[p.Key] + ".." + hi[p.Key] + " v" + p.Value + "]").ToArray();
+                    return bad.Length == 0 ? null : string.Join(" ", bad.Take(4));
+                }
+                Check(Inside(support, false) == null, "Support faces outward " + id + " " + Inside(support, false));
+                Check(Inside(boxFilter, true) == null, "Riser faces outward " + id + " " + Inside(boxFilter, true));
                 bool single = (bool)Call("WheelArrangement", "UsesTrucklessGirder", id);
                 if (single)
                 {
