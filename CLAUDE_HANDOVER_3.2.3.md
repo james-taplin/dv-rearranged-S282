@@ -1,3 +1,19 @@
+## 15 December 2026 - articulated air lines: left pump connected, inlet clear of the cradle (committed; built; packaged; installed; not pushed or published)
+
+James: fix the air lines on all arrangements. Player.log on Little Boy said "no left pump pipe at the tee; the left pump is not connected", so the tandem rear pump had no line to the left reservoir.
+- Cause: AirLineRoute.LeadLeftPump looked for pipe vertices within 3 cm of x-.43. The native pump-to-left-tank pipe is one straight run with rings only at x-.753 and x-.149 (both z9.023, r.021), so nothing was found.
+- Fix: the tee is now cut from the pipe's long edges (|dx| > .25) with the plane x = TeeX, inside the pipe's window (stock y1.70..1.90, z8.85..9.10, plus the boiler advance). Native result: (-.43, 1.792, 9.023) on LOD0 and (-.43, 1.79, 9.027) on LOD1.
+- The coarse LOD draws that pipe inside s282a_body, so AirLineJoiner now also leads the left pump from the shell on LOD1. Previously the far model never had a left line.
+- New offline scenario (evidence/air-line-tests ArticulatedPumps). It copies the pump placement and cradle and runs the production routes on the native meshes at every pump height in use (.80, .85, .95, .965, 1.02, 1.12). It found the right pump's steam inlet passing through the cradle's front right hanger (x.19, z10.44) at every height, overlapping by 1.8 cm.
+- The inlet's last leg has to run sideways in the slot between the pump front (to z10.443) and the supports ahead. Moving the hanger back is not possible: at |x|.19 the pump's top bridge reaches every station from z10.30 to 10.42.
+- The cradle's front cross bar now runs out to AirLineJoiner.CradleFrontX .29, with the front hangers and ties at its ends. That is still inside the measured clear footprint (|x| <= .32). The inlet drop moves from x.26 to x.24, just outside the port boss.
+- Clearances now, axis to surface, at every height: delivery to own pump .011, inlet to own pump .027, inlet to cradle .012, left line to own pump .011, line to line >= .127, pump to cradle bearers .005 (the snug fit).
+- Layouts where only one compressor fits (the exhaust ball leaves no room; logged) have no left line, as before.
+
+Checks on build/3.2.3-air-lines (core A702F49E):
+- Unity pilot rig: 25,973 checks.
+- All 12 offline suites pass; AirLines 1,396 checks, including the new articulated scenario.
+
 ## 15 December 2026 - mid boiler bearing: short risers, low wear plate, tall boiler legs (committed; built; packaged; installed; not pushed or published)
 
 James (in-game screenshot and sketch) said the risers were too tall and the boiler legs could not be seen; 98d98896 had put the plate at y1.63 with 3.5 cm legs.

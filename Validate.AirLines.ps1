@@ -14,5 +14,5 @@ $managed='B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/Manag
 <Reference Include="UnityEngine.CoreModule" HintPath="$managed/UnityEngine.CoreModule.dll"/>
 </ItemGroup></Project>
 "@|Set-Content "$out/AirLines.csproj"
-& 'C:/Program Files/dotnet/dotnet.exe' run --project "$out/AirLines.csproj" -c Release -- "$exports/lms-lod0.json" "$exports/lms-lod1.json" "$out/picture.json"
+& 'C:/Program Files/dotnet/dotnet.exe' run --project "$out/AirLines.csproj" -c Release -- "$exports/lms-lod0.json" "$exports/lms-lod1.json" "$out/picture.json" "$out/articulated.json"
 if($LASTEXITCODE -ne 0){throw 'Air line validation failed'}

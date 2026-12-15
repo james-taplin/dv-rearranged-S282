@@ -175,7 +175,11 @@ namespace RearrangedS282
         // place maps a stock pump point to it; the port turns from facing right to facing forward).
         // Keep the stock drop to y1.80, run forward to z10.42 and across under the smokebox (clear
         // of the front engines on every articulated in the curve lab), then down beside the pump.
-        internal const float InletRunY = 1.80f, InletRunZ = 10.42f, InletDropX = .26f;
+        // James, 15 Dec 2026 (air lines on all arrangements): the leg in to the port (x.063) runs in
+        // the slot between the pump front (to z10.443) and the supports ahead (z10.44 up). The
+        // cradle's front hangers now stand outboard of it (AirLineJoiner.CradleFrontX), and the drop
+        // is just outside the port boss (to x.213 at y1.55..1.65).
+        internal const float InletRunY = 1.80f, InletRunZ = 10.42f, InletDropX = .24f;
         internal void MovePumpInlet(Func<Vector3, Vector3> place)
         {
             var line = islands.Single(group => group.Any(i => car[i].z > 10.08f && car[i].y < 1.80f));
@@ -282,28 +286,43 @@ namespace RearrangedS282
         }
 
         // James, 15 Dec 2026: the rear pump (AirLineJoiner.AddRearPump, ports facing left) feeds
-        // the left reservoir. The native pump-to-left-tank pipe runs across in front of that tank
-        // (x-.848..-.147, y1.71..1.89, z8.88..9.04) into the girder slab (|x| .385). Tee off it at
-        // TeeX, outside the slab, and mirror the right delivery: up to RunY, forward, out and down
-        // beside the pump to its port.
+        // the left reservoir. The native pump-to-left-tank pipe runs straight across in front of
+        // that tank (rings at x-.753 y1.825 and x-.149 y1.763, both z9.023, r.021) into the girder
+        // slab (|x| .385). It has no vertices between its ends, so the tee is found by cutting its
+        // long edges with the plane x = TeeX, outside the slab, inside the pipe's window (stock
+        // y1.70..1.90, z8.85..9.10; advance: the boiler's forward move). The coarse LOD draws the
+        // same pipe inside s282a_body; the window keeps the cut to it. From the tee the line
+        // mirrors the right delivery: up to RunY, forward, out and down beside the pump to its port.
         internal const float TeeX = -.43f;
-        internal bool LeadLeftPump(Vector3 port)
+        internal bool LeadLeftPump(Vector3 port, float advance = 0f)
         {
-            var near = Enumerable.Range(0, car.Length).Where(i => Mathf.Abs(car[i].x - TeeX) < .03f).ToList();
-            if (near.Count < 3) return false;
-            Box(car, near, out var min, out var max);
+            var ring = new List<Vector3>();
+            int sample = -1, sub = -1;
+            for (int s = 0; s < Faces.Length; s++)
+                for (int i = 0; i + 2 < Faces[s].Count; i += 3)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int a = Faces[s][i + k], b = Faces[s][i + (k + 1) % 3];
+                        if (a >= car.Length || b >= car.Length) continue;
+                        Vector3 p = car[a], q = car[b];
+                        if ((p.x - TeeX) * (q.x - TeeX) >= 0f || Mathf.Abs(q.x - p.x) < .25f) continue;
+                        var c = Vector3.Lerp(p, q, (TeeX - p.x) / (q.x - p.x));
+                        if (c.y < 1.70f || c.y > 1.90f || c.z < 8.85f + advance || c.z > 9.10f + advance) continue;
+                        ring.Add(c);
+                        if (sample < 0) { sample = a; sub = s; }
+                    }
+            if (ring.Count < 3) return false;
+            Vector3 min = ring[0], max = ring[0];
+            foreach (var p in ring) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
             var tee = (min + max) * .5f;
             float radius = Mathf.Clamp(Mathf.Min(max.y - min.y, max.z - min.z) * .5f, .012f, .024f);
-            var set = new HashSet<int>(near);
-            int sub = Array.FindIndex(Faces, f => f.Any(set.Contains));
-            if (sub < 0) return false;
-            float x = TeeX, rise = -RiseX, start = Mathf.Max(tee.z, max.z - radius);
+            float x = TeeX, rise = -RiseX, ahead = max.z + .10f;
             Tube(new[] {
-                new Vector3(x, tee.y, tee.z), new Vector3(x, tee.y, start + .10f),
-                new Vector3(x, RunY, start + .10f), new Vector3(x, RunY, port.z),
+                tee, new Vector3(x, tee.y, ahead),
+                new Vector3(x, RunY, ahead), new Vector3(x, RunY, port.z),
                 new Vector3(rise, RunY, port.z), new Vector3(rise, port.y, port.z),
                 port + Vector3.right * .012f
-            }, radius * 1.03f, near[0], sub);
+            }, radius * 1.03f, sample, sub);
             return true;
         }
 

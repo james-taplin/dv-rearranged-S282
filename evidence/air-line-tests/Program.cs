@@ -151,6 +151,7 @@ internal static class Program
                 }
             }
         CradleSolids();
+        ArticulatedPumps(lods, args.Length > 3 ? args[3] : null);
         if (args.Length > 2) File.WriteAllText(args[2], JsonSerializer.Serialize(picture));
         Console.WriteLine($"Air lines: {checks} checks passed.");
     }
@@ -193,6 +194,121 @@ internal static class Program
             Check(edges.Values.All(n => n == 2), $"cradle member {a}..{b}: closed (open edges {edges.Values.Count(n => n != 2)})");
             Check(Math.Abs(volume - expected) < expected * .01, $"cradle member {a}..{b}: faces outward, volume {volume} v {expected}");
         }
+    }
+
+    // James, 15 Dec 2026: the articulated compressors under the smokebox, in tandem, each led to its
+    // reservoir (AirLineJoiner.FitArticulatedPump / AddRearPump; their placement is copied here, the
+    // routes are production). For every pump height in use: the right pump's delivery and inlet and
+    // the left pump's line from its tee (both LODs) are drawn, end in their ports, bend smoothly and
+    // keep clear of both pumps, the cradle and one another.
+    private static Vector3 Turn(Vector3 d) => new Vector3(-d.z, d.y, d.x);   // -90 deg about y
+    private static void ArticulatedPumps(Dictionary<string, Part>[] lods, string dump)
+    {
+        const float top = 1.675f, centreZ = 10.25f, pitch = .36f, cradleR = .018f;
+        var pump = lods[0]["s282a_air_pump"];
+        var feet = new HashSet<int>();
+        foreach (var island in AirLineRoute.Islands(pump.Car, pump.Triangles))
+            if (island.Any(i => pump.Car[i].x < .30f)) feet.UnionWith(island);
+        var body = pump.Triangles[0].Where(i => !feet.Contains(i)).Distinct().ToArray();
+        float high = body.Max(i => pump.Car[i].y), low = body.Min(i => pump.Car[i].y);
+        var output = new List<object>();
+        var tight = new List<string>();
+        foreach (float bottom in new[] { .80f, .85f, .95f, .965f, 1.02f, 1.12f })
+        {
+            float squash = (top - bottom) / (high - low);
+            Vector3 Place(Vector3 p)
+            {
+                var d = Turn(new Vector3(p.x - .569f, 0f, p.z - 10.175f));
+                return new Vector3(d.x, top - (high - p.y) * squash, centreZ + d.z);
+            }
+            Vector3 Behind(Vector3 p) => new Vector3(-p.x, p.y, 2f * centreZ - p.z - pitch);
+            var front = body.Select(i => Place(pump.Car[i])).ToArray();
+            var rear = front.Select(Behind).ToArray();
+            float rim = front.Where(q => new Vector2(q.x, q.z - centreZ).magnitude > .10f).Min(q => q.y);
+            var inside = front.Where(q => new Vector2(q.x, q.z - centreZ).magnitude < .175f).ToArray();
+            float bodyRear = inside.Min(q => q.z), bodyFront = inside.Max(q => q.z);
+            float w = .19f, y = rim - cradleR, fz = bodyFront + .016f, rz = 2f * centreZ - fz - pitch, mid = (bodyRear + 2f * centreZ - bodyRear - pitch) * .5f;
+            const float fw = .29f;   // AirLineJoiner.CradleFrontX
+            var cradle = new List<(Vector3, Vector3)> { (new Vector3(-w, y, rz), new Vector3(w, y, rz)), (new Vector3(-fw, y, fz), new Vector3(fw, y, fz)), (new Vector3(-w, y, mid), new Vector3(w, y, mid)) };
+            foreach (float s in new[] { -1f, 1f })
+            {
+                cradle.Add((new Vector3(s * w, y, rz), new Vector3(s * w, y, fz)));
+                cradle.Add((new Vector3(s * .10f, y, rz), new Vector3(s * .10f, y, fz)));
+                foreach (float z in new[] { rz, mid }) cradle.Add((new Vector3(s * w, y, z), new Vector3(s * w, 1.75f, z)));
+                cradle.Add((new Vector3(s * fw, y, fz), new Vector3(s * fw, 1.75f, fz)));
+                cradle.Add((new Vector3(s * fw, 1.30f, fz), new Vector3(s * .4355f, 1.30f, 10.50f)));
+                cradle.Add((new Vector3(s * fw, 1.30f, fz), new Vector3(s * .10f, 1.30f, 10.52f)));
+            }
+
+            var lines = new List<(string, List<Vector3>, float)>();
+            var lowPort = Place(new Vector3(.581f, 1.176f, 10.001f));
+            var upperPort = Place(new Vector3(.656f, 1.602f, 10.003f));
+            var delivery = lods[0]["s282a_air_pump_output_pipe"];
+            var dr = new AirLineRoute(delivery.Car, delivery.Triangles, 8);
+            dr.MovePumpDelivery(lowPort, upperPort);
+            foreach (var path in dr.Paths) lines.Add(("delivery", path, .02f));
+            var inlet = lods[0]["s282a_air_pump_input_pipe"];
+            var ir = new AirLineRoute(inlet.Car, inlet.Triangles, 8);
+            ir.MovePumpInlet(Place);
+            foreach (var path in ir.Paths) lines.Add(("inlet", path, .02f));
+            var leftPort = Behind(lowPort);
+            for (int lod = 0; lod < 2; lod++)
+            {
+                var part = lod == 0 ? lods[0]["s282a_air_pump_to_air_tank_l_pipe"] : lods[1]["s282a_body"];
+                var lr = new AirLineRoute(part.Car, part.Triangles, 8);
+                Check(lr.LeadLeftPump(leftPort), $"pump bottom {bottom} LOD{lod}: left pump line found its tee");
+                var path = lr.Paths.Last();
+                Check((path[0] - new Vector3(-.43f, 1.792f, 9.025f)).magnitude < .01f, $"pump bottom {bottom} LOD{lod}: tee on the pipe axis {path[0]}");
+                Check((path.Last() - (leftPort + Vector3.right * .012f)).magnitude < .001f, $"pump bottom {bottom} LOD{lod}: left line ends in the port");
+                if (lod == 0) lines.Add(("left", path, .02f));
+            }
+            foreach (var (name, path, _) in lines)
+                for (int i = 2; i < path.Count; i++)
+                    Check(Vector3.Dot((path[i - 1] - path[i - 2]).normalized, (path[i] - path[i - 1]).normalized) > .7f, $"pump bottom {bottom} {name}: smooth bend at {i}");
+
+            // Clearance of each line's axis, away from its own port, to the pumps and cradle and to the other lines.
+            static IEnumerable<Vector3> Dense(IList<Vector3> path)
+            {
+                for (int i = 0; i + 1 < path.Count; i++)
+                {
+                    int n = Math.Max(1, (int)((path[i + 1] - path[i]).magnitude / .005f));
+                    for (int k = 0; k < n; k++) yield return Vector3.Lerp(path[i], path[i + 1], k / (float)n);
+                }
+            }
+            static float ToSegment(Vector3 p, Vector3 a, Vector3 b)
+            {
+                var ab = b - a; float t = Math.Clamp(Vector3.Dot(p - a, ab) / ab.sqrMagnitude, 0f, 1f);
+                return (p - (a + ab * t)).magnitude;
+            }
+            var report = new Dictionary<string, float>();
+            foreach (var pumpPoints in new[] { front, rear })
+                report[(pumpPoints == front ? "front" : "rear") + " pump to cradle"] =
+                    pumpPoints.Min(q => cradle.Min(m => ToSegment(q, m.Item1, m.Item2))) - cradleR;
+            foreach (var (name, path, r) in lines)
+            {
+                var axis = Dense(path).ToList();
+                var end = path.Last();
+                var free = axis.Where(p => (p - end).magnitude > .10f).ToList();
+                var pumps = name == "left" ? rear : front;
+                var other = name == "left" ? front : rear;
+                report[name + " to own pump"] = free.Min(p => pumps.Min(q => (p - q).magnitude)) - r;
+                report[name + " to other pump"] = axis.Min(p => other.Min(q => (p - q).magnitude)) - r;
+                report[name + " to cradle"] = axis.Min(p => cradle.Min(m => ToSegment(p, m.Item1, m.Item2))) - r - cradleR;
+                foreach (var (otherName, otherPath, r2) in lines)
+                    if (otherPath != path && string.CompareOrdinal(name, otherName) <= 0)
+                    {
+                        var o = Dense(otherPath).ToList();
+                        report[$"{name} to {otherName}"] = axis.Min(p => o.Min(q => (p - q).magnitude)) - r - r2;
+                    }
+            }
+            Console.WriteLine($"pump bottom {bottom:F3}: " + string.Join(", ", report.Select(kv => $"{kv.Key} {kv.Value:F3}")));
+            foreach (var kv in report) if (kv.Value > .005f) checks++; else tight.Add($"pump bottom {bottom}: {kv.Key} clearance {kv.Value:F3}");
+            output.Add(new { bottom, lines = lines.Select(l => new { l.Item1, p = l.Item2.Select(q => new[] { q.x, q.y, q.z }) }),
+                cradle = cradle.Select(m => new[] { new[] { m.Item1.x, m.Item1.y, m.Item1.z }, new[] { m.Item2.x, m.Item2.y, m.Item2.z } }),
+                front = front.Select(q => new[] { q.x, q.y, q.z }) });
+        }
+        if (dump != null) File.WriteAllText(dump, JsonSerializer.Serialize(output));
+        if (tight.Count > 0) throw new Exception("Articulated air lines too close:\n" + string.Join("\n", tight));
     }
 
     // The tube finishes inside the tank on the nipple, and turns in small steps all the way.

@@ -63,6 +63,9 @@ namespace RearrangedS282
                         foreach (var end in rear) route.JoinRear(end.Key, end.Value);
                         // Only where the coarse LOD has no separate left pump line.
                         if (left == null && front.TryGetValue(-1f, out var nose)) route.JoinFrontStub(-1f, nose);
+                        // The coarse LOD's left pump line is part of the body shell too.
+                        if (left == null && leftPort is Vector3 shellPort && !route.LeadLeftPump(shellPort + Vector3.forward * advance, advance))
+                            Main.Logger.Log($"Air lines: no left pump pipe at the tee on LOD{lod}; the left pump is not connected there.");
                         tubes += Show(shell, route, result);
                     }
                     if (right != null && front.TryGetValue(1f, out var rightNose))
@@ -75,8 +78,8 @@ namespace RearrangedS282
                     {
                         var route = new AirLineRoute(left.Car, left.Triangles, sides);
                         route.JoinFrontPart(-1f, leftNose);
-                        if (leftPort is Vector3 port && !route.LeadLeftPump(port + Vector3.forward * advance))
-                            Main.Logger.Log("Air lines: no left pump pipe at the tee; the left pump is not connected.");
+                        if (leftPort is Vector3 port && !route.LeadLeftPump(port + Vector3.forward * advance, advance))
+                            Main.Logger.Log($"Air lines: no left pump pipe at the tee on LOD{lod}; the left pump is not connected there.");
                         tubes += Show(left, route, result);
                     }
                 }
@@ -271,6 +274,12 @@ namespace RearrangedS282
         // stations, car metres; the ties run at y1.30, above the rail risers.
         internal const float CradleRadius = .018f, CradleHalfWidth = .19f, CradleBearerX = .10f, CradleTieY = 1.30f, CradleHangerTop = 1.75f;
         internal const float CradlePlugRadius = .10f, CradleBodyRadius = .175f, CradleGap = .016f;
+        // James, 15 Dec 2026 (air lines on all arrangements): the right pump's steam inlet comes in to
+        // its port sideways in front of the pump (AirLineRoute.MovePumpInlet, z10.42, x.063..24), where
+        // the front hangers stood at |x|.19. The front cross bar now runs out to CradleFrontX and the
+        // front hangers (and the ties to the support) stand at its ends, outboard of that inlet and
+        // still inside the measured clear footprint (|x| <= .32).
+        internal const float CradleFrontX = .29f;
         private static IEnumerable<(Vector3, Vector3)> Cradle(float rim, float bodyRear, float bodyFront, bool tandem, bool singleSupport)
         {
             float w = CradleHalfWidth, y = rim - CradleRadius, front = bodyFront + CradleGap;
@@ -280,18 +289,19 @@ namespace RearrangedS282
             float mid = (bodyRear + rearPumpFront) * .5f;
             Vector3 P(float x, float h, float z) => new Vector3(x, h, z);
             yield return (P(-w, y, rear), P(w, y, rear));
-            yield return (P(-w, y, front), P(w, y, front));
+            float fw = CradleFrontX;
+            yield return (P(-fw, y, front), P(fw, y, front));
             if (tandem) yield return (P(-w, y, mid), P(w, y, mid));
             foreach (float s in new[] { -1f, 1f })
             {
                 yield return (P(s * w, y, rear), P(s * w, y, front));
                 yield return (P(s * CradleBearerX, y, rear), P(s * CradleBearerX, y, front));
                 yield return (P(s * w, y, rear), P(s * w, CradleHangerTop, rear));
-                yield return (P(s * w, y, front), P(s * w, CradleHangerTop, front));
+                yield return (P(s * fw, y, front), P(s * fw, CradleHangerTop, front));
                 if (tandem) yield return (P(s * w, y, mid), P(s * w, CradleHangerTop, mid));
                 yield return singleSupport
-                    ? (P(s * w, CradleTieY, front), P(s * BodyLengthMesh.CentreLegX, CradleTieY, ArticulatedPilotFittings.MainLegRear + .02f))
-                    : (P(s * w, CradleTieY, front), P(s * (BodyLengthMesh.LegInnerAt(CradleTieY) + .01f), CradleTieY, BodyLengthMesh.LegRear + .03f));
+                    ? (P(s * fw, CradleTieY, front), P(s * BodyLengthMesh.CentreLegX, CradleTieY, ArticulatedPilotFittings.MainLegRear + .02f))
+                    : (P(s * fw, CradleTieY, front), P(s * (BodyLengthMesh.LegInnerAt(CradleTieY) + .01f), CradleTieY, BodyLengthMesh.LegRear + .03f));
             }
         }
 
