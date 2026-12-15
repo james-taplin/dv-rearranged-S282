@@ -518,7 +518,7 @@ def girder_tines():
 # rear hook mirrored at the front (not on 40/41/52, which lose the front rails). Girder layouts add a
 # second, smaller copy of the 4d28280a bearing: a fixed plate under the smokebox support and two
 # shoes on the pilot centre box. The girder nose itself is not modelled: its sole is a box here.
-STEP_LOWER_TOP, STEP_UPPER_BOTTOM, STEP_SPLIT_Y = 1.10, 1.10, 1.10   # 15 Dec: the whole step hangs from the board; nothing stays on the deck
+STEP_LOWER_TOP, STEP_UPPER_BOTTOM, STEP_SPLIT_Y = 1.265, 1.265, 1.10   # 15 Dec: the whole step hangs from the board, stringers end under the lowest tread
 POST_TOP, SMOKEBOX_HOOK_Z = 2.13, 10.455
 NOSE_SHOE_X, NOSE_SHOE_Z, NOSE_SHOE_W, NOSE_SHOE_D, NOSE_SHOE_BOTTOM, NOSE_SHOE_TOP = .12, 10.60, .14, .16, 1.026, 1.041
 NOSE_PLATE_X, NOSE_PLATE_REAR, NOSE_PLATE_FRONT, NOSE_PLATE_BOTTOM, NOSE_PLATE_TOP = .42, 10.33, 10.77, 1.045, 1.065

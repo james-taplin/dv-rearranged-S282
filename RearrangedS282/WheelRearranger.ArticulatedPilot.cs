@@ -21,10 +21,6 @@ namespace RearrangedS282
             var level = splitLoco.parent;
             var box = RequireArticulatedPart(splitLoco, "s282a_frame_box_front");
             FitPilotMesh(box, PilotBox);
-            // James, 15 Dec 2026: the girder's smokebox sole bears on a fixed nose plate
-            // (BodyLengthMesh.BuildTrucklessGirder) over two shoes on the centre box.
-            if (WheelArrangement.UsesArticulatedGirder(id) && box.GetComponent<MeshFilter>()?.sharedMesh is Mesh seat)
-                ArticulatedPilotFittings.AppendBoxes(seat, transform.worldToLocalMatrix * box.localToWorldMatrix, ArticulatedPilotFittings.NoseShoes(advance));
             // The grab rails used to bridge the moving steps and fixed boiler. Hide both split
             // detail levels, keeping the boiler side rails. Where the rails are still shown
             // (not 0-x-x fronts), rebuild the detailed one as pilot posts and a smokebox rail.
@@ -49,6 +45,10 @@ namespace RearrangedS282
             CarryPilot(RequireArticulatedPart(splitLoco, "s282a_pilot"), articulatedFrontRoot);
             CarryPilot(box, articulatedFrontRoot);
             if (frontTruck?.Frame != null) AddTruckPivot(box, frontTruck.Frame);
+            // James, 15 Dec 2026: the front support's fixed sole bar (BodyLengthMesh.BuildTrucklessGirder)
+            // bears on wear plates raised on the frame rails (after the truck pivot, which reads the box).
+            if (WheelArrangement.UsesArticulatedGirder(id) && box.GetComponent<MeshFilter>()?.sharedMesh is Mesh seat)
+                ArticulatedPilotFittings.AppendSoleRisers(seat, transform.worldToLocalMatrix * box.localToWorldMatrix, advance);
             foreach (var part in splitLoco.Cast<Transform>().Where(t => t.name == "s282a_steps_l" ||
                 t.name == "s282a_steps_r" ||
                 t.name.StartsWith("s282a_toolbox", StringComparison.Ordinal)).ToArray())

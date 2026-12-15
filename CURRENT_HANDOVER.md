@@ -1,3 +1,14 @@
+## 15 December 2026 - tandem compressors where they fit, sole risers on the frame rails, shorter hanging steps (committed only; NOT built, packaged or installed; not pushed or published)
+
+James (screenshots): raise the wear plate on a riser from the pilot beams to the bottom of the support legs; the compressors in tandem, not side by side (where tandem will not fit, only the foremost one); the ladder still reached below the bottom tread - cut it there for pilot clearance. James asked to hold the build and commit only, so none of this is compiled or tested.
+
+- Compressors (AirLineJoiner): the fitted pump is back on the centreline (no side shift) as the foremost unit, ports right, its delivery and inlet to the right reservoir as before. AddRearPump adds "s282a_air_pump (rear)": the fitted mesh turned half a turn about (x0, z10.25) and set TandemPitch .36 behind (about z9.70..10.06), ports left, with AirLineRoute.LeadLeftPump to the left reservoir. It is fitted only if its rearmost point clears the front exhaust ball (WheelRearranger.FrontExhaustFront: the steam design's "smokebox exhaust ball", centre + ball radius x HousingRatio, as a stock station) by TandemExhaustGap .03; otherwise one pump and a log line. From the kept pilot lab, the exhaust ball is at z9.10 (Little Boy), 9.49 (31), 9.61 (55), 9.66 (32/38/40/47), 9.81 (37/42/43/45/46), 9.86 (41/52): expect tandem on Little Boy and 31 only; Fat Fellow decided at runtime.
+- Sole risers (ArticulatedPilotFittings.AppendSoleRisers, appended to the pilot centre box mesh after the truck pivot reads it): per side a trapezoid riser on the bar-frame rail top (x .45..60, foot z10.36..10.63 at y.915, head z10.44..10.55 at y1.075) and a wear plate (x .43..62, y1.075..1.093) 2 mm under the fixed sole bar (y1.095). The two centre-box shoes and AppendBoxes/NoseShoes are gone. Outboard of the gear chest bracket and chest; on an inward swing of ~.34 m the plates stay under the pumps (y1.10).
+- Steps: StepUpperBottom 1.265 (the lowest tread plate y1.307..1.322, its brackets from 1.269); the stringers and the walkable contact's stringer feet end there.
+- PilotProbe updated (hanging step min y 1.26..1.27; riser top 1.093; sole bar over both riser plates). curve.py step constant updated; its girder, pump and riser model is stale.
+
+Next: build into a new build/3.2.3-<name>/bin, run the Unity pilot rig, package from build/3.2.3-left-pump's ZIP and install when James asks.
+
 ## 15 December 2026 - left compressor line, gear chest back on the pilot, sole bar as the wear plate (committed; built; packaged; installed; not pushed or published)
 
 James: lead the left (turned) pump to the left reservoir, the right pump to the right; restore the toolbox and lid to the pilot now that nothing clips that area.

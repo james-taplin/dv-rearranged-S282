@@ -119,7 +119,7 @@ namespace RearrangedS282
             // legs, where the twin diagonal stays to the saddle used to run, so they are omitted.
             // James, 15 Dec 2026: the front support is a copy of the boiler bearing between the
             // engines (ArticulatedFrameClipper.FitJoints): two legs under a head beam, standing on a
-            // sole bar that is the fixed wear plate over two shoes on the pilot centre box, with the two compressors between them
+            // fixed sole bar over wear plates raised on the frame rails (ArticulatedPilotFittings), with the two compressors between them
             // (AirLineJoiner.FitArticulatedPump). The head beam runs into the smokebox seat (the
             // smokebox underside is y1.75 at |x|.35, 1.80 at .47); the legs stand ahead of the
             // pumps (to z10.443) and the inlet run (z10.42), behind the swinging toolbox (z10.543).

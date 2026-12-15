@@ -16,21 +16,23 @@ namespace RearrangedS282
     // (evidence/articulated-curve-tests/curve.py models the same cuts against every curve pose).
     internal static class ArticulatedPilotFittings
     {
-        // James, 15 Dec 2026: the whole step (every tread, the lowest at y1.31) hangs from the running
-        // board; the stringer feet stop 61 mm above the deck top (y1.039) so it swings clear beneath.
-        internal const float StepUpperBottom = 1.10f, StepSplitY = 1.10f;
+        // James, 15 Dec 2026: the whole step (every tread) hangs from the running board, and the
+        // stringers end just under the lowest tread's brackets (plate y1.307..1.322, brackets from
+        // y1.269), leaving the swinging pilot below clear. Islands under StepSplitY are dropped.
+        internal const float StepUpperBottom = 1.265f, StepSplitY = 1.10f;
         // Posts finish just above the crossbar (y2.057..2.095), below the rail's bend (y2.44).
         internal const float PostTop = 2.13f;
         // The boiler handrails also end here, behind the smokebox front ring (z10.571).
         internal const float SmokeboxHookZ = 10.455f;
-        // A second, smaller copy of the girder boiler bearing (ThreeCylinderBodyCut.SlabQuads and
-        // the front-engine shoes): shoes on the centre box (seat at y1.026 after the pilot box edit)
-        // under the front support's sole bar, which is the fixed wear plate (BodyLengthMesh
-        // BuildTrucklessGirder). James, 15 Dec 2026: the gear chest is back on the deck, its low
-        // bracket on the centre box from z10.543 up to y1.091, so the shoes stay behind it and the
-        // sole bar runs above it.
-        internal const float NoseShoeX = .12f, NoseShoeZ = 10.52f, NoseShoeWidth = .14f, NoseShoeLength = .03f;
-        internal const float NoseShoeBottom = 1.026f, NoseShoeTop = 1.093f;
+        // A smaller copy of the girder boiler bearing (ThreeCylinderBodyCut.SlabQuads and the
+        // front-engine shoes): the front support's sole bar (BodyLengthMesh.BuildTrucklessGirder)
+        // is fixed; James, 15 Dec 2026: a riser on each bar-frame rail top (y.915, |x| .403..609)
+        // under the legs carries a wear plate up to 2 mm below it. The risers stay outboard of the
+        // gear chest's low bracket on the centre box (|x| <= .24 from z10.543) and the chest
+        // (|x| <= .361 from z10.694), and below the pumps (y1.10) when the engine swings in.
+        internal const float RiserInner = .45f, RiserOuter = .60f, RiserFootRear = 10.36f, RiserFootFront = 10.63f;
+        internal const float RiserHeadRear = 10.44f, RiserHeadFront = 10.55f, RiserTop = 1.075f;
+        internal const float RiserPlateInner = .43f, RiserPlateOuter = .62f, RiserPlateTop = 1.093f;
         internal const float SoleRear = 10.45f, SoleFront = 10.54f, SoleBottom = 1.095f, SoleTop = 1.13f, SoleX = .67f;
 
         // Front grab rail stations: the upright's straight run, the top run and its bend.
@@ -102,20 +104,25 @@ namespace RearrangedS282
         private static bool IsSideRail(Builder b, List<int> island) =>
             island.Max(i => b.Car[i].y) - island.Min(i => b.Car[i].y) > 1f;
 
-        // Two shoe pads in car metres, for the pilot centre box.
-        // advance: the smokebox's forward move (Fat Fellow BodyAdvance); the plate goes with it.
-        internal static IEnumerable<(Vector3 Min, Vector3 Max)> NoseShoes(float advance = 0f) =>
-            new[] { -NoseShoeX, NoseShoeX }.Select(x => (
-                new Vector3(x - NoseShoeWidth * .5f, NoseShoeBottom, NoseShoeZ + advance - NoseShoeLength * .5f),
-                new Vector3(x + NoseShoeWidth * .5f, NoseShoeTop, NoseShoeZ + advance + NoseShoeLength * .5f)));
-
-        // Append boxes (car metres) to a readable copy, in the first used submesh, with the
-        // finish of one existing vertex. The pilot box copy is already owned by the pilot edit.
-        internal static void AppendBoxes(Mesh mesh, Matrix4x4 toCar, IEnumerable<(Vector3 Min, Vector3 Max)> boxes)
+        // The sole risers and their wear plates, in car metres (advance: the Fat Fellow's nose).
+        internal static void AppendSoleRisers(Mesh mesh, Matrix4x4 toCar, float advance)
         {
             var b = new Builder(mesh, toCar, mesh.name);
             foreach (var island in b.Islands()) b.CopyIsland(island);
-            foreach (var (min, max) in boxes) b.Box(min, max);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float lo = Mathf.Min(side * RiserInner, side * RiserOuter), hi = Mathf.Max(side * RiserInner, side * RiserOuter);
+                float pl = Mathf.Min(side * RiserPlateInner, side * RiserPlateOuter), ph = Mathf.Max(side * RiserPlateInner, side * RiserPlateOuter);
+                // Corner order as Box: bit 0 x, bit 1 y, bit 2 z. A trapezoid seen from the side.
+                b.Block(new[]
+                {
+                    new Vector3(lo, FrameRailTop, RiserFootRear + advance), new Vector3(hi, FrameRailTop, RiserFootRear + advance),
+                    new Vector3(lo, RiserTop, RiserHeadRear + advance), new Vector3(hi, RiserTop, RiserHeadRear + advance),
+                    new Vector3(lo, FrameRailTop, RiserFootFront + advance), new Vector3(hi, FrameRailTop, RiserFootFront + advance),
+                    new Vector3(lo, RiserTop, RiserHeadFront + advance), new Vector3(hi, RiserTop, RiserHeadFront + advance),
+                });
+                b.Box(new Vector3(pl, RiserTop, RiserHeadRear - .01f + advance), new Vector3(ph, RiserPlateTop, RiserHeadFront + .01f + advance));
+            }
             var built = b.Finish();
             mesh.Clear();
             mesh.SetVertices(built.vertices.ToList());

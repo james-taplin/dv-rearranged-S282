@@ -23,7 +23,10 @@ namespace RearrangedS282
             internal int[][] Triangles;
         }
 
-        internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes, bool forwardPump = false, float advance = 0f)
+        // exhaustFront: the foremost stock station of the front exhaust ball under the smokebox (the
+        // articulated steam route), or +infinity when unknown; it decides whether a tandem pump fits.
+        internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes, bool forwardPump = false, float advance = 0f,
+            float exhaustFront = float.PositiveInfinity)
         {
             var result = new ThreeCylinderBodyCut.Result();
             tubes = 0;
@@ -37,7 +40,7 @@ namespace RearrangedS282
                     var root = level != null ? level.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) : null;
                     if (root == null) continue;
                     var filters = root.GetComponentsInChildren<MeshFilter>(true);
-                    Vector3? leftPort = forwardPump ? FitArticulatedPump(car, filters, result, advance) : (Vector3?)null;
+                    Vector3? leftPort = forwardPump ? FitArticulatedPump(car, filters, result, advance, exhaustFront) : null;
                     Source Read(string name) => ReadSource(car, filters.FirstOrDefault(f => f.name == name));
 
                     var rear = new Dictionary<float, Vector3>();
@@ -93,17 +96,18 @@ namespace RearrangedS282
         // to the turned ports along clear corridors (AirLineRoute).
         internal const float PumpDrumX = .569f, PumpDrumZ = 10.175f, PumpCentreZ = 10.25f;
         internal const float PumpTop = 1.675f, PumpBottom = 1.10f, PumpFootX = .30f;
-        // James, 15 Dec 2026: two pumps for two reservoirs, side by side between the front support
-        // legs (BodyLengthMesh.BuildTrucklessGirder). The fitted pump moves PumpShiftX to the right
-        // (ports facing right, its lines to the right reservoir); a copy turned half a turn about
-        // the centreline (x0, z PumpCentreZ) sits on the left, ports facing left. Its own line to
-        // the left reservoir is still to come.
-        internal const float PumpShiftX = .25f;
+        // James, 15 Dec 2026: two pumps for two reservoirs, in tandem on the centreline. The fitted
+        // pump is the foremost (ports facing right, its lines to the right reservoir); a copy turned
+        // half a turn about (x0, z PumpCentreZ) and set TandemPitch behind it faces left and feeds
+        // the left reservoir. Where the front exhaust ball (z9.10..9.86 across the layouts) leaves
+        // no room behind, only the foremost pump is fitted.
+        internal const float TandemPitch = .36f, TandemExhaustGap = .03f;
 
         // advance: the boiler's forward move (Fat Fellow BodyAdvance). The pump, its lines and
         // reservoirs travel with it, so the fit works in stock stations behind that move.
-        // Returns the left pump's low delivery port (stock stations), for its line to the left reservoir.
-        private static Vector3 FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result, float advance)
+        // Returns the rear (left) pump's low delivery port (stock stations), for its line to the left
+        // reservoir, or null where only the foremost pump fits.
+        private static Vector3? FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result, float advance, float exhaustFront)
         {
             var filter = filters.Single(f => f.name == "s282a_air_pump");
             var original = filter.sharedMesh;
@@ -127,7 +131,7 @@ namespace RearrangedS282
             Vector3 Place(Vector3 p)
             {
                 var d = turn * new Vector3(p.x - PumpDrumX, 0f, p.z - PumpDrumZ);
-                return new Vector3(d.x + PumpShiftX, PumpTop - (top - p.y) * squash, PumpCentreZ + d.z);
+                return new Vector3(d.x, PumpTop - (top - p.y) * squash, PumpCentreZ + d.z);
             }
             var normals = copy.normals;
             var tangents = copy.tangents;
@@ -156,7 +160,7 @@ namespace RearrangedS282
                     .SelectMany(k => new[] { submeshes[s][3 * k], submeshes[s][3 * k + 1], submeshes[s][3 * k + 2] }).ToArray(), s);
             copy.RecalculateBounds();
             filter.sharedMesh = copy;
-            AddTurnedPump(filter, copy, toCar, result);
+            bool tandem = AddRearPump(filter, copy, toCar, result, exhaustFront);
 
             // The stock delivery runs leave the pump rear at z10.0 (low run centre x.581 y1.176,
             // upper run x.656 y1.602); turned, both ports face right.
@@ -171,25 +175,35 @@ namespace RearrangedS282
             var route = new AirLineRoute(inlet.Car, inlet.Triangles, 8);
             route.MovePumpInlet(Place);
             Show(inlet, route, result);
-            // The left pump is the right one turned half a turn about (0, PumpCentreZ).
+            if (!tandem) return null;
             var low = Place(new Vector3(.581f, 1.176f, 10.001f));
-            return new Vector3(-low.x, low.y, 2f * PumpCentreZ - low.z);
+            return Behind(low);
         }
 
-        // The left pump: the fitted one turned half a turn about the vertical through (0, PumpCentreZ).
-        private static void AddTurnedPump(MeshFilter filter, Mesh fitted, Matrix4x4 toCar, ThreeCylinderBodyCut.Result result)
+        // The rear pump: the fitted one turned half a turn about the vertical through (0, PumpCentreZ)
+        // and set TandemPitch behind it. Not fitted when it would reach the front exhaust ball.
+        private static Vector3 Behind(Vector3 p) => new Vector3(-p.x, p.y, 2f * PumpCentreZ - p.z - TandemPitch);
+        private static bool AddRearPump(MeshFilter filter, Mesh fitted, Matrix4x4 toCar, ThreeCylinderBodyCut.Result result, float exhaustFront)
         {
+            float rear = float.MaxValue;
+            var fittedVertices = fitted.vertices;
+            foreach (var triangles in Enumerable.Range(0, fitted.subMeshCount).Select(s => fitted.GetTriangles(s)))
+                foreach (int i in triangles) rear = Mathf.Min(rear, Behind(toCar.MultiplyPoint3x4(fittedVertices[i])).z);
+            if (rear < exhaustFront + TandemExhaustGap)
+            {
+                Main.Logger.Log($"Air lines: one compressor only; a tandem pump would reach z{rear:F2}, the front exhaust z{exhaustFront:F2}.");
+                return false;
+            }
             var local = toCar.inverse;
             var mesh = Object.Instantiate(fitted);
-            mesh.name = fitted.name + " (left)";
+            mesh.name = fitted.name + " (rear)";
             var turn = Quaternion.Euler(0f, 180f, 0f);
-            var pivot = new Vector3(0f, 0f, PumpCentreZ);
             var vertices = mesh.vertices;
             var normals = mesh.normals;
             var tangents = mesh.tangents;
             for (int i = 0; i < vertices.Length; i++)
             {
-                vertices[i] = local.MultiplyPoint3x4(pivot + turn * (toCar.MultiplyPoint3x4(vertices[i]) - pivot));
+                vertices[i] = local.MultiplyPoint3x4(Behind(toCar.MultiplyPoint3x4(vertices[i])));
                 if (normals.Length != 0)
                     normals[i] = toCar.transpose.MultiplyVector(turn * local.transpose.MultiplyVector(normals[i])).normalized;
                 if (tangents.Length != 0)
@@ -203,10 +217,11 @@ namespace RearrangedS282
             if (tangents.Length != 0) mesh.tangents = tangents;
             mesh.RecalculateBounds();
             var left = Object.Instantiate(filter.gameObject, filter.transform.parent);
-            left.name = filter.name + " (left)";
+            left.name = filter.name + " (rear)";
             foreach (Transform child in left.transform) Object.Destroy(child.gameObject);
             left.GetComponent<MeshFilter>().sharedMesh = mesh;
             result.Add(() => { if (left != null) { left.SetActive(false); Object.Destroy(left); } Object.Destroy(mesh); });
+            return true;
         }
 
         // Null for a part that is absent or not drawn.
@@ -312,10 +327,21 @@ namespace RearrangedS282
             SuspendAirLines();
             try
             {
-                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesArticulatedGirder((int)currentWA), BodyLayout?.BodyAdvance ?? 0f);
+                float advance = BodyLayout?.BodyAdvance ?? 0f;
+                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesArticulatedGirder((int)currentWA), advance, FrontExhaustFront(advance));
                 if (tubes > 0) Main.Logger.Log($"Air lines: {tubes} tube(s) run to the reservoir ends across both detail levels.");
             }
             catch (Exception ex) { Main.Logger.LogException("Air lines could not be joined to the reservoirs", ex); }
+        }
+
+        // The front exhaust ball under the smokebox (ArticulatedSteamRoute.AddFrontExhaust), its
+        // foremost point as a stock station; +infinity without an articulated steam route.
+        private float FrontExhaustFront(float advance)
+        {
+            var ball = steamPresentation?.Design?.Joints.FirstOrDefault(j => j.Name == "smokebox exhaust ball");
+            if (ball == null || steamBody == null) return float.PositiveInfinity;
+            float z = loco.transform.InverseTransformPoint(steamBody.TransformPoint(ball.Centre)).z;
+            return z + ball.BallRadius * ArticulatedSteamRoute.HousingRatio - advance;
         }
 
         private void SuspendAirLines()

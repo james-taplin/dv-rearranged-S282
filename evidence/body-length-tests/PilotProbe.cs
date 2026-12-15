@@ -113,7 +113,7 @@ public static partial class BodyRecipeProbe
             {
                 var b = UsedBounds(h.GetComponent<MeshFilter>().sharedMesh, h, car.transform);
                 // James, 15 Dec 2026: the whole step hangs from the board, feet at y1.10, nothing on the deck.
-                Check(b.min.y > 1.095f && b.min.y < 1.11f && b.max.y > 2.18f, "Hanging step span " + id + " " + b);
+                Check(b.min.y > 1.26f && b.min.y < 1.27f && b.max.y > 2.18f, "Hanging step span " + id + " " + b);
             }
             foreach (var name in new[] { "s282a_steps_l", "s282a_steps_r" })
             {
@@ -145,7 +145,7 @@ public static partial class BodyRecipeProbe
             if ((bool)Call("WheelArrangement", "UsesArticulatedGirder", id))
             {
                 var bb = UsedBounds(box.GetComponent<MeshFilter>().sharedMesh, box, car.transform);
-                Check(bb.max.y > 1.092f && bb.max.y < 1.094f, "Nose shoes on the centre box " + bb);
+                Check(bb.max.y > 1.092f && bb.max.y < 1.094f, "Sole risers on the frame rails " + bb);
             }
             var contacts = car.interior.GetComponentsInChildren<MeshCollider>(true).Where(c => c.name == "[Pilot contact]").ToArray();
             Check(contacts.Length == 2 && contacts.All(c => c.sharedMesh != null && c.sharedMesh.vertexCount > 100), "Pilot contact pair");
@@ -178,14 +178,15 @@ public static partial class BodyRecipeProbe
             Check(seat.max.y < sole.min.y, "Centre box vs saddle " + id + " " + seat.max.y + " >= " + sole.min.y);
             if ((bool)Call("WheelArrangement", "UsesArticulatedGirder", id))
             {
-                // The fixed sole bar (girder foot, y < 1.135) lies over both shoes (box tops above 1.03) at rest,
-                // also on the Fat Fellow, whose girder and shoes both go forward with its smokebox.
+                // The fixed sole bar (girder foot, y < 1.135) lies over both riser wear plates (box tops above
+                // 1.03) at rest, also on the Fat Fellow, whose girder and risers both go forward with its smokebox.
                 Vector3[] Car(MeshFilter f) { var m = f.sharedMesh; var v = m.vertices; var w = car.transform.worldToLocalMatrix * f.transform.localToWorldMatrix; return m.triangles.Select(i => w.MultiplyPoint3x4(v[i])).ToArray(); }
                 var plate = Car(support).Where(p => p.y < 1.135f).ToArray();
                 var shoes = Car(boxFilter).Where(p => p.y > 1.03f).ToArray();
-                Check(plate.Length > 0 && shoes.Length > 0 && plate.Min(p => p.z) < shoes.Min(p => p.z) - .04f && plate.Max(p => p.z) >= shoes.Max(p => p.z) &&
-                    plate.Max(p => Mathf.Abs(p.x)) > shoes.Max(p => Mathf.Abs(p.x)) + .1f,
-                    "Nose plate over the shoes " + id + " plate z" + (plate.Length > 0 ? plate.Min(p => p.z) + ".." + plate.Max(p => p.z) : "-") +
+                Check(plate.Length > 0 && shoes.Length > 0 && shoes.Min(p => p.z) < plate.Min(p => p.z) && shoes.Max(p => p.z) > plate.Max(p => p.z) &&
+                    plate.Max(p => Mathf.Abs(p.x)) >= shoes.Max(p => Mathf.Abs(p.x)) && shoes.Min(p => p.x) < 0f && shoes.Max(p => p.x) > 0f &&
+                    plate.Min(p => p.y) - shoes.Max(p => p.y) < .005f,
+                    "Sole bar over the riser plates " + id + " plate z" + (plate.Length > 0 ? plate.Min(p => p.z) + ".." + plate.Max(p => p.z) : "-") +
                     " shoes z" + (shoes.Length > 0 ? shoes.Min(p => p.z) + ".." + shoes.Max(p => p.z) : "-"));
                 // James, 15 Dec 2026: two legs (|x| .54..65) from the sole bar to the head beam replace the tines;
                 // nothing of the support runs forward over the nose any more.
