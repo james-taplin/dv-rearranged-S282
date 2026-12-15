@@ -173,27 +173,28 @@ namespace RearrangedS282
             Object.Destroy(built);
         }
 
-        // James, 15 Dec 2026: a bracket round one inboard spring hanger (WheelRearranger.AddSpringFrame),
-        // built in the spring unit's own space so it moves with that unit and nothing else. The hanger
-        // stands at |x| .21..37 over z hangerRear..hangerFront and y hangerBottom..hangerTop (car metres,
-        // rest pose; native about y1.30..1.45). An inner cheek runs from over the hanger down to a foot
-        // web that reaches out into the frame rail's inner face (|x| .403, top y.915), with a cap over
-        // the hanger and a strap under it. Where the bracket stands over the mid bearing's cross bar
-        // (y.87..1.01, |x| <= .495) the cheek lands on the bar instead. Outboard of the cheek the
-        // bracket keeps inside |x| .255 above the foot, clear of the bearing pedestals (|x| >= .405).
-        internal const float HangerCheekInner = .175f, HangerCheekOuter = .20f, HangerClampOuter = .255f,
-            HangerPlate = .03f, HangerLap = .012f, HangerFootBottom = .865f, HangerFootTop = .905f, HangerFootOuter = .413f,
-            BearingBarTop = 1.01f;
-        internal static void HangerClamp(Builder b, float side, float hangerRear, float hangerFront, float hangerBottom, float hangerTop, bool onBearingBar)
+        // James, 15 Dec 2026: a clamp for one spring hanger (WheelRearranger.AddSpringFrame), built in
+        // the spring unit's own space so it moves with that unit and nothing else. It is found from the
+        // inboard nut (y hangerBottom..hangerTop, z hangerRear..hangerFront) and stands on the outer end
+        // of the same bolt: an upright against the hanger's outer leg (|x| .624..667) with the nut
+        // (.667..699) through the middle of its top, a cap and strap reaching inward over the leg,
+        // and a foot reaching inward onto the frame rail top (rail |x| .403..609, y.915). Below the
+        // hanger the upright steps in to stay inside the drivers' back faces (|x| .686). The foot
+        // starts outboard of the mid bearing's pedestals (|x| <= .50).
+        internal const float HangerClampReach = .63f, HangerUprightInner = .667f, HangerUprightOuter = .697f,
+            HangerLegInner = .635f, HangerLegOuter = .675f, HangerJoggle = 1.22f, HangerPlate = .03f, HangerLap = .024f,
+            HangerFootInner = .505f, HangerFootBottom = .905f, HangerFootTop = .95f;
+        internal static void HangerClamp(Builder b, float side, float hangerRear, float hangerFront, float hangerBottom, float hangerTop)
         {
             float r = hangerRear - HangerLap, f = hangerFront + HangerLap;
-            Vector3 P(float x, float y, float z) => new Vector3(side * x, y, z);
-            void Solid(float x0, float x1, float y0, float y1) => b.Box(Vector3.Min(P(x0, y0, r), P(x1, y1, f)), Vector3.Max(P(x0, y0, r), P(x1, y1, f)));
-            float top = hangerTop + HangerPlate, foot = onBearingBar ? BearingBarTop : HangerFootBottom;
-            Solid(HangerCheekInner, HangerCheekOuter, foot, top);
-            Solid(HangerCheekOuter, HangerClampOuter, hangerTop, top);
-            Solid(HangerCheekOuter, HangerClampOuter, hangerBottom - HangerPlate, hangerBottom);
-            if (!onBearingBar) Solid(HangerCheekOuter, HangerFootOuter, HangerFootBottom, HangerFootTop);
+            void Solid(float x0, float x1, float y0, float y1) => b.Box(
+                new Vector3(Mathf.Min(side * x0, side * x1), y0, r), new Vector3(Mathf.Max(side * x0, side * x1), y1, f));
+            float top = hangerTop + HangerPlate;
+            Solid(HangerUprightInner, HangerUprightOuter, HangerJoggle, top);
+            Solid(HangerClampReach, HangerUprightInner, hangerTop, top);
+            Solid(HangerClampReach, HangerUprightInner, hangerBottom - HangerPlate, hangerBottom);
+            Solid(HangerLegInner, HangerLegOuter, HangerFootTop, HangerJoggle + HangerPlate);
+            Solid(HangerFootInner, HangerLegOuter, HangerFootBottom, HangerFootTop);
         }
 
         internal static Builder SpringClampBuilder(Mesh finishSource, Matrix4x4 toCar) => new Builder(finishSource, toCar, "Rearranged spring hanger clamps");

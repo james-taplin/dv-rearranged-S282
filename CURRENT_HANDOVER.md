@@ -1,3 +1,14 @@
+## 15 December 2026 - spring hanger clamps turned round onto the outer end of each bolt (committed; built; not installed, packaged, pushed or published)
+
+James (screenshot): the clamps' stations are right but each must be turned 180 degrees and moved out, with the hanger bolt through the middle of its top, firmly on the top of the frame; no allowance for the mid bearing any more.
+
+- Native LOD0 hanger (s282a_suspension, end-on): legs |x|.276..319 and .624..667, bolt .211..730 at y1.391, nuts .242..276 and .667..699. Driver back faces |x|.686.
+- ArticulatedPilotFittings.HangerClamp: upright |x|.667..697 from y1.22 with the outer nut through it, cap and strap inward to .63 over the outer leg, a stepped lower upright |x|.635..675 (inside the wheel backs) and a foot |x|.505..675, y.905..95 on the rail top (y.915), clear of the mid bearing pedestals. Clamp z lap .012 -> .024 so it wraps the leg.
+- AddSpringFrame: the cross-bar landing case is gone. Detection is unchanged (inboard nut band).
+- PilotProbe clamp bounds updated to match (the rig carries no suspension, so they only run when clamps exist).
+
+Checks: Stage 3 Release build/3.2.3-hanger-outboard/bin, 0 warnings/errors (built with another session's uncommitted air-line work in the tree). End-on render against the native hanger. Rig and offline suite not run; first seen in game.
+
 ## 15 December 2026 - two-axle carrying bogie frame narrowed to its wheels (committed; built; not installed, packaged, pushed or published)
 
 James (screenshots): a gap between the wheels and the frame on the two-axle carrying bogie; narrow the frame to meet the wheels.

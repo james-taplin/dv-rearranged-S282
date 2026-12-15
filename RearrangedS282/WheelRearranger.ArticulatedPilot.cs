@@ -203,23 +203,20 @@ namespace RearrangedS282
         }
 
         // James, 15 Dec 2026: with the frame box opened the front engine's leaf-spring units
-        // (s282a_suspension_*) hung their inboard hangers from nothing. Plates along the units' mesh
-        // bounds ran nearly the whole engine (the split meshes keep the body's vertex list: logged
-        // z-2.3..11.4) and clipped the bearing posts and more. Instead each inboard hanger gets its own
-        // bracket (ArticulatedPilotFittings.HangerClamp), a child of its unit so it moves with it, found
-        // from the vertices the unit's triangles use in the hanger band (|x| .19..27, y1.09..1.47;
-        // native LMS LOD0 hangers at z7.31..7.40 and 8.62..8.71 for a unit z7.293..8.719). James: the
-        // clamps floated, so each bracket is footed on the frame rail, or over the mid bearing lands on
-        // its cross bar. LOD copies share a station, so one bracket per side and station.
+        // (s282a_suspension_*) hung their hangers from nothing. Plates along the units' mesh bounds
+        // ran nearly the whole engine (the split meshes keep the body's vertex list: logged
+        // z-2.3..11.4) and clipped the bearing posts and more. Instead each hanger gets its own
+        // clamp (ArticulatedPilotFittings.HangerClamp), a child of its unit so it moves with it, found
+        // from the vertices the unit's triangles use in the inboard nut band (|x| .19..27, y1.09..1.47;
+        // native LMS LOD0 hangers at z7.31..7.40 and 8.62..8.71 for a unit z7.293..8.719) and built on
+        // the outer end of the bolt, footed on the frame rail. LOD copies share a station, so one clamp
+        // per side and station.
         private void AddSpringFrame(Transform box)
         {
             var boxMesh = box.GetComponent<MeshFilter>()?.sharedMesh;
             if (boxMesh == null || !boxMesh.isReadable) return;
             var seen = new HashSet<(int, int)>();
-            int clamps = 0, units = 0, onBar = 0;
-            // The mid bearing's cross bar (ArticulatedFrameClipper.FitJoints): z bearing +-.115.
-            float bearingZ = float.NaN;
-            try { bearingZ = FrontBearingZ(); } catch (Exception) { }
+            int clamps = 0, units = 0;
             // The front engine's own frame rails, to log any bracket whose foot would miss them.
             float railRear = float.MaxValue, railFront = float.MinValue;
             foreach (var rail in articulatedFrontRoot.GetComponentsInChildren<MeshFilter>(true))
@@ -258,11 +255,9 @@ namespace RearrangedS282
                     {
                         float low = float.MaxValue, high = float.MinValue;
                         for (int k = start; k <= end; k++) { low = Mathf.Min(low, band[k].y); high = Mathf.Max(high, band[k].y); }
-                        bool bar = !float.IsNaN(bearingZ) && front + ArticulatedPilotFittings.HangerLap > bearingZ - .12f &&
-                            rear - ArticulatedPilotFittings.HangerLap < bearingZ + .12f;
-                        ArticulatedPilotFittings.HangerClamp(builder, side, rear, front, low, high, bar);
-                        made++; if (bar) onBar++;
-                        else if (railRear < railFront && (rear < railRear || front > railFront)) offRail++;
+                        ArticulatedPilotFittings.HangerClamp(builder, side, rear, front, low, high);
+                        made++;
+                        if (railRear < railFront && (rear < railRear || front > railFront)) offRail++;
                     }
                     start = end + 1;
                 }
@@ -277,7 +272,7 @@ namespace RearrangedS282
                 clamps += made; units++;
             }
             if (clamps == 0) Main.Logger.Log("Articulated pilot: no front-engine spring hangers found to clamp.");
-            else Main.Logger.Log($"Articulated pilot: {clamps} spring hanger brackets on {units} front-engine units ({onBar} on the bearing cross bar, the rest footed on the frame rails" +
+            else Main.Logger.Log($"Articulated pilot: {clamps} spring hanger clamps on {units} front-engine units, footed on the frame rails" +
                 (railRear < railFront ? $" z{railRear:F2}..{railFront:F2}" : ", not measured") + (offRail > 0 ? $"; {offRail} past the rail ends" : "") + ").");
         }
 
