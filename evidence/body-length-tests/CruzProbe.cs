@@ -24,6 +24,58 @@ public static partial class BodyRecipeProbe
             if(method.Name=="LogVerbose"||method.Name=="Log")h.Patch(method,prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
         h.Patch(type.GetMethod("ForceApplyChange",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(CountReapply),F)));
         Call("CruzBodyCompatibility","Register",h);
+        // Detached active meshes let the train itself stay inactive in the native rig.
+        {
+            var car=Rig(template);
+            var presentation=car.gameObject.AddComponent(T("BodyLengthPresentation"));
+            Set(presentation,"fitted",Get(Call("BodyLengthRecipe","Native",57),"Layout"));
+            var centre=new Vector3(0,1.26f,11.24f);
+            GameObject Unit(Vector3 point)
+            {
+                var go=new GameObject("kit");
+                var mesh=new Mesh();
+                mesh.vertices=new[]{point-Vector3.one*.1f,point+Vector3.one*.1f,point+Vector3.up*.1f};
+                mesh.triangles=new[]{0,1,2};
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                go.AddComponent<MeshRenderer>();
+                return go;
+            }
+            Component Change(string id,GameObject body)
+            {
+                var change=car.gameObject.AddComponent(type);
+                var config=ScriptableObject.CreateInstance(configType);
+                Set(config,"ModificationId",id);Set(change,"Config",config);
+                Set(change,"TrainCar",car);Set(change,"_body",body);
+                return change;
+            }
+            var first=Unit(centre);
+            var lamp=Change("TripleLampClassic",first);
+            var second=Unit(centre+Vector3.left);
+            var steps=Change("FrontSteps",second);
+            void Fit()=>Call(presentation.GetType(),"CarryAddOns",presentation,car);
+            bool Matches(Component owner,Vector3 point)
+            {
+                object[] args={owner,new Bounds(point,Vector3.zero),true,true,false};
+                Call(presentation.GetType(),"CarDelta",presentation,args);
+                return (bool)args[4];
+            }
+            Fit();
+            Check(Matches(lamp,centre)&&!Matches(steps,centre),"A lamp cannot lend its fit to front steps");
+            Check(Matches(steps,centre+Vector3.left)&&!Matches(lamp,centre+Vector3.left),"Lamp glass ignores unrelated step bounds");
+            var next=Unit(centre+Vector3.right);
+            Set(lamp,"_body",next);
+            Fit();Fit();
+            Check(!Matches(lamp,centre)&&Matches(lamp,centre+Vector3.right),"Reapply retires old bounds before deferred destruction");
+            Check(((IList)Get(presentation,"unitFits")).Count==2,"Repeated callbacks keep only live fits");
+            Call(presentation.GetType(),"RestorePresentation",presentation,false);
+            Check(((IList)Get(presentation,"unitFits")).Count==0,"Restoration clears all add-on fits");
+            foreach(var go in new[]{first,second,next})
+            {
+                UnityEngine.Object.Destroy(go.GetComponent<MeshFilter>().sharedMesh);
+                UnityEngine.Object.Destroy(go);
+            }
+            UnityEngine.Object.Destroy(car.gameObject);
+        }
         foreach(string id in new[]{"FireboxBelpaire","FireboxBoth","FireboxWide","SquareCabWindows"})
         {
             var car=Rig(template);car.carLivery=ScriptableObject.CreateInstance<DV.ThingTypes.TrainCarLivery>();car.carLivery.id="LocoS282A";

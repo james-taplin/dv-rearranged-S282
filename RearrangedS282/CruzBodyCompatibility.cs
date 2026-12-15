@@ -91,7 +91,7 @@ namespace RearrangedS282
             return false;
         }
         // The colliders of the carried (not suspended) S282 changes, with the same filter as CarriedParts.
-        internal static IEnumerable<Collider> CarriedColliders(TrainCar car)
+        internal static IEnumerable<(Component Owner, Collider Collider)> CarriedColliders(TrainCar car)
         {
             if(changeType==null||holderInstanceFields==null||car==null)yield break;
             foreach(var change in car.GetComponents(changeType))
@@ -100,14 +100,14 @@ namespace RearrangedS282
                 var config=configField.GetValue(change);
                 if(config==null||config.GetType().Name!="LocoS282730AConfig")continue;
                 foreach(var instance in Instances(holderField.GetValue(change)))
-                    foreach(var collider in instance.GetComponentsInChildren<Collider>(true))yield return collider;
+                    foreach(var collider in instance.GetComponentsInChildren<Collider>(true))yield return (change,collider);
             }
         }
         // The headlight glass meshes the car's carried (not suspended) S282 changes put on the native front
         // headlight (Car Changer LocoS282730AHeadlightChanger swaps ext headlights_glass_F for config.Mesh).
-        internal static HashSet<Mesh> CustomHeadlightMeshes(TrainCar car)
+        internal static Dictionary<Mesh,Component> CustomHeadlightMeshes(TrainCar car)
         {
-            var meshes=new HashSet<Mesh>();
+            var meshes=new Dictionary<Mesh,Component>();
             if(changeType==null||car==null)return meshes;
             foreach(var change in car.GetComponents(changeType))
             {
@@ -115,7 +115,7 @@ namespace RearrangedS282
                 var config=configField.GetValue(change);
                 if(config==null||config.GetType().Name!="LocoS282730AConfig")continue;
                 if(AccessTools.Field(config.GetType(),"UseCustomHeadlights")?.GetValue(config) is bool custom&&custom&&
-                    AccessTools.Field(config.GetType(),"Mesh")?.GetValue(config) is Mesh mesh&&mesh!=null)meshes.Add(mesh);
+                    AccessTools.Field(config.GetType(),"Mesh")?.GetValue(config) is Mesh mesh&&mesh!=null)meshes[mesh]=change;
             }
             return meshes;
         }
@@ -132,7 +132,7 @@ namespace RearrangedS282
         // on that root (Loco Tweaks deflectors, smokebox doors), so the root is a candidate too. Each unit is
         // the topmost transform under _body that has a renderer; a lamp set at the pilot and nuts on the
         // smokebox door then move with their own body sections. The suspended (blocked) changes are skipped.
-        internal static IEnumerable<Transform> CarriedParts(TrainCar car)
+        internal static IEnumerable<(Component Owner, Transform Part)> CarriedParts(TrainCar car)
         {
             if(changeType==null||car==null)yield break;
             foreach(var change in car.GetComponents(changeType))
@@ -149,7 +149,7 @@ namespace RearrangedS282
                     {if(t.GetComponent<Renderer>()!=null)unit=t;if(t==body.transform)break;}
                     units.Add(unit);
                 }
-                foreach(var unit in units)yield return unit;
+                foreach(var unit in units)yield return (change,unit);
             }
         }
         private static void AfterApply(object __instance)

@@ -16,7 +16,7 @@ namespace RearrangedS282
         private readonly HashSet<Transform> addOns=new HashSet<Transform>();
         private readonly HashSet<Collider> addOnColliders=new HashSet<Collider>();
         // Each carried add-on mesh unit: its stock car-space bounds, wide-boiler fit and z shift.
-        private readonly List<(Bounds Stock,AddOnFit.Fit Fit,float Shift)> unitFits=new List<(Bounds,AddOnFit.Fit,float)>();
+        private readonly List<(Component Owner,Transform Part,Bounds Stock,AddOnFit.Fit Fit,float Shift)> unitFits=new List<(Component,Transform,Bounds,AddOnFit.Fit,float)>();
         private static readonly string[] spans={"s282a_body","s282a_running_boards","s282a_frame_left","s282a_frame_right",
             "s282a_frame_box_front","s282a_subframe_left","s282a_subframe_right","s282a_handrail_l","s282a_handrail_r",
             "s282a_sand_dome","s282a_bell","s282a_bell_air_line"};
@@ -316,7 +316,11 @@ namespace RearrangedS282
 #else
             const bool fatFellow=false,wide=false;
 #endif
-            foreach(var part in CruzBodyCompatibility.CarriedParts(car).ToArray())
+            // A reapply can replace _body on the same AppliedChange before Unity destroys
+            // the old meshes. Only current units can lend their fit to a collider or lens.
+            var parts=CruzBodyCompatibility.CarriedParts(car).ToArray();
+            unitFits.RemoveAll(u=>u.Part==null||!parts.Any(p=>p.Owner==u.Owner&&p.Part==u.Part));
+            foreach(var (owner,part) in parts)
             {
                 if(addOns.Contains(part))continue;
                 // Inactive renderers report empty bounds at the origin; measure only visible ones.
@@ -326,7 +330,7 @@ namespace RearrangedS282
                 float unitShift=CarryShift(bounds);
                 Move(car,part,unitShift);
                 var fit=AddOnFit.Classify(bounds.min.x,bounds.min.y,bounds.min.z,bounds.max.x,bounds.max.y,bounds.max.z,wide,fatFellow);
-                unitFits.Add((bounds,fit,unitShift));
+                unitFits.Add((owner,part,bounds,fit,unitShift));
                 switch(fit.Kind)
                 {
                     case AddOnFit.Kind.Lift:Move(car,part,new Vector3(0f,fit.Y,0f));ScaleAddOn(car,part,Vector3.zero,new Vector3(fit.Scale,1f,1f));break;
@@ -338,12 +342,12 @@ namespace RearrangedS282
                 }
             }
             addOnColliders.RemoveWhere(c=>c==null);
-            var carried=CruzBodyCompatibility.CarriedColliders(car).Where(c=>c!=null&&addOnColliders.Add(c)).ToArray();
-            foreach(var collider in carried)if(!(collider is MeshCollider))CarryPrimitive(car,collider,wide,fatFellow);
+            var carried=CruzBodyCompatibility.CarriedColliders(car).Where(c=>c.Collider!=null&&addOnColliders.Add(c.Collider)).ToArray();
+            foreach(var (owner,collider) in carried)if(!(collider is MeshCollider))CarryPrimitive(car,owner,collider,wide,fatFellow);
             // Loco Tweaks 1.2.2 puts several MeshColliders on one transform (pilot and two step meshes,
             // both firebox shapes). Such a transform moves once, by the bounds of all its meshes, when
             // every collider on and under it is a MeshCollider; otherwise its meshes stay as authored.
-            foreach(var t in carried.OfType<MeshCollider>().Select(m=>m.transform).Distinct())
+            foreach(var (owner,t) in carried.Where(c=>c.Collider is MeshCollider).Select(c=>(c.Owner,c.Collider.transform)).Distinct())
             {
                 var all=t.GetComponentsInChildren<Collider>(true);
                 if(all.Any(c=>!(c is MeshCollider)||c.transform!=t))continue;
@@ -351,7 +355,7 @@ namespace RearrangedS282
                 foreach(MeshCollider mesh in all)
                     if(mesh.sharedMesh!=null)bounds=Encapsulate(bounds,LocalBounds(frame,t,mesh.sharedMesh.bounds.center,mesh.sharedMesh.bounds.extents));
                 if(!(bounds is Bounds b))continue;
-                var world=CarryDelta(frame,b,wide,fatFellow);if(world==null)continue;
+                var world=CarryDelta(owner,frame,b,wide,fatFellow);if(world==null)continue;
                 var o=t.localPosition;restore.Add(()=>{if(t!=null)t.localPosition=o;});t.position+=world.Value;
             }
             FitHeadlights(car,wide,fatFellow);
@@ -367,7 +371,7 @@ namespace RearrangedS282
         }
         private static Bounds Encapsulate(Bounds? a,Bounds b){if(a is Bounds x){x.Encapsulate(b);return x;}return b;}
         // Primitive add-on colliders move by their centre (their transform may hold others). Sizes are kept.
-        private void CarryPrimitive(TrainCar car,Collider collider,bool wide,bool fatFellow)
+        private void CarryPrimitive(TrainCar car,Component owner,Collider collider,bool wide,bool fatFellow)
         {
             var t=collider.transform;var frame=Frame(car,t);
             Vector3 c,e;
@@ -378,7 +382,7 @@ namespace RearrangedS282
                 case SphereCollider sph:c=sph.center;e=Vector3.one*sph.radius;break;
                 default:return;
             }
-            var world=CarryDelta(frame,LocalBounds(frame,t,c,e),wide,fatFellow);
+            var world=CarryDelta(owner,frame,LocalBounds(frame,t,c,e),wide,fatFellow);
             if(world==null)return;
             var local=t.InverseTransformVector(world.Value);
             switch(collider)
@@ -392,19 +396,20 @@ namespace RearrangedS282
         // collider's centre (the smallest, if several) gives its z shift and wide-boiler fit, so a deflector
         // foot box spreads with its plate. With no such unit (mesh hidden or absent) its own centre maps
         // by MapZ and its own bounds are classified. Returns the world move, or null for none.
-        private Vector3? CarryDelta(Transform frame,Bounds bounds,bool wide,bool fatFellow)
+        private Vector3? CarryDelta(Component owner,Transform frame,Bounds bounds,bool wide,bool fatFellow)
         {
-            var delta=CarDelta(bounds,wide,fatFellow,out _);
+            var delta=CarDelta(owner,bounds,wide,fatFellow,out _);
             if(delta.sqrMagnitude<1e-10f)return null;
             return frame.TransformVector(delta);
         }
         // The car-space move of an add-on point/box: from the carried unit holding its centre, else its own fit.
-        private Vector3 CarDelta(Bounds bounds,bool wide,bool fatFellow,out bool matched)
+        private Vector3 CarDelta(Component owner,Bounds bounds,bool wide,bool fatFellow,out bool matched)
         {
             AddOnFit.Fit fit;float dz;
             int unit=-1;float volume=float.MaxValue;
             for(int i=0;i<unitFits.Count;i++)
             {
+                if(unitFits[i].Owner!=owner||!unitFits[i].Part.gameObject.activeInHierarchy)continue;
                 var b=unitFits[i].Stock;b.Expand(.1f);float v=b.size.x*b.size.y*b.size.z;
                 if(b.Contains(bounds.center)&&v<volume){unit=i;volume=v;}
             }
@@ -446,9 +451,9 @@ namespace RearrangedS282
             var filter=front.Find("ext headlights_glass_F")?.GetComponent<MeshFilter>();
             var current=filter!=null?filter.sharedMesh:null;
             var source=current!=null&&current==glassWarp?glassSource:current;
-            if(filter!=null&&source!=null&&custom.Contains(source))
+            if(filter==null||source==null||!custom.TryGetValue(source,out var owner))return;
             {
-                var warped=WarpGlass(car,filter,source,wide,fatFellow);
+                var warped=WarpGlass(car,owner,filter,source,wide,fatFellow);
                 if(glassFilter==null)restore.Add(()=>
                 {
                     if(glassFilter!=null&&glassWarp!=null&&glassFilter.sharedMesh==glassWarp)glassFilter.sharedMesh=glassSource;
@@ -465,7 +470,7 @@ namespace RearrangedS282
                 if(glare==null)continue;
                 var glareBase=Base(glare);
                 var stock=car.transform.InverseTransformPoint(glare.parent.TransformPoint(glareBase))-headlightMove;
-                var d=CarDelta(new Bounds(stock,Vector3.zero),wide,fatFellow,out bool matched);
+                var d=CarDelta(owner,new Bounds(stock,Vector3.zero),wide,fatFellow,out bool matched);
                 var carMove=matched?d-headlightMove:Vector3.zero;
                 SetBeam(glare,glareBase+glare.parent.InverseTransformVector(car.transform.TransformVector(carMove)));
                 var beam=light.beamData.beam!=null?light.beamData.beam.transform:null;
@@ -484,7 +489,7 @@ namespace RearrangedS282
             beams[t]=(basePosition,position);
             t.localPosition=position;
         }
-        private Mesh WarpGlass(TrainCar car,MeshFilter filter,Mesh source,bool wide,bool fatFellow)
+        private Mesh WarpGlass(TrainCar car,Component owner,MeshFilter filter,Mesh source,bool wide,bool fatFellow)
         {
             // Lamp kits load GPU-only glass: S282 Extra Lamps ships its own 294-triangle mesh under the
             // native name s282_headlight_glass. Read it from the game or the kit's change_bundle
@@ -523,7 +528,7 @@ namespace RearrangedS282
             {
                 Bounds? stock=null;
                 foreach(int i in island){var p=toCar.MultiplyPoint3x4(vertices[i])-headlightMove;stock=Encapsulate(stock,new Bounds(p,Vector3.zero));}
-                var d=CarDelta(stock.Value,wide,fatFellow,out bool matched);
+                var d=CarDelta(owner,stock.Value,wide,fatFellow,out bool matched);
                 if(!matched)continue;
                 var local=toLocal.MultiplyVector(d-headlightMove);
                 if(local.sqrMagnitude<1e-12f)continue;
