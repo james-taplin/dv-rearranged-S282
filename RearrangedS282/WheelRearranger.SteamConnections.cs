@@ -164,7 +164,8 @@ namespace RearrangedS282
                     bool girder = WheelArrangement.UsesArticulatedGirder(id);
                     steamBoilerSlab = ThreeCylinderBodyCut.AddSlab(loco, map(ThreeCylinderBodyCut.SlabRearBottomZ),
                         map(ThreeCylinderBodyCut.SlabRearTopZ), map(ThreeCylinderBodyCut.SlabFrontZ), girder,
-                        girder ? FrontBearingZ() : (float?)null);
+                        girder ? FrontBearingZ() : (float?)null,
+                        girder ? ArticulatedFrameClipper.BearingPlateHalf(FrontBearingHalfGap()) : .05f);
                     Main.Logger.Log($"Steam connections: boiler slab z{map(ThreeCylinderBodyCut.SlabRearBottomZ):F2}..{map(ThreeCylinderBodyCut.SlabFrontZ):F2} on {steamBoilerSlab.Plates} body LOD(s).");
                 }
                 explosionMaterials?.Refresh(steamPresentation.Renderers);

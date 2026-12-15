@@ -98,7 +98,7 @@ namespace RearrangedS282
         // The rear end leans with it, a few centimetres inside. Sides stand 2 mm proud of the frame box.
         internal const float SlabHalfWidth = BoxHalfWidth + .002f;
 
-        internal static Result AddSlab(TrainCar car, float rear, float rearTop, float front, bool girder = false, float? bearingZ = null)
+        internal static Result AddSlab(TrainCar car, float rear, float rearTop, float front, bool girder = false, float? bearingZ = null, float bearingHalf = .05f)
         {
             var result = new Result();
             var body = car != null ? car.transform.Find("LocoS282A_Body") : null;
@@ -110,7 +110,7 @@ namespace RearrangedS282
                 var filter = root != null ? root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "s282a_body") : null;
                 var original = filter != null ? filter.sharedMesh : null;
                 if (original == null || !original.isReadable) continue;
-                var copy = Slab(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, rear, rearTop, front, girder, bearingZ);
+                var copy = Slab(original, car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix, rear, rearTop, front, girder, bearingZ, bearingHalf);
                 if (copy == null) continue;
                 filter.sharedMesh = copy;
                 result.Plates++;
@@ -119,7 +119,7 @@ namespace RearrangedS282
             return result;
         }
 
-        private static Mesh Slab(Mesh source, Matrix4x4 toCar, float rear, float rearTop, float front, bool girder, float? bearingZ)
+        private static Mesh Slab(Mesh source, Matrix4x4 toCar, float rear, float rearTop, float front, bool girder, float? bearingZ, float bearingHalf)
         {
             var vertices = source.vertices;
             // The frame box's side wall gives the finish (the cut keeps its rear part on every layout).
@@ -157,7 +157,7 @@ namespace RearrangedS282
             var faces = new List<int>(source.GetTriangles(sub));
             var toMesh = toCar.inverse;
             var normalToMesh = toCar.transpose;
-            foreach (var quad in SlabQuads(rear, rearTop, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized, bearingZ))
+            foreach (var quad in SlabQuads(rear, rearTop, front, toMesh.MultiplyPoint3x4, n => normalToMesh.MultiplyVector(n).normalized, bearingZ, bearingHalf))
             {
                 var tangent = toMesh.MultiplyVector(Mathf.Abs(quad.CarNormal.x) > .5f ? Vector3.forward : Vector3.right).normalized;
                 int start = list.Count;
@@ -184,7 +184,7 @@ namespace RearrangedS282
             return copy;
         }
 
-        internal static List<PlateQuad> SlabQuads(float rear, float rearTop, float front, Func<Vector3, Vector3> toMesh, Func<Vector3, Vector3> normalToMesh, float? bearingZ = null)
+        internal static List<PlateQuad> SlabQuads(float rear, float rearTop, float front, Func<Vector3, Vector3> toMesh, Func<Vector3, Vector3> normalToMesh, float? bearingZ = null, float bearingHalf = .05f)
         {
             var quads = new List<PlateQuad>();
             void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 carNormal)
@@ -207,10 +207,11 @@ namespace RearrangedS282
                 new Vector3(0f, -SlabSlope, SlabTop - SlabBottom).normalized);
             if (bearingZ.HasValue)
             {
-                // Two short boiler legs, seated in the slab. They rest on the wear plate
-                // that the moving front frame carries on its pedestals
-                // (ArticulatedFrameClipper.FitJoints) and slide on it as the engine swings.
-                float a = bearingZ.Value - .07f, b = bearingZ.Value + .07f;
+                // Two boiler legs, seated in the slab, come down to rest on the wear plate the
+                // moving front frame carries on its risers (ArticulatedFrameClipper.FitJoints),
+                // and slide on it as the engine swings. They are a little shorter along the car
+                // than the plate (bearingHalf) so they stay on it.
+                float a = bearingZ.Value - (bearingHalf - .005f), b = bearingZ.Value + (bearingHalf - .005f);
                 float y = ArticulatedFrameClipper.BearingPlateTop, top = SlabBottom;
                 foreach (float s in new[] { -1f, 1f })
                 {

@@ -1,3 +1,20 @@
+## 15 December 2026 - mid boiler bearing: short risers, low wear plate, tall boiler legs (committed; built; packaged; installed; not pushed or published)
+
+James (in-game screenshot and sketch) said the risers were too tall and the boiler legs could not be seen; 98d98896 had put the plate at y1.63 with 3.5 cm legs.
+- The risers (front engine, |x| .405..50) now run from the rail (.905) to y1.40.
+- The wear plate (ArticulatedFrameClipper.BearingPlateBottom/Top, 1.40..1.44) runs across the frame, |x| <= .56.
+- The boiler legs (ThreeCylinderBodyCut.SlabQuads, |x| .415..485) come down 26 cm from the slab bottom (1.70) onto the plate.
+- The plate passes through the gap between the two spring units' inner ends. Along the car it is BearingPlateHalf(half the axle gap) = half gap - .713 spring reach - .012, clamped to .02..05 m (.0475 at native spacing). The riser tops and legs share that length.
+- It stays below the lifting arm supports (y1.493) in that gap, and clears the on-bar hanger brackets by about 1.8 cm.
+- FrontBearingHalfGap() feeds both FitJoints and AddSlab.
+- Scratchpad pedrender3.py scanned every native part, spring unit and bracket at native stations: no vertices inside the new blocks, and all volumes positive. Renders are in build/3.2.3-bearing-legs/renders.
+- If an arrangement's axle gap is tighter than native, the plate shortens to 2 cm and may touch the spring ends. This is not yet measured per arrangement in game.
+- BearingPlateHalf uses Math, not Mathf, because the BodyLength validator compiles the clipper outside Unity.
+
+Checks on build/3.2.3-bearing-legs (core 101ECCA2):
+- Unity pilot rig: 25,973 checks.
+- All 12 offline suites pass.
+
 ## 15 December 2026 - mid boiler bearing on pedestals, and the UMM cache trap (committed; built; packaged; installed; not pushed or published)
 
 James found that Fat Fellow and the 2882 still showed the long spring plates and the loose compressor cradle.

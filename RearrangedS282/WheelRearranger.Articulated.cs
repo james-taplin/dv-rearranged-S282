@@ -456,6 +456,16 @@ namespace RearrangedS282
             return BodyStationInCar(station);
         }
 
+        // Half the car-metre gap between the two front-engine axles either side of the bearing
+        // (a single-axle engine: its .39 m lead).
+        private float FrontBearingHalfGap()
+        {
+            var axles = articulatedPoweredAnchors.Where(a => a.generated.parent == articulatedFrontRoot)
+                .Select(a => a.generated.localPosition.z).OrderBy(z => z).ToArray();
+            int gap = axles.Length / 2;
+            return gap == 0 ? .39f : .5f * (BodyStationInCar(axles[gap]) - BodyStationInCar(axles[gap - 1]));
+        }
+
         private float BodyStationInCar(float z) =>
             transform.InverseTransformPoint(articulatedFrontFrame.parent.TransformPoint(Vector3.forward * z)).z;
 
@@ -480,6 +490,7 @@ namespace RearrangedS282
                     bool bearing = WheelArrangement.UsesArticulatedGirder(id);
                     var pinStations = pins.Select(p => transform.InverseTransformPoint(p).z).ToArray();
                     float bearingZ = bearing ? FrontBearingZ() : 0f;
+                    float bearingHalf = bearing ? ArticulatedFrameClipper.BearingPlateHalf(FrontBearingHalfGap()) : 0f;
                     foreach(string name in ArticulatedSplitFrames)
                     {
                         var source=RequireArticulatedPart(splitLoco,name);
@@ -525,7 +536,7 @@ namespace RearrangedS282
                                 bool empty = split.triangles.Length == 0;
                                 if (empty && !left) continue;
                                 split = ArticulatedFrameClipper.FitJoints(empty ? mesh : split, toCar,
-                                    pinStations, piece, bearingZ, left, empty,
+                                    pinStations, piece, bearingZ, bearingHalf, left, empty,
                                     id == (int)WheelArrangementType.s2442 || id == (int)WheelArrangementType.s4444);
                                 articulatedMeshes.Add(split);
                             }
@@ -829,9 +840,15 @@ namespace RearrangedS282
                 keepForward ? " articulated front" : " articulated rear");
         }
 
-        // Mid boiler bearing wear plate on the front engine's pedestals (FitJoints); the boiler's
-        // legs (ThreeCylinderBodyCut.SlabQuads) rest on its top.
-        internal const float BearingPlateBottom = 1.63f, BearingPlateTop = 1.665f;
+        // Mid boiler bearing (James, 15 Dec 2026): short risers on the front engine's rails carry a
+        // wear plate across the frame; the boiler's two legs (ThreeCylinderBodyCut.SlabQuads) come
+        // down onto it. The plate runs across the frame through the gap between the two spring
+        // units' inner ends, which reach SpringReach from their own axles (native y1.33..1.623 inboard).
+        // It stays below the lifting arm supports (y1.493) that sit in that gap.
+        internal const float BearingPlateBottom = 1.40f, BearingPlateTop = 1.44f, SpringReach = .713f;
+
+        // Half the plate's length along the car: what the spring gap leaves, at most .05 m.
+        internal static float BearingPlateHalf(float halfGap) => Math.Max(.02f, Math.Min(.05f, halfGap - SpringReach - .012f));
 
 #if B99_TURBINE_TRIAL
         // The LMS bar frames are open at the pilot end. Terminate both inside
@@ -893,7 +910,7 @@ namespace RearrangedS282
         // Bake into the cached split rails, so LOD, paint, steering and disposal
         // follow the engine that owns each half. Pin stations run front to rear.
         internal static Mesh FitJoints(Mesh rail, Matrix4x4 toCar, float[] pins, int piece,
-            float bearingZ, bool addHardware, bool donorOnly, bool lowPin)
+            float bearingZ, float bearingHalf, bool addHardware, bool donorOnly, bool lowPin)
         {
             var local = toCar.inverse;
             var forward = toCar.transpose.MultiplyVector(Vector3.forward).normalized;
@@ -996,15 +1013,14 @@ namespace RearrangedS282
                 // ties the rails and carries the spring hanger brackets beside it.
                 Box(0f,.94f,bearingZ,.99f,.14f,.23f);
                 // James, 15 Dec 2026: the old posts at |x|.32 rose through the inboard spring
-                // hangers. Each side now has a tapered pedestal on the frame rail in the channel
+                // hangers. Each side now has a short tapered riser on the frame rail in the channel
                 // between the hangers (|x| <= .37) and the outer springs (|x| >= .52). In that band
-                // the spring units only reach .064 m from their own axle. A wear plate runs across
-                // the pedestal tops, clear above the spring units (top y1.623). The boiler's two
-                // short legs (ThreeCylinderBodyCut, |x| .415..485) rest on it. Its |x| .56 and
-                // z +-.15 cover their travel as the engine swings (about 6 cm at R100).
+                // the spring units only reach .064 m from their own axle. The wear plate runs across
+                // both riser tops (BearingPlateBottom/Top). The boiler's legs rest on it. Its |x| .56
+                // covers their sideways travel as the engine swings (about 6 cm at R100).
                 foreach (float s in new[] { -1f,1f })
-                    Block(Math.Min(s * .405f, s * .50f), Math.Max(s * .405f, s * .50f), .905f, BearingPlateBottom, .20f, .13f);
-                Block(-.56f, .56f, BearingPlateBottom, BearingPlateTop, .15f, .15f);
+                    Block(Math.Min(s * .405f, s * .50f), Math.Max(s * .405f, s * .50f), .905f, BearingPlateBottom, .20f, bearingHalf);
+                Block(-.56f, .56f, BearingPlateBottom, BearingPlateTop, bearingHalf, bearingHalf);
             }, " articulated bearings");
         }
 
