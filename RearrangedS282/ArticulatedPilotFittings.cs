@@ -173,25 +173,25 @@ namespace RearrangedS282
             Object.Destroy(built);
         }
 
-        // Inner frame plates for the front engine's spring units (WheelRearranger.AddSpringFrame):
-        // one each side just inboard of the hanger brackets, from above the axles (y.90) to over the
-        // brackets and a cover flange over them (stopping short of the mid bearing posts at |x| .26).
-        // No cross stays: the compound receiver barrel runs between them (|x| <= .12, y1.24..1.46).
-        // rear..front: the units' extent, car metres.
-        internal const float SpringPlateInner = .180f, SpringPlateOuter = .205f, SpringPlateBottom = .90f, SpringPlateTop = 1.46f;
-        internal const float SpringCoverInner = .16f, SpringCoverOuter = .255f, SpringCoverBottom = 1.435f;
-        internal static Mesh SpringFrame(Mesh finishSource, Matrix4x4 toCar, float rear, float front)
+        // James, 15 Dec 2026: a clamp round one inboard spring hanger (WheelRearranger.AddSpringFrame),
+        // built in the spring unit's own space so it moves with that unit and nothing else. The native
+        // hanger stands at |x| .20..26, y1.095..1.433 over z hangerRear..hangerFront (car metres, rest
+        // pose): an inner cheek, a cap over it and a strap under it. Outboard edge .255 stays clear of
+        // the bearing posts (|x| >= .26) and the bottom 1.065 clears their cross bar (top y1.01), so the
+        // sliding supports need no notch. side: -1 left, +1 right.
+        internal const float HangerCheekInner = .175f, HangerCheekOuter = .20f, HangerClampOuter = .255f,
+            HangerClampBottom = 1.065f, HangerStrapTop = 1.095f, HangerCapBottom = 1.433f, HangerClampTop = 1.465f, HangerLap = .012f;
+        internal static void HangerClamp(Builder b, float side, float hangerRear, float hangerFront)
         {
-            var b = new Builder(finishSource, toCar, "Rearranged spring frame");
-            foreach (float side in new[] { -1f, 1f })
-            {
-                float lo = Mathf.Min(side * SpringPlateInner, side * SpringPlateOuter), hi = Mathf.Max(side * SpringPlateInner, side * SpringPlateOuter);
-                b.Box(new Vector3(lo, SpringPlateBottom, rear), new Vector3(hi, SpringPlateTop, front));
-                float cl = Mathf.Min(side * SpringCoverInner, side * SpringCoverOuter), ch = Mathf.Max(side * SpringCoverInner, side * SpringCoverOuter);
-                b.Box(new Vector3(cl, SpringCoverBottom, rear), new Vector3(ch, SpringPlateTop + .01f, front));
-            }
-            return b.Finish();
+            float r = hangerRear - HangerLap, f = hangerFront + HangerLap;
+            Vector3 P(float x, float y, float z) => new Vector3(side * x, y, z);
+            void Solid(float x0, float x1, float y0, float y1) => b.Box(Vector3.Min(P(x0, y0, r), P(x1, y1, f)), Vector3.Max(P(x0, y0, r), P(x1, y1, f)));
+            Solid(HangerCheekInner, HangerCheekOuter, HangerClampBottom, HangerClampTop);
+            Solid(HangerCheekOuter, HangerClampOuter, HangerCapBottom, HangerClampTop);
+            Solid(HangerCheekOuter, HangerClampOuter, HangerClampBottom, HangerStrapTop);
         }
+
+        internal static Builder SpringClampBuilder(Mesh finishSource, Matrix4x4 toCar) => new Builder(finishSource, toCar, "Rearranged spring hanger clamps");
 
         // James, 15 Dec 2026: the four-wheel leading truck (Little Boy, Fat Fellow) showed its bowl
         // between the bar-frame rails (|x| .403..609, y .649..915). Carry it on a pivot barrel from
@@ -253,7 +253,7 @@ namespace RearrangedS282
 
         // Copies triangles of a readable source with every vertex channel, placing vertices in
         // car metres. A mirror about a z plane flips the winding, normals and tangents.
-        private sealed class Builder
+        internal sealed class Builder
         {
             internal readonly Vector3[] Car;
             private readonly Mesh source;

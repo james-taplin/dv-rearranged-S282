@@ -9,6 +9,42 @@ using UnityEngine;
 // Validate.BodyRecipes.ps1 -PilotLab <absolute path to Validate.ArticulatedCurves lab.json>
 public static partial class BodyRecipeProbe
 {
+    // James, 15 Dec 2026: a generated solid must be closed and face outward under its renderer's
+    // winding rule (a mirrored transform reverses the culling): no edge used an odd number of times
+    // (welded by position) and every welded island enclosing positive volume. Null when sound.
+    static string SolidFault(MeshFilter f, Transform car)
+    {
+        var m = f.sharedMesh; var vs = m.vertices; var tr = m.triangles;
+        var w = car.worldToLocalMatrix * f.transform.localToWorldMatrix;
+        float flip = w.determinant < 0f ? -1f : 1f;
+        Vector3Int Key(Vector3 q) => new Vector3Int(Mathf.RoundToInt(q.x * 2000f), Mathf.RoundToInt(q.y * 2000f), Mathf.RoundToInt(q.z * 2000f));
+        var pts = tr.Select(i => w.MultiplyPoint3x4(vs[i])).ToArray();
+        var parent = new Dictionary<Vector3Int, Vector3Int>();
+        Vector3Int Find(Vector3Int k) { while (parent[k] != k) { parent[k] = parent[parent[k]]; k = parent[k]; } return k; }
+        foreach (var q in pts) { var k = Key(q); if (!parent.ContainsKey(k)) parent[k] = k; }
+        var edges = new Dictionary<(Vector3Int, Vector3Int), int>();
+        for (int k = 0; k + 2 < pts.Length; k += 3)
+        {
+            var r = Find(Key(pts[k]));
+            for (int j = 1; j < 3; j++) { var o = Find(Key(pts[k + j])); if (o != r) parent[o] = r; }
+            for (int j = 0; j < 3; j++)
+            {
+                Vector3Int a = Key(pts[k + j]), b = Key(pts[k + (j + 1) % 3]);
+                if (a == b) continue;
+                var e = a.x < b.x || a.x == b.x && (a.y < b.y || a.y == b.y && a.z < b.z) ? (a, b) : (b, a);
+                edges[e] = edges.TryGetValue(e, out int n) ? n + 1 : 1;
+            }
+        }
+        var volume = new Dictionary<Vector3Int, float>();
+        for (int k = 0; k + 2 < pts.Length; k += 3)
+        {
+            var r = Find(Key(pts[k]));
+            volume[r] = (volume.TryGetValue(r, out var v0) ? v0 : 0f) + flip * Vector3.Dot(pts[k], Vector3.Cross(pts[k + 1], pts[k + 2])) / 6f;
+        }
+        int open = edges.Values.Count(n => n % 2 != 0), inside = volume.Values.Count(v => v < 1e-7f);
+        return open == 0 && inside == 0 ? null : f.name + ": " + open + " open edge(s), " + inside + " inside-out island(s)";
+    }
+
     // 57 is body-only and absent from the running-gear capture. Use its actual
     // measured layout and production solver on steady arcs through both bogies.
     static IEnumerable<(Vector3, Quaternion)> FatPilotPoses(Component runner)
@@ -121,13 +157,17 @@ public static partial class BodyRecipeProbe
                 Check(nativeStep != null && split.Find(name) == null && !nativeStep.GetComponent<MeshRenderer>().enabled,
                     "Native step carried and hidden " + name);
             }
-            var springFrame = engine.Find("Rearranged spring frame");
-            // James, 15 Dec 2026: inner frame plates over the front engine's spring brackets. The rig's
-            // own front root carries no suspension, so the frame is built only in game; check it if present.
-            if (springFrame != null)
+            var springClamps = engine.GetComponentsInChildren<MeshFilter>(true).Where(m => m.name == "Rearranged spring hanger clamps").ToArray();
+            // James, 15 Dec 2026: a clamp round each inboard spring hanger, a child of its spring unit, clear
+            // of the bearing posts (|x| >= .26) and their cross bar (top y1.01). The rig's own front root
+            // carries no suspension, so the clamps are built only in game; check any that are present.
+            foreach (var clamp in springClamps)
             {
-                var sf = UsedBounds(springFrame.GetComponent<MeshFilter>().sharedMesh, springFrame, car.transform);
-                Check(sf.min.y > .89f && sf.max.y < 1.48f && sf.size.x > .5f && sf.size.x < .52f && sf.size.z > 1f, "Spring frame bounds " + sf);
+                var cb = UsedBounds(clamp.sharedMesh, clamp.transform, car.transform);
+                float inner = Mathf.Min(Mathf.Abs(cb.min.x), Mathf.Abs(cb.max.x)), outer = Mathf.Max(Mathf.Abs(cb.min.x), Mathf.Abs(cb.max.x));
+                Check(cb.min.x * cb.max.x > 0f && inner > .17f && outer < .259f && cb.min.y > 1.06f && cb.max.y < 1.47f &&
+                    clamp.transform.parent.name.IndexOf("s282a_suspension_", StringComparison.Ordinal) >= 0, "Spring hanger clamp " + cb);
+                Check(SolidFault(clamp, car.transform) == null, "Spring hanger clamp solid " + SolidFault(clamp, car.transform));
             }
             var truckPivot = engine.Find("Rearranged truck pivot");
             // The rig fits running gear (and so the leading truck) only for 57.
@@ -138,6 +178,8 @@ public static partial class BodyRecipeProbe
             {
                 var pb = UsedBounds(truckPivot.GetComponent<MeshFilter>().sharedMesh, truckPivot, car.transform);
                 Check(pb.max.y < .92f && pb.min.y > .3f && Mathf.Abs(pb.center.x) < .01f, "Truck pivot bounds " + id + " " + pb);
+                var pivotFilter = truckPivot.GetComponent<MeshFilter>();
+                Check(SolidFault(pivotFilter, car.transform) == null, "Truck pivot solid " + id + " " + SolidFault(pivotFilter, car.transform));
             }
             var postRail = engine.Find("Rearranged pilot posts");
             var boxRail = split.Find("Rearranged smokebox rail");
@@ -227,6 +269,7 @@ public static partial class BodyRecipeProbe
                     return bad.Length == 0 ? null : string.Join(" ", bad.Take(4));
                 }
                 Check(Inside(support, false) == null, "Support faces outward " + id + " " + Inside(support, false));
+                Check(SolidFault(support, car.transform) == null, "Support solid " + id + " " + SolidFault(support, car.transform));
                 Check(Inside(boxFilter, true) == null, "Riser faces outward " + id + " " + Inside(boxFilter, true));
                 bool single = (bool)Call("WheelArrangement", "UsesTrucklessGirder", id);
                 if (single)
@@ -297,7 +340,7 @@ public static partial class BodyRecipeProbe
             Check(rails.All(p => p.Key.enabled == p.Value), "Rail state restored");
             Check(hanging.All(h => !h.gameObject.activeSelf) && (postRail == null || !postRail.gameObject.activeSelf) &&
                 (boxRail == null || !boxRail.gameObject.activeSelf) && (truckPivot == null || !truckPivot.gameObject.activeSelf) &&
-                (springFrame == null || !springFrame.gameObject.activeSelf), "Divided fittings retired");
+                springClamps.All(c => c == null || !c.gameObject.activeSelf), "Divided fittings retired");
             Check(new[] { "s282a_steps_l", "s282a_steps_r" }.All(n => split.Find(n)?.GetComponent<MeshRenderer>().enabled == true), "Native steps shown again");
             Check(pilot.parent == split && buffers.parent == car.transform && chain.parent == car.interior &&
                 hose.parent == car.interior && step.GetComponent<MeshFilter>().sharedMesh == original, "Restore parents and meshes");

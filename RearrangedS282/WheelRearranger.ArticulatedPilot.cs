@@ -203,35 +203,62 @@ namespace RearrangedS282
         }
 
         // James, 15 Dec 2026: with the frame box opened the front engine's leaf-spring units
-        // (s282a_suspension_*, inboard hanger brackets at |x| .20..26, y1.095..1.433) hung from
-        // nothing. Inner frame plates along the units, with a cover over the brackets, carried on
-        // the front engine (ArticulatedPilotFittings.SpringFrame).
+        // (s282a_suspension_*) hung their inboard hangers from nothing. Plates along the units' mesh
+        // bounds ran nearly the whole engine (the split meshes keep the body's vertex list: logged
+        // z-2.3..11.4) and clipped the bearing posts and more. Instead each inboard hanger gets its own
+        // clamp (ArticulatedPilotFittings.HangerClamp), a child of its unit so it moves with it, found
+        // from the vertices the unit's triangles use in the hanger band (|x| .19..27, y1.09..1.44;
+        // native LMS LOD0 hangers at z7.31..7.40 and 8.62..8.71 for a unit z7.293..8.719). LOD copies
+        // share a station, so one clamp per side and station.
         private void AddSpringFrame(Transform box)
         {
             var boxMesh = box.GetComponent<MeshFilter>()?.sharedMesh;
             if (boxMesh == null || !boxMesh.isReadable) return;
-            float rear = float.MaxValue, front = float.MinValue;
+            var seen = new HashSet<(int, int)>();
+            int clamps = 0, units = 0;
             foreach (var r in articulatedFrontRoot.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (r.name.IndexOf("s282a_suspension_", StringComparison.Ordinal) < 0 || !r.enabled || !r.gameObject.activeInHierarchy) continue;
                 var f = r.GetComponent<MeshFilter>()?.sharedMesh;
-                if (f == null) continue;
-                var b = f.bounds;
-                for (int k = 0; k < 8; k++)
+                if (f == null || !f.isReadable) continue;
+                var toCar = transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                var vertices = f.vertices;
+                var used = new HashSet<int>(f.triangles);
+                var band = new List<(float z, float x)>();
+                foreach (int i in used)
                 {
-                    var corner = new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y, (k & 4) == 0 ? b.min.z : b.max.z);
-                    float z = transform.InverseTransformPoint(r.transform.TransformPoint(corner)).z;
-                    rear = Mathf.Min(rear, z); front = Mathf.Max(front, z);
+                    var p = toCar.MultiplyPoint3x4(vertices[i]);
+                    float ax = Mathf.Abs(p.x);
+                    if (ax >= .19f && ax <= .27f && p.y >= 1.09f && p.y <= 1.44f) band.Add((p.z, p.x));
                 }
+                if (band.Count == 0) continue;
+                band.Sort((u, v) => u.z.CompareTo(v.z));
+                var builder = ArticulatedPilotFittings.SpringClampBuilder(boxMesh, toCar);
+                int made = 0;
+                for (int start = 0; start < band.Count;)
+                {
+                    int end = start;
+                    while (end + 1 < band.Count && band[end + 1].z - band[end].z < .05f) end++;
+                    float rear = band[start].z, front = band[end].z, side = Mathf.Sign(band[start].x);
+                    if (front - rear > .02f && front - rear < .2f && seen.Add(((int)side, Mathf.RoundToInt((rear + front) * 10f))))
+                    {
+                        ArticulatedPilotFittings.HangerClamp(builder, side, rear, front);
+                        made++;
+                    }
+                    start = end + 1;
+                }
+                if (made == 0) continue;
+                var mesh = builder.Finish();
+                var clamp = Object.Instantiate(box.gameObject, r.transform, false);
+                clamp.name = "Rearranged spring hanger clamps";
+                foreach (Transform child in clamp.transform) Object.Destroy(child.gameObject);
+                clamp.transform.localPosition = Vector3.zero; clamp.transform.localRotation = Quaternion.identity; clamp.transform.localScale = Vector3.one;
+                clamp.GetComponent<MeshFilter>().sharedMesh = mesh;
+                pilotUndo.Add(() => { if (clamp != null) { clamp.SetActive(false); Object.Destroy(clamp); } Object.Destroy(mesh); });
+                clamps += made; units++;
             }
-            if (!(front > rear + .5f)) { Main.Logger.Log("Articulated pilot: no front-engine spring units found for the inner frame."); return; }
-            var mesh = ArticulatedPilotFittings.SpringFrame(boxMesh, transform.worldToLocalMatrix * box.localToWorldMatrix, rear, front);
-            var plates = Object.Instantiate(box.gameObject, box.parent);
-            plates.name = "Rearranged spring frame";
-            foreach (Transform child in plates.transform) Object.Destroy(child.gameObject);
-            plates.GetComponent<MeshFilter>().sharedMesh = mesh;
-            pilotUndo.Add(() => { if (plates != null) { plates.SetActive(false); Object.Destroy(plates); } Object.Destroy(mesh); });
-            Main.Logger.Log($"Articulated pilot: inner spring frame z{rear:F2}..{front:F2}.");
+            if (clamps == 0) Main.Logger.Log("Articulated pilot: no front-engine spring hangers found to clamp.");
+            else Main.Logger.Log($"Articulated pilot: {clamps} spring hanger clamps on {units} front-engine units.");
         }
 
         // James, 15 Dec 2026: the whole step hangs from the running board, its stringer feet

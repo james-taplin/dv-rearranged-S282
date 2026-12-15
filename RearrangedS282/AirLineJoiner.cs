@@ -155,6 +155,18 @@ namespace RearrangedS282
                 var d = turn * new Vector3(p.x - PumpDrumX, 0f, p.z - PumpDrumZ);
                 return new Vector3(d.x, PumpTop - (top - p.y) * squash, PumpCentreZ + d.z);
             }
+            // The cradle is fitted to the placed pump: the cylinder's bottom rim (past the drain plug,
+            // |x| <= .057) and its fore and aft faces (measured z10.080..10.424 at every squash).
+            float rim = float.MaxValue, bodyRear = float.MaxValue, bodyFront = float.MinValue;
+            foreach (var triangles in submeshes)
+                foreach (int i in triangles)
+                {
+                    if (feet.Contains(i)) continue;
+                    var p = Place(car3[i]);
+                    float r = new Vector2(p.x, p.z - PumpCentreZ).magnitude;
+                    if (r > CradlePlugRadius) rim = Mathf.Min(rim, p.y);
+                    if (r < CradleBodyRadius) { bodyRear = Mathf.Min(bodyRear, p.z); bodyFront = Mathf.Max(bodyFront, p.z); }
+                }
             var normals = copy.normals;
             var tangents = copy.tangents;
             for (int i = 0; i < vertices.Length; i++)
@@ -190,7 +202,7 @@ namespace RearrangedS282
             if (delivery == null) throw new InvalidOperationException("Missing compressor delivery mesh.");
             var lines = new AirLineRoute(delivery.Car, delivery.Triangles, 8);
             lines.MovePumpDelivery(Place(new Vector3(.581f, 1.176f, 10.001f)), Place(new Vector3(.656f, 1.602f, 10.003f)));
-            lines.Cradle(Cradle(pumpBottom, tandem, WheelArrangement.UsesTrucklessGirder(arrangement)), CradleRadius);
+            lines.Cradle(Cradle(rim, bodyRear, bodyFront, tandem, WheelArrangement.UsesTrucklessGirder(arrangement)), CradleRadius);
             Show(delivery, lines, result);
 
             var inlet = ReadSource(car, filters.Single(f => f.name == "s282a_air_pump_input_pipe"), includeHidden: true, advance: advance);
@@ -247,26 +259,36 @@ namespace RearrangedS282
             return true;
         }
 
-        // James, 15 Dec 2026: a simple cradle of small welded pipe around the pump unit: a sling
-        // under the pumps (a cross bar between tandem pumps), four hangers up into the boiler
-        // underside (the smokebox seat and webs), and at the front a tie from each front hanger to
-        // the front support (the two leaned legs, inner edge |x| .43 at the tie, from z10.47, or the single centre leg,
-        // |x| <= .10 from z10.50). Stock stations, car metres. Everything below y1.3 stays inside
-        // the measured clear footprint (|x| <= .32); the ties run at y1.30, above the rail risers.
-        internal const float CradleRadius = .018f, CradleHalfWidth = .31f, CradleFront = 10.46f, CradleTieY = 1.30f, CradleHangerTop = 1.75f;
-        private static IEnumerable<(Vector3, Vector3)> Cradle(float bottom, bool tandem, bool singleSupport)
+        // James, 15 Dec 2026: a simple cradle of small welded pipe, fitted snug to the pump unit (one
+        // pump or two in tandem). A flat frame just under the cylinder's bottom rim: two bearers the
+        // cylinder sits on (|x| .10, clear of the drain plug), cross bars just fore and aft of the
+        // cylinder (and one under the gap between tandem pumps) and side bars at |x| CradleHalfWidth.
+        // Hangers rise from the corners (and, in tandem, the middle) into the boiler underside
+        // (the smokebox seat and webs); from the front hangers a tie runs to the front support (the
+        // two leaned legs, inner edge |x| .43 at the tie, from z10.47, or the single centre leg,
+        // |x| <= .10 from z10.50). Measured on the placed native pump (pilot-lab capture), the
+        // hanger axes keep at least .031 m from the pump at every height (tube radius .018). Stock
+        // stations, car metres; the ties run at y1.30, above the rail risers.
+        internal const float CradleRadius = .018f, CradleHalfWidth = .19f, CradleBearerX = .10f, CradleTieY = 1.30f, CradleHangerTop = 1.75f;
+        internal const float CradlePlugRadius = .10f, CradleBodyRadius = .175f, CradleGap = .016f;
+        private static IEnumerable<(Vector3, Vector3)> Cradle(float rim, float bodyRear, float bodyFront, bool tandem, bool singleSupport)
         {
-            float w = CradleHalfWidth, y = bottom + .005f, front = CradleFront;
-            float rear = tandem ? PumpCentreZ - TandemPitch - .21f : PumpCentreZ - .19f;
+            float w = CradleHalfWidth, y = rim - CradleRadius, front = bodyFront + CradleGap;
+            // The tandem pump is the fitted one turned about the vertical through PumpCentreZ and set back.
+            float rearPumpFront = 2f * PumpCentreZ - bodyRear - TandemPitch;
+            float rear = tandem ? 2f * PumpCentreZ - front - TandemPitch : bodyRear - CradleGap;
+            float mid = (bodyRear + rearPumpFront) * .5f;
             Vector3 P(float x, float h, float z) => new Vector3(x, h, z);
             yield return (P(-w, y, rear), P(w, y, rear));
             yield return (P(-w, y, front), P(w, y, front));
-            if (tandem) yield return (P(-w, y, PumpCentreZ - .18f), P(w, y, PumpCentreZ - .18f));
+            if (tandem) yield return (P(-w, y, mid), P(w, y, mid));
             foreach (float s in new[] { -1f, 1f })
             {
                 yield return (P(s * w, y, rear), P(s * w, y, front));
+                yield return (P(s * CradleBearerX, y, rear), P(s * CradleBearerX, y, front));
                 yield return (P(s * w, y, rear), P(s * w, CradleHangerTop, rear));
                 yield return (P(s * w, y, front), P(s * w, CradleHangerTop, front));
+                if (tandem) yield return (P(s * w, y, mid), P(s * w, CradleHangerTop, mid));
                 yield return singleSupport
                     ? (P(s * w, CradleTieY, front), P(s * BodyLengthMesh.CentreLegX, CradleTieY, ArticulatedPilotFittings.MainLegRear + .02f))
                     : (P(s * w, CradleTieY, front), P(s * (BodyLengthMesh.LegInnerAt(CradleTieY) + .01f), CradleTieY, BodyLengthMesh.LegRear + .03f));

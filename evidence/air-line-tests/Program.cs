@@ -150,8 +150,49 @@ internal static class Program
                     picture.Add(new { scenario = scenario.Name, triangles });
                 }
             }
+        CradleSolids();
         if (args.Length > 2) File.WriteAllText(args[2], JsonSerializer.Serialize(picture));
         Console.WriteLine($"Air lines: {checks} checks passed.");
+    }
+
+    // James, 15 Dec 2026: the compressor cradle's welded pipes are closed solids facing outward:
+    // every edge shared by exactly two triangles, and the volume they enclose positive and close to
+    // the polygonal tube's own (no hollow ends, nothing inside out). Members in every direction.
+    private static void CradleSolids()
+    {
+        const float r = .018f;
+        var members = new[]
+        {
+            (new Vector3(-.19f, .86f, 10.06f), new Vector3(.19f, .86f, 10.06f)),
+            (new Vector3(.19f, .86f, 10.44f), new Vector3(.19f, .86f, 10.06f)),
+            (new Vector3(.19f, .86f, 10.44f), new Vector3(.19f, 1.75f, 10.44f)),
+            (new Vector3(-.19f, 1.30f, 10.44f), new Vector3(-.44f, 1.30f, 10.50f)),
+        };
+        foreach (var (a, b) in members)
+        {
+            var host = new[] { Vector3.zero, Vector3.right, Vector3.up };
+            var route = new AirLineRoute(host, new[] { new[] { 0, 1, 2 } }, 8);
+            route.CradleTubes(new[] { (a, b) }, r, 0, 0);
+            var all = host.Concat(route.Vertices.Select(v => v.Position)).ToArray();
+            var f = route.Faces[0].Skip(3).ToArray();
+            var edges = new Dictionary<(Vector3Int, Vector3Int), int>();
+            Vector3Int Key(Vector3 q) => new Vector3Int((int)Math.Round(q.x * 1e5), (int)Math.Round(q.y * 1e5), (int)Math.Round(q.z * 1e5));
+            double volume = 0;
+            for (int i = 0; i + 2 < f.Length; i += 3)
+            {
+                Vector3 p = all[f[i]], q = all[f[i + 1]], s = all[f[i + 2]];
+                volume += Vector3.Dot(p - a, Vector3.Cross(q - a, s - a)) / 6.0;
+                foreach (var (u, v) in new[] { (p, q), (q, s), (s, p) })
+                {
+                    var ku = Key(u); var kv = Key(v);
+                    var e = ku.x < kv.x || ku.x == kv.x && (ku.y < kv.y || ku.y == kv.y && ku.z < kv.z) ? (ku, kv) : (kv, ku);
+                    edges[e] = edges.TryGetValue(e, out int n) ? n + 1 : 1;
+                }
+            }
+            double length = (b - a).magnitude + 2 * r, expected = .5 * 8 * r * r * Math.Sin(2 * Math.PI / 8) * length;
+            Check(edges.Values.All(n => n == 2), $"cradle member {a}..{b}: closed (open edges {edges.Values.Count(n => n != 2)})");
+            Check(Math.Abs(volume - expected) < expected * .01, $"cradle member {a}..{b}: faces outward, volume {volume} v {expected}");
+        }
     }
 
     // The tube finishes inside the tank on the nipple, and turns in small steps all the way.

@@ -1,3 +1,31 @@
+## 15 December 2026 - spring hanger clamps replace the frame plates; compressor cradle fitted to the pumps; two-leg cradle trimmed; solid checks (committed; built; packaged; installed; not pushed or published)
+
+James (screenshots): the spring-hanger plates were massive slabs running the length of the engine and clipping lots of things; build each support round its hanger, moving with it, and make sure the mid boiler sliding supports are clear. Check the structural test and log; fit the compressor cradle snugly to both the one- and two-compressor setups. Remove the outward parts of the two-leg front support's cradle; make sure every mesh winds correctly with no hollow ends or inside-out solids.
+
+- Cause of the slabs: the plates spanned the spring units' mesh bounds, but the split meshes keep the body's vertex list, so the game log showed `inner spring frame z-2.26..11.36` (and similar) on every articulated.
+- Spring hanger clamps (ArticulatedPilotFittings.HangerClamp, WheelRearranger.AddSpringFrame):
+  - Each inboard hanger is found from the vertices its unit's triangles use in the hanger band (|x| .19..27, y1.09..1.44), clustered along z. On the native mesh that gives two hangers per unit, about 0.085 m long each.
+  - Each hanger gets a clamp: an inner cheek (|x| .175..20, y1.065..1.465), a cap over the hanger and a strap under it, out to |x| .255.
+  - The clamps are built in the unit's own space as a child of the unit, so they move with it. LOD copies are deduplicated per side and station.
+  - The clamps stay clear of the bearing posts (|x| >= .26) and their cross bar (top y1.01), so the sliding supports need no notches.
+- Structural test (in-game, 13:58, installed core 3D9AC679): passed, 106 arrangements, 156 body changes, 0 failures. The game log had no mod exceptions.
+- Compressor cradle (AirLineJoiner.Cradle), fitted to the placed pump:
+  - It is measured from the pump: the cylinder's bottom rim (past the drain plug) and its fore and aft faces. The cylinder is radius .168 about x0, z10.25, body z10.080..10.424 at every squash.
+  - A flat frame sits just under the rim, with two bearers (|x| .10) carrying the cylinder, side bars at |x| .19, and cross bars 16 mm fore and aft of the body.
+  - In tandem the frame is one piece for both pumps: a cross bar under the 2 cm gap and mid hangers.
+  - The hangers keep at least .031 m between their axes and the pump at every height (scratchpad cradlefit.py). The old frame sat 14 cm off at the sides, its sling ran 5 mm inside the pump bottom, and its tandem mid bar crossed both pumps.
+  - Ties to the front support are unchanged.
+- Cradle pipe ends are capped (AirLineRoute.CradleTubes): flat caps of their own vertices, wound to face outward.
+- The two-leg front support's smokebox cradle stops at the leg heads: the outer steps (|x| .46..65) are removed. The single support keeps its steps, which its beams need.
+- Solid checks:
+  - Pilot rig (PilotProbe.SolidFault): no odd-count welded edges and positive enclosed volume per island under the renderer's winding rule, for the front support, the truck pivot, and the hanger clamps where present.
+  - AirLines suite: each capped cradle member is closed and encloses the polygonal tube's volume to within 1%.
+- Checks on build/3.2.3-cradle-trim (core 86A68F55):
+  - Unity pilot rig: 25,973 checks over 15 layouts. The rig still builds no pumps, cradle or spring units.
+  - Offline suites all pass, among them AirLines with 670 checks.
+- Installed with DV closed: [ZIP](<build/3.2.3-cradle-trim/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 a83fdb11a844ab9063f45e218fc9dad88a4709547e3219cd6fcf9e36557c2959. 44/44 matched the old package before and the new one after; Settings.xml unchanged (fbc3a856...).
+- First seen in game: the clamps, the fitted cradle and the trimmed cradle steps. The log should read `N spring hanger clamps on M front-engine units`.
+
 ## 15 December 2026 - compressors lowered per layout in a welded pipe cradle; inner spring frame on the front engine (committed; built; packaged; installed; not pushed or published)
 
 James (screenshots): the one- and two-compressor setups can come down and be unsquashed; a simple cradle of small welded pipe for the unit, tied at the front to the front support legs and at the back to the boiler underside; now that the underside is clear, extend the front engine frame to secure and cover the inboard connections of the leaf-spring units.

@@ -172,8 +172,8 @@ namespace RearrangedS282
                 ArticulatedPilotFittings.SoleFront+.01f,ArticulatedPilotFittings.SoleTop,ArticulatedPilotFittings.SoleTop+.05f);
             foreach (float side in new[] { -1f, 1f })
             {
+                // James, 15 Dec 2026: the cradle stops at the leg heads (|x| .46); its outer steps are gone.
                 Section(Mathf.Min(side*.30f,side*.46f),Mathf.Max(side*.30f,side*.46f),LegRear-.01f,LegFront+.005f,1.64f,1.84f);
-                Section(Mathf.Min(side*.46f,side*.65f),Mathf.Max(side*.46f,side*.65f),LegRear-.01f,LegFront+.005f,1.68f,1.88f);
                 // Leg: a slanted prism from a wide foot on the bar up into the cradle, with a gusset block at the foot.
                 Prism(new[] { new Vector2(side*.665f,1.15f), new Vector2(side*.48f,1.15f), new Vector2(side*.28f,1.70f), new Vector2(side*.46f,1.70f) },
                     LegRear, LegFront);

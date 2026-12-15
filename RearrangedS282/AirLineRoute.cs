@@ -267,10 +267,17 @@ namespace RearrangedS282
         internal void Cradle(IEnumerable<(Vector3 A, Vector3 B)> members, float radius)
         {
             if (pumpSample < 0) return;
+            CradleTubes(members, radius, pumpSample, pumpSubmesh);
+        }
+
+        // Each member a straight tube run a radius past both ends into its joints, closed with flat
+        // end caps so no open end shows where it stands past a crossing bar.
+        internal void CradleTubes(IEnumerable<(Vector3 A, Vector3 B)> members, float radius, int sample, int submesh)
+        {
             foreach (var (a, b) in members)
             {
                 var along = (b - a).normalized * radius;
-                Tube(new[] { a - along, b + along }, radius, pumpSample, pumpSubmesh);
+                Tube(new[] { a - along, b + along }, radius, sample, submesh, capped: true);
             }
         }
 
@@ -371,7 +378,7 @@ namespace RearrangedS282
         }
 
         // A round tube along the path. The ends are buried in the old pipe and in the tank, so open.
-        private void Tube(IList<Vector3> corners, float radius, int sample, int submesh)
+        private void Tube(IList<Vector3> corners, float radius, int sample, int submesh, bool capped = false)
         {
             var path = Smooth(corners, BendRadius);
             if (path.Count < 2 || submesh < 0) return;
@@ -399,6 +406,24 @@ namespace RearrangedS282
                     int a = first + i * sides + k, b = first + i * sides + (k + 1) % sides, c = a + sides, d = b + sides;
                     faces.Add(a); faces.Add(b); faces.Add(c);
                     faces.Add(b); faces.Add(d); faces.Add(c);
+                }
+            if (capped)
+                foreach (bool end in new[] { false, true })
+                {
+                    // Flat caps of their own vertices. The ring turns from `across` towards
+                    // Cross(along, across), so (centre, k+1, k) faces back and (centre, k, k+1) forward.
+                    int ring = first + (end ? path.Count - 1 : 0) * sides;
+                    var axis = end ? (path[path.Count - 1] - path[path.Count - 2]).normalized : (path[0] - path[1]).normalized;
+                    int centre = car.Length + Vertices.Count;
+                    Vertices.Add(new Added { IsTube = true, Sample = sample, Position = path[end ? path.Count - 1 : 0], Normal = axis });
+                    for (int k = 0; k < sides; k++)
+                        Vertices.Add(new Added { IsTube = true, Sample = sample, Position = Vertices[ring - car.Length + k].Position, Normal = axis });
+                    for (int k = 0; k < sides; k++)
+                    {
+                        int a = centre + 1 + k, b = centre + 1 + (k + 1) % sides;
+                        faces.Add(centre);
+                        if (end) { faces.Add(a); faces.Add(b); } else { faces.Add(b); faces.Add(a); }
+                    }
                 }
             TubeSubmeshes.Add(submesh);
             Paths.Add(path);
