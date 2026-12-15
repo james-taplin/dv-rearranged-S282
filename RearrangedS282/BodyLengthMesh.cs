@@ -156,6 +156,11 @@ namespace RearrangedS282
             Sweep(-.154f,.154f,0f);
             Sweep(-.195f,-.154f,.035f);
             Sweep(.154f,.195f,.035f);
+            // James, 15 Dec 2026: the pilot swings with the front engine, so the sole now bears on
+            // a fixed wear plate over two shoes on the pilot centre box, like the boiler bearing.
+            Section(-ArticulatedPilotFittings.NosePlateX,ArticulatedPilotFittings.NosePlateX,
+                ArticulatedPilotFittings.NosePlateRear,ArticulatedPilotFittings.NosePlateFront,
+                ArticulatedPilotFittings.NosePlateBottom,ArticulatedPilotFittings.NosePlateTop);
             mesh.Clear();
             mesh.SetVertices(points);
             mesh.SetNormals(normals);

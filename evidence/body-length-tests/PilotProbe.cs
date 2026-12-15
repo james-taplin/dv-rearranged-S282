@@ -102,17 +102,49 @@ public static partial class BodyRecipeProbe
             var pivot = Vector3.forward * (id == 57 ? (float)Get(Call(type, "MeasureBigMallet", runner,
                 Enum.ToObject(T("WheelArrangementType"), id), false), "PinZ") : (float)cases[id]["pinZ"]);
             frame.localPosition = pivot; engine.localPosition = -pivot;
+            bool railsShown = rails.Any(r => r.Value && r.Key.transform.parent == split);
             Call(type, "BindArticulatedPilot", runner, id);
             Check(rails.Count == 2 && rails.Keys.All(r => !r.enabled) && sideRail.enabled == sideEnabled,
                 "Front rails hidden in both split LODs, side rail unchanged");
+            // James, 15 Dec 2026: steps split at a tread, rails cut into posts and a smokebox rail.
+            var hanging = new[] { "s282a_steps_l (boiler)", "s282a_steps_r (boiler)" }.Select(n => split.Find(n)).ToArray();
+            Check(hanging.All(h => h != null && h.GetComponent<MeshRenderer>().enabled), "Upper steps stay on the boiler " + id);
+            foreach (var h in hanging)
+            {
+                var b = UsedBounds(h.GetComponent<MeshFilter>().sharedMesh, h, car.transform);
+                Check(b.min.y > 1.425f && b.min.y < 1.44f && b.max.y > 2.18f, "Upper step span " + id + " " + b);
+            }
+            foreach (var name in new[] { "s282a_steps_l", "s282a_steps_r" })
+            {
+                var lowerStep = engine.Find(name);
+                Check(lowerStep != null && split.Find(name) == null, "Lower step on the engine " + name);
+                var b = UsedBounds(lowerStep.GetComponent<MeshFilter>().sharedMesh, lowerStep, car.transform);
+                Check(b.max.y > 1.41f && b.max.y < 1.425f && b.min.y < 1.05f, "Lower step span " + id + " " + b);
+            }
+            var postRail = engine.Find("Rearranged pilot posts");
+            var boxRail = split.Find("Rearranged smokebox rail");
+            bool expectRails = railsShown && id != 57;
+            Check((postRail != null) == expectRails && (boxRail != null) == expectRails, "Divided front rail " + id + " shown " + railsShown);
+            if (expectRails)
+            {
+                var pb = UsedBounds(postRail.GetComponent<MeshFilter>().sharedMesh, postRail, car.transform);
+                var rb = UsedBounds(boxRail.GetComponent<MeshFilter>().sharedMesh, boxRail, car.transform);
+                Check(pb.max.y > 2.12f && pb.max.y < 2.14f && pb.min.y < 1.05f && pb.min.z > 10.9f, "Pilot posts " + pb);
+                Check(rb.min.y > 2.55f && rb.max.y < 2.67f && rb.min.z > 9.85f && rb.max.z < 10.52f, "Smokebox rail " + rb);
+            }
+            if ((bool)Call("WheelArrangement", "UsesArticulatedGirder", id))
+            {
+                var bb = UsedBounds(box.GetComponent<MeshFilter>().sharedMesh, box, car.transform);
+                Check(bb.max.y > 1.04f && bb.max.y < 1.042f, "Nose shoes on the centre box " + bb);
+            }
             var contacts = car.interior.GetComponentsInChildren<MeshCollider>(true).Where(c => c.name == "[Pilot contact]").ToArray();
             Check(contacts.Length == 2 && contacts.All(c => c.sharedMesh != null && c.sharedMesh.vertexCount > 100), "Pilot contact pair");
             float advance = id == 57 ? 2.03f : 0f;
             foreach (var c in contacts)
             {
                 var b = UsedBounds(c.sharedMesh, c.transform, car.interior);
-                Check(b.max.y > 2.13f && b.max.y < 2.18f && b.max.z > 12.2f + advance && b.min.y < .1f,
-                    "Steps, buffers and cowcatcher, no uprights " + b);
+                Check(b.max.y > 1.41f && b.max.y < 1.45f && b.max.z > 12.2f + advance && b.min.y < .1f,
+                    "Lower steps, buffers and cowcatcher, no uprights " + b);
                 var fixedPart = c.transform.parent.parent.Find("MeshCollider");
                 foreach (var part in new[] { c.transform, fixedPart })
                 {
@@ -134,6 +166,9 @@ public static partial class BodyRecipeProbe
             var seat = UsedBounds(boxFilter.sharedMesh, box, car.transform);
             var sole = UsedBounds(support.sharedMesh, saddle, car.transform);
             Check(seat.max.y < sole.min.y, "Centre box vs saddle " + id + " " + seat.max.y + " >= " + sole.min.y);
+            var hangingRest = hanging.ToDictionary(h => h, h => h.position);
+            var boxRailRest = boxRail != null ? boxRail.position : Vector3.zero;
+            var postRest = postRail != null ? postRail.position : Vector3.zero;
             float worst = 0, sweep = 0;
             foreach (var (offset, turn) in poses)
             {
@@ -157,6 +192,9 @@ public static partial class BodyRecipeProbe
                 foreach (var c in contacts)
                     Near((c.transform.TransformPoint(reference) - target).magnitude, 0, "Contact pose");
                 Check(car.FrontCouplerAnchor.localPosition == anchor && saddle.position == fixedPoint, "Fixed anchor and support");
+                Check(hanging.All(h => h.position == hangingRest[h]) && (boxRail == null || boxRail.position == boxRailRest), "Boiler fittings fixed");
+                if (postRail != null)
+                    Near((postRail.position - (offset + turn * postRest)).magnitude, 0, "Posts follow the engine");
             }
             Check(worst < .001f && sweep > .05f, "Deck tracks front frame");
             Call(owner.GetType(), "AssertCommitted", owner);
@@ -166,6 +204,8 @@ public static partial class BodyRecipeProbe
             Call(type, "ReleaseArticulatedPilot", runner);
             if (id == 57) Near(chain.localPosition.z, chainLocal.z - 2.55f, "Stock chain after Fat Fellow");
             Check(rails.All(p => p.Key.enabled == p.Value), "Rail state restored");
+            Check(hanging.All(h => !h.gameObject.activeSelf) && (postRail == null || !postRail.gameObject.activeSelf) &&
+                (boxRail == null || !boxRail.gameObject.activeSelf), "Divided fittings retired");
             Check(pilot.parent == split && buffers.parent == car.transform && chain.parent == car.interior &&
                 hose.parent == car.interior && step.GetComponent<MeshFilter>().sharedMesh == original, "Restore parents and meshes");
             foreach (var pair in rest) Near((pair.Key.position - pair.Value).magnitude, 0, "Restored " + pair.Key.name);

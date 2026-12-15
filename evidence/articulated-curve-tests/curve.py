@@ -478,6 +478,167 @@ def slab_tris(case):
         out.append(('wear plate', box_tris(0, (1.66 + SLAB_BOTTOM) / 2, bz, 1.02, SLAB_BOTTOM - 1.66, .72)))
     return out
 
+# ---- James, 15 Dec 2026: the swinging pilot's steps, rails and nose bearing ---------------------
+# Mirrors WheelRearranger.ArticulatedPilot. The front steps split at a tread: the bottom tread and
+# stringer feet ride the engine, the upper treads hang from the fixed running board. The front rail
+# splits into pilot posts (with the crossbar) on the engine and a smokebox rail on the boiler, its
+# rear hook mirrored at the front (not on 40/41/52, which lose the front rails). Girder layouts add a
+# second, smaller copy of the 4d28280a bearing: a fixed plate under the smokebox support and two
+# shoes on the pilot centre box. The girder nose itself is not modelled: its sole is a box here.
+STEP_LOWER_TOP, STEP_UPPER_BOTTOM, STEP_SPLIT_Y = 1.42, 1.43, 1.43
+POST_TOP, SMOKEBOX_HOOK_Z = 2.13, 10.455
+NOSE_SHOE_X, NOSE_SHOE_Z, NOSE_SHOE_W, NOSE_SHOE_D, NOSE_SHOE_BOTTOM, NOSE_SHOE_TOP = .12, 10.60, .14, .16, 1.026, 1.041
+NOSE_PLATE_X, NOSE_PLATE_REAR, NOSE_PLATE_FRONT, NOSE_PLATE_BOTTOM, NOSE_PLATE_TOP = .42, 10.33, 10.77, 1.045, 1.065
+TRUCKLESS_IDS, STEP_SHIFT = {40, 41, 52}, .484
+_door_v, _door_f = obj(Path(r'B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282\assets') / 's282_locomotive_smokebox_door.obj')
+_door = np.asarray(_door_v, float); _door[:, 0] *= -1; _door[:, 2] += 4.88
+door_tris = _door[np.asarray(_door_f, int)]
+
+def split_steps(t):
+    """(lower, upper) of the LMS step soup: stringers shortened along their own axis, treads by height."""
+    isl = soup_islands(t); low, up = [], []
+    for r in np.unique(isl):
+        s = t[isl == r]; p = s.reshape(-1, 3); y0, y1 = p[:, 1].min(), p[:, 1].max()
+        if y1 - y0 < .5:
+            (low if (y0 + y1) / 2 < STEP_SPLIT_Y else up).append(s); continue
+        # Slice: every vertex beyond the cut slides along the stringer onto it.
+        mid = (y0 + y1) / 2
+        d = p[p[:, 1] > mid].mean(0) - p[p[:, 1] <= mid].mean(0)
+        slide = lambda q, y: q + d * ((y - q[..., 1]) / d[1])[..., None]
+        a = s.copy(); m = a[..., 1] > STEP_LOWER_TOP; a[m] = slide(a[m], STEP_LOWER_TOP); low.append(a)
+        b = s.copy(); m = b[..., 1] < STEP_UPPER_BOTTOM; b[m] = slide(b[m], STEP_UPPER_BOTTOM); up.append(b)
+    return np.concatenate(low), np.concatenate(up)
+
+def split_front_rail(t):
+    """(pilot posts with crossbar and beam fittings, smokebox rails) of the LMS front rail soup."""
+    isl = soup_islands(t); posts, rails = [], []
+    for r in np.unique(isl):
+        s = t[isl == r]; p = s.reshape(-1, 3)
+        if p[:, 1].max() - p[:, 1].min() < 1:
+            # Keep the crossbar; the small beam fittings stay hidden as before.
+            if p[:, 1].min() > 2.04 and p[:, 1].max() < 2.11: posts.append(s)
+            continue
+        up = s[((s[:, :, 2] > 10.93) & (s[:, :, 1] < 2.40)).all(1)].copy()
+        up[..., 1] = np.where(up[..., 1] > 2.0, POST_TOP, up[..., 1]); posts.append(up)
+        run = s[((s[:, :, 1] > 2.55) & (s[:, :, 2] < 10.78)).all(1)].copy()
+        zc = (p[:, 2].min() + SMOKEBOX_HOOK_Z) / 2
+        run[..., 2] = np.where(run[..., 2] > 10.5, zc, run[..., 2])
+        mirror = run[:, ::-1].copy(); mirror[..., 2] = 2 * zc - mirror[..., 2]
+        rails += [run, mirror]
+    return np.concatenate(posts), np.concatenate(rails)
+
+_lower_steps, _upper_steps = split_steps(np.concatenate([tri[parts['getStepsLMesh']], tri[parts['getStepsRMesh']]]))
+_posts, _smokebox_rails = split_front_rail(tri[parts['getFrontHandrailMesh']])
+_pilot_deck = tri[parts['getPilotMesh']]
+_pilot_box = tri[parts['getFrameBoxFrontMesh']].copy()
+_pilot_box[..., 1] = np.where(_pilot_box[..., 1] > 1, 1 + (_pilot_box[..., 1] - 1) * .25, _pilot_box[..., 1])   # PilotBox
+_native_support = tri[parts['getFrontBoilerSupportMesh']]
+
+def pilot_parts(case):
+    """(engine parts, fixed parts) as (label, triangles) in the straight car frame."""
+    shift = np.array([0, 0, STEP_SHIFT if case['id'] in TRUCKLESS_IDS else 0.])
+    girder = case['id'] in GIRDER_IDS
+    engine = [('lower front steps', _lower_steps + shift), ('pilot deck', _pilot_deck), ('pilot centre box', _pilot_box)]
+    fixed = [('upper front steps', _upper_steps + shift), ('smokebox door', door_tris)]
+    if case['id'] not in TRUCKLESS_IDS: engine.append(('pilot rail posts', _posts)); fixed.append(('smokebox rails', _smokebox_rails))
+    if girder:
+        engine.append(('nose shoes', np.concatenate([box_tris(x, (NOSE_SHOE_BOTTOM + NOSE_SHOE_TOP) / 2, NOSE_SHOE_Z, NOSE_SHOE_W, NOSE_SHOE_TOP - NOSE_SHOE_BOTTOM, NOSE_SHOE_D) for x in (-NOSE_SHOE_X, NOSE_SHOE_X)])))
+        fixed.append(('nose wear plate', box_tris(0, (NOSE_PLATE_BOTTOM + NOSE_PLATE_TOP) / 2, (NOSE_PLATE_REAR + NOSE_PLATE_FRONT) / 2, 2 * NOSE_PLATE_X, NOSE_PLATE_TOP - NOSE_PLATE_BOTTOM, NOSE_PLATE_FRONT - NOSE_PLATE_REAR)))
+        fixed.append(('girder sole (approx.)', box_tris(0, 1.0885, 10.8575, .39, .087, .675)))
+    else: fixed.append(('native front boiler support', _native_support))
+    return engine, fixed
+
+def sample(t, step=.015):
+    """Points over each triangle at about step spacing (vertices included)."""
+    t = np.asarray(t, float).reshape(-1, 3, 3)
+    if not len(t): return np.empty((0, 3))
+    n = np.clip(np.ceil(np.linalg.norm(t - np.roll(t, 1, axis=1), axis=2).max(1) / step).astype(int), 1, 40)
+    out = []
+    for k in np.unique(n):
+        g = [(i / k, j / k) for i in range(k + 1) for j in range(k + 1 - i)]
+        u = np.array(g); s = t[n == k]
+        out.append((s[:, None, 0] * (1 - u[:, 0] - u[:, 1])[None, :, None] + s[:, None, 1] * u[None, :, 0, None] + s[:, None, 2] * u[None, :, 1, None]).reshape(-1, 3))
+    return np.concatenate(out)
+
+def _near(t, other, reach):
+    lo, hi = other.reshape(-1, 3).min(0) - reach, other.reshape(-1, 3).max(0) + reach
+    return t[((t.max(1) >= lo) & (t.min(1) <= hi)).all(1)]
+
+def _min_dist(p, q):
+    best = np.full(len(p), np.inf)
+    for k in range(0, len(q), 1500):
+        best = np.minimum(best, ((p[:, None] - q[None, k:k + 1500]) ** 2).sum(2).min(1))
+    return np.sqrt(best)
+
+def _close_triangles(t, pts, keep):
+    """Triangles that may come within keep of pts: corner or centroid distance less the longest edge."""
+    probe = np.concatenate([t, t.mean(1, keepdims=True)], 1).reshape(-1, 3)
+    d = _min_dist(probe, pts).reshape(len(t), 4).min(1)
+    edge = np.linalg.norm(t - np.roll(t, 1, axis=1), axis=2).max(1)
+    return t[d - edge <= keep]
+
+def least_gap(a, b, reach=.25):
+    """Least distance (m) between sampled surfaces (about 1 cm), or None when further apart than reach.
+    Coarse 4 cm samples pick the triangles near the closest approach, which are then sampled finely."""
+    b = _near(b, a, reach)
+    if not len(b): return None
+    a = _near(a, b, reach)
+    if not len(a) or not len(b): return None
+    ca, cb = sample(a, .04), sample(b, .04)
+    coarse = float(_min_dist(ca, cb).min())
+    if coarse > reach + .06: return None
+    keep = coarse + .06
+    fa, fb = sample(_close_triangles(a, cb, keep), .015), sample(_close_triangles(b, ca, keep), .015)
+    if not len(fa) or not len(fb): return coarse if coarse <= reach else None
+    best = float(_min_dist(fa, fb).min())
+    return best if best <= reach else None
+
+def pilot_report(case, pose, engine_obstacles):
+    """Per pair: least gap (m) and crossings, the new pilot parts against each other and their surroundings."""
+    rest, cur = matrix(case['poses'][0]['engines']['front']), matrix(pose['engines']['front'])
+    engine, fixed = pilot_parts(case)
+    engine = [(n, apply(t.reshape(-1, 3), rest, cur).reshape(-1, 3, 3)) for n, t in engine]
+    pipes, casings, iron = posed_scene(case, pose, engine_obstacles)
+    others = []
+    for l, o in case_fixed(case):
+        if l == 'native main frames': continue   # engine parts in game (split rails)
+        if l == 'boiler/body':
+            # The native support island is in the body; the girder nose replaces it, and the
+            # pilot report lists it separately on the other layouts.
+            o = o[~((np.abs(o[:, :, 0]) < .89) & (o[:, :, 1] > 1.02) & (o[:, :, 1] < 1.93) & (o[:, :, 2] > 10.47) & (o[:, :, 2] < 10.56)).all(1)]
+            # The gear chest's base plate (ThreeCylinderFrontSteps.IsToolboxIsland): removed on the
+            # girder layouts; on Little Boy it lies inside the deck plate, which covers it as it swings.
+            o = o[~((np.abs(o[:, :, 0]) <= .37) & (o[:, :, 1] >= .99) & (o[:, :, 1] <= 1.31) & (o[:, :, 2] >= 10.69) & (o[:, :, 2] <= 11.07)).all(1)]
+        others.append((l, o))
+    out = {}
+    def note(a, b, x, y):
+        hit = crossings(x, y); gap = least_gap(x, y)
+        if len(hit) or gap is not None: out[f'{a} | {b}'] = dict(gap=0. if len(hit) else gap, crossings=int(len(hit)), at=hit[:6].round(3).tolist())
+    for en, e in engine:
+        for fn, f in fixed + others: note(en, fn, e, f)
+    for fn, f in fixed:
+        for c_owner, side, c in casings:
+            if c_owner != 'body': note(f'{c_owner} casing {"R" if side > 0 else "L"}', fn, c, f)
+        for role, label, m in iron: note(f'{role} {label}', fn, m, f)
+        for name, owner, p in pipes:
+            if owner not in ('body', 'neck'): note(name, fn, p, f)
+    return out
+
+PILOT_REF = np.array([[1.0, 1.3, 10.7], [-1.0, 1.3, 10.7], [.9, 2.1, 11.0], [-.9, 2.1, 11.0], [0, 1.04, 10.6]])
+def pilot_poses(case, extra=8):
+    """Straight and the poses that move the nose furthest from its straight place (pilot report)."""
+    rest = matrix(case['poses'][0]['engines']['front'])
+    move = [float(np.linalg.norm(apply(PILOT_REF, rest, matrix(p['engines']['front'])) - PILOT_REF, axis=1).max()) for p in case['poses']]
+    return {0} | set(int(i) for i in np.argsort(move)[::-1][:extra])
+
+def nose_shoe_margin(case, pose):
+    """Least distance (m) of a posed nose shoe corner inside the nose plate edge."""
+    if case['id'] not in GIRDER_IDS: return None
+    rest, cur = matrix(case['poses'][0]['engines']['front']), matrix(pose['engines']['front'])
+    pads = np.concatenate([box_tris(x, NOSE_SHOE_TOP, NOSE_SHOE_Z, NOSE_SHOE_W, .001, NOSE_SHOE_D) for x in (-NOSE_SHOE_X, NOSE_SHOE_X)]).reshape(-1, 3)
+    p = apply(pads, rest, cur)
+    return float(min((NOSE_PLATE_X - np.abs(p[:, 0])).min(), (p[:, 2] - NOSE_PLATE_REAR).min(), (NOSE_PLATE_FRONT - p[:, 2]).min()))
+
 def shoe_margin(case, pose):
     """Least distance (m) of a posed shoe pad corner inside the wear plate edge; negative = off the plate."""
     if case['id'] not in GIRDER_IDS: return None
@@ -720,9 +881,11 @@ def run_case(args):
     results = [analyse_pose(case, pose, engine_obstacles) for pose in case['poses']]
     if do_render: render_case(case, results, engine_obstacles, outdir)
     rules = case_body(case)[2]
+    chosen = pilot_poses(case)
     body = dict(delta=case.get('bodyDelta', 0.), cabZ=float(map_z(case, 0.)), rules=rules)
     return case['id'], case['name'], body, [dict(pose=p['pose'], radius=p['radius'], where=p['where'], engineYawDeg=p['engineYawDeg'], railErrorMm=p['railErrorMm'],
-                                           slips=p['slips'], shoeMarginM=shoe_margin(case, p), contacts=r) for p, r in zip(case['poses'], results)]
+                                           slips=p['slips'], shoeMarginM=shoe_margin(case, p), noseShoeMarginM=nose_shoe_margin(case, p),
+                                           pilot=pilot_report(case, p, engine_obstacles) if k in chosen else {}, contacts=r) for k, (p, r) in enumerate(zip(case['poses'], results))]
 
 def band(radius):
     return 'straight' if radius == 0 else f'R{radius:.0f}'
@@ -753,6 +916,26 @@ if __name__ == '__main__':
         if margins:
             m, where = min(margins)
             lines += [f'Bearing shoes: least margin inside the wear plate edge {m * 1000:.0f} mm ({where}).', '']
+        nose = [(p['noseShoeMarginM'], p['pose']) for p in poses if p.get('noseShoeMarginM') is not None]
+        if nose:
+            m, where = min(nose)
+            lines += [f'Nose shoes: least margin inside the nose plate edge {m * 1000:.0f} mm ({where}).', '']
+        gaps = {}
+        for p in poses:
+            for k, g in p['pilot'].items():
+                e = gaps.setdefault(k, {}); r = p['radius']
+                if r not in e or g['gap'] < e[r][0] or g['crossings'] > e[r][1]: e[r] = (min(g['gap'], e.get(r, (9, 0))[0]), max(g['crossings'], e.get(r, (9, 0))[1]), p['pose'])
+        if gaps:
+            radii = sorted({p['radius'] for p in poses}, key=lambda r: (r != 0, -r))
+            lines += ['Pilot split, straight and the 8 poses that move the nose furthest (least gap in mm within 250 mm; X = crossing, with segment count):', '',
+                      '| Part | Against | ' + ' | '.join(band(r) for r in radii) + ' |', '|---|---|' + '---|' * len(radii)]
+            def cell(e, r):
+                if r not in e: return '-'
+                g, c, _ = e[r]; return f'X{c}' if c else f'{g * 1000:.0f}'
+            for k in sorted(gaps, key=lambda k: min(v[0] - v[1] for v in gaps[k].values())):
+                a, b = k.split(' | ')
+                lines.append(f'| {a} | {b} | ' + ' | '.join(cell(gaps[k], r) for r in radii) + ' |')
+            lines.append('')
         if not pairs: lines += ['No crossings in any pose.', '']; continue
         radii = sorted({p['radius'] for p in poses}, key=lambda r: (r != 0, -r))
         lines += ['| Part | Against | ' + ' | '.join(band(r) for r in radii) + ' | Worst pose |', '|---|---|' + '---|' * len(radii) + '---|']

@@ -17,21 +17,32 @@ namespace RearrangedS282
         // steering pony or four-wheel truck has an additional degree of freedom.
         private void BindArticulatedPilot(int id)
         {
-            bool truckless = WheelArrangement.UsesTrucklessGirder(id);
             float advance = BodyLayout?.BodyAdvance ?? 0f;
             var level = splitLoco.parent;
             var box = RequireArticulatedPart(splitLoco, "s282a_frame_box_front");
             FitPilotMesh(box, PilotBox);
-            // The grab rails used to bridge the moving steps and fixed boiler.
-            // Hide both split detail levels, keeping the boiler side rails.
+            // James, 15 Dec 2026: the girder's smokebox sole bears on a fixed nose plate
+            // (BodyLengthMesh.BuildTrucklessGirder) over two shoes on the centre box.
+            if (WheelArrangement.UsesArticulatedGirder(id) && box.GetComponent<MeshFilter>()?.sharedMesh is Mesh seat)
+                ArticulatedPilotFittings.AppendBoxes(seat, transform.worldToLocalMatrix * box.localToWorldMatrix, ArticulatedPilotFittings.NoseShoes());
+            // The grab rails used to bridge the moving steps and fixed boiler. Hide both split
+            // detail levels, keeping the boiler side rails. Where the rails are still shown
+            // (not 0-x-x fronts), rebuild the detailed one as pilot posts and a smokebox rail.
+            // The Fat Fellow's widened smokebox would bury that rail, so it keeps none.
+            var posts = new List<Transform>();
             foreach (var rail in level.parent.GetComponentsInChildren<MeshRenderer>(true))
                 if (rail.name == "s282a_handrail_f" && rail.enabled)
                 {
+                    if (rail.transform.parent == splitLoco && !WheelArrangement.IsFatFellow(id))
+                    {
+                        posts.Add(DivideFrontRail(rail, true));
+                        DivideFrontRail(rail, false);
+                    }
                     pilotUndo.Add(() => { if (rail != null) rail.enabled = true; });
                     rail.enabled = false;
                 }
             foreach (var name in new[] { "s282a_steps_l", "s282a_steps_r" })
-                FitPilotMesh(splitLoco.Find(name), p => PilotStep(p, truckless));
+                DivideSteps(splitLoco.Find(name));
 
             // The articulated LOD policy retains detail to far cull. LMS nests
             // frame and tubes under one root. Leave the slab and saddle on the boiler.
@@ -41,6 +52,7 @@ namespace RearrangedS282
                 t.name == "s282a_steps_r" ||
                 t.name.StartsWith("s282a_toolbox", StringComparison.Ordinal)).ToArray())
                 CarryPilot(part, articulatedFrontRoot);
+            foreach (var post in posts) CarryPilot(post, articulatedFrontRoot);
             CarryPilot(level.Find("s282_buffer_stems"), articulatedFrontRoot);
             CarryPilot(transform.Find("[buffers]"), articulatedFrontRoot);
 
@@ -64,7 +76,7 @@ namespace RearrangedS282
                     foreach (string ladder in new[] { "Ladders/Ladder (2)", "Ladders/Ladder (3)" })
                         CarryPilot(root.Find(ladder), follow);
                 var source = root.Find("MeshCollider")?.GetComponent<MeshCollider>();
-                if (source != null) SplitPilotContact(source, follow, advance, truckless);
+                if (source != null) SplitPilotContact(source, follow, advance);
             }
             BindPilotLids();
             PosePilotInterior();
@@ -162,17 +174,51 @@ namespace RearrangedS282
             return p;
         }
 
-        private static Vector3 PilotStep(Vector3 p, bool truckless)
+        // The native step keeps the bottom tread and stringer feet (it is carried with the
+        // pilot); a copy left on the boiler hangs the upper treads from the running board.
+        private void DivideSteps(Transform step)
         {
-            // Let the stringer tops pass under the board lip (y2.187).
-            p.y -= .022f * Mathf.InverseLerp(1.04f, 2.192f, p.y);
-            if (!truckless) p.z += .095f;
-            return p;
+            var filter = step?.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) return;
+            var original = filter.sharedMesh;
+            var readable = MeshFinder.Instance.ReadableBodyMesh(original);
+            var toCar = transform.worldToLocalMatrix * step.localToWorldMatrix;
+            var lower = ArticulatedPilotFittings.LowerSteps(readable, toCar);
+            var upper = ArticulatedPilotFittings.UpperSteps(readable, toCar);
+            var hanging = Object.Instantiate(step.gameObject, step.parent);
+            hanging.name = step.name + " (boiler)";
+            hanging.transform.SetSiblingIndex(step.GetSiblingIndex() + 1);
+            hanging.GetComponent<MeshFilter>().sharedMesh = upper;
+            filter.sharedMesh = lower;
+            pilotUndo.Add(() =>
+            {
+                if (filter != null && filter.sharedMesh == lower) filter.sharedMesh = original;
+                if (hanging != null) { hanging.SetActive(false); Object.Destroy(hanging); }
+                Object.Destroy(lower);
+                Object.Destroy(upper);
+            });
+        }
+
+        // A copy of the detailed front rail: the pilot posts with their crossbar (engine) or
+        // the smokebox handrail (boiler). The native rail itself stays hidden.
+        private Transform DivideFrontRail(MeshRenderer rail, bool engine)
+        {
+            var filter = rail.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) return null;
+            var readable = MeshFinder.Instance.ReadableBodyMesh(filter.sharedMesh);
+            var toCar = transform.worldToLocalMatrix * rail.transform.localToWorldMatrix;
+            var mesh = engine ? ArticulatedPilotFittings.PilotPosts(readable, toCar) : ArticulatedPilotFittings.SmokeboxRail(readable, toCar);
+            var copy = Object.Instantiate(rail.gameObject, rail.transform.parent);
+            copy.name = engine ? "Rearranged pilot posts" : "Rearranged smokebox rail";
+            copy.GetComponent<MeshFilter>().sharedMesh = mesh;
+            copy.GetComponent<MeshRenderer>().enabled = true;
+            pilotUndo.Add(() => { if (copy != null) { copy.SetActive(false); Object.Destroy(copy); } Object.Destroy(mesh); });
+            return copy.transform;
         }
 
         // Split the measured B99 player/item mesh once per binding. Keep each
         // group in its own layer and hierarchy. Only transforms move per frame.
-        private void SplitPilotContact(MeshCollider source, Transform follow, float advance, bool truckless)
+        private void SplitPilotContact(MeshCollider source, Transform follow, float advance)
         {
             var part = NewArticulatedRoot("[Pilot contact]", follow);
             part.gameObject.layer = source.gameObject.layer;
@@ -187,6 +233,8 @@ namespace RearrangedS282
                 var vertices = mesh.vertices;
                 var selected = new bool[vertices.Length];
                 var removed = new bool[vertices.Length];
+                var shared = new bool[vertices.Length];
+                var hanging = new Dictionary<int, Vector3>();
                 foreach (var island in BodyLengthMesh.Islands(mesh))
                 {
                     var min = toCar.MultiplyPoint3x4(island.Item2.min);
@@ -207,15 +255,45 @@ namespace RearrangedS282
                     }
                     bool low = max.y < 1.32f && (min.z > 10.68f ||
                         min.z > 9.79f && min.y < .10f && max.z > 11.34f);
-                    if (!step && !low) continue;
+                    if (step)
+                    {
+                        // As the visible steps (ArticulatedPilotFittings): the lower tread rides
+                        // the pilot, the upper ones stay; each stringer is in both, shortened.
+                        var car = island.Item1.ToDictionary(i => i, i => toCar.MultiplyPoint3x4(vertices[i]));
+                        if (max.y - min.y < .5f)
+                        {
+                            if ((min.y + max.y) * .5f >= ArticulatedPilotFittings.StepSplitY) continue;
+                            foreach (var pair in car) { selected[pair.Key] = true; vertices[pair.Key] = pair.Value; }
+                            continue;
+                        }
+                        var stringer = car.Values.ToList();
+                        var axis = ArticulatedPilotFittings.StringerAxis(stringer, Enumerable.Range(0, stringer.Count));
+                        if (axis.y <= 0f) continue;
+                        var toMesh = toCar.inverse;
+                        foreach (var c in car)
+                        {
+                            selected[c.Key] = shared[c.Key] = true;
+                            vertices[c.Key] = c.Value.y > ArticulatedPilotFittings.StepLowerTop
+                                ? ArticulatedPilotFittings.Slide(c.Value, axis, ArticulatedPilotFittings.StepLowerTop) : c.Value;
+                            if (c.Value.y < ArticulatedPilotFittings.StepUpperBottom)
+                                hanging[c.Key] = toMesh.MultiplyPoint3x4(ArticulatedPilotFittings.Slide(c.Value, axis, ArticulatedPilotFittings.StepUpperBottom));
+                        }
+                        continue;
+                    }
+                    if (!low) continue;
                     foreach (int i in island.Item1)
                     {
                         selected[i] = true;
-                        var p = toCar.MultiplyPoint3x4(vertices[i]);
-                        vertices[i] = step ? PilotStep(p, truckless) : p;
+                        vertices[i] = toCar.MultiplyPoint3x4(vertices[i]);
                     }
                 }
                 var body = Object.Instantiate(mesh);
+                if (hanging.Count > 0)
+                {
+                    var stay = mesh.vertices;
+                    foreach (var pair in hanging) stay[pair.Key] = pair.Value;
+                    body.vertices = stay;
+                }
                 var nose = new Mesh { name = "Rearranged pilot contact", indexFormat = mesh.indexFormat };
                 var points = new List<Vector3>();
                 var indices = new List<int>();
@@ -226,7 +304,8 @@ namespace RearrangedS282
                     foreach (int i in mesh.GetTriangles(s))
                     {
                         if (removed[i]) continue;
-                        if (!selected[i]) { kept.Add(i); continue; }
+                        if (!selected[i] || shared[i]) kept.Add(i);
+                        if (!selected[i]) continue;
                         if (!map.TryGetValue(i, out int j)) { map.Add(i, j = points.Count); points.Add(vertices[i]); }
                         indices.Add(j);
                     }
