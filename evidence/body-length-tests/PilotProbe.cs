@@ -207,8 +207,9 @@ public static partial class BodyRecipeProbe
                     " shoes z" + (shoes.Length > 0 ? shoes.Min(p => p.z) + ".." + shoes.Max(p => p.z) : "-"));
                 // James, 15 Dec 2026: two legs (|x| .54..65) from the sole bar to the head beam replace the tines;
                 // nothing of the support runs forward over the nose any more.
-                var legs = Car(support).Where(p => Mathf.Abs(p.x) > .53f && Mathf.Abs(p.x) < .66f && p.y > 1.12f && p.y < 1.63f).ToArray();
-                Check(new[] { -1f, 1f }.All(s => legs.Any(p => p.x * s > 0f && p.y < 1.14f) && legs.Any(p => p.x * s > 0f && p.y > 1.61f)),
+                // James, 15 Dec 2026: the legs lean in - a foot at |x| .48..67 on the bar, a head at |x| .28..46 in the cradle.
+                var legs = Car(support).Where(p => p.y > 1.12f && p.y < 1.75f).ToArray();
+                Check(new[] { -1f, 1f }.All(s => legs.Any(p => p.x * s > .6f && p.y < 1.20f) && legs.Any(p => p.x * s > .27f && p.x * s < .31f && p.y > 1.69f && p.y < 1.71f)),
                     "Front support legs " + id + " n" + legs.Length);
                 Check(Car(support).Where(p => p.y > 1.12f).All(p => p.z < (float)Get(layout, "BodyAdvance") + 10.6f), "No support over the nose " + id);
                 }

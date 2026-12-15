@@ -1,3 +1,13 @@
+## 15 December 2026 - gear chest hidden again and triangular two-leg front support (committed; built; not installed, packaged, pushed or published)
+
+James (screenshot from the deck): hide the front boxes (gear chest and its lid) again on all articulated layouts, and reshape the two-leg support into a triangle that angles in upwards to meet the smokebox underside, whose cradle is sturdy, with a more substantial plate at the bottom.
+
+- BodyLengthPresentation.Finish: the chest renderers (s282a_toolbox*) and lid (HideToolboxLids, reloads included) are hidden on every UsesArticulatedGirder layout again, as before d6124c82 (which had restricted it to the two-leg ones). The pilot still carries the hidden parts, so nothing else changed.
+- BodyLengthMesh.BuildTrucklessGirder (two-leg branch): stepped cradle under the smokebox (centre |x|<=.30 y1.62..1.78, then .30..46 to y1.84 and .46..65 to y1.88, as the single support's), two legs as slanted prisms from a foot at |x| .48..665 (y1.15) up to |x| .28..46 at y1.70 inside the cradle, a gusset block at each foot, and the sole bar kept at SoleBottom 1.095 with a 50 mm raised top plate (|x|<=.65) over it. Sole bar, risers and wear plates are unchanged, so the 2 mm clearance holds.
+- evidence/body-length-tests/PilotProbe.cs: the two-leg check now expects the leaning legs (foot |x|>.6 low, head |x| .28 at y1.70).
+
+Checks: Stage 3 Release build/3.2.3-support-triangle/bin, 0 warnings/errors. Unity pilot rig (Validate.BodyRecipes.ps1 -PilotLab build/pilot-swing/baseline/lab.json) passed, 25,928 checks over 15 layouts. The rig neither draws the shape nor runs the chest hiding, so both are first seen in game. Offline suite and curve lab not re-run.
+
 ## 15 December 2026 - single front support on layouts without a leading truck (committed; built; packaged; installed; not pushed or published)
 
 James (screenshot from the deck): on articulateds without leading trucks (UsesTrucklessGirder: 40, 41, 52) remove the two-leg support, sole bar, risers and wear plates; one sturdy front support instead - a cradle under the smokebox nose, two beams down to a main leg, and the wear plate and riser underneath, moved forward. Build, commit and install; run all offline tests except the (now stale) curve lab.

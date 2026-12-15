@@ -159,18 +159,22 @@ namespace RearrangedS282
             }
             else
             {
-            Section(-LegOuter,LegOuter,LegRear,LegFront,1.62f,1.76f);
+            // James, 15 Dec 2026: a triangular frame. The legs lean in from the sole bar to meet a
+            // stepped cradle that follows the smokebox underside (as the single support's does), and
+            // the bar they stand on is a deep plate with a raised top and end caps.
+            Section(-.30f,.30f,LegRear-.01f,LegFront+.005f,1.62f,1.78f);
             Section(-ArticulatedPilotFittings.SoleX,ArticulatedPilotFittings.SoleX,ArticulatedPilotFittings.SoleRear,
                 ArticulatedPilotFittings.SoleFront,ArticulatedPilotFittings.SoleBottom,ArticulatedPilotFittings.SoleTop);
+            Section(-ArticulatedPilotFittings.SoleX+.02f,ArticulatedPilotFittings.SoleX-.02f,ArticulatedPilotFittings.SoleRear-.005f,
+                ArticulatedPilotFittings.SoleFront+.01f,ArticulatedPilotFittings.SoleTop,ArticulatedPilotFittings.SoleTop+.05f);
             foreach (float side in new[] { -1f, 1f })
             {
-                float inner = side*LegInner, outer = side*LegOuter;
-                Section(Mathf.Min(inner,outer),Mathf.Max(inner,outer),LegRear,LegFront,1.13f,1.62f);
-                // Caps and a foot like the bearing posts, and a knee under the head beam.
-                Section(Mathf.Min(inner,outer)-.01f,Mathf.Max(inner,outer)+.01f,LegRear-.01f,LegFront+.005f,1.13f,1.19f);
-                Section(Mathf.Min(inner,outer)-.01f,Mathf.Max(inner,outer)+.01f,LegRear-.01f,LegFront+.005f,1.57f,1.62f);
-                float knee = side*(LegInner-.10f);
-                Section(Mathf.Min(knee,inner),Mathf.Max(knee,inner),LegRear+.01f,LegFront-.01f,1.52f,1.62f,0f,0f);
+                Section(Mathf.Min(side*.30f,side*.46f),Mathf.Max(side*.30f,side*.46f),LegRear-.01f,LegFront+.005f,1.64f,1.84f);
+                Section(Mathf.Min(side*.46f,side*.65f),Mathf.Max(side*.46f,side*.65f),LegRear-.01f,LegFront+.005f,1.68f,1.88f);
+                // Leg: a slanted prism from a wide foot on the bar up into the cradle, with a gusset block at the foot.
+                Prism(new[] { new Vector2(side*.665f,1.15f), new Vector2(side*.48f,1.15f), new Vector2(side*.28f,1.70f), new Vector2(side*.46f,1.70f) },
+                    LegRear, LegFront);
+                Section(Mathf.Min(side*.48f,side*.665f),Mathf.Max(side*.48f,side*.665f),LegRear-.01f,LegFront+.005f,1.15f,1.24f);
             }
             }
             mesh.Clear();
