@@ -171,30 +171,94 @@ namespace RearrangedS282
 
         // Keep the valve and vertical feed through the running board. Both B99
         // LODs have a single lower elbow, with a 5 mm difference in port station.
-        internal void MovePumpInlet(Vector3 shift)
+        // James, 15 Dec 2026: the pump hangs under the smokebox (AirLineJoiner.FitArticulatedPump,
+        // place maps a stock pump point to it; the port turns from facing right to facing forward).
+        // Keep the stock drop to y1.80, run forward to z10.42 and across under the smokebox (clear
+        // of the front engines on every articulated in the curve lab), then down beside the pump.
+        internal const float InletRunY = 1.80f, InletRunZ = 10.42f, InletDropX = .26f;
+        internal void MovePumpInlet(Func<Vector3, Vector3> place)
         {
             var line = islands.Single(group => group.Any(i => car[i].z > 10.08f && car[i].y < 1.80f));
             float x = line.Min(i => car[i].x);
             var ring = line.Where(i => car[i].x < x + .001f).ToArray();
             Box(car, ring, out var min, out var max);
-            var port = (min + max) * .5f + shift;
+            var port = place((min + max) * .5f);
             if (!Cut(line, -2.06f, out var start, out float radius, out int sub, true))
                 throw new InvalidOperationException("No vertical compressor feed at the inlet cut.");
             Tube(new[] {
                 start + Vector3.up * .012f,
-                new Vector3(start.x, port.y, start.z),
-                new Vector3(start.x, port.y, 10.29f),
-                new Vector3(.705f, port.y, 10.51f),
-                new Vector3(.705f, port.y, port.z),
-                port - Vector3.right * .012f
+                new Vector3(start.x, InletRunY, start.z),
+                new Vector3(start.x, InletRunY, InletRunZ),
+                new Vector3(InletDropX, InletRunY, InletRunZ),
+                new Vector3(InletDropX, port.y, InletRunZ),
+                new Vector3(port.x, port.y, InletRunZ),
+                port - Vector3.forward * .012f
             }, radius * 1.03f, ring[0], sub);
         }
 
+        // James, 15 Dec 2026: the stock delivery mesh holds two runs from the pump rear (z10.0) to
+        // the right reservoir, straight from z9.05 to 9.8 (low x.569 y1.176, upper x.78 y1.52),
+        // where the front right casing swings on some layouts. Cut both at DeliveryCut, keeping
+        // their reservoir ends, drop the rest, and lead each to its turned port (facing right):
+        // up to RunY on an inboard corridor (x.39..48, clear of the girder slab at |x|.385, the
+        // body bracket at x.487 and every front engine in the curve lab), forward, then across
+        // and down beside the pump at RiseX.
+        internal const float DeliveryCut = 9.12f, RunY = 1.745f, LowRunX = .41f, UpperRunX = .458f, RiseX = .30f;
+        internal void MovePumpDelivery(Vector3 lowPort, Vector3 upperPort)
+        {
+            var line = new HashSet<int>();
+            foreach (var island in islands)
+            {
+                Box(car, island, out var min, out var max);
+                if (max.z <= DeliveryCut) continue;
+                if (min.z > DeliveryCut)
+                {
+                    for (int s = 0; s < Faces.Length; s++)
+                    {
+                        var kept = new List<int>(Faces[s].Count);
+                        for (int i = 0; i + 2 < Faces[s].Count; i += 3)
+                            if (!island.Contains(Faces[s][i])) { kept.Add(Faces[s][i]); kept.Add(Faces[s][i + 1]); kept.Add(Faces[s][i + 2]); }
+                        Faces[s] = kept;
+                    }
+                }
+                else line.UnionWith(island);
+            }
+            var section = new List<Vector3>();
+            if (!Cut(line, DeliveryCut, out _, out _, out int sub, section: section))
+                throw new InvalidOperationException("No compressor delivery runs at the cut.");
+            Vector3 Run(bool upper, out float radius)
+            {
+                var ring = section.Where(p => p.y >= 1.35f == upper).ToList();
+                if (ring.Count < 3) throw new InvalidOperationException("Missing compressor delivery run at the cut.");
+                Vector3 min = ring[0], max = ring[0];
+                foreach (var p in ring) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+                radius = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * .5f, .012f, .024f);
+                return (min + max) * .5f;
+            }
+            int sample = line.First();
+            var low = Run(false, out float lowRadius);
+            var upper = Run(true, out float upperRadius);
+            // The upper run turns up first (on the 2-4-4-2 the front right casing reaches it below
+            // y1.55 near the reservoir end), outside the low one; their cross legs are apart in z.
+            Tube(new[] {
+                low - Vector3.forward * .012f, new Vector3(low.x, low.y, 9.22f),
+                new Vector3(LowRunX, RunY, 9.22f), new Vector3(LowRunX, RunY, lowPort.z),
+                new Vector3(RiseX, RunY, lowPort.z), new Vector3(RiseX, lowPort.y, lowPort.z),
+                lowPort - Vector3.right * .012f
+            }, lowRadius * 1.03f, sample, sub);
+            Tube(new[] {
+                upper - Vector3.forward * .012f, new Vector3(upper.x, upper.y, 9.16f),
+                new Vector3(UpperRunX, RunY, 9.16f), new Vector3(UpperRunX, RunY, upperPort.z),
+                new Vector3(RiseX, RunY, upperPort.z), new Vector3(RiseX, upperPort.y, upperPort.z),
+                upperPort - Vector3.right * .012f
+            }, upperRadius * 1.03f, sample, sub);
+        }
+
         // Drop everything of the line forward of z = cut, splitting the triangles that cross it.
-        private bool Cut(HashSet<int> line, float cut, out Vector3 centre, out float radius, out int submesh, bool downward = false)
+        private bool Cut(HashSet<int> line, float cut, out Vector3 centre, out float radius, out int submesh, bool downward = false, List<Vector3> section = null)
         {
             float Station(int index) => downward ? -car[index].y : car[index].z;
-            var section = new List<Vector3>();
+            section = section ?? new List<Vector3>();
             var edges = new Dictionary<(int, int), int>();
             submesh = -1;
             for (int s = 0; s < Faces.Length; s++)

@@ -61,40 +61,20 @@ for name, sel in parts.items():
         named_fixed[name.replace('get', '').replace('Mesh', '')] = part
         excluded |= sel
 
-# James, 14 Dec 2026 (8026ed2a): articulated layouts carry the compressor forward
-# (AirLineJoiner.FitArticulatedPump) and re-run its steam inlet (AirLineRoute.MovePumpInlet).
-# Car space here equals the lab frame (pump at +x). The inlet replacement is approximated
-# from the LMS mesh: same polyline as production, radius from the cut ring.
-PUMP_INSET, PUMP_LIFT, PUMP_ADVANCE = .176, .015, .810
-PUMP_SHIFT = np.array([-PUMP_INSET, PUMP_LIFT, PUMP_ADVANCE])
-def smoothstep(a, b, t):
-    t = np.clip(t, 0, 1); t = t * t * (3 - 2 * t); return a + (b - a) * t
-def forward_pump(t):
-    p = t.reshape(-1, 3).copy()
-    inboard = p[:, 0] < .30
-    nose = inboard & (p[:, 2] > 10.30)
-    rest = inboard & ~nose
-    p[nose, 0] -= .038; p[nose, 2] += .158
-    p[rest, 2] += np.where(p[rest, 1] > 1.5, .365, .635); p[rest, 0] = .181
-    p[inboard, 1] += PUMP_LIFT
-    p[~inboard] += PUMP_SHIFT
-    return p.reshape(t.shape)
+# James, 15 Dec 2026: articulated layouts hang the compressor under the smokebox on the centreline,
+# turned a quarter turn and compressed to y1.10..1.675 (AirLineJoiner.FitArticulatedPump), with
+# both delivery runs cut at z9.12 and re-led (AirLineRoute.MovePumpDelivery) and the steam inlet
+# re-run (AirLineRoute.MovePumpInlet). Car space here equals the lab frame (stock pump at +x).
+# Lab approximations: welded-position islands, triangles crossing the cut are dropped rather
+# than split, and tubes are straight-segment polylines without the production bend rounding.
+PUMP_DRUM_X, PUMP_DRUM_Z, PUMP_CENTRE_Z, PUMP_TOP, PUMP_BOTTOM, PUMP_FOOT_X = .569, 10.175, 10.25, 1.675, 1.10, .30
+DELIVERY_CUT, RUN_Y, LOW_RUN_X, UPPER_RUN_X, RISE_X = 9.12, 1.745, .41, .458, .30
+INLET_RUN_Y, INLET_RUN_Z, INLET_DROP_X = 1.80, 10.42, .26
 def rotation_to(d):
     d = d / np.linalg.norm(d); z = np.array([0., 0, 1]); v = np.cross(z, d); c = z @ d
     if np.linalg.norm(v) < 1e-9: return np.eye(3)
     k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + k + k @ k / (1 + c)
-def forward_delivery(t):
-    p = t.reshape(-1, 3).copy()
-    for i, q in enumerate(p):
-        if q[2] < 9.499: continue
-        u = np.clip((q[2] - 9.50) / .32, 0, 1); v = np.clip((q[2] - 9.85) / .14, 0, 1)
-        centre = np.array([.5685, 1.1751, q[2]])
-        tangent = np.array([-6 * PUMP_INSET * u * (1 - u) / .32, 6 * PUMP_LIFT * v * (1 - v) / .14, 1.])
-        q = centre + rotation_to(tangent) @ (q - centre)
-        q[0] -= smoothstep(0, PUMP_INSET, u); q[1] += smoothstep(0, PUMP_LIFT, v); q[2] += PUMP_ADVANCE * v
-        p[i] = q
-    return p.reshape(t.shape)
 def tube(points, radius, sides=10):
     out = []
     for a, b in zip(points[:-1], points[1:]):
@@ -105,6 +85,44 @@ def tube(points, radius, sides=10):
             p0, p1 = ring[k], ring[(k + 1) % sides]
             out += [[a + p0, b + p0, b + p1], [a + p0, b + p1, a + p1]]
     return np.asarray(out, float)
+def soup_islands(t):
+    keys = np.round(t.reshape(-1, 3), 4); _, inv = np.unique(keys, axis=0, return_inverse=True); inv = inv.reshape(-1, 3)
+    parent = list(range(inv.max() + 1))
+    def fd(a):
+        while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
+        return a
+    for a, b, c in inv: parent[fd(b)] = fd(a); parent[fd(c)] = fd(a)
+    return np.array([fd(a) for a in inv[:, 0]])
+_pump_kept = None
+def pump_place(p):
+    p = np.asarray(p, float); top, bottom = _pump_span
+    q = np.empty_like(p)
+    q[..., 0] = -(p[..., 2] - PUMP_DRUM_Z); q[..., 2] = PUMP_CENTRE_Z + (p[..., 0] - PUMP_DRUM_X)
+    q[..., 1] = PUMP_TOP - (top - p[..., 1]) * (PUMP_TOP - PUMP_BOTTOM) / (top - bottom)
+    return q
+def forward_pump(t):
+    global _pump_span
+    isl = soup_islands(t)
+    feet = np.isin(isl, np.unique(isl[(t[:, :, 0] < PUMP_FOOT_X).any(1)]))
+    kept = t[~feet]; _pump_span = (kept[:, :, 1].max(), kept[:, :, 1].min())
+    return pump_place(kept)
+def forward_delivery(t):
+    kept = t[t[:, :, 2].max(1) <= DELIVERY_CUT]
+    pts = []
+    for tr in t:
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            za, zb = tr[a, 2], tr[b, 2]
+            if (za - DELIVERY_CUT) * (zb - DELIVERY_CUT) < 0: pts.append(tr[a] + (tr[b] - tr[a]) * (DELIVERY_CUT - za) / (zb - za))
+    pts = np.array(pts)
+    def run(upper):
+        r = pts[(pts[:, 1] >= 1.35) == upper]; lo, hi = r.min(0), r.max(0)
+        return (lo + hi) / 2, float(np.clip(max(hi[0] - lo[0], hi[1] - lo[1]) / 2, .012, .024))
+    (low, lr), (up, ur) = run(False), run(True)
+    lp, upp = pump_place([.581, 1.176, 10.001]), pump_place([.656, 1.602, 10.003])
+    x = np.array([1., 0, 0]); z = np.array([0., 0, 1])
+    a = [low - z * .012, [low[0], low[1], 9.22], [LOW_RUN_X, RUN_Y, 9.22], [LOW_RUN_X, RUN_Y, lp[2]], [RISE_X, RUN_Y, lp[2]], [RISE_X, lp[1], lp[2]], lp - x * .012]
+    b = [up - z * .012, [up[0], up[1], 9.16], [UPPER_RUN_X, RUN_Y, 9.16], [UPPER_RUN_X, RUN_Y, upp[2]], [RISE_X, RUN_Y, upp[2]], [RISE_X, upp[1], upp[2]], upp - x * .012]
+    return np.concatenate([kept, tube(a, lr * 1.03), tube(b, ur * 1.03)])
 def forward_inlet(t):
     # The LMS copy has no ring at the production cut (y2.06): its vertical feed runs
     # unbroken from y1.99 to a ring at y2.166, so the lab cuts there.
@@ -112,11 +130,12 @@ def forward_inlet(t):
     v = t[feed].reshape(-1, 3)
     low = v[v[:, 1] < 1.80]
     x = low[:, 0].min(); ring = low[low[:, 0] < x + .001]
-    port = (ring.min(0) + ring.max(0)) / 2 + PUMP_SHIFT
+    port = pump_place((ring.min(0) + ring.max(0)) / 2)
     cut = t.reshape(-1, 3); cut = cut[(np.abs(cut[:, 1] - 2.166) < .004) & (cut[:, 2] > 9.95)]  # the feed above the pump, not the 9.73 ring
     start = np.array([cut[:, 0].mean(), cut[:, 1].mean(), cut[:, 2].mean()])
     radius = 1.03 * np.median(np.hypot(cut[:, 0] - start[0], cut[:, 2] - start[2]))
-    line = [start,[start[0], port[1], start[2]], [start[0], port[1], 10.29], [.705, port[1], 10.51], [.705, port[1], port[2]], port - [.012, 0, 0]]
+    line = [start, [start[0], INLET_RUN_Y, start[2]], [start[0], INLET_RUN_Y, INLET_RUN_Z], [INLET_DROP_X, INLET_RUN_Y, INLET_RUN_Z],
+            [INLET_DROP_X, port[1], INLET_RUN_Z], [port[0], port[1], INLET_RUN_Z], port - [0, 0, .012]]
     return np.concatenate([t[~feed], tube(line, radius)])
 native_pump = {k: named_fixed[k] for k in ['AirPump', 'AirPumpOutputPipe', 'AirPumpInputPipe']}
 named_fixed['AirPump'] = forward_pump(named_fixed['AirPump'])

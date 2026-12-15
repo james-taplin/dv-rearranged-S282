@@ -81,88 +81,83 @@ namespace RearrangedS282
 
         // B99 girder-equipped articulateds. Work in car space on the drawn meshes. Keep the
         // inlet transform (the external rotary's reference) and valve seat fixed.
+        // James, 15 Dec 2026: hang the compressor under the smokebox on the centreline, behind
+        // the girder's upright web (z10.49) and ahead of the front exhaust ball (to z10.05),
+        // under the smokebox seat (bottom y1.675). That bay is 0.43 m deep, so the pump turns a
+        // quarter turn (its stock rear faces right) and is compressed vertically to y1.10, the
+        // lowest the front engines clear (curve lab: x-.32..+.30, y1.10..1.67, z10.08..10.47 clear
+        // on every articulated at R35-R50; below y1.10 the 4-4-4-4 casings reach in). Its
+        // inboard feet and return are dropped. Both delivery runs and the steam inlet are led
+        // to the turned ports along clear corridors (AirLineRoute).
+        internal const float PumpDrumX = .569f, PumpDrumZ = 10.175f, PumpCentreZ = 10.25f;
+        internal const float PumpTop = 1.675f, PumpBottom = 1.10f, PumpFootX = .30f;
+
         private static void FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result)
         {
-            const float inset = .176f, lift = .015f, advance = .810f;
-            var shift = new Vector3(-inset, lift, advance);
-            foreach (string name in new[] { "s282a_air_pump", Output })
+            var filter = filters.Single(f => f.name == "s282a_air_pump");
+            var original = filter.sharedMesh;
+            var toCar = car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            var local = toCar.inverse;
+            var copy = Object.Instantiate(original);
+            result.Add(() => { if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original; Object.Destroy(copy); });
+            var vertices = copy.vertices;
+            var car3 = vertices.Select(v => toCar.MultiplyPoint3x4(v)).ToArray();
+            var submeshes = Enumerable.Range(0, copy.subMeshCount).Select(s => copy.GetTriangles(s)).ToArray();
+            var feet = new HashSet<int>();
+            foreach (var island in AirLineRoute.Islands(car3, submeshes))
+                if (island.Any(i => car3[i].x < PumpFootX)) feet.UnionWith(island);
+            float top = float.MinValue, bottom = float.MaxValue;
+            foreach (var triangles in submeshes)
+                foreach (int i in triangles)
+                    if (!feet.Contains(i)) { top = Mathf.Max(top, car3[i].y); bottom = Mathf.Min(bottom, car3[i].y); }
+            if (top - bottom < .5f) throw new InvalidOperationException("Unexpected compressor mesh.");
+            float squash = (PumpTop - PumpBottom) / (top - bottom);
+            var turn = Quaternion.Euler(0f, -90f, 0f);
+            Vector3 Place(Vector3 p)
             {
-                var filter = filters.Single(f => f.name == name);
-                var original = filter.sharedMesh;
-                var toCar = car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
-                var local = toCar.inverse;
-                Mesh copy;
-                if (name == Output)
-                {
-                    // The stock delivery run has no rings between z9.067 and 10.003.
-                    // Keep the reservoir end fixed, bend inboard, then extend to the new port.
-                    var cuts = new List<float>();
-                    foreach (var span in new[] { (9.50f,9.82f), (9.85f,9.99f) })
-                        for (int j = 0; j <= 8; j++)
-                            cuts.Add(local.MultiplyPoint3x4(Vector3.forward * Mathf.Lerp(span.Item1, span.Item2, j/8f)).z);
-                    cuts.Sort();
-                    copy = ArticulatedFrameClipper.SubdivideAtZ(original, cuts);
-                }
-                else copy = Object.Instantiate(original);
-                result.Add(() => { if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original; Object.Destroy(copy); });
-                var vertices = copy.vertices;
-                var normals = copy.normals;
-                var tangents = copy.tangents;
-                foreach (int i in copy.triangles.Distinct())
-                {
-                    var p = toCar.MultiplyPoint3x4(vertices[i]);
-                    if (name == Output)
-                    {
-                        if (p.z < 9.499f) continue;
-                        float u = Mathf.InverseLerp(9.50f,9.82f,p.z), v = Mathf.InverseLerp(9.85f,9.99f,p.z);
-                        var centre = new Vector3(.5685f,1.1751f,p.z);
-                        var tangent = new Vector3(-6f*inset*u*(1f-u)/.32f,6f*lift*v*(1f-v)/.14f,1f);
-                        var turn = Quaternion.FromToRotation(Vector3.forward,tangent);
-                        p = centre + turn * (p-centre);
-                        if (normals.Length != 0)
-                            normals[i] = toCar.transpose.MultiplyVector(turn * local.transpose.MultiplyVector(normals[i])).normalized;
-                        if (tangents.Length != 0)
-                        {
-                            var t = local.MultiplyVector(turn * toCar.MultiplyVector(tangents[i])).normalized;
-                            tangents[i] = new Vector4(t.x,t.y,t.z,tangents[i].w);
-                        }
-                        p.x -= Mathf.SmoothStep(0f,inset,u);
-                        p.y += Mathf.SmoothStep(0f,lift,v);
-                        p.z += advance * v;
-                    }
-                    else
-                    {
-                        // Tie the two inboard feet and flanged return into the
-                        // curved upright. Carry the compressor itself rigidly.
-                        if (p.x < .30f)
-                        {
-                            if (p.z > 10.30f)
-                            {
-                                p.x -= .038f;
-                                p.z += .158f;
-                            }
-                            else
-                            {
-                                p.x = .181f;
-                                p.z += p.y > 1.5f ? .365f : .635f;
-                            }
-                            p.y += lift;
-                        }
-                        else p += shift;
-                    }
-                    vertices[i] = local.MultiplyPoint3x4(p);
-                }
-                copy.vertices = vertices;
-                if (normals.Length != 0) copy.normals = normals;
-                if (tangents.Length != 0) copy.tangents = tangents;
-                copy.RecalculateBounds();
-                filter.sharedMesh = copy;
+                var d = turn * new Vector3(p.x - PumpDrumX, 0f, p.z - PumpDrumZ);
+                return new Vector3(d.x, PumpTop - (top - p.y) * squash, PumpCentreZ + d.z);
             }
+            var normals = copy.normals;
+            var tangents = copy.tangents;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                vertices[i] = local.MultiplyPoint3x4(Place(car3[i]));
+                if (normals.Length != 0)
+                {
+                    var n = local.transpose.MultiplyVector(normals[i]);
+                    n.y /= squash;
+                    normals[i] = toCar.transpose.MultiplyVector(turn * n).normalized;
+                }
+                if (tangents.Length != 0)
+                {
+                    var t = toCar.MultiplyVector(tangents[i]);
+                    t.y *= squash;
+                    t = local.MultiplyVector(turn * t).normalized;
+                    tangents[i] = new Vector4(t.x, t.y, t.z, tangents[i].w);
+                }
+            }
+            copy.vertices = vertices;
+            if (normals.Length != 0) copy.normals = normals;
+            if (tangents.Length != 0) copy.tangents = tangents;
+            for (int s = 0; s < submeshes.Length; s++)
+                copy.SetTriangles(Enumerable.Range(0, submeshes[s].Length / 3).Where(k => !feet.Contains(submeshes[s][3 * k]))
+                    .SelectMany(k => new[] { submeshes[s][3 * k], submeshes[s][3 * k + 1], submeshes[s][3 * k + 2] }).ToArray(), s);
+            copy.RecalculateBounds();
+            filter.sharedMesh = copy;
+
+            // The stock delivery runs leave the pump rear at z10.0 (low run centre x.581 y1.176,
+            // upper run x.656 y1.602); turned, both ports face right.
+            var delivery = ReadSource(car, filters.Single(f => f.name == Output), includeHidden: true);
+            if (delivery == null) throw new InvalidOperationException("Missing compressor delivery mesh.");
+            var lines = new AirLineRoute(delivery.Car, delivery.Triangles, 8);
+            lines.MovePumpDelivery(Place(new Vector3(.581f, 1.176f, 10.001f)), Place(new Vector3(.656f, 1.602f, 10.003f)));
+            Show(delivery, lines, result);
 
             var inlet = ReadSource(car, filters.Single(f => f.name == "s282a_air_pump_input_pipe"), includeHidden: true);
             if (inlet == null) throw new InvalidOperationException("Missing compressor inlet mesh.");
             var route = new AirLineRoute(inlet.Car, inlet.Triangles, 8);
-            route.MovePumpInlet(shift);
+            route.MovePumpInlet(Place);
             Show(inlet, route, result);
         }
 

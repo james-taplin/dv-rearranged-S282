@@ -116,10 +116,9 @@ namespace RearrangedS282
             // Preserve the pump seat. Sweep a recessed web and two raised
             // cheeks from the pilot foot around the radius to the crown.
             Section(-.23f,.23f,10.49f,10.525f,1.08f,1.785f);
-            // Twin diagonal stays between the back of the upright and the
-            // underside of the saddle, inside the pump and ahead of the exhaust.
-            foreach (float side in new[] { -.155f, .155f })
-                Section(side-.035f,side+.035f,10.173f,10.510f,1.692f,1.792f,.290f,.290f);
+            // James, 15 Dec 2026: the compressor now hangs from this seat between the exhaust
+            // and the upright (AirLineJoiner.FitArticulatedPump), where the twin diagonal stays
+            // from the back of the upright to the saddle used to run, so they are omitted.
             void Sweep(float left, float right, float lip)
             {
                 const float rear = 10.52f;
