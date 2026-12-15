@@ -187,6 +187,12 @@ public static partial class BodyRecipeProbe
                     plate.Max(p => Mathf.Abs(p.x)) > shoes.Max(p => Mathf.Abs(p.x)) + .1f,
                     "Nose plate over the shoes " + id + " plate z" + (plate.Length > 0 ? plate.Min(p => p.z) + ".." + plate.Max(p => p.z) : "-") +
                     " shoes z" + (shoes.Length > 0 ? shoes.Min(p => p.z) + ".." + shoes.Max(p => p.z) : "-"));
+                // James, 15 Dec 2026: two legs (|x| .54..65) from the sole bar to the head beam replace the tines;
+                // nothing of the support runs forward over the nose any more.
+                var legs = Car(support).Where(p => Mathf.Abs(p.x) > .53f && Mathf.Abs(p.x) < .66f && p.y > 1.09f && p.y < 1.63f).ToArray();
+                Check(new[] { -1f, 1f }.All(s => legs.Any(p => p.x * s > 0f && p.y < 1.11f) && legs.Any(p => p.x * s > 0f && p.y > 1.61f)),
+                    "Front support legs " + id + " n" + legs.Length);
+                Check(Car(support).Where(p => p.y > 1.12f).All(p => p.z < (float)Get(layout, "BodyAdvance") + 10.6f), "No support over the nose " + id);
             }
             var hangingRest = hanging.ToDictionary(h => h, h => h.position);
             var boxRailRest = boxRail != null ? boxRail.position : Vector3.zero;

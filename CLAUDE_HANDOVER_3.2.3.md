@@ -1,3 +1,15 @@
+## 15 December 2026 - articulated front support legs and twin compressors (committed; built; packaged; installed; not pushed or published)
+
+James: the two tines did not look right; replace them with a version of the mid boiler supports and wear plate, the compressors between the two legs, carried with the boiler; keep the squashed pump size and add a second pump turned to face the opposite way (two pumps for two tanks: the normal one to the right reservoir, the turned one to the left - the left line is still to come).
+
+- BodyLengthMesh.BuildTrucklessGirder: tines (crosshead, gussets, nose sweeps) removed. Head beam |x|<=.65 y1.62..1.76 z10.47..10.535 into the smokebox seat; two legs |x| .54..65 y1.10..1.62 with caps, feet and knees; sole bar |x|<=.67 y1.065..1.10 on the existing fixed wear plate (NosePlate, |x| .42, z10.33..10.77) over the two shoes on the pilot centre box. Nothing of the support runs over the nose now. Legs stay behind the swinging toolbox (z10.543) and ahead of the pumps (to z10.443) and inlet run (z10.42).
+- AirLineJoiner: the fitted pump moves PumpShiftX .25 right (drum x.25); AddTurnedPump adds "s282a_air_pump (left)", the fitted mesh turned 180 deg about (x0, z10.25), ports facing left. AirLineRoute RiseX and InletDropX follow the shift, so the right pump keeps its delivery to the right reservoir and its steam inlet. No line on the left pump yet.
+- Lateral clearance: the pumps now reach |x| .52-.55 at y1.10..1.675; the curve lab only verified x -.32..+.30 there. Not rerun (James stopped the lab). curve.py still models the old tines and single pump.
+
+Checks: Stage 3 Release build/3.2.3-front-legs/bin, 0 warnings/errors (core 07CB7E82...). Unity pilot rig passed, 25,925 checks over 15 layouts (new: both legs reach sole and head beam; no support above y1.12 ahead of z10.6+advance). The rig does not run the air-line fit, so the pump pair and re-led lines are first seen in game.
+
+Installed with DV closed: [ZIP](<build/3.2.3-front-legs/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 8307452df27d67e2667ebd302f71d833bdcc376dd62e4f68ddbafcbb2afe630a (truck-pivot ZIP with both DLLs and one CHANGELOG line); before 44/44, after 44/44; Settings.xml unchanged (fbc3a856...). Not yet seen in game.
+
 ## 15 December 2026 - Fat Fellow frame rails to its pilot, leading-truck pivot, whole step on the boiler (committed; built; packaged; installed; not pushed or published)
 
 James (Fat Fellow screenshot): the pilot was no longer joined by the native frame members; the leading truck's bowl was exposed between them; a ladder stump stayed on the deck on every articulated.

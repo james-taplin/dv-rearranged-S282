@@ -91,6 +91,12 @@ namespace RearrangedS282
         // to the turned ports along clear corridors (AirLineRoute).
         internal const float PumpDrumX = .569f, PumpDrumZ = 10.175f, PumpCentreZ = 10.25f;
         internal const float PumpTop = 1.675f, PumpBottom = 1.10f, PumpFootX = .30f;
+        // James, 15 Dec 2026: two pumps for two reservoirs, side by side between the front support
+        // legs (BodyLengthMesh.BuildTrucklessGirder). The fitted pump moves PumpShiftX to the right
+        // (ports facing right, its lines to the right reservoir); a copy turned half a turn about
+        // the centreline (x0, z PumpCentreZ) sits on the left, ports facing left. Its own line to
+        // the left reservoir is still to come.
+        internal const float PumpShiftX = .25f;
 
         // advance: the boiler's forward move (Fat Fellow BodyAdvance). The pump, its lines and
         // reservoirs travel with it, so the fit works in stock stations behind that move.
@@ -118,7 +124,7 @@ namespace RearrangedS282
             Vector3 Place(Vector3 p)
             {
                 var d = turn * new Vector3(p.x - PumpDrumX, 0f, p.z - PumpDrumZ);
-                return new Vector3(d.x, PumpTop - (top - p.y) * squash, PumpCentreZ + d.z);
+                return new Vector3(d.x + PumpShiftX, PumpTop - (top - p.y) * squash, PumpCentreZ + d.z);
             }
             var normals = copy.normals;
             var tangents = copy.tangents;
@@ -147,6 +153,7 @@ namespace RearrangedS282
                     .SelectMany(k => new[] { submeshes[s][3 * k], submeshes[s][3 * k + 1], submeshes[s][3 * k + 2] }).ToArray(), s);
             copy.RecalculateBounds();
             filter.sharedMesh = copy;
+            AddTurnedPump(filter, copy, toCar, result);
 
             // The stock delivery runs leave the pump rear at z10.0 (low run centre x.581 y1.176,
             // upper run x.656 y1.602); turned, both ports face right.
@@ -161,6 +168,39 @@ namespace RearrangedS282
             var route = new AirLineRoute(inlet.Car, inlet.Triangles, 8);
             route.MovePumpInlet(Place);
             Show(inlet, route, result);
+        }
+
+        // The left pump: the fitted one turned half a turn about the vertical through (0, PumpCentreZ).
+        private static void AddTurnedPump(MeshFilter filter, Mesh fitted, Matrix4x4 toCar, ThreeCylinderBodyCut.Result result)
+        {
+            var local = toCar.inverse;
+            var mesh = Object.Instantiate(fitted);
+            mesh.name = fitted.name + " (left)";
+            var turn = Quaternion.Euler(0f, 180f, 0f);
+            var pivot = new Vector3(0f, 0f, PumpCentreZ);
+            var vertices = mesh.vertices;
+            var normals = mesh.normals;
+            var tangents = mesh.tangents;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                vertices[i] = local.MultiplyPoint3x4(pivot + turn * (toCar.MultiplyPoint3x4(vertices[i]) - pivot));
+                if (normals.Length != 0)
+                    normals[i] = toCar.transpose.MultiplyVector(turn * local.transpose.MultiplyVector(normals[i])).normalized;
+                if (tangents.Length != 0)
+                {
+                    var t = local.MultiplyVector(turn * toCar.MultiplyVector(tangents[i])).normalized;
+                    tangents[i] = new Vector4(t.x, t.y, t.z, tangents[i].w);
+                }
+            }
+            mesh.vertices = vertices;
+            if (normals.Length != 0) mesh.normals = normals;
+            if (tangents.Length != 0) mesh.tangents = tangents;
+            mesh.RecalculateBounds();
+            var left = Object.Instantiate(filter.gameObject, filter.transform.parent);
+            left.name = filter.name + " (left)";
+            foreach (Transform child in left.transform) Object.Destroy(child.gameObject);
+            left.GetComponent<MeshFilter>().sharedMesh = mesh;
+            result.Add(() => { if (left != null) { left.SetActive(false); Object.Destroy(left); } Object.Destroy(mesh); });
         }
 
         // Null for a part that is absent or not drawn.

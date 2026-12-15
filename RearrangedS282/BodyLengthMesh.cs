@@ -72,8 +72,8 @@ namespace RearrangedS282
 
         // Replace the entire saddle island, including its player/item and camera
         // counterparts. Keep the original material slot and sample the plate finish.
-        // The two girder tines (car metres, |x|): web between the cheeks, cheeks proud by the lip.
-        internal const float TineInner = .20f, TineOuter = .345f, TineCheek = .03f;
+        // The two front support legs (car metres): |x| span and z span.
+        internal const float LegInner = .54f, LegOuter = .65f, LegRear = 10.47f, LegFront = 10.535f;
         private static void BuildTrucklessGirder(Mesh mesh, bool mirrored)
         {
             int slots = mesh.subMeshCount;
@@ -115,62 +115,25 @@ namespace RearrangedS282
             // Step behind the door rim while retaining the boiler bearing.
             Section(-.204f,.204f,10.16f,10.545f,1.675f,1.86f);
             Section(-.353f,.23f,10.16f,10.20f,1.68f,1.88f);
-            // Preserve the pump seat. Sweep a recessed web and two raised
-            // cheeks from the pilot foot around the radius to the crown.
-            // James, 15 Dec 2026: the compressor now hangs from this seat between the exhaust
-            // and the upright (AirLineJoiner.FitArticulatedPump), where the twin diagonal stays
-            // from the back of the upright to the saddle used to run, so they are omitted.
-            // James, 15 Dec 2026: the girder is two strong tines rather than one central web,
-            // each a full L from the nose plate up to a crosshead under the smokebox front.
-            // A gusset behind each tine's top corner braces it; it stays behind the compressor
-            // (to z10.47, y1.675) and ahead of the steam inlet's cross run (z10.42).
-            Section(-TineOuter,TineOuter,10.50f,10.56f,1.76f,1.86f);
+            // Preserve the pump seat. The compressors hang from it between the exhaust and the
+            // legs, where the twin diagonal stays to the saddle used to run, so they are omitted.
+            // James, 15 Dec 2026: the front support is a copy of the boiler bearing between the
+            // engines (ArticulatedFrameClipper.FitJoints): two legs under a head beam, standing on a
+            // sole bar over the fixed wear plate below, with the two compressors between them
+            // (AirLineJoiner.FitArticulatedPump). The head beam runs into the smokebox seat (the
+            // smokebox underside is y1.75 at |x|.35, 1.80 at .47); the legs stand ahead of the
+            // pumps (to z10.443) and the inlet run (z10.42), behind the swinging toolbox (z10.543).
+            Section(-LegOuter,LegOuter,LegRear,LegFront,1.62f,1.76f);
+            Section(-LegOuter-.02f,LegOuter+.02f,LegRear-.015f,LegFront+.005f,1.065f,1.10f);
             foreach (float side in new[] { -1f, 1f })
             {
-                float a = side*(TineInner+TineCheek), b = side*(TineOuter-TineCheek);
-                Section(Mathf.Min(a,b)+.01f,Mathf.Max(a,b)-.01f,10.455f,10.52f,1.80f,1.86f,0f,.30f);
-            }
-            void Sweep(float left, float right, float lip)
-            {
-                const float rear = 10.52f;
-                // The boiler now slides above the moving centre box and deck
-                // (top y1.039). Leave a 6 mm running gap below the sole.
-                float y = 1.045f, z = 11.195f;
-                Vector3 Point(float x, float h, float depth) => new Vector3(x,h,depth);
-                Face(Point(left,y,rear),Point(right,y,rear),Point(right,y,z),Point(left,y,z));
-                void Rise(float height, float depth)
-                {
-                    var a = Point(left,y,rear); var b = Point(right,y,rear);
-                    var c = Point(left,y,z); var d = Point(right,y,z);
-                    var e = Point(left,height,rear); var f = Point(right,height,rear);
-                    var g = Point(left,height,depth); var h = Point(right,height,depth);
-                    Face(a,c,g,e); Face(b,f,h,d); Face(c,d,h,g); Face(a,e,f,b);
-                    y = height;
-                    z = depth;
-                }
-                Rise(1.062f,z);
-                Rise(1.083f,11.169f);
-                Rise(1.114f,11.095f+lip);
-                Rise(1.132f,11.066f+lip);
-                for (int i=1; i<=16; i++)
-                {
-                    float angle = i*Mathf.PI/32f;
-                    Rise(1.566f-.434f*Mathf.Cos(angle),11.066f+lip-.364f*Mathf.Sin(angle));
-                }
-                // Pull the shoulder in below the door, then rise behind its
-                // rearmost face (z10.571) into the smokebox bearing.
-                Rise(1.660f,10.62f+lip);
-                Rise(1.719f,10.552f);
-                Rise(1.815f,10.540f);
-                Face(Point(left,y,rear),Point(left,y,z),Point(right,y,z),Point(right,y,rear));
-            }
-            foreach (float side in new[] { -1f, 1f })
-            {
-                float inner = side*TineInner, cheek = side*(TineInner+TineCheek);
-                float web = side*(TineOuter-TineCheek), outer = side*TineOuter;
-                Sweep(Mathf.Min(cheek,web),Mathf.Max(cheek,web),0f);
-                Sweep(Mathf.Min(inner,cheek),Mathf.Max(inner,cheek),.035f);
-                Sweep(Mathf.Min(web,outer),Mathf.Max(web,outer),.035f);
+                float inner = side*LegInner, outer = side*LegOuter;
+                Section(Mathf.Min(inner,outer),Mathf.Max(inner,outer),LegRear,LegFront,1.10f,1.62f);
+                // Caps and a foot like the bearing posts, and a knee under the head beam.
+                Section(Mathf.Min(inner,outer)-.01f,Mathf.Max(inner,outer)+.01f,LegRear-.01f,LegFront+.005f,1.10f,1.16f);
+                Section(Mathf.Min(inner,outer)-.01f,Mathf.Max(inner,outer)+.01f,LegRear-.01f,LegFront+.005f,1.57f,1.62f);
+                float knee = side*(LegInner-.10f);
+                Section(Mathf.Min(knee,inner),Mathf.Max(knee,inner),LegRear+.01f,LegFront-.01f,1.52f,1.62f,0f,0f);
             }
             // James, 15 Dec 2026: the pilot swings with the front engine, so the sole now bears on
             // a fixed wear plate over two shoes on the pilot centre box, like the boiler bearing.

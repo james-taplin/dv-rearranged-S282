@@ -175,7 +175,7 @@ namespace RearrangedS282
         // place maps a stock pump point to it; the port turns from facing right to facing forward).
         // Keep the stock drop to y1.80, run forward to z10.42 and across under the smokebox (clear
         // of the front engines on every articulated in the curve lab), then down beside the pump.
-        internal const float InletRunY = 1.80f, InletRunZ = 10.42f, InletDropX = .26f;
+        internal const float InletRunY = 1.80f, InletRunZ = 10.42f, InletDropX = .26f + AirLineJoiner.PumpShiftX;
         internal void MovePumpInlet(Func<Vector3, Vector3> place)
         {
             var line = islands.Single(group => group.Any(i => car[i].z > 10.08f && car[i].y < 1.80f));
@@ -203,7 +203,7 @@ namespace RearrangedS282
         // up to RunY on an inboard corridor (x.39..48, clear of the girder slab at |x|.385, the
         // body bracket at x.487 and every front engine in the curve lab), forward, then across
         // and down beside the pump at RiseX.
-        internal const float DeliveryCut = 9.12f, RunY = 1.745f, LowRunX = .41f, UpperRunX = .458f, RiseX = .30f;
+        internal const float DeliveryCut = 9.12f, RunY = 1.745f, LowRunX = .41f, UpperRunX = .458f, RiseX = .30f + AirLineJoiner.PumpShiftX;
         internal void MovePumpDelivery(Vector3 lowPort, Vector3 upperPort)
         {
             var line = new HashSet<int>();
