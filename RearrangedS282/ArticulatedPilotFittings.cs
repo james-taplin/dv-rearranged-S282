@@ -24,12 +24,14 @@ namespace RearrangedS282
         // The boiler handrails also end here, behind the smokebox front ring (z10.571).
         internal const float SmokeboxHookZ = 10.455f;
         // A second, smaller copy of the girder boiler bearing (ThreeCylinderBodyCut.SlabQuads and
-        // the front-engine shoes): fixed plate under the smokebox support, shoes on the centre box
-        // (seat at y1.026 after the pilot box edit). The plate clears the deck top (y1.039).
-        internal const float NoseShoeX = .12f, NoseShoeZ = 10.60f, NoseShoeWidth = .14f, NoseShoeLength = .16f;
-        internal const float NoseShoeBottom = 1.026f, NoseShoeTop = 1.041f;
-        internal const float NosePlateX = .42f, NosePlateRear = 10.33f, NosePlateFront = 10.77f;
-        internal const float NosePlateBottom = 1.045f, NosePlateTop = 1.065f;
+        // the front-engine shoes): shoes on the centre box (seat at y1.026 after the pilot box edit)
+        // under the front support's sole bar, which is the fixed wear plate (BodyLengthMesh
+        // BuildTrucklessGirder). James, 15 Dec 2026: the gear chest is back on the deck, its low
+        // bracket on the centre box from z10.543 up to y1.091, so the shoes stay behind it and the
+        // sole bar runs above it.
+        internal const float NoseShoeX = .12f, NoseShoeZ = 10.52f, NoseShoeWidth = .14f, NoseShoeLength = .03f;
+        internal const float NoseShoeBottom = 1.026f, NoseShoeTop = 1.093f;
+        internal const float SoleRear = 10.45f, SoleFront = 10.54f, SoleBottom = 1.095f, SoleTop = 1.13f, SoleX = .67f;
 
         // Front grab rail stations: the upright's straight run, the top run and its bend.
         private const float UprightZ = 10.93f, UprightTop = 2.40f, PostRing = 2.0f;

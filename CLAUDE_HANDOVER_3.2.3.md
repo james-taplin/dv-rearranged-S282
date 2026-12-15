@@ -1,3 +1,15 @@
+## 15 December 2026 - left compressor line, gear chest back on the pilot, sole bar as the wear plate (committed; built; packaged; installed; not pushed or published)
+
+James: lead the left (turned) pump to the left reservoir, the right pump to the right; restore the toolbox and lid to the pilot now that nothing clips that area.
+
+- AirLineRoute.LeadLeftPump: tees off the native s282a_air_pump_to_air_tank_l_pipe (which runs across in front of the left tank into the girder slab) at x-.43, outside the slab, then mirrors the right delivery: up to RunY 1.745, forward, out to x-RiseX and down to the left pump's low port (FitArticulatedPump returns it: the right port turned half a turn about (0, z10.25); Fat Fellow + BodyAdvance). Logged if the pipe is missing at the tee (LOD1 may have no separate left pipe). The left pump has no steam inlet.
+- Gear chest and lid: BodyLengthPresentation no longer hides the s282a_toolbox renderers or the lids on girder layouts; BindArticulatedPilot and BindPilotLids carry them with the front engine. The fixed toolbox islands in the body, coarse LOD and colliders are still left out (BodyLengthMesh.Resize), so the chest has no walkable collider of its own.
+- The long fixed nose plate (z10.33..10.77, y1.045..1.065) went through the chest (bottom y1.006 from z10.694; its low bracket on the centre box |x|<=.24, y1.022..1.091 from z10.543). Removed: the sole bar under the legs is now the wear plate (|x|<=.67, z10.45..10.54, y1.095..1.13, above the bracket); the legs start at y1.13; the shoes on the centre box are |x| .05..19, z10.505..10.535, y1.026..1.093 (NoseShoe constants).
+
+Checks: Stage 3 Release build/3.2.3-left-pump/bin, 0 warnings/errors (core 47C2C4B5...). Unity pilot rig passed, 25,925 checks over 15 layouts (shoe top 1.093; sole bar over the shoes; legs). The rig runs neither the air lines nor the toolbox, so both are first seen in game. Curve lab not run.
+
+Installed with DV closed: [ZIP](<build/3.2.3-left-pump/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 89750436884bf9e7b9544fa8b72cabd0c2c274eca0ff4dcd9c99c4d46428f199 (front-legs ZIP with both DLLs and one CHANGELOG line); before 44/44, after 44/44; Settings.xml unchanged (fbc3a856...).
+
 ## 15 December 2026 - articulated front support legs and twin compressors (committed; built; packaged; installed; not pushed or published)
 
 James: the two tines did not look right; replace them with a version of the mid boiler supports and wear plate, the compressors between the two legs, carried with the boiler; keep the squashed pump size and add a second pump turned to face the opposite way (two pumps for two tanks: the normal one to the right reservoir, the turned one to the left - the left line is still to come).

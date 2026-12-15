@@ -119,27 +119,23 @@ namespace RearrangedS282
             // legs, where the twin diagonal stays to the saddle used to run, so they are omitted.
             // James, 15 Dec 2026: the front support is a copy of the boiler bearing between the
             // engines (ArticulatedFrameClipper.FitJoints): two legs under a head beam, standing on a
-            // sole bar over the fixed wear plate below, with the two compressors between them
+            // sole bar that is the fixed wear plate over two shoes on the pilot centre box, with the two compressors between them
             // (AirLineJoiner.FitArticulatedPump). The head beam runs into the smokebox seat (the
             // smokebox underside is y1.75 at |x|.35, 1.80 at .47); the legs stand ahead of the
             // pumps (to z10.443) and the inlet run (z10.42), behind the swinging toolbox (z10.543).
             Section(-LegOuter,LegOuter,LegRear,LegFront,1.62f,1.76f);
-            Section(-LegOuter-.02f,LegOuter+.02f,LegRear-.015f,LegFront+.005f,1.065f,1.10f);
+            Section(-ArticulatedPilotFittings.SoleX,ArticulatedPilotFittings.SoleX,ArticulatedPilotFittings.SoleRear,
+                ArticulatedPilotFittings.SoleFront,ArticulatedPilotFittings.SoleBottom,ArticulatedPilotFittings.SoleTop);
             foreach (float side in new[] { -1f, 1f })
             {
                 float inner = side*LegInner, outer = side*LegOuter;
-                Section(Mathf.Min(inner,outer),Mathf.Max(inner,outer),LegRear,LegFront,1.10f,1.62f);
+                Section(Mathf.Min(inner,outer),Mathf.Max(inner,outer),LegRear,LegFront,1.13f,1.62f);
                 // Caps and a foot like the bearing posts, and a knee under the head beam.
-                Section(Mathf.Min(inner,outer)-.01f,Mathf.Max(inner,outer)+.01f,LegRear-.01f,LegFront+.005f,1.10f,1.16f);
+                Section(Mathf.Min(inner,outer)-.01f,Mathf.Max(inner,outer)+.01f,LegRear-.01f,LegFront+.005f,1.13f,1.19f);
                 Section(Mathf.Min(inner,outer)-.01f,Mathf.Max(inner,outer)+.01f,LegRear-.01f,LegFront+.005f,1.57f,1.62f);
                 float knee = side*(LegInner-.10f);
                 Section(Mathf.Min(knee,inner),Mathf.Max(knee,inner),LegRear+.01f,LegFront-.01f,1.52f,1.62f,0f,0f);
             }
-            // James, 15 Dec 2026: the pilot swings with the front engine, so the sole now bears on
-            // a fixed wear plate over two shoes on the pilot centre box, like the boiler bearing.
-            Section(-ArticulatedPilotFittings.NosePlateX,ArticulatedPilotFittings.NosePlateX,
-                ArticulatedPilotFittings.NosePlateRear,ArticulatedPilotFittings.NosePlateFront,
-                ArticulatedPilotFittings.NosePlateBottom,ArticulatedPilotFittings.NosePlateTop);
             mesh.Clear();
             mesh.SetVertices(points);
             mesh.SetNormals(normals);

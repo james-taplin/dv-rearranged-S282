@@ -259,6 +259,32 @@ namespace RearrangedS282
             }, upperRadius * 1.03f, sample, sub);
         }
 
+        // James, 15 Dec 2026: the left pump (AirLineJoiner.AddTurnedPump, ports facing left) feeds
+        // the left reservoir. The native pump-to-left-tank pipe runs across in front of that tank
+        // (x-.848..-.147, y1.71..1.89, z8.88..9.04) into the girder slab (|x| .385). Tee off it at
+        // TeeX, outside the slab, and mirror the right delivery: up to RunY, forward, out and down
+        // beside the pump to its port.
+        internal const float TeeX = -.43f;
+        internal bool LeadLeftPump(Vector3 port)
+        {
+            var near = Enumerable.Range(0, car.Length).Where(i => Mathf.Abs(car[i].x - TeeX) < .03f).ToList();
+            if (near.Count < 3) return false;
+            Box(car, near, out var min, out var max);
+            var tee = (min + max) * .5f;
+            float radius = Mathf.Clamp(Mathf.Min(max.y - min.y, max.z - min.z) * .5f, .012f, .024f);
+            var set = new HashSet<int>(near);
+            int sub = Array.FindIndex(Faces, f => f.Any(set.Contains));
+            if (sub < 0) return false;
+            float x = TeeX, rise = -RiseX, start = Mathf.Max(tee.z, max.z - radius);
+            Tube(new[] {
+                new Vector3(x, tee.y, tee.z), new Vector3(x, tee.y, start + .10f),
+                new Vector3(x, RunY, start + .10f), new Vector3(x, RunY, port.z),
+                new Vector3(rise, RunY, port.z), new Vector3(rise, port.y, port.z),
+                port + Vector3.right * .012f
+            }, radius * 1.03f, near[0], sub);
+            return true;
+        }
+
         // Drop everything of the line forward of z = cut, splitting the triangles that cross it.
         private bool Cut(HashSet<int> line, float cut, out Vector3 centre, out float radius, out int submesh, bool downward = false, List<Vector3> section = null)
         {

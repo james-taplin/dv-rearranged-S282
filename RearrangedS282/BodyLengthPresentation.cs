@@ -199,14 +199,10 @@ namespace RearrangedS282
         {
             if(arrangement!=layout.Arrangement)throw new InvalidOperationException("Body recipe changed during conversion.");
 #if B99_TURBINE_TRIAL
-            bool girderChest = WheelArrangement.UsesArticulatedGirder(layout.Arrangement) &&
-                               !WheelArrangement.UsesTrucklessGirder(layout.Arrangement);
-            if (girderChest)
-            {
-                var lids = new ThreeCylinderFrontSteps.Result();
-                restore.Add(lids.Restore);
-                ThreeCylinderFrontSteps.HideToolboxLids(car, lids);
-            }
+            // James, 15 Dec 2026: the front support legs stand behind the gear chest (z10.543), so the
+            // chest and its lid stay on the pilot deck again, carried with the front engine
+            // (WheelRearranger.BindArticulatedPilot and BindPilotLids). The fixed copies in the
+            // body, coarse LOD and colliders are still left out (BodyLengthMesh.Resize).
 #endif
             foreach(int lod in new[]{0,1})
             {
@@ -216,14 +212,6 @@ namespace RearrangedS282
                     Move(car,root.Find(name),layout.RearShift);
                 Move(car,root.Find("s282a_whistle"),layout.WhistleSectionShift);
 #if B99_TURBINE_TRIAL
-                if (girderChest)
-                    foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
-                    {
-                        if (!renderer.name.StartsWith("s282a_toolbox", StringComparison.Ordinal)) continue;
-                        bool enabled = renderer.enabled;
-                        restore.Add(() => { if (renderer != null) renderer.enabled = enabled; });
-                        renderer.enabled = false;
-                    }
                 if (WheelArrangement.IsFatFellow(layout.Arrangement))
                 {
                     // ResetBody has now placed the native fittings. Carry them

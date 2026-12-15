@@ -37,7 +37,7 @@ namespace RearrangedS282
                     var root = level != null ? level.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) : null;
                     if (root == null) continue;
                     var filters = root.GetComponentsInChildren<MeshFilter>(true);
-                    if (forwardPump) FitArticulatedPump(car, filters, result, advance);
+                    Vector3? leftPort = forwardPump ? FitArticulatedPump(car, filters, result, advance) : (Vector3?)null;
                     Source Read(string name) => ReadSource(car, filters.FirstOrDefault(f => f.name == name));
 
                     var rear = new Dictionary<float, Vector3>();
@@ -71,6 +71,8 @@ namespace RearrangedS282
                     {
                         var route = new AirLineRoute(left.Car, left.Triangles, sides);
                         route.JoinFrontPart(-1f, leftNose);
+                        if (leftPort is Vector3 port && !route.LeadLeftPump(port + Vector3.forward * advance))
+                            Main.Logger.Log("Air lines: no left pump pipe at the tee; the left pump is not connected.");
                         tubes += Show(left, route, result);
                     }
                 }
@@ -100,7 +102,8 @@ namespace RearrangedS282
 
         // advance: the boiler's forward move (Fat Fellow BodyAdvance). The pump, its lines and
         // reservoirs travel with it, so the fit works in stock stations behind that move.
-        private static void FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result, float advance)
+        // Returns the left pump's low delivery port (stock stations), for its line to the left reservoir.
+        private static Vector3 FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result, float advance)
         {
             var filter = filters.Single(f => f.name == "s282a_air_pump");
             var original = filter.sharedMesh;
@@ -168,6 +171,9 @@ namespace RearrangedS282
             var route = new AirLineRoute(inlet.Car, inlet.Triangles, 8);
             route.MovePumpInlet(Place);
             Show(inlet, route, result);
+            // The left pump is the right one turned half a turn about (0, PumpCentreZ).
+            var low = Place(new Vector3(.581f, 1.176f, 10.001f));
+            return new Vector3(-low.x, low.y, 2f * PumpCentreZ - low.z);
         }
 
         // The left pump: the fitted one turned half a turn about the vertical through (0, PumpCentreZ).
