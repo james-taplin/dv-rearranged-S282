@@ -144,6 +144,8 @@ namespace RearrangedS282
             wheel.gameObject.SetActive(true);
         }
 
+        private const float InspectionTruckFrameWidthScale = .89f;
+
         private Transform AddInspectionTruckFrame(Transform bogie, float halfWheelbase, float radius, float centreZ = 0f)
         {
             if (!Globals.G.Types.TryGetLivery("LocoS282B", out var tender) || tender.prefab == null)
@@ -153,7 +155,10 @@ namespace RearrangedS282
             var clone = Instantiate(frame, bogie, false);
             inspectionOwned.Add(clone.gameObject);
             clone.name = "[Rearranged Easy Rider bogie frame]";
-            clone.localScale = new Vector3(1f, radius / .456f, halfWheelbase / .995f);
+            // James, 15 Dec 2026: the tender frame sits outside tender axles that reach |x|1.216;
+            // these wheels stop at |x|.807..830. Narrowed so its side frames (inner |x|.913) meet
+            // them, 6 mm clear of the .807 tyre face.
+            clone.localScale = new Vector3(InspectionTruckFrameWidthScale, radius / .456f, halfWheelbase / .995f);
             // Centred between its axle pair (bogie-local z); the Easy Rider's sits on the pivot.
             clone.localPosition += Vector3.forward * centreZ;
             clone.gameObject.SetActive(true);

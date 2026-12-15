@@ -1,3 +1,12 @@
+## 15 December 2026 - two-axle carrying bogie frame narrowed to its wheels (committed; built; not installed, packaged, pushed or published)
+
+James (screenshots): a gap between the wheels and the frame on the two-axle carrying bogie; narrow the frame to meet the wheels.
+
+- Read from the game meshes: the borrowed tender frame's side frames start at |x|.913 over the wheel discs (bogie2_LOD0) and tender axle_LOD0 journals reach 1.216; the locomotive wheelsets stop at .807 (s282_wheels_front) and .830 (s282_wheels_rear).
+- WheelRearranger.EasyRider.AddInspectionTruckFrame: frame x scale 1 -> .89 (side frame inner .813). Applies to every user of the frame: Little Boy, Fat Fellow, Easy Rider and the x-x-4 trailing bogie option. Wheels, pivots and physics unchanged; frame and wheels already swing about one pin.
+
+Checks: Stage 3 Release build/3.2.3-narrow-bogie/bin, 0 warnings/errors. No rig or offline suite run; the fit is first seen in game.
+
 ## 15 December 2026 - articulated air lines: left pump connected, inlet clear of the cradle (committed; built; packaged; installed; not pushed or published)
 
 James: fix the air lines on all arrangements. Player.log on Little Boy said "no left pump pipe at the tee; the left pump is not connected", so the tandem rear pump had no line to the left reservoir.
