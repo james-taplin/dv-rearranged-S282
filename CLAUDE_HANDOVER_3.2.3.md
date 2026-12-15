@@ -1,4 +1,6 @@
-## 15 December 2026 - swinging pilot: split front steps, pilot posts and smokebox rail, nose shoes on a fixed plate (committed; built; not packaged, installed, pushed or published)
+## 15 December 2026 - swinging pilot: split front steps, pilot posts and smokebox rail, nose shoes on a fixed plate (committed; built; packaged; installed; not pushed or published)
+
+James authorised installation of 34dd8e76. [Installed ZIP](<build/3.2.3-pilot-split/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 4889b3963f722f7723ea8187ad8a6c3f2184f35fa40dc790c3cda509fb3d4239: the smokebox-pump archive (51529116...) with both DLLs from build/3.2.3-pilot-split/final replaced (core cb02f1bb..., MP 5f344a5a...) and one CHANGELOG line added for the divided steps, posts, smokebox rail and nose shoes. Installed with DV closed: before, all 44 files matched the smokebox-pump ZIP; after, all 44 match the new ZIP; Settings.xml unchanged (fbc3a856...). Not yet seen in game.
 
 James: with the pilot now on the front engine (0c1288aa), divide what ran from the deck to the fixed boiler instead of slicing everything above the pilot; keep the ladder colliders; reuse Codex's girder wear plate and shoes rather than inventing a new bearing.
 
