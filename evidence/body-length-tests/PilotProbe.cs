@@ -145,7 +145,9 @@ public static partial class BodyRecipeProbe
             if ((bool)Call("WheelArrangement", "UsesArticulatedGirder", id))
             {
                 var bb = UsedBounds(box.GetComponent<MeshFilter>().sharedMesh, box, car.transform);
-                Check(bb.max.y > 1.092f && bb.max.y < 1.094f, "Sole risers on the frame rails " + bb);
+                // No leading truck: one centre riser with a wide plate (top 1.118); otherwise rail risers (1.093).
+                float plateTop = (bool)Call("WheelArrangement", "UsesTrucklessGirder", id) ? 1.118f : 1.093f;
+                Check(bb.max.y > plateTop - .001f && bb.max.y < plateTop + .001f, "Sole risers " + id + " " + bb);
             }
             var contacts = car.interior.GetComponentsInChildren<MeshCollider>(true).Where(c => c.name == "[Pilot contact]").ToArray();
             Check(contacts.Length == 2 && contacts.All(c => c.sharedMesh != null && c.sharedMesh.vertexCount > 100), "Pilot contact pair");
@@ -183,6 +185,21 @@ public static partial class BodyRecipeProbe
                 Vector3[] Car(MeshFilter f) { var m = f.sharedMesh; var v = m.vertices; var w = car.transform.worldToLocalMatrix * f.transform.localToWorldMatrix; return m.triangles.Select(i => w.MultiplyPoint3x4(v[i])).ToArray(); }
                 var plate = Car(support).Where(p => p.y < 1.135f).ToArray();
                 var shoes = Car(boxFilter).Where(p => p.y > 1.03f).ToArray();
+                bool single = (bool)Call("WheelArrangement", "UsesTrucklessGirder", id);
+                if (single)
+                {
+                    // James, 15 Dec 2026: no leading truck - one centre leg (|x| <= .10) from a cradle under the
+                    // smokebox nose to a foot riding a wide plate (|x| .50) on a centre riser, no side legs.
+                    Check(plate.Length > 0 && shoes.Length > 0 && shoes.Min(p => p.z) <= plate.Min(p => p.z) + .001f && shoes.Max(p => p.z) >= plate.Max(p => p.z) &&
+                        shoes.Max(p => Mathf.Abs(p.x)) >= plate.Max(p => Mathf.Abs(p.x)) + .33f && plate.Min(p => p.y) - shoes.Max(p => p.y) < .005f,
+                        "Single support foot over the centre plate " + id);
+                    var centre = Car(support).Where(p => Mathf.Abs(p.x) < .101f && p.y > 1.15f && p.y < 1.63f).ToArray();
+                    Check(centre.Any(p => p.y < 1.17f) && centre.Any(p => p.y > 1.61f), "Single centre leg " + id);
+                    Check(!Car(support).Any(p => Mathf.Abs(p.x) > .53f && Mathf.Abs(p.x) < .66f && p.y > 1.2f && p.y < 1.6f), "No side legs " + id);
+                    Check(Car(support).Where(p => p.y > 1.12f).All(p => p.z < 10.62f), "No support over the nose " + id);
+                }
+                else
+                {
                 Check(plate.Length > 0 && shoes.Length > 0 && shoes.Min(p => p.z) < plate.Min(p => p.z) && shoes.Max(p => p.z) > plate.Max(p => p.z) &&
                     plate.Max(p => Mathf.Abs(p.x)) >= shoes.Max(p => Mathf.Abs(p.x)) && shoes.Min(p => p.x) < 0f && shoes.Max(p => p.x) > 0f &&
                     plate.Min(p => p.y) - shoes.Max(p => p.y) < .005f,
@@ -194,6 +211,7 @@ public static partial class BodyRecipeProbe
                 Check(new[] { -1f, 1f }.All(s => legs.Any(p => p.x * s > 0f && p.y < 1.14f) && legs.Any(p => p.x * s > 0f && p.y > 1.61f)),
                     "Front support legs " + id + " n" + legs.Length);
                 Check(Car(support).Where(p => p.y > 1.12f).All(p => p.z < (float)Get(layout, "BodyAdvance") + 10.6f), "No support over the nose " + id);
+                }
             }
             var hangingRest = hanging.ToDictionary(h => h, h => h.position);
             var boxRailRest = boxRail != null ? boxRail.position : Vector3.zero;

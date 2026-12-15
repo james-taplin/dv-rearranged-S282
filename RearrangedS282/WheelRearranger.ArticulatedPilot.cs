@@ -48,7 +48,8 @@ namespace RearrangedS282
             // James, 15 Dec 2026: the front support's fixed sole bar (BodyLengthMesh.BuildTrucklessGirder)
             // bears on wear plates raised on the frame rails (after the truck pivot, which reads the box).
             if (WheelArrangement.UsesArticulatedGirder(id) && box.GetComponent<MeshFilter>()?.sharedMesh is Mesh seat)
-                ArticulatedPilotFittings.AppendSoleRisers(seat, transform.worldToLocalMatrix * box.localToWorldMatrix, advance);
+                ArticulatedPilotFittings.AppendSoleRisers(seat, transform.worldToLocalMatrix * box.localToWorldMatrix, advance,
+                    WheelArrangement.UsesTrucklessGirder(id));
             foreach (var part in splitLoco.Cast<Transform>().Where(t => t.name == "s282a_steps_l" ||
                 t.name == "s282a_steps_r" ||
                 t.name.StartsWith("s282a_toolbox", StringComparison.Ordinal)).ToArray())

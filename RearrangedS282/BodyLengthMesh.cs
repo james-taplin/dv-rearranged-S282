@@ -42,7 +42,7 @@ namespace RearrangedS282
             if (!(rib || deck || saddle || brace)) return false;
             if (saddle)
             {
-                BuildTrucklessGirder(mesh, mirrored);
+                BuildTrucklessGirder(mesh, mirrored, !keepDeck);
                 return true;
             }
             var v = mesh.vertices;
@@ -74,7 +74,8 @@ namespace RearrangedS282
         // counterparts. Keep the original material slot and sample the plate finish.
         // The two front support legs (car metres): |x| span and z span.
         internal const float LegInner = .54f, LegOuter = .65f, LegRear = 10.47f, LegFront = 10.535f;
-        private static void BuildTrucklessGirder(Mesh mesh, bool mirrored)
+        // single: no leading truck (WheelArrangement.UsesTrucklessGirder): one centre support instead of two legs.
+        private static void BuildTrucklessGirder(Mesh mesh, bool mirrored, bool single)
         {
             int slots = mesh.subMeshCount;
             int slot = Enumerable.Range(0,slots).First(s => mesh.GetIndexCount(s)>0);
@@ -106,6 +107,17 @@ namespace RearrangedS282
                 Face(a,d,c,b); Face(e,f,g,h); Face(a,e,h,d);
                 Face(b,c,g,f); Face(a,b,f,e); Face(d,h,g,c);
             }
+            // A prism through a quad in x/y (counter-clockwise from +z), from z rear to front.
+            void Prism(Vector2[] q, float rear, float front)
+            {
+                float area = 0f;
+                for (int k = 0; k < 4; k++) area += q[k].x*q[(k+1)%4].y - q[(k+1)%4].x*q[k].y;
+                if (area < 0f) q = q.Reverse().ToArray();
+                Vector3 R(int k) => new Vector3(q[k].x,q[k].y,rear);
+                Vector3 F(int k) => new Vector3(q[k].x,q[k].y,front);
+                Face(R(0),R(3),R(2),R(1)); Face(F(0),F(1),F(2),F(3)); Face(R(0),F(0),F(3),R(3));
+                Face(R(1),R(2),F(2),F(1)); Face(R(0),R(1),F(1),F(0)); Face(R(3),F(3),F(2),R(2));
+            }
             // Pick up the sloping end of the existing longitudinal boiler slab.
             // Twin webs straddle the exhaust boss at z9.86. The pump is on +X.
             Section(-.355f,.355f,8.32f,9.57f,1.705f,1.89f);
@@ -123,6 +135,30 @@ namespace RearrangedS282
             // (AirLineJoiner.FitArticulatedPump). The head beam runs into the smokebox seat (the
             // smokebox underside is y1.75 at |x|.35, 1.80 at .47); the legs stand ahead of the
             // pumps (to z10.443) and the inlet run (z10.42), behind the swinging toolbox (z10.543).
+            if (single)
+            {
+                // James, 15 Dec 2026 (no leading truck): one sturdy support instead. A cradle under the
+                // smokebox nose (its front ring at z10.55, underside y1.754 on the centreline, 1.82 at
+                // |x|.3..45, higher outboard), one centre leg down to a foot over the wear plate on the
+                // pilot's centre riser (ArticulatedPilotFittings.AppendSoleRisers), and two beams from
+                // the cradle's outer ends down to the leg. All ahead of the pump (to z10.443).
+                const float rear = ArticulatedPilotFittings.CradleRear, front = ArticulatedPilotFittings.CradleFront;
+                Section(-.30f,.30f,rear,front,1.62f,1.78f);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Section(Mathf.Min(side*.30f,side*.46f),Mathf.Max(side*.30f,side*.46f),rear,front,1.64f,1.84f);
+                    Section(Mathf.Min(side*.46f,side*.62f),Mathf.Max(side*.46f,side*.62f),rear,front,1.68f,1.88f);
+                    float x = ArticulatedPilotFittings.MainLegX;
+                    Prism(new[] { new Vector2(side*x,1.24f), new Vector2(side*.62f,1.70f), new Vector2(side*.48f,1.70f), new Vector2(side*x,1.40f) },
+                        rear + .02f, front - .01f);
+                }
+                float legX = ArticulatedPilotFittings.MainLegX;
+                Section(-legX,legX,ArticulatedPilotFittings.MainLegRear,ArticulatedPilotFittings.MainLegFront,ArticulatedPilotFittings.FootTop,1.62f);
+                Section(-ArticulatedPilotFittings.FootX,ArticulatedPilotFittings.FootX,ArticulatedPilotFittings.FootRear,
+                    ArticulatedPilotFittings.FootFront,ArticulatedPilotFittings.FootBottom,ArticulatedPilotFittings.FootTop);
+            }
+            else
+            {
             Section(-LegOuter,LegOuter,LegRear,LegFront,1.62f,1.76f);
             Section(-ArticulatedPilotFittings.SoleX,ArticulatedPilotFittings.SoleX,ArticulatedPilotFittings.SoleRear,
                 ArticulatedPilotFittings.SoleFront,ArticulatedPilotFittings.SoleBottom,ArticulatedPilotFittings.SoleTop);
@@ -135,6 +171,7 @@ namespace RearrangedS282
                 Section(Mathf.Min(inner,outer)-.01f,Mathf.Max(inner,outer)+.01f,LegRear-.01f,LegFront+.005f,1.57f,1.62f);
                 float knee = side*(LegInner-.10f);
                 Section(Mathf.Min(knee,inner),Mathf.Max(knee,inner),LegRear+.01f,LegFront-.01f,1.52f,1.62f,0f,0f);
+            }
             }
             mesh.Clear();
             mesh.SetVertices(points);

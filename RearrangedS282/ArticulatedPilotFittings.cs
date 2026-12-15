@@ -33,6 +33,15 @@ namespace RearrangedS282
         internal const float RiserInner = .45f, RiserOuter = .60f, RiserFootRear = 10.36f, RiserFootFront = 10.63f;
         internal const float RiserHeadRear = 10.44f, RiserHeadFront = 10.55f, RiserTop = 1.075f;
         internal const float RiserPlateInner = .43f, RiserPlateOuter = .62f, RiserPlateTop = 1.093f;
+        // James, 15 Dec 2026, no leading truck (BodyLengthMesh.BuildTrucklessGirder single): one centre
+        // support whose foot rides a wide wear plate on a riser on the pilot centre box (|x| <= .219,
+        // top y1.026, from z10.505; the gear chest is hidden on these layouts). The plate is wide
+        // enough for the front engine's swing (~.34 m at the nose) and starts behind the pump.
+        internal const float CradleRear = 10.44f, CradleFront = 10.56f, MainLegX = .10f, MainLegRear = 10.50f, MainLegFront = 10.59f;
+        internal const float FootX = .16f, FootRear = 10.49f, FootFront = 10.61f, FootBottom = 1.12f, FootTop = 1.16f;
+        internal const float CentreRiserX = .20f, CentreRiserFootRear = 10.51f, CentreRiserFootFront = 10.70f;
+        internal const float CentreRiserHeadRear = 10.53f, CentreRiserHeadFront = 10.64f, CentreBoxTop = 1.026f, CentreRiserTop = 1.098f;
+        internal const float CentrePlateX = .50f, CentrePlateRear = 10.49f, CentrePlateFront = 10.70f, CentrePlateTop = 1.118f;
         internal const float SoleRear = 10.45f, SoleFront = 10.54f, SoleBottom = 1.095f, SoleTop = 1.13f, SoleX = .67f;
 
         // Front grab rail stations: the upright's straight run, the top run and its bend.
@@ -105,11 +114,24 @@ namespace RearrangedS282
             island.Max(i => b.Car[i].y) - island.Min(i => b.Car[i].y) > 1f;
 
         // The sole risers and their wear plates, in car metres (advance: the Fat Fellow's nose).
-        internal static void AppendSoleRisers(Mesh mesh, Matrix4x4 toCar, float advance)
+        // single: no leading truck, one centre riser and wide plate under the single support.
+        internal static void AppendSoleRisers(Mesh mesh, Matrix4x4 toCar, float advance, bool single = false)
         {
             var b = new Builder(mesh, toCar, mesh.name);
             foreach (var island in b.Islands()) b.CopyIsland(island);
-            foreach (float side in new[] { -1f, 1f })
+            if (single)
+            {
+                float x = CentreRiserX;
+                b.Block(new[]
+                {
+                    new Vector3(-x, CentreBoxTop, CentreRiserFootRear + advance), new Vector3(x, CentreBoxTop, CentreRiserFootRear + advance),
+                    new Vector3(-x, CentreRiserTop, CentreRiserHeadRear + advance), new Vector3(x, CentreRiserTop, CentreRiserHeadRear + advance),
+                    new Vector3(-x, CentreBoxTop, CentreRiserFootFront + advance), new Vector3(x, CentreBoxTop, CentreRiserFootFront + advance),
+                    new Vector3(-x, CentreRiserTop, CentreRiserHeadFront + advance), new Vector3(x, CentreRiserTop, CentreRiserHeadFront + advance),
+                });
+                b.Box(new Vector3(-CentrePlateX, CentreRiserTop, CentrePlateRear + advance), new Vector3(CentrePlateX, CentrePlateTop, CentrePlateFront + advance));
+            }
+            else foreach (float side in new[] { -1f, 1f })
             {
                 float lo = Mathf.Min(side * RiserInner, side * RiserOuter), hi = Mathf.Max(side * RiserInner, side * RiserOuter);
                 float pl = Mathf.Min(side * RiserPlateInner, side * RiserPlateOuter), ph = Mathf.Max(side * RiserPlateInner, side * RiserPlateOuter);
