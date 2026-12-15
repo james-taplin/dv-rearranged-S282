@@ -180,7 +180,7 @@ namespace RearrangedS282
         // web that reaches out into the frame rail's inner face (|x| .403, top y.915), with a cap over
         // the hanger and a strap under it. Where the bracket stands over the mid bearing's cross bar
         // (y.87..1.01, |x| <= .495) the cheek lands on the bar instead. Outboard of the cheek the
-        // bracket keeps inside |x| .255 above the foot, clear of the bearing posts (|x| >= .26).
+        // bracket keeps inside |x| .255 above the foot, clear of the bearing pedestals (|x| >= .405).
         internal const float HangerCheekInner = .175f, HangerCheekOuter = .20f, HangerClampOuter = .255f,
             HangerPlate = .03f, HangerLap = .012f, HangerFootBottom = .865f, HangerFootTop = .905f, HangerFootOuter = .413f,
             BearingBarTop = 1.01f;

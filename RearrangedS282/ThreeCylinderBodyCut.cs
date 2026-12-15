@@ -207,15 +207,20 @@ namespace RearrangedS282
                 new Vector3(0f, -SlabSlope, SlabTop - SlabBottom).normalized);
             if (bearingZ.HasValue)
             {
-                // Fixed wear plate. Its top is seated inside the slab, the shoes
-                // on the moving front frame run against its underside at y 1.66.
-                float a = bearingZ.Value - .36f, b = bearingZ.Value + .36f;
-                const float x = .51f, y = 1.66f, top = SlabBottom;
-                Quad(P(-x,y,a), P(x,y,a), P(x,y,b), P(-x,y,b), Vector3.down);
-                foreach (float side in new[] { -x, x })
-                    Quad(P(side,y,a), P(side,top,a), P(side,top,b), P(side,y,b), Vector3.right * Math.Sign(side));
-                foreach (float end in new[] { a, b })
-                    Quad(P(-x,y,end), P(-x,top,end), P(x,top,end), P(x,y,end), end == a ? Vector3.back : Vector3.forward);
+                // Two short boiler legs, seated in the slab. They rest on the wear plate
+                // that the moving front frame carries on its pedestals
+                // (ArticulatedFrameClipper.FitJoints) and slide on it as the engine swings.
+                float a = bearingZ.Value - .07f, b = bearingZ.Value + .07f;
+                float y = ArticulatedFrameClipper.BearingPlateTop, top = SlabBottom;
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    float i = s * .415f, o = s * .485f;
+                    Quad(P(i,y,a), P(o,y,a), P(o,y,b), P(i,y,b), Vector3.down);
+                    foreach (float side in new[] { i, o })
+                        Quad(P(side,y,a), P(side,top,a), P(side,top,b), P(side,y,b), Vector3.right * Math.Sign(side - (i + o) * .5f));
+                    foreach (float end in new[] { a, b })
+                        Quad(P(i,y,end), P(i,top,end), P(o,top,end), P(o,y,end), end == a ? Vector3.back : Vector3.forward);
+                }
             }
             return quads;
         }

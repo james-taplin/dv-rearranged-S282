@@ -829,6 +829,10 @@ namespace RearrangedS282
                 keepForward ? " articulated front" : " articulated rear");
         }
 
+        // Mid boiler bearing wear plate on the front engine's pedestals (FitJoints); the boiler's
+        // legs (ThreeCylinderBodyCut.SlabQuads) rest on its top.
+        internal const float BearingPlateBottom = 1.63f, BearingPlateTop = 1.665f;
+
 #if B99_TURBINE_TRIAL
         // The LMS bar frames are open at the pilot end. Terminate both inside
         // a closed transverse beam below the fixed centre box (bottom y .852).
@@ -977,16 +981,30 @@ namespace RearrangedS282
                 }
                 if (fork) Hinge(pins[piece-1],true);
                 if (tongue) Hinge(pins[piece],false);
-                if (piece != 0) return;
-                // Leave a clear 520 mm centre passage for the swinging receiver.
-                Box(0f,.94f,bearingZ,.99f,.14f,.23f);
-                foreach (float x in new[] { -.32f,.32f })
+                // Six faces of a block whose x/y extents are fixed and whose z half-length runs from
+                // bottom to top (a tapered pedestal when they differ); outward by Face's cross product.
+                void Block(float x0, float x1, float y0, float y1, float bottomHalf, float topHalf)
                 {
-                    Box(x,1.305f,bearingZ,.12f,.61f,.16f);
-                    Box(x,1.04f,bearingZ,.15f,.08f,.19f);
-                    Box(x,1.57f,bearingZ,.14f,.07f,.18f);
-                    Box(x,1.63f,bearingZ,.14f,.06f,.19f);
+                    Vector3 C(int ix, int iy, int iz) => new Vector3(ix == 0 ? x0 : x1, iy == 0 ? y0 : y1,
+                        bearingZ + (iz == 0 ? -1f : 1f) * (iy == 0 ? bottomHalf : topHalf));
+                    Face(C(0,0,0),C(0,0,1),C(0,1,1),C(0,1,0)); Face(C(1,0,0),C(1,1,0),C(1,1,1),C(1,0,1));
+                    Face(C(0,0,0),C(1,0,0),C(1,0,1),C(0,0,1)); Face(C(0,1,0),C(0,1,1),C(1,1,1),C(1,1,0));
+                    Face(C(0,0,0),C(0,1,0),C(1,1,0),C(1,0,0)); Face(C(0,0,1),C(1,0,1),C(1,1,1),C(0,1,1));
                 }
+                if (piece != 0) return;
+                // Leave a clear 520 mm centre passage for the swinging receiver. The cross bar
+                // ties the rails and carries the spring hanger brackets beside it.
+                Box(0f,.94f,bearingZ,.99f,.14f,.23f);
+                // James, 15 Dec 2026: the old posts at |x|.32 rose through the inboard spring
+                // hangers. Each side now has a tapered pedestal on the frame rail in the channel
+                // between the hangers (|x| <= .37) and the outer springs (|x| >= .52). In that band
+                // the spring units only reach .064 m from their own axle. A wear plate runs across
+                // the pedestal tops, clear above the spring units (top y1.623). The boiler's two
+                // short legs (ThreeCylinderBodyCut, |x| .415..485) rest on it. Its |x| .56 and
+                // z +-.15 cover their travel as the engine swings (about 6 cm at R100).
+                foreach (float s in new[] { -1f,1f })
+                    Block(Math.Min(s * .405f, s * .50f), Math.Max(s * .405f, s * .50f), .905f, BearingPlateBottom, .20f, .13f);
+                Block(-.56f, .56f, BearingPlateBottom, BearingPlateTop, .15f, .15f);
             }, " articulated bearings");
         }
 

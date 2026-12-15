@@ -1,3 +1,30 @@
+## 15 December 2026 - mid boiler bearing on pedestals, and the UMM cache trap (committed; built; packaged; installed; not pushed or published)
+
+James found that Fat Fellow and the 2882 still showed the long spring plates and the loose compressor cradle.
+
+**Cause: stale UMM cache.** Unity Mod Manager loads `Mods\RearrangedS282\RearrangedS282.dll.<n>.cache`. Its decompiled loader sets n = hash(DLL LastWriteTimeUtc + mod version + UMM version).
+- The cradle-trim and hanger-brackets ZIPs were repacked in Python with the old ZipInfo. The new DLL therefore kept the pump-cradle build's 13:40 date.
+- On the unchanged version 3.2.3, UMM went on loading the pump-cradle code (3D9AC679) for every arrangement.
+- So neither of those builds ever ran in game. The 13:58 structural test also ran on 3D9AC679.
+- Fixed in the install: the stale cache was deleted and the DLLs touched.
+- New `Package.Iteration.ps1` repackages an iteration build. Each DLL entry takes its build file's own time, and the script refuses a DLL that is not newer than the previous package's.
+- End users are not affected by a normal release. A new version or a fresh build time changes n, and UMM then deletes old caches itself.
+
+**Mid boiler bearing (every articulated; James's design and sketch).** The old posts at |x| .32 rose through the inboard spring hangers.
+- FitJoints (front engine) now builds:
+  - a tapered pedestal on each frame rail: |x| .405..50, y .905..1.63, z bearing +-.20 at the rail and +-.13 at the top;
+  - a wear plate across both pedestal tops: |x| <= .56, y1.63..1.665 (ArticulatedFrameClipper.BearingPlateBottom/Top), z +-.15;
+  - the cross bar, kept for the on-bar hanger brackets.
+- The pedestals sit in the channel between the hangers (|x| <= .37) and the outer springs (|x| >= .52). In that band the native spring units reach only .064 m from their own axle, so the pedestals clear the springs whatever the axle spacing. The plate clears the spring tops (y1.623).
+- ThreeCylinderBodyCut.SlabQuads: the boiler's wide wear plate is replaced by two short boiler legs (|x| .415..485, z +-.07) from the slab bottom (1.70) down to the plate top. The plate's width covers about 6 cm of swing at R100.
+- James accepts some clipping of the inboard pipes.
+- Offline render and solid check (scratchpad pedrender.py, renders in build/3.2.3-bearing-pedestals/renders): every block is closed with positive volume, and there are no spring-unit vertices inside them at native stations.
+
+Checks on build/3.2.3-bearing-pedestals (core A6242B23):
+- Unity pilot rig: 25,973 checks.
+- All 12 offline suites pass, including AirLines and ArticulatedPipework.
+- Not yet seen in game. The first in-game log line should read "spring hanger brackets", not "inner spring frame".
+
 ## 15 December 2026 - spring hanger clamps footed on the frame (committed; built; packaged; installed; not pushed or published)
 
 James (renders): the clamps looked like they were floating; they should reach down to the frame.
