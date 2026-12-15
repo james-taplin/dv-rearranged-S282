@@ -41,8 +41,9 @@ namespace RearrangedS282
                     if (WheelArrangement.IsFatFellow(layout.Arrangement) || WheelArrangement.UsesArticulatedGirder(layout.Arrangement))
                     {
                         // Leading trucks keep their native deck, steps and handrails.
+                        // The Fat Fellow's pilot moves forward, so its tubes are fitted too.
                         string[] pilot = lod == 1 ? new[] { "s282a_pilot" } :
-                            WheelArrangement.UsesArticulatedGirder(layout.Arrangement) ? new[] { "s282a_pilot_frame" } :
+                            !WheelArrangement.IsFatFellow(layout.Arrangement) ? new[] { "s282a_pilot_frame" } :
                             new[] { "s282a_pilot_frame", "s282a_pilot_tubes" };
                         foreach (string name in pilot)
                         {

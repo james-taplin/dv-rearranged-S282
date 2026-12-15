@@ -23,7 +23,7 @@ namespace RearrangedS282
             internal int[][] Triangles;
         }
 
-        internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes, bool forwardPump = false)
+        internal static ThreeCylinderBodyCut.Result Apply(TrainCar car, out int tubes, bool forwardPump = false, float advance = 0f)
         {
             var result = new ThreeCylinderBodyCut.Result();
             tubes = 0;
@@ -37,7 +37,7 @@ namespace RearrangedS282
                     var root = level != null ? level.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("s282a_split_body", StringComparison.Ordinal)) : null;
                     if (root == null) continue;
                     var filters = root.GetComponentsInChildren<MeshFilter>(true);
-                    if (forwardPump) FitArticulatedPump(car, filters, result);
+                    if (forwardPump) FitArticulatedPump(car, filters, result, advance);
                     Source Read(string name) => ReadSource(car, filters.FirstOrDefault(f => f.name == name));
 
                     var rear = new Dictionary<float, Vector3>();
@@ -92,11 +92,13 @@ namespace RearrangedS282
         internal const float PumpDrumX = .569f, PumpDrumZ = 10.175f, PumpCentreZ = 10.25f;
         internal const float PumpTop = 1.675f, PumpBottom = 1.10f, PumpFootX = .30f;
 
-        private static void FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result)
+        // advance: the boiler's forward move (Fat Fellow BodyAdvance). The pump, its lines and
+        // reservoirs travel with it, so the fit works in stock stations behind that move.
+        private static void FitArticulatedPump(TrainCar car, MeshFilter[] filters, ThreeCylinderBodyCut.Result result, float advance)
         {
             var filter = filters.Single(f => f.name == "s282a_air_pump");
             var original = filter.sharedMesh;
-            var toCar = car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            var toCar = Matrix4x4.Translate(Vector3.back * advance) * car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
             var local = toCar.inverse;
             var copy = Object.Instantiate(original);
             result.Add(() => { if (filter != null && filter.sharedMesh == copy) filter.sharedMesh = original; Object.Destroy(copy); });
@@ -148,13 +150,13 @@ namespace RearrangedS282
 
             // The stock delivery runs leave the pump rear at z10.0 (low run centre x.581 y1.176,
             // upper run x.656 y1.602); turned, both ports face right.
-            var delivery = ReadSource(car, filters.Single(f => f.name == Output), includeHidden: true);
+            var delivery = ReadSource(car, filters.Single(f => f.name == Output), includeHidden: true, advance: advance);
             if (delivery == null) throw new InvalidOperationException("Missing compressor delivery mesh.");
             var lines = new AirLineRoute(delivery.Car, delivery.Triangles, 8);
             lines.MovePumpDelivery(Place(new Vector3(.581f, 1.176f, 10.001f)), Place(new Vector3(.656f, 1.602f, 10.003f)));
             Show(delivery, lines, result);
 
-            var inlet = ReadSource(car, filters.Single(f => f.name == "s282a_air_pump_input_pipe"), includeHidden: true);
+            var inlet = ReadSource(car, filters.Single(f => f.name == "s282a_air_pump_input_pipe"), includeHidden: true, advance: advance);
             if (inlet == null) throw new InvalidOperationException("Missing compressor inlet mesh.");
             var route = new AirLineRoute(inlet.Car, inlet.Triangles, 8);
             route.MovePumpInlet(Place);
@@ -162,7 +164,7 @@ namespace RearrangedS282
         }
 
         // Null for a part that is absent or not drawn.
-        private static Source ReadSource(TrainCar car, MeshFilter filter, bool includeHidden = false)
+        private static Source ReadSource(TrainCar car, MeshFilter filter, bool includeHidden = false, float advance = 0f)
         {
             if (filter == null || (!includeHidden && !filter.gameObject.activeSelf) || filter.sharedMesh == null) return null;
             var renderer = filter.GetComponent<Renderer>();
@@ -174,7 +176,7 @@ namespace RearrangedS282
                 return null;
             }
             source.Readable = source.Original;
-            source.ToCar = car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            source.ToCar = Matrix4x4.Translate(Vector3.back * advance) * car.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
             var vertices = source.Readable.vertices;
             for (int i = 0; i < vertices.Length; i++) vertices[i] = source.ToCar.MultiplyPoint3x4(vertices[i]);
             source.Car = vertices;
@@ -264,7 +266,7 @@ namespace RearrangedS282
             SuspendAirLines();
             try
             {
-                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesArticulatedGirder((int)currentWA));
+                airLines = AirLineJoiner.Apply(loco, out int tubes, WheelArrangement.UsesArticulatedGirder((int)currentWA), BodyLayout?.BodyAdvance ?? 0f);
                 if (tubes > 0) Main.Logger.Log($"Air lines: {tubes} tube(s) run to the reservoir ends across both detail levels.");
             }
             catch (Exception ex) { Main.Logger.LogException("Air lines could not be joined to the reservoirs", ex); }

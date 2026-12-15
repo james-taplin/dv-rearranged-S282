@@ -49,6 +49,27 @@ namespace RearrangedS282
                 car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement == (int)WheelArrangementType.s686Turbine;
 #endif
             owner.Scan();
+            owner.WatchWindows();
+        }
+        // James, 15 Dec 2026: the cab glass turned white again after Fat Fellow -> 0-6-6-0.
+        // Record, on each cab entry, where the window grab pass parts are against the cab.
+        private DV.VFX.WindowDropletsGrabPass grabPass;private float lastWindowLog=-100f;
+        private void WatchWindows()
+        {
+            if(grabPass!=null||car==null)return;
+            grabPass=car.GetComponentInChildren<DV.VFX.WindowDropletsGrabPass>(true);
+            if(grabPass?.trigger!=null)grabPass.trigger.OnMainCameraEnter+=LogWindows;
+        }
+        private void LogWindows()
+        {
+            if(car==null||grabPass==null||Time.realtimeSinceStartup-lastWindowLog<10f)return;
+            lastWindowLog=Time.realtimeSinceStartup;
+            string Z(Transform t)=>t==null?"missing":car.transform.InverseTransformPoint(t.position).z.ToString("F3")+(t.gameObject.activeInHierarchy?"":" (inactive)");
+            var lod=car.transform.Find("[interior LOD]");
+            int shown=lod==null?0:lod.GetComponentsInChildren<Renderer>(true).Count(r=>r.enabled&&r.gameObject.activeInHierarchy);
+            Main.Logger.Log($"Cab windows on {car.ID}: shift {shift:F3}; trigger z {Z(grabPass.trigger.transform)}, grab pass renderer z {Z(grabPass.grabPassHackRenderer?.transform)}, "+
+                $"interior z {Z(car.loadedInterior?.transform)}, glass z {Z(car.transform.Find("LocoS282A_Body/Static_LOD0/s282_glass"))}; "+
+                $"{grabPass.windows.Count} window(s), camera inside {grabPass.trigger.IsMainCameraInside}, interior LOD renderers shown {shown}.");
         }
         internal static bool Owns(TrainCar car,Transform part)
         {var owner=car.GetComponent<BodyLengthCab>();return owner!=null&&owner.owned.Any(t=>t!=null&&(t==part||part.IsChildOf(t)));}
@@ -174,7 +195,7 @@ namespace RearrangedS282
             if(toolboxShift!=0f)Move(root.Find("Interactables/Toolbox"),toolboxShift);
         }
         private void OnDestroy()
-        {RestorePoses();if(car!=null){car.InteriorLoaded-=Loaded;car.ExternalInteractableLoaded-=Loaded;car.OnCarAboutToBeDestroyed-=RestorePoses;}}
+        {RestorePoses();if(grabPass?.trigger!=null)grabPass.trigger.OnMainCameraEnter-=LogWindows;if(car!=null){car.InteriorLoaded-=Loaded;car.ExternalInteractableLoaded-=Loaded;car.OnCarAboutToBeDestroyed-=RestorePoses;}}
     }
 }
 #endif

@@ -73,8 +73,9 @@ namespace RearrangedS282
 
 	public static class WheelArrangement
 	{
-		internal static bool UsesArticulatedGirder(int id) =>
-			IsArticulatedId(id) && id != (int)WheelArrangementType.s4664LittleBoy && !IsFatFellow(id);
+		// James, 15 Dec 2026: the Little Boy and Fat Fellow take the girder package as well
+		// (the Fat Fellow's nose fittings travel with its smokebox, BodyAdvance).
+		internal static bool UsesArticulatedGirder(int id) => IsArticulatedId(id);
 
 		internal static bool UsesTrucklessGirder(int id) =>
 			id == (int)WheelArrangementType.s0660 || id == (int)WheelArrangementType.s08880 ||

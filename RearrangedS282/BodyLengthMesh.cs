@@ -72,6 +72,8 @@ namespace RearrangedS282
 
         // Replace the entire saddle island, including its player/item and camera
         // counterparts. Keep the original material slot and sample the plate finish.
+        // The two girder tines (car metres, |x|): web between the cheeks, cheeks proud by the lip.
+        internal const float TineInner = .20f, TineOuter = .345f, TineCheek = .03f;
         private static void BuildTrucklessGirder(Mesh mesh, bool mirrored)
         {
             int slots = mesh.subMeshCount;
@@ -115,10 +117,19 @@ namespace RearrangedS282
             Section(-.353f,.23f,10.16f,10.20f,1.68f,1.88f);
             // Preserve the pump seat. Sweep a recessed web and two raised
             // cheeks from the pilot foot around the radius to the crown.
-            Section(-.23f,.23f,10.49f,10.525f,1.08f,1.785f);
             // James, 15 Dec 2026: the compressor now hangs from this seat between the exhaust
             // and the upright (AirLineJoiner.FitArticulatedPump), where the twin diagonal stays
             // from the back of the upright to the saddle used to run, so they are omitted.
+            // James, 15 Dec 2026: the girder is two strong tines rather than one central web,
+            // each a full L from the nose plate up to a crosshead under the smokebox front.
+            // A gusset behind each tine's top corner braces it; it stays behind the compressor
+            // (to z10.47, y1.675) and ahead of the steam inlet's cross run (z10.42).
+            Section(-TineOuter,TineOuter,10.50f,10.56f,1.76f,1.86f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float a = side*(TineInner+TineCheek), b = side*(TineOuter-TineCheek);
+                Section(Mathf.Min(a,b)+.01f,Mathf.Max(a,b)-.01f,10.455f,10.52f,1.80f,1.86f,0f,.30f);
+            }
             void Sweep(float left, float right, float lip)
             {
                 const float rear = 10.52f;
@@ -153,9 +164,14 @@ namespace RearrangedS282
                 Rise(1.815f,10.540f);
                 Face(Point(left,y,rear),Point(left,y,z),Point(right,y,z),Point(right,y,rear));
             }
-            Sweep(-.154f,.154f,0f);
-            Sweep(-.195f,-.154f,.035f);
-            Sweep(.154f,.195f,.035f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float inner = side*TineInner, cheek = side*(TineInner+TineCheek);
+                float web = side*(TineOuter-TineCheek), outer = side*TineOuter;
+                Sweep(Mathf.Min(cheek,web),Mathf.Max(cheek,web),0f);
+                Sweep(Mathf.Min(inner,cheek),Mathf.Max(inner,cheek),.035f);
+                Sweep(Mathf.Min(web,outer),Mathf.Max(web,outer),.035f);
+            }
             // James, 15 Dec 2026: the pilot swings with the front engine, so the sole now bears on
             // a fixed wear plate over two shoes on the pilot centre box, like the boiler bearing.
             Section(-ArticulatedPilotFittings.NosePlateX,ArticulatedPilotFittings.NosePlateX,
@@ -252,7 +268,7 @@ namespace RearrangedS282
                     owned.Remove(input);
                     return input;
                 }
-                if (WheelArrangement.IsFatFellow(layout.Arrangement) && part == "s282a_front_boiler_support")
+                if (WheelArrangement.IsFatFellow(layout.Arrangement) && part == "s282a_front_boiler_support" && !girderNose)
                 {
                     // James, 8 Dec 2026: the plate belongs under the smokebox front. It travels with
                     // the smokebox (BodyAdvance, as the door does) at its native size; the earlier fit
@@ -333,6 +349,10 @@ namespace RearrangedS282
                             Fit0660Stud(section, bounds);
                         if (girderNose && FitTrucklessNose(section, bounds, toCar.determinant < 0f, keepDeck))
                         {
+                            // The girder, its plate and the pilot brace are built at the stock
+                            // stations; on the Fat Fellow they go forward with the smokebox. Its
+                            // pilot stretch starts ahead of the sole's rear (PilotStretch).
+                            if (layout.BodyAdvance != 0f) Translate(section, layout.BodyAdvance);
                             pieces.Add(section);
                             continue;
                         }

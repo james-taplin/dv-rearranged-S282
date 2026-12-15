@@ -102,10 +102,11 @@ namespace RearrangedS282
             island.Max(i => b.Car[i].y) - island.Min(i => b.Car[i].y) > 1f;
 
         // Two shoe pads in car metres, for the pilot centre box.
-        internal static IEnumerable<(Vector3 Min, Vector3 Max)> NoseShoes() =>
+        // advance: the smokebox's forward move (Fat Fellow BodyAdvance); the plate goes with it.
+        internal static IEnumerable<(Vector3 Min, Vector3 Max)> NoseShoes(float advance = 0f) =>
             new[] { -NoseShoeX, NoseShoeX }.Select(x => (
-                new Vector3(x - NoseShoeWidth * .5f, NoseShoeBottom, NoseShoeZ - NoseShoeLength * .5f),
-                new Vector3(x + NoseShoeWidth * .5f, NoseShoeTop, NoseShoeZ + NoseShoeLength * .5f)));
+                new Vector3(x - NoseShoeWidth * .5f, NoseShoeBottom, NoseShoeZ + advance - NoseShoeLength * .5f),
+                new Vector3(x + NoseShoeWidth * .5f, NoseShoeTop, NoseShoeZ + advance + NoseShoeLength * .5f)));
 
         // Append boxes (car metres) to a readable copy, in the first used submesh, with the
         // finish of one existing vertex. The pilot box copy is already owned by the pilot edit.

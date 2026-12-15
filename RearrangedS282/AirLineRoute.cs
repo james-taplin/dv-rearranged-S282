@@ -226,27 +226,32 @@ namespace RearrangedS282
             var section = new List<Vector3>();
             if (!Cut(line, DeliveryCut, out _, out _, out int sub, section: section))
                 throw new InvalidOperationException("No compressor delivery runs at the cut.");
-            Vector3 Run(bool upper, out float radius)
+            // The game's delivery is one pipe: from the reservoir top it drops to the low run,
+            // and only that run crosses the cut (the LMS copy also draws an upper run). Lead
+            // whichever runs are there.
+            Vector3? Run(bool upper, out float radius)
             {
+                radius = 0f;
                 var ring = section.Where(p => p.y >= 1.35f == upper).ToList();
-                if (ring.Count < 3) throw new InvalidOperationException("Missing compressor delivery run at the cut.");
+                if (ring.Count < 3) return null;
                 Vector3 min = ring[0], max = ring[0];
                 foreach (var p in ring) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
                 radius = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * .5f, .012f, .024f);
                 return (min + max) * .5f;
             }
             int sample = line.First();
-            var low = Run(false, out float lowRadius);
-            var upper = Run(true, out float upperRadius);
+            var lowRun = Run(false, out float lowRadius);
+            var upperRun = Run(true, out float upperRadius);
+            if (lowRun == null && upperRun == null) throw new InvalidOperationException("Missing compressor delivery run at the cut.");
             // The upper run turns up first (on the 2-4-4-2 the front right casing reaches it below
             // y1.55 near the reservoir end), outside the low one; their cross legs are apart in z.
-            Tube(new[] {
+            if (lowRun is Vector3 low) Tube(new[] {
                 low - Vector3.forward * .012f, new Vector3(low.x, low.y, 9.22f),
                 new Vector3(LowRunX, RunY, 9.22f), new Vector3(LowRunX, RunY, lowPort.z),
                 new Vector3(RiseX, RunY, lowPort.z), new Vector3(RiseX, lowPort.y, lowPort.z),
                 lowPort - Vector3.right * .012f
             }, lowRadius * 1.03f, sample, sub);
-            Tube(new[] {
+            if (upperRun is Vector3 upper) Tube(new[] {
                 upper - Vector3.forward * .012f, new Vector3(upper.x, upper.y, 9.16f),
                 new Vector3(UpperRunX, RunY, 9.16f), new Vector3(UpperRunX, RunY, upperPort.z),
                 new Vector3(RiseX, RunY, upperPort.z), new Vector3(RiseX, upperPort.y, upperPort.z),

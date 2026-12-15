@@ -166,6 +166,18 @@ public static partial class BodyRecipeProbe
             var seat = UsedBounds(boxFilter.sharedMesh, box, car.transform);
             var sole = UsedBounds(support.sharedMesh, saddle, car.transform);
             Check(seat.max.y < sole.min.y, "Centre box vs saddle " + id + " " + seat.max.y + " >= " + sole.min.y);
+            if ((bool)Call("WheelArrangement", "UsesArticulatedGirder", id))
+            {
+                // The fixed nose plate (girder foot, y < 1.07) lies over both shoes (box tops above 1.03) at rest,
+                // also on the Fat Fellow, whose girder and shoes both go forward with its smokebox.
+                Vector3[] Car(MeshFilter f) { var m = f.sharedMesh; var v = m.vertices; var w = car.transform.worldToLocalMatrix * f.transform.localToWorldMatrix; return m.triangles.Select(i => w.MultiplyPoint3x4(v[i])).ToArray(); }
+                var plate = Car(support).Where(p => p.y < 1.07f).ToArray();
+                var shoes = Car(boxFilter).Where(p => p.y > 1.03f).ToArray();
+                Check(plate.Length > 0 && shoes.Length > 0 && plate.Min(p => p.z) < shoes.Min(p => p.z) - .05f && plate.Max(p => p.z) > shoes.Max(p => p.z) + .05f &&
+                    plate.Max(p => Mathf.Abs(p.x)) > shoes.Max(p => Mathf.Abs(p.x)) + .1f,
+                    "Nose plate over the shoes " + id + " plate z" + (plate.Length > 0 ? plate.Min(p => p.z) + ".." + plate.Max(p => p.z) : "-") +
+                    " shoes z" + (shoes.Length > 0 ? shoes.Min(p => p.z) + ".." + shoes.Max(p => p.z) : "-"));
+            }
             var hangingRest = hanging.ToDictionary(h => h, h => h.position);
             var boxRailRest = boxRail != null ? boxRail.position : Vector3.zero;
             var postRest = postRail != null ? postRail.position : Vector3.zero;

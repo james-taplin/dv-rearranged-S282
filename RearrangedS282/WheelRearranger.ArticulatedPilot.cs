@@ -24,7 +24,7 @@ namespace RearrangedS282
             // James, 15 Dec 2026: the girder's smokebox sole bears on a fixed nose plate
             // (BodyLengthMesh.BuildTrucklessGirder) over two shoes on the centre box.
             if (WheelArrangement.UsesArticulatedGirder(id) && box.GetComponent<MeshFilter>()?.sharedMesh is Mesh seat)
-                ArticulatedPilotFittings.AppendBoxes(seat, transform.worldToLocalMatrix * box.localToWorldMatrix, ArticulatedPilotFittings.NoseShoes());
+                ArticulatedPilotFittings.AppendBoxes(seat, transform.worldToLocalMatrix * box.localToWorldMatrix, ArticulatedPilotFittings.NoseShoes(advance));
             // The grab rails used to bridge the moving steps and fixed boiler. Hide both split
             // detail levels, keeping the boiler side rails. Where the rails are still shown
             // (not 0-x-x fronts), rebuild the detailed one as pilot posts and a smokebox rail.

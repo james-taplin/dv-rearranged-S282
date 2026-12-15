@@ -14,7 +14,7 @@ scale and recorded chest; the production casings exported per pose.
 Non-coplanar triangle crossings are findings for review, not proof of
 separation; renders are flat-shaded geometry, not Unity materials.
 """
-import sys, json, re
+import os, sys, json, re
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
@@ -141,7 +141,7 @@ native_pump = {k: named_fixed[k] for k in ['AirPump', 'AirPumpOutputPipe', 'AirP
 named_fixed['AirPump'] = forward_pump(named_fixed['AirPump'])
 named_fixed['AirPumpOutputPipe'] = forward_delivery(named_fixed['AirPumpOutputPipe'])
 named_fixed['AirPumpInputPipe'] = forward_inlet(named_fixed['AirPumpInputPipe'])
-NATIVE_PUMP_IDS = {50}  # WheelArrangement.UsesArticulatedGirder: not Little Boy (or Fat Fellow)
+NATIVE_PUMP_IDS = set()  # WheelArrangement.UsesArticulatedGirder: every captured layout (Fat Fellow is not captured)
 # The native frame box between the frames (s282a_body island, x +/-.517, y .852..1.946,
 # inner walls at |x| .219). The articulated pipework opens it per case as the runtime
 # does (ArticulatedSteamRoute.FrameBoxOpening + ThreeCylinderBodyCut): box kept behind
@@ -405,7 +405,7 @@ def owner_of_curve(name):
     return owner_of(name)
 
 # ---- 4d28280a girder hardware (ArticulatedFrameClipper.FitJoints, ThreeCylinderBodyCut.SlabQuads)
-GIRDER_IDS = {31, 32, 37, 38, 40, 41, 42, 43, 45, 46, 47, 52, 55}   # UsesArticulatedGirder (not 50 Little Boy)
+GIRDER_IDS = {31, 32, 37, 38, 40, 41, 42, 43, 45, 46, 47, 50, 52, 55}   # UsesArticulatedGirder (all captured layouts)
 LOW_PIN_IDS = {31, 32}
 SLAB_BOTTOM, SLAB_TOP, SLAB_REAR_BOTTOM, SLAB_REAR_TOP, SLAB_FRONT, SLAB_SLOPE, SLAB_HALF = 1.70, 1.92, 2.50, 2.62, 9.05, .28, .519
 
@@ -476,7 +476,40 @@ def slab_tris(case):
     if case['id'] in GIRDER_IDS:
         bz = front_bearing_z(case); a, b = bz - .36, bz + .36
         out.append(('wear plate', box_tris(0, (1.66 + SLAB_BOTTOM) / 2, bz, 1.02, SLAB_BOTTOM - 1.66, .72)))
+        out.append(('girder tines', girder_tines()))
     return out
+
+def tine_profile(lip):
+    """BodyLengthMesh.BuildTrucklessGirder Sweep: (z, y) of the front profile, sole to crown."""
+    pts = [(11.195, 1.045), (11.195, 1.062), (11.169, 1.083), (11.095 + lip, 1.114), (11.066 + lip, 1.132)]
+    for i in range(1, 17):
+        a = i * np.pi / 32
+        pts.append((11.066 + lip - .364 * np.sin(a), 1.566 - .434 * np.cos(a)))
+    return pts + [(10.62 + lip, 1.660), (10.552, 1.719), (10.540, 1.815)]
+
+def sweep_tris(left, right, lip, rear=10.52):
+    """Solid between the rear face (z=rear) and the profile, extruded from x=left to x=right."""
+    prof = [(rear, 1.045)] + tine_profile(lip) + [(rear, 1.815)]
+    P = lambda x, zy: np.array([x, zy[1], zy[0]], float)
+    out = []
+    for k in range(len(prof)):
+        p, q = prof[k], prof[(k + 1) % len(prof)]
+        out += [[P(left, p), P(right, p), P(right, q)], [P(left, p), P(right, q), P(left, q)]]
+    hub = (rear, 1.43)
+    for x in (left, right):
+        out += [[P(x, hub), P(x, prof[k]), P(x, prof[k + 1])] for k in range(len(prof) - 1)]
+    return np.array(out)
+
+def girder_tines():
+    """Two tines (web and two proud cheeks each), the crosshead under the smokebox and the rear gussets."""
+    parts = []
+    for s in (-1, 1):
+        lo, cheek, web, hi = TINE_INNER, TINE_INNER + TINE_CHEEK, TINE_OUTER - TINE_CHEEK, TINE_OUTER
+        for a, b, lip in ((cheek, web, 0.), (lo, cheek, .035), (web, hi, .035)):
+            parts.append(sweep_tris(min(s * a, s * b), max(s * a, s * b), lip))
+        parts.append(box_tris(s * (cheek + web) / 2, 1.68, 10.4875, web - cheek - .02, .36, .065))   # gusset (as its box)
+    parts.append(box_tris(0, 1.81, 10.53, 2 * TINE_OUTER, .10, .06))   # crosshead
+    return np.concatenate(parts)
 
 # ---- James, 15 Dec 2026: the swinging pilot's steps, rails and nose bearing ---------------------
 # Mirrors WheelRearranger.ArticulatedPilot. The front steps split at a tread: the bottom tread and
@@ -489,6 +522,7 @@ STEP_LOWER_TOP, STEP_UPPER_BOTTOM, STEP_SPLIT_Y = 1.42, 1.43, 1.43
 POST_TOP, SMOKEBOX_HOOK_Z = 2.13, 10.455
 NOSE_SHOE_X, NOSE_SHOE_Z, NOSE_SHOE_W, NOSE_SHOE_D, NOSE_SHOE_BOTTOM, NOSE_SHOE_TOP = .12, 10.60, .14, .16, 1.026, 1.041
 NOSE_PLATE_X, NOSE_PLATE_REAR, NOSE_PLATE_FRONT, NOSE_PLATE_BOTTOM, NOSE_PLATE_TOP = .42, 10.33, 10.77, 1.045, 1.065
+TINE_INNER, TINE_OUTER, TINE_CHEEK = .20, .345, .03
 TRUCKLESS_IDS, STEP_SHIFT = {40, 41, 52}, .484
 _door_v, _door_f = obj(Path(r'B:\SteamLibrary\steamapps\common\Derail Valley\Mods\RearrangedS282\assets') / 's282_locomotive_smokebox_door.obj')
 _door = np.asarray(_door_v, float); _door[:, 0] *= -1; _door[:, 2] += 4.88
@@ -544,7 +578,8 @@ def pilot_parts(case):
     if girder:
         engine.append(('nose shoes', np.concatenate([box_tris(x, (NOSE_SHOE_BOTTOM + NOSE_SHOE_TOP) / 2, NOSE_SHOE_Z, NOSE_SHOE_W, NOSE_SHOE_TOP - NOSE_SHOE_BOTTOM, NOSE_SHOE_D) for x in (-NOSE_SHOE_X, NOSE_SHOE_X)])))
         fixed.append(('nose wear plate', box_tris(0, (NOSE_PLATE_BOTTOM + NOSE_PLATE_TOP) / 2, (NOSE_PLATE_REAR + NOSE_PLATE_FRONT) / 2, 2 * NOSE_PLATE_X, NOSE_PLATE_TOP - NOSE_PLATE_BOTTOM, NOSE_PLATE_FRONT - NOSE_PLATE_REAR)))
-        fixed.append(('girder sole (approx.)', box_tris(0, 1.0885, 10.8575, .39, .087, .675)))
+        # Two tines (BodyLengthMesh.TineInner/TineOuter), each sole and lower radius.
+        fixed.append(('girder tine soles (approx.)', np.concatenate([box_tris(s * (TINE_INNER + TINE_OUTER) / 2, 1.0885, 10.8575, TINE_OUTER - TINE_INNER, .087, .675) for s in (-1, 1)])))
     else: fixed.append(('native front boiler support', _native_support))
     return engine, fixed
 
@@ -894,7 +929,9 @@ if __name__ == '__main__':
     from multiprocessing import Pool
     data = json.loads((out / 'lab.json').read_text(encoding='utf-8-sig'))
     jobs = [(i, str(out), render) for i in range(len(data['cases']))]
-    with Pool(min(len(jobs), 14)) as pool: cases = pool.map(run_case, jobs)
+    # Each worker holds a full case (about 2 GB); 14 at once filled a 32 GB machine (15 Dec 2026).
+    workers = int(os.environ.get("CURVE_LAB_WORKERS") or 4)
+    with Pool(min(len(jobs), workers)) as pool: cases = pool.map(run_case, jobs)
     stock = data.get('stockBody')
     lines = [f"# Articulated curve clearance (3.2.3 source, {data['captureVersion']} capture, {'stock-length bodies' if stock else 'bodies stretched as the manual body mode'})", '',
              'Rail-fitted poses on straight-to-arc track, no easement. Each row is a part pair that crosses in at least one pose; '
