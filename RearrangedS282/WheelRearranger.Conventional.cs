@@ -610,7 +610,8 @@ namespace RearrangedS282
                             t.SetSiblingIndex(sibling);
                             t.localPosition = p; t.localRotation = q; t.localScale = s;
                         }
-                        t.gameObject.SetActive(active); });
+                        // Car Changer owns this object's active flag. Our rail edits only change renderers.
+                        if (name != "s282a_handrail_f") t.gameObject.SetActive(active); });
                 }
                 foreach (var f in car.GetComponentsInChildren<MeshFilter>(true))
                 { if (DeltaTrailingTruckCompatibility.IsPresentation(f.transform) || ArticulatedEffects.IsOwnedPresentation(f.transform)) continue;

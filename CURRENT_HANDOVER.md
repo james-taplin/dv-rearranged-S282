@@ -1,3 +1,12 @@
+## 15 December 2026 - tweak compatibility, first checkpoint (local branch only)
+
+codex/s282-tweak-compatibility started at 59b773e9 in an isolated worktree. The original checkout has ongoing pilot edits. Merge those deliberately when integrating. No install, package, push or DV session.
+
+- ae652344 scopes the carried mesh bounds used for colliders, replacement headlight glass and glare to the same Car Changer AppliedChange. Reapplying a kit drops the old body's bounds even before deferred destruction. Keep Car Changer in charge of configuration and saves.
+- Cruzer's NoFrontRailing toggles activeSelf on the original front rail. Preserve that flag through geometry snapshots and mirror it on both the articulated pilot posts and fixed smokebox rail during the existing pilot update. Arrangements without divided rails still create none.
+- Baselines used installed core AC85D19D and the original checkout's measured inputs. BodyLength 71,569 synthetic checks, CompatibilityOnly 4,558 and PilotLab 25,973. Stage 3 Release 8D896C89, zero warnings/errors. Candidate build/kits/validation.json passed 4,563 checks including five synthetic kit ownership/reapply checks with installed Car Changer. build/rails/validation.json passed 26,006 checks over 15 layouts, including 33 new source rail toggle checks. The isolated worktree's four ignored build junctions point to existing fixture inputs in the main checkout. Do not clean their targets.
+- James to check the actual radio toggle before/after conversion, side rails, removal and stock return, and changing lamp kits with nearby accessories. No real pack rendering or gameplay acceptance yet. Next inspect single CentreLamp with original glass and moving lower pilot lights. Fireboxes and square windows are still suspended on resized bodies. Wheelset, link and tender changes remain outstanding.
+
 ## 15 December 2026 - spring hanger clamps replace the frame plates; compressor cradle fitted to the pumps; two-leg cradle trimmed; solid checks (committed; built; packaged; installed; not pushed or published)
 
 James (screenshots): the spring-hanger plates were massive slabs running the length of the engine and clipping lots of things; build each support round its hanger, moving with it, and make sure the mid boiler sliding supports are clear. Check the structural test and log; fit the compressor cradle snugly to both the one- and two-compressor setups. Remove the outward parts of the two-leg front support's cradle; make sure every mesh winds correctly with no hollow ends or inside-out solids.
