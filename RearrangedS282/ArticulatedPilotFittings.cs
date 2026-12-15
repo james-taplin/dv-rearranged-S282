@@ -173,22 +173,27 @@ namespace RearrangedS282
             Object.Destroy(built);
         }
 
-        // James, 15 Dec 2026: a clamp round one inboard spring hanger (WheelRearranger.AddSpringFrame),
-        // built in the spring unit's own space so it moves with that unit and nothing else. The native
-        // hanger stands at |x| .20..26, y1.095..1.433 over z hangerRear..hangerFront (car metres, rest
-        // pose): an inner cheek, a cap over it and a strap under it. Outboard edge .255 stays clear of
-        // the bearing posts (|x| >= .26) and the bottom 1.065 clears their cross bar (top y1.01), so the
-        // sliding supports need no notch. side: -1 left, +1 right.
+        // James, 15 Dec 2026: a bracket round one inboard spring hanger (WheelRearranger.AddSpringFrame),
+        // built in the spring unit's own space so it moves with that unit and nothing else. The hanger
+        // stands at |x| .21..37 over z hangerRear..hangerFront and y hangerBottom..hangerTop (car metres,
+        // rest pose; native about y1.30..1.45). An inner cheek runs from over the hanger down to a foot
+        // web that reaches out into the frame rail's inner face (|x| .403, top y.915), with a cap over
+        // the hanger and a strap under it. Where the bracket stands over the mid bearing's cross bar
+        // (y.87..1.01, |x| <= .495) the cheek lands on the bar instead. Outboard of the cheek the
+        // bracket keeps inside |x| .255 above the foot, clear of the bearing posts (|x| >= .26).
         internal const float HangerCheekInner = .175f, HangerCheekOuter = .20f, HangerClampOuter = .255f,
-            HangerClampBottom = 1.065f, HangerStrapTop = 1.095f, HangerCapBottom = 1.433f, HangerClampTop = 1.465f, HangerLap = .012f;
-        internal static void HangerClamp(Builder b, float side, float hangerRear, float hangerFront)
+            HangerPlate = .03f, HangerLap = .012f, HangerFootBottom = .865f, HangerFootTop = .905f, HangerFootOuter = .413f,
+            BearingBarTop = 1.01f;
+        internal static void HangerClamp(Builder b, float side, float hangerRear, float hangerFront, float hangerBottom, float hangerTop, bool onBearingBar)
         {
             float r = hangerRear - HangerLap, f = hangerFront + HangerLap;
             Vector3 P(float x, float y, float z) => new Vector3(side * x, y, z);
             void Solid(float x0, float x1, float y0, float y1) => b.Box(Vector3.Min(P(x0, y0, r), P(x1, y1, f)), Vector3.Max(P(x0, y0, r), P(x1, y1, f)));
-            Solid(HangerCheekInner, HangerCheekOuter, HangerClampBottom, HangerClampTop);
-            Solid(HangerCheekOuter, HangerClampOuter, HangerCapBottom, HangerClampTop);
-            Solid(HangerCheekOuter, HangerClampOuter, HangerClampBottom, HangerStrapTop);
+            float top = hangerTop + HangerPlate, foot = onBearingBar ? BearingBarTop : HangerFootBottom;
+            Solid(HangerCheekInner, HangerCheekOuter, foot, top);
+            Solid(HangerCheekOuter, HangerClampOuter, hangerTop, top);
+            Solid(HangerCheekOuter, HangerClampOuter, hangerBottom - HangerPlate, hangerBottom);
+            if (!onBearingBar) Solid(HangerCheekOuter, HangerFootOuter, HangerFootBottom, HangerFootTop);
         }
 
         internal static Builder SpringClampBuilder(Mesh finishSource, Matrix4x4 toCar) => new Builder(finishSource, toCar, "Rearranged spring hanger clamps");

@@ -1,3 +1,19 @@
+## 15 December 2026 - spring hanger clamps footed on the frame (committed; built; packaged; installed; not pushed or published)
+
+James (renders): the clamps looked like they were floating; they should reach down to the frame.
+
+- ArticulatedPilotFittings.HangerClamp is now a bracket:
+  - The inner cheek runs from over the hanger down to a foot web at y.865..905. The web reaches out into the frame rail's inner face (|x| .413).
+  - The cap and strap are set from the measured hanger (native y1.349..1.433). Before, the strap hung at y1.065.
+  - A bracket within .12 m of FrontBearingZ stands on the bearing cross bar (top y1.01) and has no foot web.
+- The log line now reports brackets on the bar, the front frame's z extent, and any brackets past the rail ends.
+- In the offline render (native stations, scratchpad springrender.py), every gap between a hanger and the rail is clear. The bearing posts still cross the inner ends of the spring units next to them, which is not new; cut-outs in the posts are still James's decision.
+- Checks on build/3.2.3-hanger-brackets (core AC85D19D):
+  - Unity pilot rig: 25,973 checks.
+  - All 12 offline suites pass.
+- Installed with DV closed: [ZIP](<build/3.2.3-hanger-brackets/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 18356a4e2888938419d6fef8056a8ebc1006b7882921c88cbac973d62a75c3cc. 44/44 matched the old package before and the new one after; Settings.xml unchanged.
+- First seen in game.
+
 ## 15 December 2026 - spring hanger clamps replace the frame plates; compressor cradle fitted to the pumps; two-leg cradle trimmed; solid checks (committed; built; packaged; installed; not pushed or published)
 
 James (screenshots): the spring-hanger plates were massive slabs running the length of the engine and clipping lots of things; build each support round its hanger, moving with it, and make sure the mid boiler sliding supports are clear. Check the structural test and log; fit the compressor cradle snugly to both the one- and two-compressor setups. Remove the outward parts of the two-leg front support's cradle; make sure every mesh winds correctly with no hollow ends or inside-out solids.

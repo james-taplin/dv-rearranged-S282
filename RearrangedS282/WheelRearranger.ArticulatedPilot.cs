@@ -206,16 +206,30 @@ namespace RearrangedS282
         // (s282a_suspension_*) hung their inboard hangers from nothing. Plates along the units' mesh
         // bounds ran nearly the whole engine (the split meshes keep the body's vertex list: logged
         // z-2.3..11.4) and clipped the bearing posts and more. Instead each inboard hanger gets its own
-        // clamp (ArticulatedPilotFittings.HangerClamp), a child of its unit so it moves with it, found
-        // from the vertices the unit's triangles use in the hanger band (|x| .19..27, y1.09..1.44;
-        // native LMS LOD0 hangers at z7.31..7.40 and 8.62..8.71 for a unit z7.293..8.719). LOD copies
-        // share a station, so one clamp per side and station.
+        // bracket (ArticulatedPilotFittings.HangerClamp), a child of its unit so it moves with it, found
+        // from the vertices the unit's triangles use in the hanger band (|x| .19..27, y1.09..1.47;
+        // native LMS LOD0 hangers at z7.31..7.40 and 8.62..8.71 for a unit z7.293..8.719). James: the
+        // clamps floated, so each bracket is footed on the frame rail, or over the mid bearing lands on
+        // its cross bar. LOD copies share a station, so one bracket per side and station.
         private void AddSpringFrame(Transform box)
         {
             var boxMesh = box.GetComponent<MeshFilter>()?.sharedMesh;
             if (boxMesh == null || !boxMesh.isReadable) return;
             var seen = new HashSet<(int, int)>();
-            int clamps = 0, units = 0;
+            int clamps = 0, units = 0, onBar = 0;
+            // The mid bearing's cross bar (ArticulatedFrameClipper.FitJoints): z bearing +-.115.
+            float bearingZ = float.NaN;
+            try { bearingZ = FrontBearingZ(); } catch (Exception) { }
+            // The front engine's own frame rails, to log any bracket whose foot would miss them.
+            float railRear = float.MaxValue, railFront = float.MinValue;
+            foreach (var rail in articulatedFrontRoot.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (rail.name.IndexOf("front frame", StringComparison.Ordinal) < 0 || rail.sharedMesh == null || !rail.sharedMesh.isReadable) continue;
+                var w = transform.worldToLocalMatrix * rail.transform.localToWorldMatrix;
+                var rv = rail.sharedMesh.vertices;
+                foreach (int i in rail.sharedMesh.triangles) { float z = w.MultiplyPoint3x4(rv[i]).z; railRear = Mathf.Min(railRear, z); railFront = Mathf.Max(railFront, z); }
+            }
+            int offRail = 0;
             foreach (var r in articulatedFrontRoot.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (r.name.IndexOf("s282a_suspension_", StringComparison.Ordinal) < 0 || !r.enabled || !r.gameObject.activeInHierarchy) continue;
@@ -224,12 +238,12 @@ namespace RearrangedS282
                 var toCar = transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
                 var vertices = f.vertices;
                 var used = new HashSet<int>(f.triangles);
-                var band = new List<(float z, float x)>();
+                var band = new List<(float z, float x, float y)>();
                 foreach (int i in used)
                 {
                     var p = toCar.MultiplyPoint3x4(vertices[i]);
                     float ax = Mathf.Abs(p.x);
-                    if (ax >= .19f && ax <= .27f && p.y >= 1.09f && p.y <= 1.44f) band.Add((p.z, p.x));
+                    if (ax >= .19f && ax <= .27f && p.y >= 1.09f && p.y <= 1.47f) band.Add((p.z, p.x, p.y));
                 }
                 if (band.Count == 0) continue;
                 band.Sort((u, v) => u.z.CompareTo(v.z));
@@ -242,8 +256,13 @@ namespace RearrangedS282
                     float rear = band[start].z, front = band[end].z, side = Mathf.Sign(band[start].x);
                     if (front - rear > .02f && front - rear < .2f && seen.Add(((int)side, Mathf.RoundToInt((rear + front) * 10f))))
                     {
-                        ArticulatedPilotFittings.HangerClamp(builder, side, rear, front);
-                        made++;
+                        float low = float.MaxValue, high = float.MinValue;
+                        for (int k = start; k <= end; k++) { low = Mathf.Min(low, band[k].y); high = Mathf.Max(high, band[k].y); }
+                        bool bar = !float.IsNaN(bearingZ) && front + ArticulatedPilotFittings.HangerLap > bearingZ - .12f &&
+                            rear - ArticulatedPilotFittings.HangerLap < bearingZ + .12f;
+                        ArticulatedPilotFittings.HangerClamp(builder, side, rear, front, low, high, bar);
+                        made++; if (bar) onBar++;
+                        else if (railRear < railFront && (rear < railRear || front > railFront)) offRail++;
                     }
                     start = end + 1;
                 }
@@ -258,7 +277,8 @@ namespace RearrangedS282
                 clamps += made; units++;
             }
             if (clamps == 0) Main.Logger.Log("Articulated pilot: no front-engine spring hangers found to clamp.");
-            else Main.Logger.Log($"Articulated pilot: {clamps} spring hanger clamps on {units} front-engine units.");
+            else Main.Logger.Log($"Articulated pilot: {clamps} spring hanger brackets on {units} front-engine units ({onBar} on the bearing cross bar, the rest footed on the frame rails" +
+                (railRear < railFront ? $" z{railRear:F2}..{railFront:F2}" : ", not measured") + (offRail > 0 ? $"; {offRail} past the rail ends" : "") + ").");
         }
 
         // James, 15 Dec 2026: the whole step hangs from the running board, its stringer feet

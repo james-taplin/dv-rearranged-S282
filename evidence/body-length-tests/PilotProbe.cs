@@ -165,7 +165,7 @@ public static partial class BodyRecipeProbe
             {
                 var cb = UsedBounds(clamp.sharedMesh, clamp.transform, car.transform);
                 float inner = Mathf.Min(Mathf.Abs(cb.min.x), Mathf.Abs(cb.max.x)), outer = Mathf.Max(Mathf.Abs(cb.min.x), Mathf.Abs(cb.max.x));
-                Check(cb.min.x * cb.max.x > 0f && inner > .17f && outer < .259f && cb.min.y > 1.06f && cb.max.y < 1.47f &&
+                Check(cb.min.x * cb.max.x > 0f && inner > .17f && outer < .415f && cb.min.y > .86f && cb.max.y < 1.52f &&
                     clamp.transform.parent.name.IndexOf("s282a_suspension_", StringComparison.Ordinal) >= 0, "Spring hanger clamp " + cb);
                 Check(SolidFault(clamp, car.transform) == null, "Spring hanger clamp solid " + SolidFault(clamp, car.transform));
             }
