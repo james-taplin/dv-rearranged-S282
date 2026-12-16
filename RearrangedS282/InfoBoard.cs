@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using DV.HUD;
 using DV.Localization;
+using DV.ThingTypes.TransitionHelpers;
 using HarmonyLib;
 using UnityEngine;
 
@@ -37,6 +38,20 @@ namespace RearrangedS282
             return stock.Replace("282", digits);
         }
 
+        // James, 16 Dec 2026: the tenders take the stock tender's label with a letter for the
+        // choice: -730BS short, -730BV Venti (long), -730BP powered; the regular one stays -730B.
+        internal static string TenderName(TrainCar car)
+        {
+            string livery = car.carLivery.id;
+            var engine = car.transform.Find("[Rearranged tender engine]");
+            string letter = engine != null && engine.gameObject.activeSelf ? "P"
+                : livery == BodyLengthTender.ShortLivery ? "S"
+                : livery == BodyLengthTender.LongLivery ? "V"
+                : livery == BodyLengthTender.RegularLivery ? "" : null;
+            if (letter == null) return null;
+            return LocalizationAPI.L(DV.ThingTypes.TrainCarType.Tender.ToV2().parentType.localizationKey) + letter;
+        }
+
         private void Update()
         {
             if (Time.unscaledTime < next) return;
@@ -44,7 +59,7 @@ namespace RearrangedS282
             if (car == null) car = GetComponent<TrainCar>();
             if (controller == null) controller = GetComponent<TrainCarPlatesController>();
             if (car == null || controller == null || car.massController == null) return;
-            string type = Name(car, car.carLivery.parentType.localizationKey);
+            string type = TenderName(car) ?? Name(car, car.carLivery.parentType.localizationKey);
             string mass = Mathf.RoundToInt(car.massController.CarMass) + "kg";
             string length = $"{car.InterCouplerDistance:0.#}m";
             string massLength = mass + length.PadLeft(TrainCarPlate.VEHICLE_INFO_CHARACTERS_PER_ROW - mass.Length);

@@ -1,3 +1,9 @@
+## 16 December 2026 - tender names on the info boards (committed; built; not packaged, installed, pushed or published)
+
+James: the same on our custom tenders, named -730BS / -730BV / -730BP.
+- InfoBoard.TenderName: the stock tender's label plus S (RearrangedS282_ShortenedTender), V (RearrangedS282_ExtendedTender, the Venti choice) or P (a tender carrying the tender engine, whatever its size); regular unpowered stays -730B. Mass and length were already covered for all three liveries. Tender digits stay 282.
+- Checks: Stage 3 Release build/3.3.0-tender-names/bin. Not seen in game.
+
 ## 16 December 2026 - info boards follow the rearrangement (committed; built; not packaged, installed, pushed or published)
 
 James: name the board S080-730 / S4884-730 / ST686-730 etc and reflect the body's mass.
