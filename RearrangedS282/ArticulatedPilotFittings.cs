@@ -335,8 +335,9 @@ namespace RearrangedS282
                 unique = unique.OrderBy(p => Mathf.Atan2(Vector3.Dot(p - centre, v), Vector3.Dot(p - centre, u))).ToList();
                 var n = toMesh.MultiplyVector(outward).normalized;
                 var t = toMesh.MultiplyVector(u).normalized;
-                int c = Emit(toMesh.MultiplyPoint3x4(centre), n, new Vector4(t.x, t.y, t.z, 1f), finish);
-                var ids = unique.Select(p => Emit(toMesh.MultiplyPoint3x4(p), n, new Vector4(t.x, t.y, t.z, 1f), finish)).ToList();
+                var atlas = S282Atlas.Steel(new[] { centre }.Concat(unique).ToList(), outward);
+                int c = Emit(toMesh.MultiplyPoint3x4(centre), n, new Vector4(t.x, t.y, t.z, 1f), finish, atlas[0]);
+                var ids = unique.Select((p, k) => Emit(toMesh.MultiplyPoint3x4(p), n, new Vector4(t.x, t.y, t.z, 1f), finish, atlas[k + 1])).ToList();
                 var faces = finish >= 0 ? FacesOf(finish) : outFaces[slot];
                 for (int k = 0; k < ids.Count; k++)
                 {
@@ -359,7 +360,8 @@ namespace RearrangedS282
                 {
                     var nm = toMesh.MultiplyVector(n).normalized;
                     var tangent = toMesh.MultiplyVector(P(b) - P(a)).normalized;
-                    var ids = new[] { a, b, c, d }.Select(k => Emit(toMesh.MultiplyPoint3x4(P(k)), nm, new Vector4(tangent.x, tangent.y, tangent.z, 1f), finish)).ToArray();
+                    var atlas = S282Atlas.Steel(new[] { P(a), P(b), P(c), P(d) }, n);
+                    var ids = new[] { a, b, c, d }.Select((k, j) => Emit(toMesh.MultiplyPoint3x4(P(k)), nm, new Vector4(tangent.x, tangent.y, tangent.z, 1f), finish, atlas[j])).ToArray();
                     var faces = outFaces[slot];
                     faces.AddRange(new[] { ids[0], ids[1], ids[2], ids[0], ids[2], ids[3] });
                     FixWinding(faces, faces.Count - 6, n);
@@ -379,7 +381,8 @@ namespace RearrangedS282
                     if (Vector3.Dot(n, faceCentre - centre) < 0f) n = -n;
                     var nm = toMesh.MultiplyVector(n).normalized;
                     var tangent = toMesh.MultiplyVector(p[b] - p[a]).normalized;
-                    var ids = new[] { a, b, c, d }.Select(k => Emit(toMesh.MultiplyPoint3x4(p[k]), nm, new Vector4(tangent.x, tangent.y, tangent.z, 1f), 0)).ToArray();
+                    var atlas = S282Atlas.Steel(new[] { p[a], p[b], p[c], p[d] }, n);
+                    var ids = new[] { a, b, c, d }.Select((k, j) => Emit(toMesh.MultiplyPoint3x4(p[k]), nm, new Vector4(tangent.x, tangent.y, tangent.z, 1f), 0, atlas[j])).ToArray();
                     var faces = outFaces[slot];
                     faces.AddRange(new[] { ids[0], ids[1], ids[2], ids[0], ids[2], ids[3] });
                     FixWinding(faces, faces.Count - 6, n);
@@ -402,7 +405,9 @@ namespace RearrangedS282
                     var outward = ((low[k] + low[j]) * .5f - foot); outward.y = 0f; outward.Normalize();
                     var nm = toMesh.MultiplyVector(outward).normalized;
                     var tangent = toMesh.MultiplyVector(low[j] - low[k]).normalized;
-                    var ids = new[] { low[k], low[j], high[j], high[k] }.Select(q => Emit(toMesh.MultiplyPoint3x4(q), nm, new Vector4(tangent.x, tangent.y, tangent.z, 1f), 0)).ToArray();
+                    var quad = new[] { low[k], low[j], high[j], high[k] };
+                    var atlas = S282Atlas.Steel(quad, outward);
+                    var ids = quad.Select((q, i) => Emit(toMesh.MultiplyPoint3x4(q), nm, new Vector4(tangent.x, tangent.y, tangent.z, 1f), 0, atlas[i])).ToArray();
                     var faces = outFaces[slot];
                     faces.AddRange(new[] { ids[0], ids[1], ids[2], ids[0], ids[2], ids[3] });
                     FixWinding(faces, faces.Count - 6, outward);
@@ -432,11 +437,14 @@ namespace RearrangedS282
                 }
             }
 
-            private int Emit(Vector3 point, Vector3 normal, Vector4 tangent, int finish)
+            // atlas: a new face's place in the body atlas (S282Atlas) for channel 0; copied native
+            // vertices keep their own.
+            private int Emit(Vector3 point, Vector3 normal, Vector4 tangent, int finish, Vector2? atlas = null)
             {
                 outPoints.Add(point); outNormals.Add(normal); outTangents.Add(tangent);
                 if (colors.Length > 0) outColors.Add(finish >= 0 ? colors[finish] : Color.white);
-                for (int c = 0; c < 4; c++) if (uvs[c].Count > 0) outUvs[c].Add(finish >= 0 ? uvs[c][finish] : Vector2.zero);
+                for (int c = 0; c < 4; c++)
+                    if (uvs[c].Count > 0) outUvs[c].Add(c == 0 && atlas.HasValue ? atlas.Value : finish >= 0 ? uvs[c][finish] : Vector2.zero);
                 return outPoints.Count - 1;
             }
 

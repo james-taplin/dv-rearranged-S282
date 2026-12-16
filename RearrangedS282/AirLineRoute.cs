@@ -25,13 +25,15 @@ namespace RearrangedS282
         private const int BendSteps = 6;
 
         // Appended vertices follow the source's own, in order: either a point cut on a source edge
-        // (A, B, T) or a tube vertex (Position, Normal, finish taken from source vertex Sample).
+        // (A, B, T) or a tube vertex (Position, Normal, colour taken from source vertex Sample and its
+        // texture from Uv, a place in the body atlas: S282Atlas).
         internal struct Added
         {
             internal bool IsTube;
             internal int A, B, Sample;
             internal float T;
             internal Vector3 Position, Normal;
+            internal Vector2 Uv;
         }
 
         internal readonly List<Added> Vertices = new List<Added>();
@@ -277,6 +279,12 @@ namespace RearrangedS282
         private void Block(Vector3 o, Vector3 u, Vector3 v, Vector3 w, float bottom, int sample, int submesh)
         {
             o.y = bottom;
+            Solid(o, u, v, w, sample, submesh);
+        }
+
+        // A closed box from corner o along u, v, w, each face textured with plate steel.
+        private void Solid(Vector3 o, Vector3 u, Vector3 v, Vector3 w, int sample, int submesh)
+        {
             var faces = Faces[submesh];
             var centre = o + (u + v + w) * .5f;
             foreach (var (e0, e1, e2) in new[] { (u, v, w), (v, w, u), (w, u, v) })
@@ -285,33 +293,84 @@ namespace RearrangedS282
                     var corner = o + e2 * s;
                     var normal = (e2 * (s - .5f)).normalized;
                     int first = car.Length + Vertices.Count;
-                    foreach (var q in new[] { corner, corner + e0, corner + e0 + e1, corner + e1 })
-                        Vertices.Add(new Added { IsTube = true, Sample = sample, Position = q, Normal = normal });
+                    var quad = new[] { corner, corner + e0, corner + e0 + e1, corner + e1 };
+                    var uv = S282Atlas.Steel(quad, normal);
+                    for (int q = 0; q < 4; q++)
+                        Vertices.Add(new Added { IsTube = true, Sample = sample, Position = quad[q], Normal = normal, Uv = uv[q] });
                     faces.Add(first); faces.Add(first + 1); faces.Add(first + 2);
                     faces.Add(first); faces.Add(first + 2); faces.Add(first + 3);
                 }
             TubeSubmeshes.Add(submesh);
         }
 
-        // James, 15 Dec 2026: the compressors sit in a cradle of small welded pipe
-        // (AirLineJoiner.Cradle), drawn as straight tubes in this delivery line's finish. Each member
-        // runs a radius past its ends so the joints close inside the neighbouring tube.
+        // James, 16 Dec 2026: the compressors sit in a cradle of flat welded steel strap (was round
+        // pipe), StrapWidth by StrapThickness, in this delivery line's colour and plate steel texture.
+        // Each strap is a solid bar from A to B, its wide face normal to Face, run ExtA and ExtB past
+        // its ends so the joints close inside the strap it meets.
+        internal const float StrapWidth = .05f, StrapThickness = .01f;
+        internal struct Strap
+        {
+            internal Vector3 A, B, Face;
+            internal float ExtA, ExtB;
+        }
         private int pumpSample = -1, pumpSubmesh = -1;
-        internal void Cradle(IEnumerable<(Vector3 A, Vector3 B)> members, float radius)
+        internal void Cradle(IEnumerable<Strap> straps)
         {
             if (pumpSample < 0) return;
-            CradleTubes(members, radius, pumpSample, pumpSubmesh);
+            Straps(straps, pumpSample, pumpSubmesh);
         }
 
-        // Each member a straight tube run a radius past both ends into its joints, closed with flat
-        // end caps so no open end shows where it stands past a crossing bar.
-        internal void CradleTubes(IEnumerable<(Vector3 A, Vector3 B)> members, float radius, int sample, int submesh)
+        internal void Straps(IEnumerable<Strap> straps, int sample, int submesh)
         {
-            foreach (var (a, b) in members)
+            foreach (var s in straps)
             {
-                var along = (b - a).normalized * radius;
-                Tube(new[] { a - along, b + along }, radius, sample, submesh, capped: true);
+                var along = (s.B - s.A).normalized;
+                var face = (s.Face - along * Vector3.Dot(s.Face, along)).normalized;
+                var wide = Vector3.Cross(face, along).normalized;
+                var o = s.A - along * s.ExtA - wide * (StrapWidth * .5f) - face * (StrapThickness * .5f);
+                Solid(o, wide * StrapWidth, face * StrapThickness, along * ((s.B - s.A).magnitude + s.ExtA + s.ExtB), sample, submesh);
             }
+        }
+
+        // The cradle's layout, fitted to the placed pump unit (one pump or two in tandem; stock
+        // stations, car metres). A flat sling just under the cylinder's bottom rim (rim): two
+        // bearers the cylinder sits on (|x| CradleBearerX, clear of the drain plug), cross bars just
+        // fore and aft of the cylinder (and one under the gap between tandem pumps) and side bars
+        // at |x| CradleHalfWidth, all lying flat. Hangers rise on edge from the corners (and, in
+        // tandem, the middle) into the boiler underside; the front ones stand at the ends of the
+        // longer front cross bar (|x| CradleFrontX) and stop at CradleFrontTop. From the front
+        // hangers a tie runs on edge at CradleTieY to the front support: tieEnd for +x, mirrored.
+        // bodyRear, bodyFront: the cylinder's aft and fore faces; centreZ, pitch: the tandem pump
+        // is the fitted one turned about the vertical through centreZ and set pitch behind it.
+        internal const float CradleHalfWidth = .19f, CradleBearerX = .10f, CradleTieY = 1.30f, CradleHangerTop = 1.75f, CradleGap = .016f;
+        internal const float CradleFrontX = .29f, CradleFrontTop = 1.70f;
+        // The sling's flat top stands this far under the rim: seated, without the two faces fighting.
+        internal const float CradleSeat = .002f;
+        internal static List<Strap> CradleStraps(float rim, float bodyRear, float bodyFront, bool tandem, float centreZ, float pitch, Vector3 tieEnd)
+        {
+            float w = CradleHalfWidth, fw = CradleFrontX, y = rim - CradleSeat - StrapThickness * .5f, front = bodyFront + CradleGap;
+            float rear = tandem ? 2f * centreZ - front - pitch : bodyRear - CradleGap;
+            float mid = (bodyRear + 2f * centreZ - bodyRear - pitch) * .5f;
+            float half = StrapWidth * .5f, edge = StrapThickness * .5f;
+            var straps = new List<Strap>();
+            void Add(Vector3 a, Vector3 b, Vector3 face, float extA, float extB) =>
+                straps.Add(new Strap { A = a, B = b, Face = face, ExtA = extA, ExtB = extB });
+            Vector3 P(float x, float h, float z) => new Vector3(x, h, z);
+            Add(P(-w, y, rear), P(w, y, rear), Vector3.up, half, half);
+            Add(P(-fw, y, front), P(fw, y, front), Vector3.up, half, half);
+            if (tandem) Add(P(-w, y, mid), P(w, y, mid), Vector3.up, half, half);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Add(P(s * w, y, rear), P(s * w, y, front), Vector3.up, half, half);
+                Add(P(s * CradleBearerX, y, rear), P(s * CradleBearerX, y, front), Vector3.up, half, half);
+                Add(P(s * w, y, rear), P(s * w, CradleHangerTop, rear), Vector3.forward, edge, 0f);
+                if (tandem) Add(P(s * w, y, mid), P(s * w, CradleHangerTop, mid), Vector3.forward, edge, 0f);
+                Add(P(s * fw, y, front), P(s * fw, CradleFrontTop, front), Vector3.right, edge, 0f);
+                var tieStart = P(s * fw, CradleTieY, front);
+                var end = new Vector3(s * tieEnd.x, tieEnd.y, tieEnd.z);
+                Add(tieStart, end, Vector3.Cross(end - tieStart, Vector3.up), edge, .01f);
+            }
+            return straps;
         }
 
         // James, 15 Dec 2026: the rear pump (AirLineJoiner.AddRearPump, ports facing left) feeds
@@ -449,19 +508,24 @@ namespace RearrangedS282
             if (path.Count < 2 || submesh < 0) return;
             int first = car.Length + Vertices.Count;
             var across = Vector3.zero;
+            // Distance along the run, for its place on the atlas pipe strip.
+            var along = new float[path.Count];
+            for (int i = 1; i < path.Count; i++) along[i] = along[i - 1] + (path[i] - path[i - 1]).magnitude;
+            float length = along[path.Count - 1];
             for (int i = 0; i < path.Count; i++)
             {
-                var along = (path[Math.Min(i + 1, path.Count - 1)] - path[Math.Max(i - 1, 0)]).normalized;
-                across -= along * Vector3.Dot(across, along);
+                var axis = (path[Math.Min(i + 1, path.Count - 1)] - path[Math.Max(i - 1, 0)]).normalized;
+                across -= axis * Vector3.Dot(across, axis);
                 if (across.sqrMagnitude < 1e-6f)
-                    across = Vector3.Cross(along, Mathf.Abs(along.y) < .9f ? Vector3.up : Vector3.right);
+                    across = Vector3.Cross(axis, Mathf.Abs(axis.y) < .9f ? Vector3.up : Vector3.right);
                 across = across.normalized;
-                var other = Vector3.Cross(along, across);
+                var other = Vector3.Cross(axis, across);
                 for (int k = 0; k < sides; k++)
                 {
                     float angle = k * 2f * Mathf.PI / sides;
                     var normal = across * Mathf.Cos(angle) + other * Mathf.Sin(angle);
-                    Vertices.Add(new Added { IsTube = true, Sample = sample, Position = path[i] + normal * radius, Normal = normal });
+                    Vertices.Add(new Added { IsTube = true, Sample = sample, Position = path[i] + normal * radius, Normal = normal,
+                        Uv = S282Atlas.PipeAt((float)k / sides, along[i], length) });
                 }
             }
             var faces = Faces[submesh];
@@ -480,9 +544,11 @@ namespace RearrangedS282
                     int ring = first + (end ? path.Count - 1 : 0) * sides;
                     var axis = end ? (path[path.Count - 1] - path[path.Count - 2]).normalized : (path[0] - path[1]).normalized;
                     int centre = car.Length + Vertices.Count;
-                    Vertices.Add(new Added { IsTube = true, Sample = sample, Position = path[end ? path.Count - 1 : 0], Normal = axis });
+                    Vertices.Add(new Added { IsTube = true, Sample = sample, Position = path[end ? path.Count - 1 : 0], Normal = axis,
+                        Uv = S282Atlas.PipeAt(.25f, end ? length : 0f, length) });
                     for (int k = 0; k < sides; k++)
-                        Vertices.Add(new Added { IsTube = true, Sample = sample, Position = Vertices[ring - car.Length + k].Position, Normal = axis });
+                        Vertices.Add(new Added { IsTube = true, Sample = sample, Position = Vertices[ring - car.Length + k].Position, Normal = axis,
+                            Uv = Vertices[ring - car.Length + k].Uv });
                     for (int k = 0; k < sides; k++)
                     {
                         int a = centre + 1 + k, b = centre + 1 + (k + 1) % sides;

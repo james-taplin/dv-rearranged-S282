@@ -10,7 +10,7 @@ $exports=(Resolve-Path -LiteralPath $NativeExports).Path
 $managed='B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/Managed'
 @"
 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DefineConstants>B99_ALL_STANDARD</DefineConstants><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources></PropertyGroup><ItemGroup>
-<Compile Include="$PSScriptRoot/RearrangedS282/AirLineRoute.cs"/><Compile Include="$PSScriptRoot/evidence/air-line-tests/Program.cs"/>
+<Compile Include="$PSScriptRoot/RearrangedS282/AirLineRoute.cs"/><Compile Include="$PSScriptRoot/RearrangedS282/S282Atlas.cs"/><Compile Include="$PSScriptRoot/evidence/air-line-tests/Program.cs"/>
 <Reference Include="UnityEngine.CoreModule" HintPath="$managed/UnityEngine.CoreModule.dll"/>
 </ItemGroup></Project>
 "@|Set-Content "$out/AirLines.csproj"

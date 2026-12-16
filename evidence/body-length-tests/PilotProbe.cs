@@ -414,8 +414,12 @@ public static partial class BodyRecipeProbe
                 var used = keep.Distinct().ToList();
                 var index = used.Select((i, n) => (i, n)).ToDictionary(t => t.i, t => t.n);
                 string path = f.name; for (var t = f.transform.parent; t != null && t != car.transform; t = t.parent) path = t.name + "/" + path;
-                parts.Add(new JObject { ["name"] = path, ["shown"] = r.enabled && f.gameObject.activeInHierarchy,
+                // Texture channel 0 and the material's main texture, to check where new faces sit in the atlas.
+                var uv = new List<Vector2>(); m.GetUVs(0, uv);
+                var tex = r.sharedMaterial != null && r.sharedMaterial.mainTexture != null ? r.sharedMaterial.mainTexture.name : "";
+                parts.Add(new JObject { ["name"] = path, ["shown"] = r.enabled && f.gameObject.activeInHierarchy, ["tex"] = tex,
                     ["v"] = new JArray(used.SelectMany(i => new[] { Math.Round(v[i].x, 4), Math.Round(v[i].y, 4), Math.Round(v[i].z, 4) })),
+                    ["uv"] = new JArray(uv.Count == v.Length ? used.SelectMany(i => new[] { Math.Round(uv[i].x, 5), Math.Round(uv[i].y, 5) }) : Enumerable.Empty<double>()),
                     ["t"] = new JArray(keep.Select(i => index[i])) });
             }
             var poseArray = new JArray(poses.Select(p => new JArray(p.Item1.x, p.Item1.y, p.Item1.z, p.Item2.x, p.Item2.y, p.Item2.z, p.Item2.w)));

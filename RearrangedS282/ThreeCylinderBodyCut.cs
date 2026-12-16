@@ -167,8 +167,8 @@ namespace RearrangedS282
                     if (normals.Count > 0) normals.Add(quad.Normal);
                     if (tangents.Count > 0) tangents.Add(new Vector4(tangent.x, tangent.y, tangent.z, 1f));
                     if (colors.Count > 0) colors.Add(colors[sample]);
-                    for (int ch = 0; ch < 4; ch++) if (uvs[ch].Count > 0) uvs[ch].Add(uvs[ch][sample]);
                 }
+                AddUvs(uvs, sample, quad, toCar);
                 foreach (int k in quad.Order) faces.Add(start + k);
             }
             var copy = Object.Instantiate(source);
@@ -318,8 +318,8 @@ namespace RearrangedS282
                         if (normals.Count > 0) normals.Add(quad.Normal);
                         if (tangents.Count > 0) tangents.Add(new Vector4(tangentDirection.x, tangentDirection.y, tangentDirection.z, 1f));
                         if (colors.Count > 0) colors.Add(colors[sample]);
-                        for (int ch = 0; ch < 4; ch++) if (uvs[ch].Count > 0) uvs[ch].Add(uvs[ch][sample]);
                     }
+                    AddUvs(uvs, sample, quad, toCar);
                     foreach (int k in quad.Order) faces.Add(start + k);
                 }
             }
@@ -335,6 +335,16 @@ namespace RearrangedS282
             return copy;
         }
         internal struct PlateQuad { internal Vector3[] Points; internal Vector3 Normal, CarNormal; internal int[] Order; }
+
+        // James, 16 Dec 2026: a new quad's texture is plate steel from the body atlas (S282Atlas) on
+        // channel 0, laid out in car metres; any other channel keeps the sampled finish's.
+        private static void AddUvs(List<Vector2>[] uvs, int sample, PlateQuad quad, Matrix4x4 toCar)
+        {
+            var atlas = S282Atlas.Steel(quad.Points.Select(p => toCar.MultiplyPoint3x4(p)).ToList(), quad.CarNormal);
+            for (int ch = 0; ch < 4; ch++)
+                if (uvs[ch].Count > 0)
+                    for (int k = 0; k < quad.Points.Length; k++) uvs[ch].Add(ch == 0 ? atlas[k] : uvs[ch][sample]);
+        }
 
         // The two boiler support plates as quads in mesh space, each wound so Unity draws the side
         // its outward normal faces: Cross(b - a, c - a) along the mesh-space normal (Unity keeps that

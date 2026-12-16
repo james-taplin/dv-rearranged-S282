@@ -156,44 +156,69 @@ internal static class Program
         Console.WriteLine($"Air lines: {checks} checks passed.");
     }
 
-    // James, 15 Dec 2026: the compressor cradle's welded pipes are closed solids facing outward:
-    // every edge shared by exactly two triangles, and the volume they enclose positive and close to
-    // the polygonal tube's own (no hollow ends, nothing inside out). Members in every direction.
+    // James, 16 Dec 2026: the compressor cradle's flat welded straps are closed solids facing
+    // outward: every edge shared by exactly two triangles, and the volume they enclose positive and
+    // the strap's own (no hollow ends, nothing inside out). Straps in every direction and lie, each
+    // textured inside the atlas plate rectangle.
     private static void CradleSolids()
     {
-        const float r = .018f;
-        var members = new[]
+        float w = AirLineRoute.StrapWidth, t = AirLineRoute.StrapThickness;
+        var straps = new[]
         {
-            (new Vector3(-.19f, .86f, 10.06f), new Vector3(.19f, .86f, 10.06f)),
-            (new Vector3(.19f, .86f, 10.44f), new Vector3(.19f, .86f, 10.06f)),
-            (new Vector3(.19f, .86f, 10.44f), new Vector3(.19f, 1.75f, 10.44f)),
-            (new Vector3(-.19f, 1.30f, 10.44f), new Vector3(-.44f, 1.30f, 10.50f)),
+            new AirLineRoute.Strap { A = new Vector3(-.19f, .86f, 10.06f), B = new Vector3(.19f, .86f, 10.06f), Face = Vector3.up, ExtA = .025f, ExtB = .025f },
+            new AirLineRoute.Strap { A = new Vector3(.19f, .86f, 10.44f), B = new Vector3(.19f, .86f, 10.06f), Face = Vector3.up, ExtA = .025f, ExtB = .025f },
+            new AirLineRoute.Strap { A = new Vector3(.19f, .86f, 10.44f), B = new Vector3(.19f, 1.75f, 10.44f), Face = Vector3.right, ExtA = .005f, ExtB = 0f },
+            new AirLineRoute.Strap { A = new Vector3(-.29f, 1.30f, 10.44f), B = new Vector3(-.44f, 1.30f, 10.50f), Face = new Vector3(-.06f, 0f, .15f), ExtA = .005f, ExtB = .01f },
         };
-        foreach (var (a, b) in members)
+        foreach (var s in straps)
         {
             var host = new[] { Vector3.zero, Vector3.right, Vector3.up };
             var route = new AirLineRoute(host, new[] { new[] { 0, 1, 2 } }, 8);
-            route.CradleTubes(new[] { (a, b) }, r, 0, 0);
+            route.Straps(new[] { s }, 0, 0);
             var all = host.Concat(route.Vertices.Select(v => v.Position)).ToArray();
             var f = route.Faces[0].Skip(3).ToArray();
+            // Show() winds each added triangle to its vertex normals; do the same here.
+            for (int i = 0; i + 2 < f.Length; i += 3)
+            {
+                var n = route.Vertices[f[i] - 3].Normal;
+                if (Vector3.Dot(Vector3.Cross(all[f[i + 1]] - all[f[i]], all[f[i + 2]] - all[f[i]]), n) < 0f) { int x = f[i + 1]; f[i + 1] = f[i + 2]; f[i + 2] = x; }
+            }
             var edges = new Dictionary<(Vector3Int, Vector3Int), int>();
             Vector3Int Key(Vector3 q) => new Vector3Int((int)Math.Round(q.x * 1e5), (int)Math.Round(q.y * 1e5), (int)Math.Round(q.z * 1e5));
             double volume = 0;
             for (int i = 0; i + 2 < f.Length; i += 3)
             {
-                Vector3 p = all[f[i]], q = all[f[i + 1]], s = all[f[i + 2]];
-                volume += Vector3.Dot(p - a, Vector3.Cross(q - a, s - a)) / 6.0;
-                foreach (var (u, v) in new[] { (p, q), (q, s), (s, p) })
+                Vector3 p = all[f[i]], q = all[f[i + 1]], r = all[f[i + 2]];
+                volume += Vector3.Dot(p - s.A, Vector3.Cross(q - s.A, r - s.A)) / 6.0;
+                foreach (var (u, v) in new[] { (p, q), (q, r), (r, p) })
                 {
                     var ku = Key(u); var kv = Key(v);
                     var e = ku.x < kv.x || ku.x == kv.x && (ku.y < kv.y || ku.y == kv.y && ku.z < kv.z) ? (ku, kv) : (kv, ku);
                     edges[e] = edges.TryGetValue(e, out int n) ? n + 1 : 1;
                 }
             }
-            double length = (b - a).magnitude + 2 * r, expected = .5 * 8 * r * r * Math.Sin(2 * Math.PI / 8) * length;
-            Check(edges.Values.All(n => n == 2), $"cradle member {a}..{b}: closed (open edges {edges.Values.Count(n => n != 2)})");
-            Check(Math.Abs(volume - expected) < expected * .01, $"cradle member {a}..{b}: faces outward, volume {volume} v {expected}");
+            double expected = w * t * ((s.B - s.A).magnitude + s.ExtA + s.ExtB);
+            Check(edges.Values.All(n => n == 2), $"cradle strap {s.A}..{s.B}: closed (open edges {edges.Values.Count(n => n != 2)})");
+            Check(Math.Abs(volume - expected) < expected * .01, $"cradle strap {s.A}..{s.B}: faces outward, volume {volume} v {expected}");
+            Check(route.Vertices.All(v => In(S282Atlas.Plate, v.Uv)), $"cradle strap {s.A}..{s.B}: textured from the atlas plate");
         }
+    }
+
+    // Inside an atlas rectangle, edges included.
+    private static bool In(Rect r, Vector2 uv) => uv.x >= r.xMin - 1e-6f && uv.x <= r.xMax + 1e-6f && uv.y >= r.yMin - 1e-6f && uv.y <= r.yMax + 1e-6f;
+
+    // Distance from a point to an oriented strap's solid (0 inside).
+    private static float ToStrap(Vector3 p, AirLineRoute.Strap s)
+    {
+        var along = (s.B - s.A).normalized;
+        var face = (s.Face - along * Vector3.Dot(s.Face, along)).normalized;
+        var wide = Vector3.Cross(face, along).normalized;
+        float length = (s.B - s.A).magnitude + s.ExtA + s.ExtB;
+        var centre = s.A - along * s.ExtA + along * (length * .5f);
+        var d = p - centre;
+        float Out(Vector3 axis, float half) => Math.Max(0f, Math.Abs(Vector3.Dot(d, axis)) - half);
+        float a = Out(along, length * .5f), b = Out(wide, AirLineRoute.StrapWidth * .5f), c = Out(face, AirLineRoute.StrapThickness * .5f);
+        return (float)Math.Sqrt(a * a + b * b + c * c);
     }
 
     // James, 15 Dec 2026: the articulated compressors under the smokebox, in tandem, each led to its
@@ -204,7 +229,7 @@ internal static class Program
     private static Vector3 Turn(Vector3 d) => new Vector3(-d.z, d.y, d.x);   // -90 deg about y
     private static void ArticulatedPumps(Dictionary<string, Part>[] lods, string dump)
     {
-        const float top = 1.675f, centreZ = 10.25f, pitch = .36f, cradleR = .018f;
+        const float top = 1.675f, centreZ = 10.25f, pitch = .36f;
         var pump = lods[0]["s282a_air_pump"];
         var feet = new HashSet<int>();
         foreach (var island in AirLineRoute.Islands(pump.Car, pump.Triangles))
@@ -227,18 +252,9 @@ internal static class Program
             float rim = front.Where(q => new Vector2(q.x, q.z - centreZ).magnitude > .10f).Min(q => q.y);
             var inside = front.Where(q => new Vector2(q.x, q.z - centreZ).magnitude < .175f).ToArray();
             float bodyRear = inside.Min(q => q.z), bodyFront = inside.Max(q => q.z);
-            float w = .19f, y = rim - cradleR, fz = bodyFront + .016f, rz = 2f * centreZ - fz - pitch, mid = (bodyRear + 2f * centreZ - bodyRear - pitch) * .5f;
-            const float fw = .29f;   // AirLineJoiner.CradleFrontX
-            var cradle = new List<(Vector3, Vector3)> { (new Vector3(-w, y, rz), new Vector3(w, y, rz)), (new Vector3(-fw, y, fz), new Vector3(fw, y, fz)), (new Vector3(-w, y, mid), new Vector3(w, y, mid)) };
-            foreach (float s in new[] { -1f, 1f })
-            {
-                cradle.Add((new Vector3(s * w, y, rz), new Vector3(s * w, y, fz)));
-                cradle.Add((new Vector3(s * .10f, y, rz), new Vector3(s * .10f, y, fz)));
-                foreach (float z in new[] { rz, mid }) cradle.Add((new Vector3(s * w, y, z), new Vector3(s * w, 1.75f, z)));
-                cradle.Add((new Vector3(s * fw, y, fz), new Vector3(s * fw, 1.70f, fz)));   // AirLineJoiner.CradleFrontTop
-                cradle.Add((new Vector3(s * fw, 1.30f, fz), new Vector3(s * .4355f, 1.30f, 10.50f)));
-                cradle.Add((new Vector3(s * fw, 1.30f, fz), new Vector3(s * .10f, 1.30f, 10.52f)));
-            }
+            // Both front supports' ties (AirLineJoiner.CradleTieEnd): the leaned legs and the single centre leg.
+            var cradle = AirLineRoute.CradleStraps(rim, bodyRear, bodyFront, true, centreZ, pitch, new Vector3(.4355f, 1.30f, 10.50f))
+                .Concat(AirLineRoute.CradleStraps(rim, bodyRear, bodyFront, true, centreZ, pitch, new Vector3(.10f, 1.30f, 10.52f))).ToList();
 
             var lines = new List<(string, List<Vector3>, float)>();
             var lowPort = Place(new Vector3(.581f, 1.176f, 10.001f));
@@ -282,15 +298,16 @@ internal static class Program
                     for (int k = 0; k < n; k++) yield return Vector3.Lerp(path[i], path[i + 1], k / (float)n);
                 }
             }
-            static float ToSegment(Vector3 p, Vector3 a, Vector3 b)
-            {
-                var ab = b - a; float t = Math.Clamp(Vector3.Dot(p - a, ab) / ab.sqrMagnitude, 0f, 1f);
-                return (p - (a + ab * t)).magnitude;
-            }
             var report = new Dictionary<string, float>();
+            // The flat sling (straps lying face up) carries the pumps on its top, CradleSeat under the
+            // rim; every other strap keeps clear of them.
             foreach (var pumpPoints in new[] { front, rear })
-                report[(pumpPoints == front ? "front" : "rear") + " pump to cradle"] =
-                    pumpPoints.Min(q => cradle.Min(m => ToSegment(q, m.Item1, m.Item2))) - cradleR;
+            {
+                string which = pumpPoints == front ? "front" : "rear";
+                float seat = pumpPoints.Min(q => cradle.Where(m => m.Face == Vector3.up).Min(m => ToStrap(q, m)));
+                Check(seat > AirLineRoute.CradleSeat * .5f && seat < AirLineRoute.CradleSeat * 2f, $"pump bottom {bottom}: {which} pump seated on the sling ({seat:F4})");
+                report[which + " pump to hangers and ties"] = pumpPoints.Min(q => cradle.Where(m => m.Face != Vector3.up).Min(m => ToStrap(q, m)));
+            }
             foreach (var (name, path, r) in lines)
             {
                 var axis = Dense(path).ToList();
@@ -300,7 +317,7 @@ internal static class Program
                 var other = name == "left" ? front : rear;
                 report[name + " to own pump"] = free.Min(p => pumps.Min(q => (p - q).magnitude)) - r;
                 report[name + " to other pump"] = axis.Min(p => other.Min(q => (p - q).magnitude)) - r;
-                report[name + " to cradle"] = axis.Min(p => cradle.Min(m => ToSegment(p, m.Item1, m.Item2))) - r - cradleR;
+                report[name + " to cradle"] = axis.Min(p => cradle.Min(m => ToStrap(p, m))) - r;
                 foreach (var (otherName, otherPath, r2) in lines)
                     if (otherPath != path && string.CompareOrdinal(name, otherName) <= 0)
                     {
@@ -319,9 +336,19 @@ internal static class Program
                             solids.Add(new[] { f[i], f[i + 1], f[i + 2] }.SelectMany(k => { var q = route.Vertices[k - own].Position; return new[] { q.x, q.y, q.z }; }).ToArray());
             }
             Solids(dr, delivery.Car.Length); Solids(ir, inlet.Car.Length);
+            // Every new vertex takes its texture from the body atlas: tube rings on the pipe strip,
+            // clips on the plate (the clips are the routes' flat-faced boxes).
+            foreach (var (name, route) in new[] { ("delivery", dr), ("inlet", ir) })
+            {
+                var tubes = route.Vertices.Where(v => v.IsTube).ToList();
+                Check(tubes.Count > 0 && tubes.All(v => In(S282Atlas.Pipe, v.Uv) || In(S282Atlas.Plate, v.Uv)),
+                    $"pump bottom {bottom} {name}: every new vertex textured from the atlas pipe strip or plate");
+                Check(tubes.Count(v => In(S282Atlas.Pipe, v.Uv)) > 0 && tubes.Count(v => In(S282Atlas.Plate, v.Uv)) > 0,
+                    $"pump bottom {bottom} {name}: both pipe and clip steel present");
+            }
             var lp = lods[0]["s282a_air_pump_to_air_tank_l_pipe"]; var lr0 = new AirLineRoute(lp.Car, lp.Triangles, 8); lr0.LeadLeftPump(leftPort); Solids(lr0, lp.Car.Length);
             output.Add(new { bottom, solids, rear = rear.Select(q => new[] { q.x, q.y, q.z }), lines = lines.Select(l => new { l.Item1, p = l.Item2.Select(q => new[] { q.x, q.y, q.z }) }),
-                cradle = cradle.Select(m => new[] { new[] { m.Item1.x, m.Item1.y, m.Item1.z }, new[] { m.Item2.x, m.Item2.y, m.Item2.z } }),
+                cradle = cradle.Select(m => new[] { new[] { m.A.x, m.A.y, m.A.z }, new[] { m.B.x, m.B.y, m.B.z } }),
                 front = front.Select(q => new[] { q.x, q.y, q.z }) });
         }
         if (dump != null) File.WriteAllText(dump, JsonSerializer.Serialize(output));

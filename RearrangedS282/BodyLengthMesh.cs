@@ -88,11 +88,14 @@ namespace RearrangedS282
             var normals = new List<Vector3>();
             var tangents = new List<Vector4>();
             var faces = new List<int>();
+            // James, 16 Dec 2026: plate steel from the body atlas (S282Atlas), not one texel.
+            var atlas = new List<Vector2>();
             void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
             {
                 int i = points.Count;
                 var n = Vector3.Cross(b-a,c-a).normalized;
                 var t = (b-a).normalized;
+                atlas.AddRange(S282Atlas.Steel(new[] { a,b,c,d }, n));
                 foreach (var p in new[] { a,b,c,d })
                 {
                     points.Add(p);
@@ -184,7 +187,7 @@ namespace RearrangedS282
             mesh.SetVertices(points);
             mesh.SetNormals(normals);
             mesh.SetTangents(tangents);
-            if (finish.Length>0) mesh.uv=Enumerable.Repeat(finish[0],points.Count).ToArray();
+            if (finish.Length>0) mesh.SetUVs(0,atlas);
             if (color.Length>0) mesh.colors=Enumerable.Repeat(color[0],points.Count).ToArray();
             mesh.subMeshCount=slots;
             mesh.SetTriangles(faces,slot);

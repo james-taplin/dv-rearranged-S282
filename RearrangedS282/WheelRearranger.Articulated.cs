@@ -880,16 +880,21 @@ namespace RearrangedS282
                     var normal = toCar.transpose.MultiplyVector(offset).normalized;
                     var tangent = local.MultiplyVector(u).normalized;
                     bool mirrored = toCar.determinant < 0f;
-                    Vertex Corner(Vector3 delta)
+                    if (mirrored) v = -v;
+                    // James, 16 Dec 2026: plate steel from the body atlas (S282Atlas) on channel 0.
+                    var deltas = new[] { -u-v, u-v, u+v, -u+v };
+                    var atlas = S282Atlas.Steel(deltas.Select(d => centre + offset + d).ToList(), offset);
+                    Vertex Corner(int k)
                     {
                         var vertex = triangle[0];
-                        vertex.position = local.MultiplyPoint3x4(centre + offset + delta);
+                        vertex.position = local.MultiplyPoint3x4(centre + offset + deltas[k]);
                         vertex.normal = normal;
                         vertex.tangent = new Vector4(tangent.x,tangent.y,tangent.z,mirrored ? -1f : 1f);
+                        vertex.uv = (Vector4[])vertex.uv.Clone();
+                        vertex.uv[0] = atlas[k];
                         return vertex;
                     }
-                    if (mirrored) v = -v;
-                    emit(new[] { Corner(-u-v), Corner(u-v), Corner(u+v), Corner(-u+v) });
+                    emit(new[] { Corner(0), Corner(1), Corner(2), Corner(3) });
                 }
                 Face(x,y,z); Face(-x,-y,z);
                 Face(y,z,x); Face(-y,-z,x);

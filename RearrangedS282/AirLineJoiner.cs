@@ -209,7 +209,8 @@ namespace RearrangedS282
             // The delivery goes to the upper port (the game's delivery pipe used the low one): a much
             // shorter drop beside the pump. The low port is left as the stock pump's plain boss.
             lines.MovePumpDelivery(Place(UpperPort));
-            lines.Cradle(Cradle(rim, bodyRear, bodyFront, tandem, WheelArrangement.UsesTrucklessGirder(arrangement)), CradleRadius);
+            lines.Cradle(AirLineRoute.CradleStraps(rim, bodyRear, bodyFront, tandem, PumpCentreZ, TandemPitch,
+                CradleTieEnd(WheelArrangement.UsesTrucklessGirder(arrangement))));
             Show(delivery, lines, result);
 
             var inlet = ReadSource(car, filters.Single(f => f.name == "s282a_air_pump_input_pipe"), includeHidden: true, advance: advance);
@@ -265,51 +266,21 @@ namespace RearrangedS282
             return true;
         }
 
-        // James, 15 Dec 2026: a simple cradle of small welded pipe, fitted snug to the pump unit (one
-        // pump or two in tandem). A flat frame just under the cylinder's bottom rim: two bearers the
-        // cylinder sits on (|x| .10, clear of the drain plug), cross bars just fore and aft of the
-        // cylinder (and one under the gap between tandem pumps) and side bars at |x| CradleHalfWidth.
-        // Hangers rise from the corners (and, in tandem, the middle) into the boiler underside
-        // (the smokebox seat and webs); from the front hangers a tie runs to the front support (the
-        // two leaned legs, inner edge |x| .43 at the tie, from z10.47, or the single centre leg,
-        // |x| <= .10 from z10.50). Measured on the placed native pump (pilot-lab capture), the
-        // hanger axes keep at least .031 m from the pump at every height (tube radius .018). Stock
-        // stations, car metres; the ties run at y1.30, above the rail risers.
-        internal const float CradleRadius = .018f, CradleHalfWidth = .19f, CradleBearerX = .10f, CradleTieY = 1.30f, CradleHangerTop = 1.75f;
-        internal const float CradlePlugRadius = .10f, CradleBodyRadius = .175f, CradleGap = .016f;
-        // James, 15 Dec 2026 (air lines on all arrangements): the right pump's steam inlet comes in to
-        // its port sideways in front of the pump (AirLineRoute.MovePumpInlet, z10.415, x.063..24), where
-        // the front hangers stood at |x|.19. The front cross bar now runs out to CradleFrontX and the
-        // front hangers (and the ties to the support) stand at its ends, outboard of that inlet and
-        // still inside the measured clear footprint (|x| <= .32).
-        internal const float CradleFrontX = .29f;
-        // The front hangers stop at CradleFrontTop, where they meet the front support's cradle beam
-        // (|x| <= .30, y1.62..1.78, from z10.44/10.46), so the steam inlet crosses above them.
-        internal const float CradleFrontTop = 1.70f;
-        private static IEnumerable<(Vector3, Vector3)> Cradle(float rim, float bodyRear, float bodyFront, bool tandem, bool singleSupport)
-        {
-            float w = CradleHalfWidth, y = rim - CradleRadius, front = bodyFront + CradleGap;
-            // The tandem pump is the fitted one turned about the vertical through PumpCentreZ and set back.
-            float rearPumpFront = 2f * PumpCentreZ - bodyRear - TandemPitch;
-            float rear = tandem ? 2f * PumpCentreZ - front - TandemPitch : bodyRear - CradleGap;
-            float mid = (bodyRear + rearPumpFront) * .5f;
-            Vector3 P(float x, float h, float z) => new Vector3(x, h, z);
-            yield return (P(-w, y, rear), P(w, y, rear));
-            float fw = CradleFrontX;
-            yield return (P(-fw, y, front), P(fw, y, front));
-            if (tandem) yield return (P(-w, y, mid), P(w, y, mid));
-            foreach (float s in new[] { -1f, 1f })
-            {
-                yield return (P(s * w, y, rear), P(s * w, y, front));
-                yield return (P(s * CradleBearerX, y, rear), P(s * CradleBearerX, y, front));
-                yield return (P(s * w, y, rear), P(s * w, CradleHangerTop, rear));
-                yield return (P(s * fw, y, front), P(s * fw, CradleFrontTop, front));
-                if (tandem) yield return (P(s * w, y, mid), P(s * w, CradleHangerTop, mid));
-                yield return singleSupport
-                    ? (P(s * fw, CradleTieY, front), P(s * BodyLengthMesh.CentreLegX, CradleTieY, ArticulatedPilotFittings.MainLegRear + .02f))
-                    : (P(s * fw, CradleTieY, front), P(s * (BodyLengthMesh.LegInnerAt(CradleTieY) + .01f), CradleTieY, BodyLengthMesh.LegRear + .03f));
-            }
-        }
+        // James, 15 Dec 2026: a simple cradle fitted snug to the pump unit (one pump or two in tandem),
+        // hung from the boiler underside (the smokebox seat and webs), with a tie from each front
+        // hanger to the front support. James, 16 Dec 2026: of flat welded steel strap
+        // (AirLineRoute.CradleStraps, the layout and its measured clearances). CradlePlugRadius and
+        // CradleBodyRadius find the cylinder's bottom rim (past the drain plug) and its fore and
+        // aft faces on the placed pump.
+        internal const float CradlePlugRadius = .10f, CradleBodyRadius = .175f;
+        // The +x tie's far end, at CradleTieY: into the leaned leg (inner edge |x| .43 at the tie,
+        // from z10.47) or, with no leading truck, the single centre leg (|x| <= .10 from z10.50).
+        // The steam inlet (AirLineRoute.MovePumpInlet, z10.415, x.063..24) passes in front of the
+        // pump inboard of the front hangers (|x| AirLineRoute.CradleFrontX), which stop at the
+        // front support's cradle beam (|x| <= .30, y1.62..1.78, from z10.44/10.46).
+        private static Vector3 CradleTieEnd(bool singleSupport) => singleSupport
+            ? new Vector3(BodyLengthMesh.CentreLegX, AirLineRoute.CradleTieY, ArticulatedPilotFittings.MainLegRear + .02f)
+            : new Vector3(BodyLengthMesh.LegInnerAt(AirLineRoute.CradleTieY) + .01f, AirLineRoute.CradleTieY, BodyLengthMesh.LegRear + .03f);
 
         // Null for a part that is absent or not drawn.
         private static Source ReadSource(TrainCar car, MeshFilter filter, bool includeHidden = false, float advance = 0f)
@@ -359,7 +330,9 @@ namespace RearrangedS282
                         tangents.Add(new Vector4(along.x, along.y, along.z, 1f));
                     }
                     if (colors.Count > 0) colors.Add(colors[added.Sample]);
-                    foreach (var uv in uvs) if (uv.Count > 0) uv.Add(uv[added.Sample]);
+                    // Channel 0 is the body atlas (S282Atlas); any other channel keeps the sample's.
+                    for (int c = 0; c < 4; c++)
+                        if (uvs[c].Count > 0) uvs[c].Add(c == 0 ? new Vector4(added.Uv.x, added.Uv.y, 0f, 0f) : uvs[c][added.Sample]);
                 }
                 else
                 {
