@@ -1,3 +1,11 @@
+## 16 December 2026 - Fat Fellow front coupler hook lost after a drive (committed; built; not installed)
+
+James spawned a Fat Fellow, drove a loop with an overhead camera, and at the end the front hook was gone; the air hose and cock stayed. ZCouplers is not installed, so this is the native chain.
+- Native (decompiled): ChainCouplerVisibilityOptimizer on BuffersAndChainRig disables only the chain (not hoses) when its probe is out of view and the camera is over 50 m away, and re-enables chain and hoses on OnBecameVisible. Native prefab: ChainCoupler root -> drawgear pivot (ChainCouplerFixPositionBug) -> CarHook mesh. ChainCouplerInteraction is on the ChainCoupler root (VisualCouplerInit reads visualCoupler.chain.GetComponent<ChainCouplerInteraction>()); it records localPosition in Awake and writes it back in Entry_Enabled on every enable.
+- NativeChainReset.Follow only updated FixPositionBug on the mount, which is on the child, so it never did anything for the chain. If the chain woke before the mod moved the mount (Fat Fellow pilot advance, body length), every optimiser disable/enable put the whole coupler back at its stock place inside the advanced pilot. Follow now also sets ChainCouplerInteraction.originalLocalPosition on the mount to its current place. All existing callers (MoveArrangementPilot, body-length mounts and heal, restore) already call Follow.
+- An earlier idea (BindArticulatedLods adopting the optimiser probe renderer) was ruled out: the pilot is carried after the LOD bind.
+- Checks: Stage 3 Release build/3.3.0-chain-hook/bin core 03B58C00, bridge 9F633957, 0 warnings/errors; 12 offline suites pass. Not seen in game: repeat the drive, view from over 50 m, come back and check the hook is on the beam.
+
 ## 16 December 2026 - 3.3.0 held open; structural run on the release build; handle clearance logged (committed; built; not packaged or installed)
 
 James: check the struct test and logs, and keep 3.3.0 open for a couple more tweaks. The release/3.3.0 ZIP (8E3E5BEF...) is now a candidate, not final.
