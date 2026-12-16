@@ -65,7 +65,7 @@ namespace RearrangedS282
                 Disable("its hooks could not be installed", error);
                 return;
             }
-            Status = "Delta trailing truck compatibility enabled (single trailing axle).";
+            Status = "Delta trailing truck compatibility enabled (single trailing axle). Model Tweaks expansion links and S060 wheels enabled.";
             Main.Logger.Log(Status);
         }
 
@@ -73,20 +73,22 @@ namespace RearrangedS282
         {
             configField = bodyField = carField = null;
             Status = "Delta trailing truck compatibility is off: " + reason +
-                ". Do not fit the Delta trailing truck to a rearranged S282; other features are unaffected.";
+                ". Avoid the Delta truck, S060 wheels and Model Tweaks expansion link on rearranged engines.";
             if (error == null) Main.Logger.Warning(Status);
             else Main.Logger.LogException(Status, error);
         }
 
         private static HarmonyMethod Hook(string name) => new HarmonyMethod(typeof(DeltaTrailingTruckCompatibility), name);
 
-        private static bool IsDelta(object config)
+        private static bool IsDelta(object config) => ModificationId(config) == DeltaId;
+
+        private static string ModificationId(object config)
         {
-            if (config == null) return false;
+            if (config == null) return null;
             var type = config.GetType();
             var field = AccessTools.Field(type, "ModificationId");
             var id = field != null ? field.GetValue(config) : AccessTools.Property(type, "ModificationId")?.GetValue(config, null);
-            return string.Equals(id as string, DeltaId, StringComparison.Ordinal);
+            return id as string;
         }
 
         private static bool IsDeltaChange(object change) => change != null && configField != null &&
@@ -113,11 +115,22 @@ namespace RearrangedS282
         // is AppliedChange, not the instance of the method being patched.
         private static bool ApplyDelta(object __0, object __1)
         {
-            if (!IsDelta(__1)) return true;
+            var id = ModificationId(__1);
+            if (id != DeltaId && id != ExpansionLinkVisuals.Id && id != S060WheelVisuals.Id) return true;
             var owner = __0 as Component;
             var car = carField.GetValue(__0) as TrainCar;
             if (!S282Target.IsCanonical(car)) return true;
             var body = bodyField.GetValue(__0) as GameObject;
+            if (id == S060WheelVisuals.Id)
+            {
+                S060WheelVisuals.Bind(car, owner, body);
+                return false;
+            }
+            if (id == ExpansionLinkVisuals.Id)
+            {
+                ExpansionLinkVisuals.Bind(car, owner, body);
+                return false;
+            }
             try
             {
                 if (owner == null || car == null || body == null)
@@ -138,6 +151,19 @@ namespace RearrangedS282
 
         private static void RemoveDelta(object __instance)
         {
+            var id = ModificationId(configField.GetValue(__instance));
+            if (id == S060WheelVisuals.Id)
+            {
+                var loco = carField.GetValue(__instance) as TrainCar;
+                if (loco != null) loco.GetComponent<S060WheelVisuals>()?.Clear(__instance as Component);
+                return;
+            }
+            if (id == ExpansionLinkVisuals.Id)
+            {
+                var loco = carField.GetValue(__instance) as TrainCar;
+                if (loco != null) loco.GetComponent<ExpansionLinkVisuals>()?.Clear(__instance as Component);
+                return;
+            }
             if (!IsDeltaChange(__instance)) return;
             var car = carField.GetValue(__instance) as TrainCar;
             Clear(car, __instance as Component);

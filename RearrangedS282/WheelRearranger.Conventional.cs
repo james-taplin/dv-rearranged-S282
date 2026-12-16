@@ -156,6 +156,8 @@ namespace RearrangedS282
 #endif
                 ReleaseIndependentDrive();
                 DeltaTrailingTruckCompatibility.Suspend(loco);
+                loco.GetComponent<ExpansionLinkVisuals>()?.Suspend();
+                loco.GetComponent<S060WheelVisuals>()?.Suspend();
                 // Capture and measure the native S282, including automatic first
                 // setup and stock-length manual selections. Resume Cruz in finally
                 // only when no physical recipe remains committed.
@@ -456,6 +458,8 @@ namespace RearrangedS282
                 return false;
             }
             finally { skipWheelArrangementChange = false; DeltaTrailingTruckCompatibility.Refresh(loco);
+                loco.GetComponent<ExpansionLinkVisuals>()?.Refresh();
+                loco.GetComponent<S060WheelVisuals>()?.Refresh();
                 CruzBodyCompatibility.Set(loco,loco.GetComponent<BodyLengthRestoration>()?.Committed==true); }
         }
 
@@ -531,6 +535,8 @@ namespace RearrangedS282
                 loco = GetComponent<TrainCar>();
                 ClearBigEndCups();
                 DeltaTrailingTruckCompatibility.Clear(loco);
+                loco.GetComponent<ExpansionLinkVisuals>()?.Clear();
+                loco.GetComponent<S060WheelVisuals>()?.Clear();
                 EasyRiderBogiePlacement.Prepare(loco, false, pooling: true)?.Invoke();
                 if (stockGeometry != null) RestoreConventionalStock();
                 currentWA = WheelArrangementType.s282;
@@ -597,9 +603,14 @@ namespace RearrangedS282
             public GeometryState(TrainCar car)
             {
                 CaptureFrontCouplingMounts(car);
+                // Car Changer owns the live lamp offsets, glass and S118 door hide.
+                // A snapshot can predate selection or removal by many conversions.
+                var optics = car.transform.Find("LocoS282A_Headlights/FrontSide");
                 foreach (var t in car.GetComponentsInChildren<Transform>(true))
                 {
                     if (DeltaTrailingTruckCompatibility.IsPresentation(t) || ArticulatedEffects.IsOwnedPresentation(t)) continue;
+                    if ((optics != null && t != optics && t.IsChildOf(optics)) ||
+                        t.name == "s282a_headlight" || t.name.StartsWith("s282a_split_smokebox_door", StringComparison.Ordinal)) continue;
                     var p = t.localPosition; var q = t.localRotation; var s = t.localScale;
                     var parent = t.parent; int sibling = t.GetSiblingIndex();
                     var name = t.name; bool active = t.gameObject.activeSelf;
@@ -610,10 +621,12 @@ namespace RearrangedS282
                             t.SetSiblingIndex(sibling);
                             t.localPosition = p; t.localRotation = q; t.localScale = s;
                         }
-                        t.gameObject.SetActive(active); });
+                        // Car Changer owns this object's active flag. Our rail edits only change renderers.
+                        if (name != "s282a_handrail_f") t.gameObject.SetActive(active); });
                 }
                 foreach (var f in car.GetComponentsInChildren<MeshFilter>(true))
                 { if (DeltaTrailingTruckCompatibility.IsPresentation(f.transform) || ArticulatedEffects.IsOwnedPresentation(f.transform)) continue;
+                    if (optics != null && f.name == "ext headlights_glass_F" && f.transform.parent == optics) continue;
                     var mesh = f.sharedMesh; restore.Add(() => { if (f != null) f.sharedMesh = mesh; }); }
                 foreach (var r in car.GetComponentsInChildren<Renderer>(true))
                 { if (DeltaTrailingTruckCompatibility.IsPresentation(r.transform) || ArticulatedEffects.IsOwnedPresentation(r.transform)) continue;

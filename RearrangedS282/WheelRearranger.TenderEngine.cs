@@ -265,6 +265,7 @@ namespace RearrangedS282
                 SizeTenderEngine(.712f*tenderLayout.Scale,tenderMass.RatedMass);
             }
             if(!skipWheelArrangementChange)RefreshBigEndOiling(loco.loadedExternalInteractables);
+            ExpansionLinkVisuals.SetTender(loco, tenderEngineRoot);
             Main.Logger.Log($"Erie triplex: tender engine attached to {tender.ID}; {2f * tenderLayout.Radius:0.00} m drivers, " +
                 $"cylinders at {TenderCylinderFrontZ:0.00}, drivers {offset + s * firstLeftDriveWheel.localPosition.z:0.00}..{offset + s * fourthLeftDriveWheel.localPosition.z:0.00} (tender z).");
         }
@@ -302,6 +303,7 @@ namespace RearrangedS282
             else ArticulatedEffects.TenderChanged(GetComponent<TrainCar>());
             if (tenderEngineRoot != null)
             {
+                ExpansionLinkVisuals.SetTender(loco, null);
                 tenderEngineRoot.gameObject.SetActive(false);
                 Object.Destroy(tenderEngineRoot.gameObject);
             }

@@ -31,8 +31,10 @@ namespace RearrangedS282
                 {
                     if (rail.transform.parent == splitLoco && !WheelArrangement.IsFatFellow(id))
                     {
-                        posts.Add(DivideFrontRail(rail, true));
-                        DivideFrontRail(rail, false);
+                        railSource = rail.transform;
+                        pilotPosts = DivideFrontRail(rail, true);
+                        smokeboxRail = DivideFrontRail(rail, false);
+                        posts.Add(pilotPosts);
                     }
                     pilotUndo.Add(() => { if (rail != null) rail.enabled = true; });
                     rail.enabled = false;
@@ -81,6 +83,7 @@ namespace RearrangedS282
                 var source = root.Find("MeshCollider")?.GetComponent<MeshCollider>();
                 if (source != null) SplitPilotContact(source, follow, advance);
             }
+            pilotLampBody = loco.GetComponent<BodyLengthPresentation>();
             BindPilotLids();
             PosePilotInterior();
         }
@@ -143,11 +146,22 @@ namespace RearrangedS282
             return root;
         }
 
+        // Car Changer toggles the original GameObject for NoFrontRailing. Its renderer
+        // stays disabled while the two split pieces follow different moving frames.
+        private BodyLengthPresentation pilotLampBody;
+        private Transform railSource, pilotPosts, smokeboxRail;
         private void PosePilotInterior()
         {
-            if (pilotFollowers.Count == 0) return;
+            if (railSource != null)
+            {
+                bool visible = railSource.gameObject.activeSelf;
+                if (pilotPosts != null && pilotPosts.gameObject.activeSelf != visible) pilotPosts.gameObject.SetActive(visible);
+                if (smokeboxRail != null && smokeboxRail.gameObject.activeSelf != visible) smokeboxRail.gameObject.SetActive(visible);
+            }
+            if (pilotFollowers.Count == 0 && pilotLampBody == null) return;
             var rotation = articulatedFrontFrame.localRotation;
             var position = articulatedFrontFrame.localPosition + rotation * articulatedFrontRoot.localPosition;
+            if (pilotLampBody != null) pilotLampBody.PosePilotLamps(position, rotation);
             foreach (var (root, frame) in pilotFollowers)
                 if (root != null)
                 {
@@ -162,8 +176,11 @@ namespace RearrangedS282
 
         private void ReleaseArticulatedPilot()
         {
+            if (pilotLampBody != null) pilotLampBody.PosePilotLamps(Vector3.zero, Quaternion.identity);
+            pilotLampBody = null;
             for (int i = pilotUndo.Count - 1; i >= 0; --i) pilotUndo[i]();
             pilotUndo.Clear();
+            railSource = pilotPosts = smokeboxRail = null;
             foreach (var (root, _) in pilotFollowers)
                 if (root != null) { root.gameObject.SetActive(false); Object.Destroy(root.gameObject); }
             pilotFollowers.Clear();

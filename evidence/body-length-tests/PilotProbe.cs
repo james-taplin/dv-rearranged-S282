@@ -187,6 +187,15 @@ public static partial class BodyRecipeProbe
             Check((postRail != null) == expectRails && (boxRail != null) == expectRails, "Divided front rail " + id + " shown " + railsShown);
             if (expectRails)
             {
+                var sourceRail = split.Find("s282a_handrail_f").gameObject;
+                bool originalActive = sourceRail.activeSelf;
+                foreach (bool visible in new[] { false, true, originalActive })
+                {
+                    sourceRail.SetActive(visible);
+                    Call(type, "PosePilotInterior", runner);
+                    Check(postRail.gameObject.activeSelf == visible && boxRail.gameObject.activeSelf == visible &&
+                        sideRail.enabled == sideEnabled && rails.Keys.All(r => !r.enabled), "NoFrontRailing split visibility " + id + " " + visible);
+                }
                 var pb = UsedBounds(postRail.GetComponent<MeshFilter>().sharedMesh, postRail, car.transform);
                 var rb = UsedBounds(boxRail.GetComponent<MeshFilter>().sharedMesh, boxRail, car.transform);
                 Check(pb.max.y > 2.12f && pb.max.y < 2.14f && pb.min.y < 1.05f && pb.min.z > 10.9f, "Pilot posts " + pb);

@@ -141,6 +141,40 @@ James (renders): the clamps looked like they were floating; they should reach do
   - All 12 offline suites pass.
 - Installed with DV closed: [ZIP](<build/3.2.3-hanger-brackets/Rearranged S282 B99 Fork 3.2.3.zip>) SHA256 18356a4e2888938419d6fef8056a8ebc1006b7882921c88cbac973d62a75c3cc. 44/44 matched the old package before and the new one after; Settings.xml unchanged.
 - First seen in game.
+## 16 December 2026 - S060 wheel checkpoint
+
+59590c15 on codex/s282-tweak-compatibility. Local Stage 3 release 5E6044DB built cleanly, no installation, package, push or gameplay. S060WheelVisuals uses Nitro's processed paired wheel and paintable templates on active native and pitched driver meshes by role. Extra engines and powered tender use the same presentation. Both native detail levels are suppressed while fitted. Detach before snapshot and reapply after conversion. Native presentation on explosion. Leave nonstandard meshes such as separated Franklin pins, Turbine short pin and Stirling custom singles intact.
+
+Offline Delta harness 135 checks passed. build/s060pack/validation.json passed 4,843 in the Unity fixture. Load the installed change_bundle via CarChangePack.PackConfigs and BodyPrefab (mesh assets are nested). Real eight meshes and installed Nitro apply callback, constructed applied change, measured drives, synthetic extra slots through seven, pitched wheel, second engine and controlled tender. No rendering, live paint, damage, real arrangement switching or game acceptance. Measured outer pin ends on Nitro are about 25 mm shorter for ordinary pins and 39 mm shorter on the main driver than native. Check rod seating before further pin edits.
+
+James to check both sides, motion, near/far visibility, skins, removal and save reload. The kit uses one visual detail like Nitro. Check custom pin exceptions, live repaint and explosion/repair before claiming full fleet support.
+
+## 16 December 2026 - tweak compatibility, expansion link checkpoint
+
+Local codex/s282-tweak-compatibility only. No package, install, push or DV session. The main checkout remains separate.
+
+- f5b4e19b reuses the existing Model Tweaks 1.1.0 callback interception. The supplied ExpansionLinkDrivetrain has an identity-local rail with body material. Borrow the kit mesh on the animated rail and LOD1 or their DriveRetarget proxies. Keep renderer visibility, materials, animation and axle registrations. Skip hidden gear. Suspend before arrangement snapshots, refresh afterwards, handle later tender attachment and restore owned filters on removal.
+- Exclude ExpansionLinkDrivetrain and S060WheelsetDrivetrain templates from body fitting even if Car Changer runs its callback before Model Tweaks hides Drivetrain. Wheel presentation still belongs to Nitro. Next map S060 wheel and paintable pin roles to the actual presented axles. Preserve Franklin and Turbine pin handling. Do not assume all wheel roots are active or that every layout has four drivers.
+- Stage 3 Release 51C1FECD, zero warnings/errors. build/link/validation.json passed 4,830 checks vs 4,817. The offline Unity rig uses the installed Model Tweaks apply callback and Harmony, B99 native rail filters, a constructed config and substitute mesh. Checks include two LODs, a proxy, a cloned drive, controlled tender attach/detach, hidden rail, suspend/refresh, reapply, direct removal prefix and template exclusion. Canonical identity is supplied by the rig. The managed Delta harness passed 135 before and after. The separate -ActualHarmony .NET 8 mode failed during HarmonySharedState initialization on the unchanged baseline. Use the Unity rig for callback evidence.
+- Awaiting James's visual checks of both sides, LOD transitions, paint and moving link clearance on conventional and articulated Walschaerts, changing arrangements, removing the option and returning from hidden gear. The rig does not establish gameplay or rendered appearance.
+
+## 16 December 2026 - tweak compatibility, lamp checkpoint
+
+Local codex/s282-tweak-compatibility only. No install, package, push or DV session.
+
+- 144321a4 preserves Car Changer's live Centre/Low offsets, front glass and hidden S118 door across geometry snapshots. Fat Fellow lifts the split assembly and compensates its non-lamp children so the lamp's local position remains Car Changer's. CentreLamp uses native glass and needs no new mesh. The previous crown sighting still needs visual confirmation.
+- Extra Lamps 1.0.0 supplies 171 vertices in each triple glass, 57 per lens. Use the existing pilot pose for both lower housing LODs, the kit's item/walkable boxes and only the lower islands of the owned glass copy. The original renderer retains lighting control. Restore from straight coordinates on release. This targets articulated layouts with a body presentation. No changes to the three installed packs.
+- Stage 3 Release 4D0412E9, zero warnings/errors. Offline Unity fixtures in build/lampdoor (5,165 vs 5,161 baseline), build/lampcurve (26,006 checks, 15 articulated layouts), build/lampall (4,817 vs 4,563). RecipeProbe now includes the measured front glass filter, previously omitted outside static LODs. Installed MoveTransformsOnChange used for CentreLamp. S118 hide/glass swap simulated. Three measured triple-lamp stations tested with synthetic triangles, housings and item box on 31 and 57, both turns, straightening and removal on curve. The pilot rig does not render the packs. The lamp fixture exercises pose separately.
+- James to check all three triples on curves, distance changes, lit/dim/off, CentreLamp and S118 removal and return to stock. Remaining work includes alternative pilots and steps, running gear, fireboxes, cab windows and tenders. Original checkout continues independently.
+
+## 15 December 2026 - tweak compatibility, first checkpoint (local branch only)
+
+codex/s282-tweak-compatibility started at 59b773e9 in an isolated worktree. The original checkout has ongoing pilot edits. Merge those deliberately when integrating. No install, package, push or DV session.
+
+- ae652344 scopes the carried mesh bounds used for colliders, replacement headlight glass and glare to the same Car Changer AppliedChange. Reapplying a kit drops the old body's bounds even before deferred destruction. Keep Car Changer in charge of configuration and saves.
+- Cruzer's NoFrontRailing toggles activeSelf on the original front rail. Preserve that flag through geometry snapshots and mirror it on both the articulated pilot posts and fixed smokebox rail during the existing pilot update. Arrangements without divided rails still create none.
+- Baselines used installed core AC85D19D and the original checkout's measured inputs. BodyLength 71,569 synthetic checks, CompatibilityOnly 4,558 and PilotLab 25,973. Stage 3 Release 8D896C89, zero warnings/errors. Candidate build/kits/validation.json passed 4,563 checks including five synthetic kit ownership/reapply checks with installed Car Changer. build/rails/validation.json passed 26,006 checks over 15 layouts, including 33 new source rail toggle checks. The isolated worktree's four ignored build junctions point to existing fixture inputs in the main checkout. Do not clean their targets.
+- James to check the actual radio toggle before/after conversion, side rails, removal and stock return, and changing lamp kits with nearby accessories. No real pack rendering or gameplay acceptance yet. Next inspect single CentreLamp with original glass and moving lower pilot lights. Fireboxes and square windows are still suspended on resized bodies. Wheelset, link and tender changes remain outstanding.
 
 ## 15 December 2026 - spring hanger clamps replace the frame plates; compressor cradle fitted to the pumps; two-leg cradle trimmed; solid checks (committed; built; packaged; installed; not pushed or published)
 

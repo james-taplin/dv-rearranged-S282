@@ -181,7 +181,7 @@ namespace RearrangedS282
             return root.transform;
         }
 
-        private static void CloneRenderHierarchy(Transform source, Transform parent)
+        internal static void CloneRenderHierarchy(Transform source, Transform parent)
         {
             var renderers = new Dictionary<Renderer, Renderer>();
             var groups = new List<KeyValuePair<LODGroup, LODGroup>>();
