@@ -89,11 +89,13 @@ namespace RearrangedS282
             // James, 16 Dec 2026: the handle must not clip a driver on any arrangement. Its
             // body runs .875 m forward of the pivot at |x| .62-.72, across the drivers' inner
             // faces (|x| .686), so slide it along the car to the nearest clear place.
-            float clear = currentWA == WheelArrangementType.s282 ? 0f : DriverClearShift(handle);
+            int drivers = 0; float nearest = float.NaN;
+            float clear = currentWA == WheelArrangementType.s282 ? 0f : DriverClearShift(handle, out drivers, out nearest);
             if (clear != 0f) JointAnchorRestoration.MoveJointed(handle, loco.transform.TransformVector(Vector3.forward * clear));
             if (brakeReleaseLastOffset != offset && !noGuide)
                 Main.Logger.Log($"Brake cylinder release handle follows the guide: offset y {offset.y:+0.000;-0.000} z {offset.z:+0.000;-0.000} m" +
                     (clear != 0f ? $", then {clear:+0.000;-0.000} m along the car to clear the drivers" : "") +
+                    (currentWA == WheelArrangementType.s282 ? "" : drivers < 0 ? ", handle mesh not found for the driver check" : float.IsNaN(nearest) ? $", {drivers} driver(s), none beside it" : $", nearest of {drivers} driver(s) {nearest:0.000} m clear") +
                     (joints > 0 ? $", {joints} joint anchor(s) moved at rest." : "."));
             brakeReleaseLastOffset = offset;
         }
@@ -117,7 +119,7 @@ namespace RearrangedS282
         // DriverClearanceM from every active driver on its side, treating each driver as a disc
         // in the y-z plane across its x span. The smallest shift either way wins; none within
         // reach leaves it in place with a warning.
-        private float DriverClearShift(Transform handle)
+        private float DriverClearShift(Transform handle, out int drivers, out float nearest)
         {
             handleClearWheels.Clear();
             foreach (var renderer in loco.GetComponentsInChildren<MeshRenderer>(false))
@@ -126,6 +128,7 @@ namespace RearrangedS282
             Bounds? part = null;
             foreach (var renderer in handle.GetComponentsInChildren<MeshRenderer>(true))
             { var b = CarBounds(renderer); if (part is Bounds p) { p.Encapsulate(b); part = p; } else part = b; }
+            drivers = part == null ? -1 : handleClearWheels.Count; nearest = float.NaN;
             if (!(part is Bounds h) || handleClearWheels.Count == 0) return 0f;
             bool Clear(float dz)
             {
@@ -138,11 +141,23 @@ namespace RearrangedS282
                 }
                 return true;
             }
-            if (Clear(0f)) return 0f;
+            float Gap(float dz)
+            {   // Smallest tyre-to-handle-box distance among the drivers beside it (NaN if none).
+                float best = float.NaN;
+                foreach (var w in handleClearWheels)
+                {
+                    if (w.max.x + DriverClearanceM < h.min.x || w.min.x - DriverClearanceM > h.max.x) continue;
+                    float y = Mathf.Clamp(w.center.y, h.min.y, h.max.y), z = Mathf.Clamp(w.center.z, h.min.z + dz, h.max.z + dz);
+                    float g = Mathf.Sqrt((y - w.center.y) * (y - w.center.y) + (z - w.center.z) * (z - w.center.z)) - Mathf.Max(w.extents.y, w.extents.z);
+                    if (float.IsNaN(best) || g < best) best = g;
+                }
+                return best;
+            }
+            if (Clear(0f)) { nearest = Gap(0f); return 0f; }
             for (float d = DriverClearStepM; d <= DriverClearReachM; d += DriverClearStepM)
             {
-                if (Clear(-d)) return -d;
-                if (Clear(d)) return d;
+                if (Clear(-d)) { nearest = Gap(-d); return -d; }
+                if (Clear(d)) { nearest = Gap(d); return d; }
             }
             Main.Logger.Warning($"Brake cylinder release handle: no place within {DriverClearReachM:0.0} m clears the drivers on {currentWA}; left at the guide.");
             return 0f;

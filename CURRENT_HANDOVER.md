@@ -1,3 +1,9 @@
+## 16 December 2026 - 3.3.0 held open; structural run on the release build; handle clearance logged (committed; built; not packaged or installed)
+
+James: check the struct test and logs, and keep 3.3.0 open for a couple more tweaks. The release/3.3.0 ZIP (8E3E5BEF...) is now a candidate, not final.
+- stage2-runtime-checks.json 10:44, version 3.3.0 on the installed release build: passed, 106/106 running gear, 6/6 Erie, 156/156 body conversions, mechanical/attitude/stock/arrangement all restored. Player.log: no mod exceptions (the one NRE is native TouchscreenBase), Extra Lamps glass read from its bundle, no "left at stock". Control trace again: C_WindowL/R one notch (0.167) after several conversions, C_Dynamo = generator-on suite, brake_cylinder_release 2 cm off its joint right after a conversion on both L-029 and L-084, C_Damper 7 cm off on L-084 148 s and 170 s after one.
+- The brake release driver check never slid the handle on any arrangement (no "clear the drivers" line, no warning), but its silent paths (no drivers found, no handle mesh) could not be told apart from "already clear". The placement line now adds "nearest of N driver(s) X m clear", "N driver(s), none beside it" or "handle mesh not found for the driver check". Build build/3.3.0-handle-log/bin core 3EC5A686, bridge FE536A93, 0 warnings/errors. Logging only; no suites rerun.
+
 ## 16 December 2026 - 3.3.0 release package (committed; built; packaged; installed; not pushed or published)
 
 James: merge the other session's commits, package 3.3.0 for Nexus and install after validation.
