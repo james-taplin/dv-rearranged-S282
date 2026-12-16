@@ -1,3 +1,14 @@
+## 16 December 2026 - 3.3.0 release build: tweak compatibility merged, version bumped (committed; built; packaged; installed; not pushed or published)
+
+James: merge codex/s282-tweak-compatibility into the live branch, bump to 3.3.0, build and install.
+
+- Merge 9bb9d095 brings in ae652344..49943fc6 (Car Changer bounds, Cruzer rails, lamps, expansion links, S060 wheels). Only this handover conflicted; both sets of entries kept.
+- Version 3.3.0 in Info.json and both csproj files.
+- Stage 3 Release build/3.3.0/bin, 0 warnings/errors; core 55ADFC2E, bridge 8AB36DCD, both report 3.3.0.
+- [ZIP](<build/3.3.0/Rearranged S282 B99 Fork 3.3.0.zip>) SHA256 204E933EE4C7EE74034B9789688D85234FE2A438BC459A419797943D0B4F2D10, from the 3.2.3-air-routes package with the new DLLs, Info.json and a 3.3.0 CHANGELOG section above 3.2.3.
+- Installed with DV closed: 44/44 matched; Settings.xml unchanged. The old .cache is left for UMM to replace (the version change gives a new cache name).
+- No validation suites or Unity rig run on the merged tree; the tweak-compatibility work is still awaiting James's in-game checks (see its entries below). Not seen in game.
+
 ## 16 December 2026 - compressor cradle of flat welded strap; new meshes textured from the 282 atlas (committed; built; not installed, packaged, pushed or published)
 
 James: change the compressor cradle from round welded pipe to flattened welded steel straps, and make sure all new meshes use proper places in the 282 UV atlas for their textures.
