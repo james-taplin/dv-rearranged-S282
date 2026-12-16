@@ -1,3 +1,12 @@
+## 15 December 2026 - mid boiler bearing rebuilt as a fixed feature to James's mark-up (committed; built; not installed, packaged, pushed or published)
+
+James: the mid bearing must not be fitted or squashed to the arrangement: a riser either side of the receiver pipe, a wear plate along the top, the boiler legs resting on it and free to slide as the engine swings.
+
+- Fixed car-metre sizes (ArticulatedFrameClipper.BearingPlate*/BearingRiser*): risers |x|.15..30 from the cross bar, trapezoid foot to a .11 m neck at y1.30 (fits between the two hanger stations), plate |x|<=.67 y1.625..1.665 x .24 m, above the hanger tops (1.623). Gap fitting (BearingPlateHalf, FrontBearingHalfGap) removed.
+- ThreeCylinderBodyCut.SlabQuads: short legs |x|.175..31 from the slab onto shoes |x|.155..33 on the plate.
+
+Checks: Stage 3 Release build/3.2.3-fixed-bearing/bin, 0 warnings/errors. Unity pilot rig passed (it does not draw this bearing). End-on render against native spring units: build/3.2.3-fixed-bearing/renders. Single-axle engines and closer axle spacings not checked. First seen in game.
+
 ## 15 December 2026 - articulated air lines re-routed along the body (committed; built; packaged; installed; not pushed or published)
 
 James (in-game screenshots): the air lines needed to snake along the boiler and body realistically, without long exposed thin sections or clipping through the frames, on every articulated.

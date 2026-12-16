@@ -456,16 +456,6 @@ namespace RearrangedS282
             return BodyStationInCar(station);
         }
 
-        // Half the car-metre gap between the two front-engine axles either side of the bearing
-        // (a single-axle engine: its .39 m lead).
-        private float FrontBearingHalfGap()
-        {
-            var axles = articulatedPoweredAnchors.Where(a => a.generated.parent == articulatedFrontRoot)
-                .Select(a => a.generated.localPosition.z).OrderBy(z => z).ToArray();
-            int gap = axles.Length / 2;
-            return gap == 0 ? .39f : .5f * (BodyStationInCar(axles[gap]) - BodyStationInCar(axles[gap - 1]));
-        }
-
         private float BodyStationInCar(float z) =>
             transform.InverseTransformPoint(articulatedFrontFrame.parent.TransformPoint(Vector3.forward * z)).z;
 
@@ -490,7 +480,7 @@ namespace RearrangedS282
                     bool bearing = WheelArrangement.UsesArticulatedGirder(id);
                     var pinStations = pins.Select(p => transform.InverseTransformPoint(p).z).ToArray();
                     float bearingZ = bearing ? FrontBearingZ() : 0f;
-                    float bearingHalf = bearing ? ArticulatedFrameClipper.BearingPlateHalf(FrontBearingHalfGap()) : 0f;
+                    float bearingHalf = bearing ? ArticulatedFrameClipper.BearingPlateHalfLength : 0f;
                     foreach(string name in ArticulatedSplitFrames)
                     {
                         var source=RequireArticulatedPart(splitLoco,name);
@@ -840,15 +830,15 @@ namespace RearrangedS282
                 keepForward ? " articulated front" : " articulated rear");
         }
 
-        // Mid boiler bearing (James, 15 Dec 2026): short risers on the front engine's rails carry a
-        // wear plate across the frame; the boiler's two legs (ThreeCylinderBodyCut.SlabQuads) come
-        // down onto it. The plate runs across the frame through the gap between the two spring
-        // units' inner ends, which reach SpringReach from their own axles (native y1.33..1.623 inboard).
-        // It stays below the lifting arm supports (y1.493) that sit in that gap.
-        internal const float BearingPlateBottom = 1.40f, BearingPlateTop = 1.44f, SpringReach = .713f;
-
-        // Half the plate's length along the car: what the spring gap leaves, at most .05 m.
-        internal static float BearingPlateHalf(float halfGap) => Math.Max(.02f, Math.Min(.05f, halfGap - SpringReach - .012f));
+        // James, 15 Dec 2026: the bearing between the boiler and the moving front engine is a fixed
+        // feature, drawn the same on every arrangement. A tall riser each side of the receiver pipe
+        // (|x| .15..30) stands on the frame cross bar and carries a wear plate right across the
+        // frame above the spring hangers (tops y1.623); the boiler's short legs rest on it on shoes
+        // and slide as the engine swings (ThreeCylinderBodyCut.SlabQuads). Above BearingRiserNeck
+        // the riser is as short along the car as the gap between the two hanger stations.
+        internal const float BearingPlateBottom = 1.625f, BearingPlateTop = 1.665f, BearingPlateHalfLength = .12f,
+            BearingPlateHalfWidth = .67f, BearingRiserInner = .15f, BearingRiserOuter = .30f, BearingRiserFoot = .95f,
+            BearingRiserNeck = 1.30f, BearingRiserFootHalf = .20f, BearingRiserHeadHalf = .055f;
 
 #if B99_TURBINE_TRIAL
         // The LMS bar frames are open at the pilot end. Terminate both inside
@@ -1009,18 +999,16 @@ namespace RearrangedS282
                     Face(C(0,0,0),C(0,1,0),C(1,1,0),C(1,0,0)); Face(C(0,0,1),C(1,0,1),C(1,1,1),C(0,1,1));
                 }
                 if (piece != 0) return;
-                // Leave a clear 520 mm centre passage for the swinging receiver. The cross bar
-                // ties the rails and carries the spring hanger brackets beside it.
+                // The cross bar ties the rails and carries the fixed bearing: a riser each side of
+                // the receiver pipe (trapezoid foot, narrow neck), and the wear plate on top.
                 Box(0f,.94f,bearingZ,.99f,.14f,.23f);
-                // James, 15 Dec 2026: the old posts at |x|.32 rose through the inboard spring
-                // hangers. Each side now has a short tapered riser on the frame rail in the channel
-                // between the hangers (|x| <= .37) and the outer springs (|x| >= .52). In that band
-                // the spring units only reach .064 m from their own axle. The wear plate runs across
-                // both riser tops (BearingPlateBottom/Top). The boiler's legs rest on it. Its |x| .56
-                // covers their sideways travel as the engine swings (about 6 cm at R100).
                 foreach (float s in new[] { -1f,1f })
-                    Block(Math.Min(s * .405f, s * .50f), Math.Max(s * .405f, s * .50f), .905f, BearingPlateBottom, .20f, bearingHalf);
-                Block(-.56f, .56f, BearingPlateBottom, BearingPlateTop, bearingHalf, bearingHalf);
+                {
+                    float x0 = Math.Min(s * BearingRiserInner, s * BearingRiserOuter), x1 = Math.Max(s * BearingRiserInner, s * BearingRiserOuter);
+                    Block(x0, x1, BearingRiserFoot, BearingRiserNeck, BearingRiserFootHalf, BearingRiserHeadHalf);
+                    Block(x0, x1, BearingRiserNeck, BearingPlateBottom, BearingRiserHeadHalf, BearingRiserHeadHalf);
+                }
+                Block(-BearingPlateHalfWidth, BearingPlateHalfWidth, BearingPlateBottom, BearingPlateTop, bearingHalf, bearingHalf);
             }, " articulated bearings");
         }
 

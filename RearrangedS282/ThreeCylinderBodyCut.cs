@@ -207,20 +207,24 @@ namespace RearrangedS282
                 new Vector3(0f, -SlabSlope, SlabTop - SlabBottom).normalized);
             if (bearingZ.HasValue)
             {
-                // Two boiler legs, seated in the slab, come down to rest on the wear plate the
-                // moving front frame carries on its risers (ArticulatedFrameClipper.FitJoints),
-                // and slide on it as the engine swings. They are a little shorter along the car
-                // than the plate (bearingHalf) so they stay on it.
-                float a = bearingZ.Value - (bearingHalf - .005f), b = bearingZ.Value + (bearingHalf - .005f);
-                float y = ArticulatedFrameClipper.BearingPlateTop, top = SlabBottom;
+                // Two short, sturdy boiler legs under the slab rest on the fixed wear plate the moving
+                // front frame carries (ArticulatedFrameClipper.FitJoints), each capped by a wearing
+                // shoe that is free to slide on it as the engine swings.
+                float top = SlabBottom + .04f, y = ArticulatedFrameClipper.BearingPlateTop, shoe = y + .025f, z = bearingZ.Value;
+                void Solid(float x0, float x1, float y0, float y1, float half)
+                {
+                    float a = z - half, b = z + half;
+                    Quad(P(x0,y0,a), P(x1,y0,a), P(x1,y0,b), P(x0,y0,b), Vector3.down);
+                    Quad(P(x0,y1,a), P(x1,y1,a), P(x1,y1,b), P(x0,y1,b), Vector3.up);
+                    Quad(P(x0,y0,a), P(x0,y1,a), P(x0,y1,b), P(x0,y0,b), Vector3.left);
+                    Quad(P(x1,y0,a), P(x1,y1,a), P(x1,y1,b), P(x1,y0,b), Vector3.right);
+                    Quad(P(x0,y0,a), P(x0,y1,a), P(x1,y1,a), P(x1,y0,a), Vector3.back);
+                    Quad(P(x0,y0,b), P(x0,y1,b), P(x1,y1,b), P(x1,y0,b), Vector3.forward);
+                }
                 foreach (float s in new[] { -1f, 1f })
                 {
-                    float i = s * .415f, o = s * .485f;
-                    Quad(P(i,y,a), P(o,y,a), P(o,y,b), P(i,y,b), Vector3.down);
-                    foreach (float side in new[] { i, o })
-                        Quad(P(side,y,a), P(side,top,a), P(side,top,b), P(side,y,b), Vector3.right * Math.Sign(side - (i + o) * .5f));
-                    foreach (float end in new[] { a, b })
-                        Quad(P(i,y,end), P(i,top,end), P(o,top,end), P(o,y,end), end == a ? Vector3.back : Vector3.forward);
+                    Solid(Math.Min(s * .155f, s * .33f), Math.Max(s * .155f, s * .33f), y, shoe, .09f);
+                    Solid(Math.Min(s * .175f, s * .31f), Math.Max(s * .175f, s * .31f), shoe, top, .065f);
                 }
             }
             return quads;
