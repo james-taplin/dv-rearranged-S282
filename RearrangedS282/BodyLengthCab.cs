@@ -177,6 +177,7 @@ namespace RearrangedS282
             {
                 if(joint.autoConfigureConnectedAnchor)joint.autoConfigureConnectedAnchor=false;
                 if(!alreadyMoved)joint.connectedAnchor=original+offset;
+                CabControlTrace.Rehome(joint);
             }
             finally{rest.Return();}
         }

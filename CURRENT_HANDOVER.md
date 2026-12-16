@@ -1,3 +1,9 @@
+## 16 December 2026 - cab trace no longer reports the mod's own control moves (committed; built; packaged; installed; not pushed or published)
+
+The trace's pivot drift is measured from the first home it saw. The external C_Dynamo (moved with the cab by BodyLengthCab.RememberJoint) and C_BrakeCompressor (moved with its pump by JointAnchorRestoration.MoveJointed) have their connected anchors rewritten on purpose. So every conversion logged drift equal to the move (the 20:14 run had 256 lines, all from these two; no interior control was ever flagged).
+- New CabControlTrace.Rehome(joint), called at each of the mod's deliberate connected-anchor writes: BodyLengthCab.RememberJoint, JointAnchorRestoration.MoveJointed, and JointAnchorRestoration.Restore when it moves a joint. The trace then re-records the home after the move, so only drift the mod did not make is reported. Interior joints are never written since 4c99901b, so they keep their first-seen homes.
+- Checks: build/3.3.0-final/bin core D7ACB5EF, bridge 54A655AF, 0 warnings. 11 offline suites pass (lab skipped). Not seen in game.
+
 ## 16 December 2026 - UMM tenders out of the structural test, tender sweep waits for rest, 2-12-x three-cylinder delivery pipe hidden; 3.3.0 repackaged (committed; built; packaged; installed; not pushed or published)
 
 James's structural run on b10d13b1 (stage2-runtime-checks.json, 20:14) passed 106/106 running gear, then stopped at body row 81 (41 -> 42 with Venti): "Visible oilcup has drifted away from its provider", 2.68 mm against the 2 mm limit. Only Venti rows had a gap, and their rows recorded the train still rolling at 3-6 cm/s: WaitForConversionReady gives up after 3 s. Player.log also had three native TrainsOptimizer.FindCloseStationaryCarAndForceStateViaCoupler NREs, each just after a tender replacement.

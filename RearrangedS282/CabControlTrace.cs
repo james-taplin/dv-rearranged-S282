@@ -65,6 +65,11 @@ namespace RearrangedS282
         // anchor. Homes are kept per joint and pruned of destroyed ones at each snapshot.
         private static readonly Dictionary<Joint, Vector3> homes = new Dictionary<Joint, Vector3>();
         private static readonly List<Joint> deadHomes = new List<Joint>();
+        // James, 16 Dec 2026: the mod moves some external controls on purpose (the C_Dynamo switch
+        // with the cab, the C_BrakeCompressor valve with its pump) by rewriting their connected
+        // anchor. Each such write calls this, so the trace measures from the home the mod just set
+        // and only reports drift the mod did not make (it logged every intended move as drift).
+        internal static void Rehome(Joint joint) { if (joint != null) homes.Remove(joint); }
         private static float Drift(Joint joint)
         {
             if (joint == null || joint.connectedBody == null) return 0f;

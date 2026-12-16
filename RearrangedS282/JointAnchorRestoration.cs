@@ -18,6 +18,7 @@ namespace RearrangedS282
                     if(joint.autoConfigureConnectedAnchor)joint.autoConfigureConnectedAnchor=false;
                     if(moveAnchor)joint.anchor=anchor;
                     if(moveConnected)joint.connectedAnchor=connected;
+                    CabControlTrace.Rehome(joint);
                 }
                 if(joint.autoConfigureConnectedAnchor!=auto)joint.autoConfigureConnectedAnchor=auto;
             }
@@ -44,6 +45,7 @@ namespace RearrangedS282
                 {
                     if(joint.autoConfigureConnectedAnchor)joint.autoConfigureConnectedAnchor=false;
                     joint.connectedAnchor+=connected!=null?connected.transform.InverseTransformVector(displacement):displacement;
+                    CabControlTrace.Rehome(joint);
                     moved++;
                 }
                 finally{rest.Return();}
