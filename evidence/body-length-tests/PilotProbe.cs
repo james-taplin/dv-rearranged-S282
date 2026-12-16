@@ -284,12 +284,13 @@ public static partial class BodyRecipeProbe
                 if (single)
                 {
                     // James, 15 Dec 2026: no leading truck - one centre leg (|x| <= .10) from a cradle under the
-                    // smokebox nose to a foot riding a wide plate (|x| .50) on a centre riser, no side legs.
+                    // smokebox nose to a foot riding a wide bearing block (|x| .60), no side legs.
+                    // 16 Dec 2026: cradle, leg and foot are one casting, so the leg is checked end to end.
                     Check(plate.Length > 0 && shoes.Length > 0 && shoes.Min(p => p.z) <= plate.Min(p => p.z) + .001f && shoes.Max(p => p.z) >= plate.Max(p => p.z) &&
                         shoes.Max(p => Mathf.Abs(p.x)) >= plate.Max(p => Mathf.Abs(p.x)) + .33f && plate.Min(p => p.y) - shoes.Max(p => p.y) < .005f,
                         "Single support foot over the centre plate " + id);
-                    var centre = Car(support).Where(p => Mathf.Abs(p.x) < .101f && p.y > 1.15f && p.y < 1.63f).ToArray();
-                    Check(centre.Any(p => p.y < 1.17f) && centre.Any(p => p.y > 1.61f), "Single centre leg " + id);
+                    var centre = Car(support).Where(p => Mathf.Abs(p.x) < .17f && p.y < 1.9f).ToArray();
+                    Check(centre.Any(p => p.y < 1.13f) && centre.Any(p => p.y > 1.7f), "Single centre leg " + id);
                     Check(!Car(support).Any(p => Mathf.Abs(p.x) > .53f && Mathf.Abs(p.x) < .66f && p.y > 1.2f && p.y < 1.6f), "No side legs " + id);
                     Check(Car(support).Where(p => p.y > 1.12f).All(p => p.z < 10.62f), "No support over the nose " + id);
                 }

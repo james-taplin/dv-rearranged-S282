@@ -37,14 +37,14 @@ namespace RearrangedS282
         internal const float RiserHeadRear = 10.42f, RiserHeadFront = 10.58f, RiserTop = 1.055f;
         internal const float RiserPlateInner = .395f, RiserPlateOuter = .625f, RiserPlateTop = 1.093f, PlateChamfer = .008f;
         // James, 15 Dec 2026, no leading truck (BodyLengthMesh.BuildTrucklessGirder single): one centre
-        // support whose foot rides a wide wear plate on a riser on the pilot centre box (|x| <= .219,
-        // top y1.026, from z10.505; the gear chest is hidden on these layouts). The plate is wide
-        // enough for the front engine's swing (~.34 m at the nose) and starts behind the pump.
+        // support whose foot rides a wide wear plate on the pilot (the gear chest is hidden on these
+        // layouts). The plate is wide enough for the front engine's swing (~.34 m at the nose) and
+        // starts behind the pump. James, 16 Dec 2026: one thick bearing block from that top down to
+        // the pilot's low deck (y1.006), slightly longer at each end, instead of a thin plate on a riser.
         internal const float CradleRear = 10.44f, CradleFront = 10.56f, MainLegX = .10f, MainLegRear = 10.50f, MainLegFront = 10.59f;
-        internal const float FootX = .16f, FootRear = 10.49f, FootFront = 10.61f, FootBottom = 1.12f, FootTop = 1.16f;
-        internal const float CentreRiserX = .20f, CentreRiserFootRear = 10.51f, CentreRiserFootFront = 10.70f;
-        internal const float CentreRiserHeadRear = 10.53f, CentreRiserHeadFront = 10.64f, CentreBoxTop = 1.026f, CentreRiserTop = 1.098f;
-        internal const float CentrePlateX = .50f, CentrePlateRear = 10.49f, CentrePlateFront = 10.70f, CentrePlateTop = 1.118f;
+        internal const float FootX = .16f, FootRear = 10.49f, FootFront = 10.61f, FootBottom = 1.12f;
+        internal const float CentrePlateX = .60f, CentrePlateRear = 10.49f, CentrePlateFront = 10.70f;
+        internal const float CentrePlateBottom = 1.006f, CentrePlateTop = 1.118f;
         internal const float SoleRear = 10.45f, SoleFront = 10.54f, SoleBottom = 1.095f, SoleTop = 1.13f, SoleX = .67f;
 
         // Front grab rail stations: the upright's straight run, the top run and its bend.
@@ -124,15 +124,16 @@ namespace RearrangedS282
             foreach (var island in b.Islands()) b.CopyIsland(island);
             if (single)
             {
-                float x = CentreRiserX;
+                float x = CentrePlateX, c = PlateChamfer, y = CentrePlateTop - c;
+                float r0 = CentrePlateRear + advance, r1 = CentrePlateFront + advance;
+                b.Box(new Vector3(-x, CentrePlateBottom, r0), new Vector3(x, y, r1));
                 b.Block(new[]
                 {
-                    new Vector3(-x, CentreBoxTop, CentreRiserFootRear + advance), new Vector3(x, CentreBoxTop, CentreRiserFootRear + advance),
-                    new Vector3(-x, CentreRiserTop, CentreRiserHeadRear + advance), new Vector3(x, CentreRiserTop, CentreRiserHeadRear + advance),
-                    new Vector3(-x, CentreBoxTop, CentreRiserFootFront + advance), new Vector3(x, CentreBoxTop, CentreRiserFootFront + advance),
-                    new Vector3(-x, CentreRiserTop, CentreRiserHeadFront + advance), new Vector3(x, CentreRiserTop, CentreRiserHeadFront + advance),
+                    new Vector3(-x, y, r0), new Vector3(x, y, r0),
+                    new Vector3(-x + c, CentrePlateTop, r0 + c), new Vector3(x - c, CentrePlateTop, r0 + c),
+                    new Vector3(-x, y, r1), new Vector3(x, y, r1),
+                    new Vector3(-x + c, CentrePlateTop, r1 - c), new Vector3(x - c, CentrePlateTop, r1 - c),
                 });
-                b.Box(new Vector3(-CentrePlateX, CentreRiserTop, CentrePlateRear + advance), new Vector3(CentrePlateX, CentrePlateTop, CentrePlateFront + advance));
             }
             else foreach (float side in new[] { -1f, 1f })
             {

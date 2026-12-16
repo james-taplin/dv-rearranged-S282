@@ -1,3 +1,11 @@
+## 16 December 2026 - no-lead-truck front support: thick bearing block and one-piece cradle (committed; built; not packaged, installed, pushed or published)
+
+James (screenshot): keep the design; the bearing plate on the pilot thicker, from its top down to the pilot low deck, and a little longer at each end; the cradle under the smokebox nose one cast steel piece, not blocks.
+- ArticulatedPilotFittings (single): the thin plate and centre riser are one block |x| .60 (was .50), y1.006..1.118, z10.49..10.70, top edges chamfered.
+- BodyLengthMesh.CastCradle: cradle, arms, centre leg and flared foot are one closed casting with chamfered outline, curved underside and seat, two filleted openings; depth tapers from z10.44..10.56 at the cradle to 10.49..10.61 at the foot.
+- PilotProbe "Single centre leg" now checks the casting from foot to seat.
+- Checks: Stage 3 Release build/3.3.0-cast-cradle/bin, 0 warnings/errors. Pilot rig 26,006 checks. Renders build/3.3.0-cast-cradle/front.png, quarter.png. Other offline suites not re-run. Not seen in game.
+
 ## 16 December 2026 - cab control trace after the 3.3.0 structural failure (committed; built; packaged; not installed, pushed or published)
 
 James's 3.3.0 structural run: running gear 106/106 and Erie 6/6 passed. Body conversions stopped at 44 of the ascending catalogue because conversion 5 -> 6 (4-6-4 onward) was refused: regulator 0.214 (limit 0.001). James: both the regulator and the cutoff had moved, nobody was in the cab, and players have reported cab controls detaching and moving on and off without a cause being found.

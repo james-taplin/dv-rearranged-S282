@@ -143,25 +143,12 @@ namespace RearrangedS282
             // pumps (to z10.443) and the inlet run (z10.42), behind the swinging toolbox (z10.543).
             if (single)
             {
-                // James, 15 Dec 2026 (no leading truck): one sturdy support instead. A cradle under the
+                // James, 15 Dec 2026 (no leading truck): one sturdy support instead: a cradle under the
                 // smokebox nose (its front ring at z10.55, underside y1.754 on the centreline, 1.82 at
-                // |x|.3..45, higher outboard), one centre leg down to a foot over the wear plate on the
-                // pilot's centre riser (ArticulatedPilotFittings.AppendSoleRisers), and two beams from
-                // the cradle's outer ends down to the leg. All ahead of the pump (to z10.443).
-                const float rear = ArticulatedPilotFittings.CradleRear, front = ArticulatedPilotFittings.CradleFront;
-                Section(-.30f,.30f,rear,front,1.62f,1.78f);
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    Section(Mathf.Min(side*.30f,side*.46f),Mathf.Max(side*.30f,side*.46f),rear,front,1.64f,1.84f);
-                    Section(Mathf.Min(side*.46f,side*.62f),Mathf.Max(side*.46f,side*.62f),rear,front,1.68f,1.88f);
-                    float x = ArticulatedPilotFittings.MainLegX;
-                    Prism(new[] { new Vector2(side*x,1.24f), new Vector2(side*.62f,1.70f), new Vector2(side*.48f,1.70f), new Vector2(side*x,1.40f) },
-                        rear + .02f, front - .01f);
-                }
-                float legX = ArticulatedPilotFittings.MainLegX;
-                Section(-legX,legX,ArticulatedPilotFittings.MainLegRear,ArticulatedPilotFittings.MainLegFront,ArticulatedPilotFittings.FootTop,1.62f);
-                Section(-ArticulatedPilotFittings.FootX,ArticulatedPilotFittings.FootX,ArticulatedPilotFittings.FootRear,
-                    ArticulatedPilotFittings.FootFront,ArticulatedPilotFittings.FootBottom,ArticulatedPilotFittings.FootTop);
+                // |x|.3..45, higher outboard), arms down to a centre leg, and a foot over the wear plate
+                // on the pilot (ArticulatedPilotFittings.AppendSoleRisers). All ahead of the pump (z10.443).
+                // James, 16 Dec 2026: a single steel casting, not separate blocks.
+                CastCradle(Face);
             }
             else
             {
@@ -192,6 +179,70 @@ namespace RearrangedS282
             mesh.subMeshCount=slots;
             mesh.SetTriangles(faces,slot);
             mesh.RecalculateBounds();
+        }
+
+        // One closed casting, drawn from the front: columns at |x| stations, four rows in each
+        // (underside, the bottom and top of the arm openings, seat), and a leg that flares into the
+        // foot. The outline edges are chamfered; the depth tapers from the cradle down to the leg.
+        private static void CastCradle(Action<Vector3,Vector3,Vector3,Vector3> face)
+        {
+            const float chamfer = .008f, leg = ArticulatedPilotFittings.MainLegX;
+            float[] xs = { 0f, leg, .14f, .20f, .28f, .34f, .46f, .55f, .62f };
+            float[] under = { 1.25f, 1.25f, 1.275f, 1.32f, 1.39f, 1.45f, 1.57f, 1.645f, 1.70f };
+            float[] holeLow = { 1.43f, 1.43f, 1.445f, 1.485f, 1.545f, 1.59f, 1.66f, 1.72f, 1.76f };
+            float[] holeHigh = { 1.58f, 1.58f, 1.615f, 1.62f, 1.62f, 1.62f, 1.75f, 1.80f, 1.82f };
+            float[] seat = { 1.79f, 1.795f, 1.80f, 1.81f, 1.835f, 1.845f, 1.86f, 1.875f, 1.885f };
+            int half = xs.Length - 1, columns = 2 * half + 1;
+            var node = new Vector2[columns, 5];
+            for (int i = 0; i < columns; i++)
+            {
+                int k = Math.Abs(i - half);
+                float x = i < half ? -xs[k] : xs[k];
+                // Row 0 exists under the leg only: it spreads to the foot.
+                node[i, 0] = new Vector2(k == 1 ? Math.Sign(x) * ArticulatedPilotFittings.FootX : x,
+                    ArticulatedPilotFittings.FootBottom);
+                node[i, 1] = new Vector2(x, under[k]); node[i, 2] = new Vector2(x, holeLow[k]);
+                node[i, 3] = new Vector2(x, holeHigh[k]); node[i, 4] = new Vector2(x, seat[k]);
+            }
+            var quads = new List<Vector2[]>();
+            for (int i = 0; i < columns - 1; i++)
+            {
+                float inner = Mathf.Min(Mathf.Abs(node[i, 4].x), Mathf.Abs(node[i + 1, 4].x));
+                for (int j = 0; j < 4; j++)
+                {
+                    if (j == 0 && inner >= leg - .001f) continue;
+                    if (j == 2 && inner >= leg - .001f && inner < .33f) continue;
+                    quads.Add(new[] { node[i, j], node[i + 1, j], node[i + 1, j + 1], node[i, j + 1] });
+                }
+            }
+            // Outline edges (material on their left) are those no neighbouring quad runs back along.
+            var edges = new HashSet<(Vector2, Vector2)>(quads.SelectMany(q => Enumerable.Range(0, 4).Select(k => (q[k], q[(k + 1) % 4]))));
+            var outline = edges.Where(e => !edges.Contains((e.Item2, e.Item1))).ToList();
+            Vector2 Out(Vector2 a, Vector2 b) => new Vector2(b.y - a.y, a.x - b.x).normalized;
+            var inset = outline.ToDictionary(e => e.Item1, e =>
+            {
+                var next = Out(e.Item1, e.Item2);
+                var last = Out(outline.First(o => o.Item2 == e.Item1).Item1, e.Item1);
+                return e.Item1 - (next + last) * (chamfer / Mathf.Max(1f + Vector2.Dot(next, last), .5f));
+            });
+            float Depth(float y, float top, float middle, float foot) => y >= 1.62f ? top :
+                y >= 1.24f ? Mathf.Lerp(middle, top, (y - 1.24f) / .38f) : Mathf.Lerp(foot, middle, (y - 1.12f) / .12f);
+            float Rear(float y) => Depth(y, ArticulatedPilotFittings.CradleRear, ArticulatedPilotFittings.MainLegRear, ArticulatedPilotFittings.FootRear);
+            float Front(float y) => Depth(y, ArticulatedPilotFittings.CradleFront, ArticulatedPilotFittings.MainLegFront, ArticulatedPilotFittings.FootFront);
+            Vector3 At(Vector2 p, float z) => new Vector3(p.x, p.y, z);
+            foreach (var q in quads)
+            {
+                var c = q.Select(p => inset.TryGetValue(p, out var moved) ? moved : p).ToArray();
+                face(At(c[0], Rear(q[0].y)), At(c[3], Rear(q[3].y)), At(c[2], Rear(q[2].y)), At(c[1], Rear(q[1].y)));
+                face(At(c[0], Front(q[0].y)), At(c[1], Front(q[1].y)), At(c[2], Front(q[2].y)), At(c[3], Front(q[3].y)));
+            }
+            foreach (var (a, b) in outline)
+            {
+                float ar = Rear(a.y), br = Rear(b.y), af = Front(a.y), bf = Front(b.y);
+                face(At(a, ar + chamfer), At(b, br + chamfer), At(b, bf - chamfer), At(a, af - chamfer));
+                face(At(inset[a], ar), At(inset[b], br), At(b, br + chamfer), At(a, ar + chamfer));
+                face(At(a, af - chamfer), At(b, bf - chamfer), At(inset[b], bf), At(inset[a], af));
+            }
         }
 
         // The right leading-driver stud, bearing and two stays share a fixed
