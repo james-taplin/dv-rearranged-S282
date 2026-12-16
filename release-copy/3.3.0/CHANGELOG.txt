@@ -26,6 +26,11 @@ All arrangements
   bogie frame; new fittings use the S282's own textures.
 - Info boards show the rearranged class name, mass and length, including
   the short, Venti and powered tenders.
+- Fresh spawns take the tender chosen for their layout in the settings,
+  with random arrangements on or off.
+- The compressor delivery pipe on 4- and 6-coupled layouts runs from the
+  moved air tanks to the moved compressor; on 2-12-x three-cylinder
+  conversions, whose compressor is lifted clear of the gear, it is hidden.
 
 Compatibility
 - S282 Model Tweaks expansion links and S060 wheel and hub kits fit every
@@ -39,6 +44,8 @@ Compatibility
 Diagnostics
 - The game log traces cab controls through body conversions and records
   the brake release handle's clearance to the nearest driver.
+- The tender sweep test waits for the locomotive and tender to stop
+  after every tender swap.
 
 REARRANGED S282 B99 FORK 3.2.2
 13 December 2026

@@ -397,7 +397,6 @@ namespace RearrangedS282
             var cases=BodyTransitionCases().Where(InRun).ToArray();var rows=new JArray();report["bodyChanges"]=rows;
             report["manualBodyConversionVerified"]=false;
             int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;
-            var originalChoice=CurrentTenderChoice(subject,runner);report["bodyOriginalTender"]=originalChoice.ToString();
             JObject controlBefore=null,rotationBaseline=null;bool prepared=false,restored=false;
             // Drive readiness here: yielding the child IEnumerator lets Unity
             // reschedule this parent after the child has observed a ready pair.
@@ -419,8 +418,7 @@ namespace RearrangedS282
             foreach(int id in prepared?cases:Array.Empty<int>())
             {
                 Status="Body conversion "+(rows.Count+1)+"/"+cases.Length+": "+WheelArrangement.WheelArrangementNames[id];
-                var choice=SettingsTender(id);
-                var row=new JObject{["from"]=(int)runner.currentWA,["id"]=id,["tender"]=choice.ToString(),["passed"]=false,["mechanicalPassed"]=false};rows.Add(row);
+                var row=new JObject{["from"]=(int)runner.currentWA,["id"]=id,["passed"]=false,["mechanicalPassed"]=false};rows.Add(row);
                 bool switched=false;
                 var conversionReady=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
                 while(conversionReady.MoveNext())yield return conversionReady.Current;
@@ -429,14 +427,13 @@ namespace RearrangedS282
                     if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
                     row["rotationBefore"]=CaptureRotation(subject);
                     row["dynamoBefore"]=CaptureDynamo(subject);
-                    switched=runner.TrySwitchStructuralBodyTender(id,choice);
+                    switched=runner.TrySwitchStructuralBody(id,false);
                     if(!switched)throw new InvalidOperationException(runner.LastConventionalError??"Manual body conversion refused.");
                 }
                 catch(Exception ex){row["error"]=ex.ToString();}
                 if(!switched)break;
                 yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
                 for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&!runner.BigEndCupsReady;frame++)yield return null;
-                yield return SettleTender(runner,subject,control,choice);
                 yield return new WaitForEndOfFrame();
                 // Evidence only: never changes the case result.
                 row["dynamoAfter"]=CaptureDynamo(subject);
@@ -450,9 +447,7 @@ namespace RearrangedS282
                     var mechanics=Capture(subject);mechanics["quartering"]=runner.QuarteringReport();
                     mechanics["rearDriverFollowers"]=runner.RearDriverFollowerReport();mechanics["physicsCalibration"]=runner.PreliminaryPhysicsReport();
                     row["mechanics"]=mechanics;ValidateSelectedMechanics(id,mechanics);
-                    row["tenderVehicle"]=CaptureTenderVehicle(subject);
-                    if(CurrentTenderChoice(subject,runner)!=choice)throw new InvalidOperationException("Settings tender "+choice+" was not fitted; found "+CurrentTenderChoice(subject,runner)+".");
-                    row["presentation"]=CapturePresentation(subject,runner,id);ValidatePresentation(id,choice==Settings.TenderChoice.Powered,(JObject)row["presentation"]);
+                    row["presentation"]=CapturePresentation(subject,runner,id);ValidatePresentation(id,false,(JObject)row["presentation"]);
                     ValidateSteamConnections(runner.SteamConnectionReport());
                 }
                 catch(Exception ex){row["error"]=ex.ToString();}
@@ -488,20 +483,19 @@ namespace RearrangedS282
                 catch(Exception ex){rotationRestore["rotationBeforeError"]=ex.ToString();}
                 try
                 {
-                    if(!runner.TrySwitchStructuralBodyTender(original,originalChoice))throw new InvalidOperationException(runner.LastConventionalError??"Body test restoration refused.");
+                    if(!runner.TrySwitchStructuralBody(original,originalTender))throw new InvalidOperationException(runner.LastConventionalError??"Body test restoration refused.");
                     restoreApplied=true;
                 }
                 catch(Exception ex){report["bodyRestoreError"]=ex.ToString();}
                 yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
                 for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&!runner.BigEndCupsReady;frame++)yield return null;
-                if(restoreApplied)yield return SettleTender(runner,subject,control,originalChoice);
                 yield return new WaitForEndOfFrame();
                 report["bodyFinalAttitudeRestored"]=InspectRotation(subject,rotationBaseline,rotationRestore);
                 try
                 {
                     if(!restoreApplied)throw new InvalidOperationException("Final body arrangement was not restored.");
                     var state=runner.CaptureBodyPhysics();ValidateBodyPhysics(original,state);
-                    restored=(int)runner.currentWA==original&&runner.PoweredTenderSelected==originalTender&&CurrentTenderChoice(subject,runner)==originalChoice&&JToken.DeepEquals(controlBefore,Capture(control));
+                    restored=(int)runner.currentWA==original&&runner.PoweredTenderSelected==originalTender&&JToken.DeepEquals(controlBefore,Capture(control));
                 }
                 catch(Exception ex){if(report["bodyRestoreError"]==null)report["bodyRestoreError"]=ex.ToString();}
             }

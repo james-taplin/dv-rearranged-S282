@@ -162,6 +162,7 @@ namespace RearrangedS282
         // stays at the air tank. The compressor valve and label follow the pump.
         private readonly List<(Transform Part, Vector3 Position, Vector3 Scale, Vector3 AppliedPosition, Vector3 AppliedScale)> threeCylinderAirPump =
             new List<(Transform, Vector3, Vector3, Vector3, Vector3)>();
+        private readonly List<Renderer> threeCylinderHiddenPumpPipes = new List<Renderer>();
 
         private void MoveAirPumpClearOfLevers(float leverFrontZ)
         {
@@ -178,8 +179,16 @@ namespace RearrangedS282
                 part.position += car.TransformVector(Vector3.up * lift);
                 threeCylinderAirPump.Add((part, position, scale, part.localPosition, part.localScale));
             }
+            // James, 16 Dec 2026: the stretched delivery pipe's L-bend ends in the air in front of the
+            // lifted pump and connects to nothing. Hide it (every LOD) while the pump is moved.
+            foreach (var renderer in loco.GetComponentsInChildren<Renderer>(true))
+                if (renderer != null && renderer.name.StartsWith("s282a_air_pump_output_pipe", StringComparison.Ordinal) && renderer.enabled)
+                {
+                    threeCylinderHiddenPumpPipes.Add(renderer);
+                    renderer.enabled = false;
+                }
             UpdateExternalControlPositions();
-            Main.Logger.Log($"Three-cylinder: air pump moved {shift:F3} m forward and {lift:F3} m up, clear of the 2:1 lever (front z{leverFrontZ:F3}; pump rear z{pumpMin.z:F3} -> z{pumpMin.z + shift:F3}).");
+            Main.Logger.Log($"Three-cylinder: air pump moved {shift:F3} m forward and {lift:F3} m up, clear of the 2:1 lever (front z{leverFrontZ:F3}; pump rear z{pumpMin.z:F3} -> z{pumpMin.z + shift:F3}); {threeCylinderHiddenPumpPipes.Count} delivery pipe renderer(s) hidden.");
         }
 
         private void RestoreAirPump()
@@ -193,6 +202,8 @@ namespace RearrangedS282
                 part.localPosition = position; part.localScale = scale; moved = true;
             }
             threeCylinderAirPump.Clear();
+            foreach (var renderer in threeCylinderHiddenPumpPipes) if (renderer != null) renderer.enabled = true;
+            threeCylinderHiddenPumpPipes.Clear();
             if (moved) UpdateExternalControlPositions();
         }
 

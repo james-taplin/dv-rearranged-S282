@@ -1,3 +1,11 @@
+## 16 December 2026 - UMM tenders out of the structural test, tender sweep waits for rest, 2-12-x three-cylinder delivery pipe hidden; 3.3.0 repackaged (committed; built; packaged; installed; not pushed or published)
+
+James's structural run on b10d13b1 (stage2-runtime-checks.json, 20:14) passed 106/106 running gear, then stopped at body row 81 (41 -> 42 with Venti): "Visible oilcup has drifted away from its provider", 2.68 mm against the 2 mm limit. Only Venti rows had a gap, and their rows recorded the train still rolling at 3-6 cm/s: WaitForConversionReady gives up after 3 s. Player.log also had three native TrainsOptimizer.FindCloseStationaryCarAndForceStateViaCoupler NREs, each just after a tender replacement.
+- James: take the UMM tenders out of the structural test again (the b10d13b1 hunks in Stage2RuntimeChecks.cs and .Dynamo.cs are reversed; the unused SettingsTender went with them). Fresh-spawn and radio tenders are unchanged. Articulated and tender sweep tests otherwise untouched.
+- Tender sweep: WaitForTenderRest after every swap and after the restore. The loco and tender must stay inside ReadinessError's limits, with no coupler joint adaptation, for 0.5 s (30 s timeout) before anything is measured.
+- 2-12-x three-cylinder (MoveAirPumpClearOfLevers): every s282a_air_pump_output_pipe renderer is hidden while the pump is moved and restored with it. James: the pipe ends in the air in front of the lifted pump. AirLineJoiner writes its tubes into that pipe's own mesh, so they hide with it. b10d13b1's x-4-x/x-6-x refit is kept.
+- Checks: build/3.3.0-final/bin core 458AB599, bridge C5C81A0F, 0 warnings. 11 offline suites pass; ArticulatedPipework (lab) skipped per James's rule. Not seen in game.
+
 ## 16 December 2026 - info boards wired in, settings tenders on fresh spawns and in the structural body sweep, x-4-x/x-6-x delivery pipe refitted (committed; built; installed; not packaged or pushed)
 
 James, three pre-release fixes: the info boards never show the rearranged name and mass; fresh spawns and tests must use the tender chosen per arrangement in the settings (the radio already does); a stray L-bend pipe hangs off the front on some conventional and three-cylinder layouts with a moved air compressor.

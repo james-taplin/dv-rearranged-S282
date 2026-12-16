@@ -27,22 +27,19 @@ namespace RearrangedS282
             return choices.ToArray();
         }
 
-        // James, 16 Dec 2026: the structural body sweep and generator-on walk fit each layout
-        // with the tender chosen for it in the settings, as a player's radio change does.
-        internal static Settings.TenderChoice SettingsTender(int id)
+        // James, 16 Dec 2026: after every tender swap the sweep waits until the locomotive and the
+        // new tender have both stopped (ReadinessError's 0.01 m/s and 0.01 rad/s) and stayed stopped
+        // for half a second, up to 30 s, before anything is measured. The conversion wait's 3 s
+        // deadline let a heavy Venti still be rolling when the oil cups were read.
+        private const float TenderRestSeconds=.5f,TenderRestTimeoutSeconds=30f;
+        private static IEnumerator WaitForTenderRest(TrainCar subject,TrainCar control)
         {
-            var choice=Main.settings?.TenderFor(id)??Settings.TenderChoice.Regular;
-            return choice==Settings.TenderChoice.Powered&&!PoweredTenderPolicy.Supports(id)?Settings.TenderChoice.Regular:choice;
-        }
-
-        // After a swap the new tender's bogies set up in Bogie.Start; let it come to rest.
-        private static IEnumerator SettleTender(WheelRearranger runner,TrainCar subject,TrainCar control,Settings.TenderChoice choice)
-        {
-            for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&
-                ((bool?)CaptureTenderVehicle(subject)["bogiesReady"]!=true||
-                 choice==Settings.TenderChoice.Powered&&runner.TenderEffectsRoot==null);frame++)yield return null;
-            for(float until=Time.realtimeSinceStartup+15f;BodyLengthTender.CouplingSettling(subject)&&Time.realtimeSinceStartup<until&&
-                StructuralReadinessError(subject,control)==null;)yield return null;
+            float deadline=Time.realtimeSinceStartup+TenderRestTimeoutSeconds,still=0f;
+            while(still<TenderRestSeconds&&Time.realtimeSinceStartup<deadline&&StructuralReadinessError(subject,control)==null)
+            {
+                yield return new WaitForFixedUpdate();
+                still=BodyLengthTender.ReadinessError(subject)==null&&!BodyLengthTender.CouplingSettling(subject)?still+Time.fixedDeltaTime:0f;
+            }
         }
 
         internal static string ExpectedTenderLivery(Settings.TenderChoice choice)=>
@@ -172,6 +169,8 @@ namespace RearrangedS282
                             StructuralReadinessError(subject,control)==null;)yield return null;
                         var settled=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
                         while(settled.MoveNext())yield return settled.Current;
+                        var rest=WaitForTenderRest(subject,control);
+                        while(rest.MoveNext())yield return rest.Current;
                         try
                         {
                             if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
@@ -207,6 +206,8 @@ namespace RearrangedS282
                 for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&(bool?)CaptureTenderVehicle(subject)["bogiesReady"]!=true;frame++)yield return null;
                 var settled=WaitForConversionReady(runner,()=>BodyLengthTender.ReadinessError(subject)==null);
                 while(settled.MoveNext())yield return settled.Current;
+                var restoreRest=WaitForTenderRest(subject,control);
+                while(restoreRest.MoveNext())yield return restoreRest.Current;
                 try
                 {
                     var vehicle=CaptureTenderVehicle(subject);sweep["restored"]=vehicle;
