@@ -2,7 +2,7 @@
 
 James: the mid bearing must not be fitted or squashed to the arrangement: a riser either side of the receiver pipe, a wear plate along the top, the boiler legs resting on it and free to slide as the engine swings.
 
-- Fixed car-metre sizes (ArticulatedFrameClipper.BearingPlate*/BearingRiser*): risers |x|.15..30 from the cross bar, trapezoid foot to a .11 m neck at y1.30 (fits between the two hanger stations), plate |x|<=.67 y1.625..1.665 x .24 m, above the hanger tops (1.623). Gap fitting (BearingPlateHalf, FrontBearingHalfGap) removed.
+- Fixed car-metre sizes (ArticulatedFrameClipper.BearingPlate*/BearingRiser*): risers |x|.15..30 from the cross bar, one trapezoid each, .40 m long at the foot and .24 m at the plate (James: no pinch for the hangers; the hanger bolt ends at |x|.21..30 pass into them), plate |x|<=.67 y1.625..1.665 x .24 m, above the hanger tops (1.623). Gap fitting (BearingPlateHalf, FrontBearingHalfGap) removed.
 - ThreeCylinderBodyCut.SlabQuads: short legs |x|.175..31 from the slab onto shoes |x|.155..33 on the plate.
 
 Checks: Stage 3 Release build/3.2.3-fixed-bearing/bin, 0 warnings/errors. Unity pilot rig passed (it does not draw this bearing). End-on render against native spring units: build/3.2.3-fixed-bearing/renders. Single-axle engines and closer axle spacings not checked. First seen in game.

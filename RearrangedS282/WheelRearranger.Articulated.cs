@@ -834,11 +834,11 @@ namespace RearrangedS282
         // feature, drawn the same on every arrangement. A tall riser each side of the receiver pipe
         // (|x| .15..30) stands on the frame cross bar and carries a wear plate right across the
         // frame above the spring hangers (tops y1.623); the boiler's short legs rest on it on shoes
-        // and slide as the engine swings (ThreeCylinderBodyCut.SlabQuads). Above BearingRiserNeck
-        // the riser is as short along the car as the gap between the two hanger stations.
+        // and slide as the engine swings (ThreeCylinderBodyCut.SlabQuads). Each riser is one solid
+        // trapezoid, as long at the top as the plate: it does not pinch in for the spring hangers.
         internal const float BearingPlateBottom = 1.625f, BearingPlateTop = 1.665f, BearingPlateHalfLength = .12f,
             BearingPlateHalfWidth = .67f, BearingRiserInner = .15f, BearingRiserOuter = .30f, BearingRiserFoot = .95f,
-            BearingRiserNeck = 1.30f, BearingRiserFootHalf = .20f, BearingRiserHeadHalf = .055f;
+            BearingRiserFootHalf = .20f;
 
 #if B99_TURBINE_TRIAL
         // The LMS bar frames are open at the pilot end. Terminate both inside
@@ -999,15 +999,12 @@ namespace RearrangedS282
                     Face(C(0,0,0),C(0,1,0),C(1,1,0),C(1,0,0)); Face(C(0,0,1),C(1,0,1),C(1,1,1),C(0,1,1));
                 }
                 if (piece != 0) return;
-                // The cross bar ties the rails and carries the fixed bearing: a riser each side of
-                // the receiver pipe (trapezoid foot, narrow neck), and the wear plate on top.
+                // The cross bar ties the rails and carries the fixed bearing: a trapezoid riser each
+                // side of the receiver pipe, and the wear plate on top.
                 Box(0f,.94f,bearingZ,.99f,.14f,.23f);
                 foreach (float s in new[] { -1f,1f })
-                {
-                    float x0 = Math.Min(s * BearingRiserInner, s * BearingRiserOuter), x1 = Math.Max(s * BearingRiserInner, s * BearingRiserOuter);
-                    Block(x0, x1, BearingRiserFoot, BearingRiserNeck, BearingRiserFootHalf, BearingRiserHeadHalf);
-                    Block(x0, x1, BearingRiserNeck, BearingPlateBottom, BearingRiserHeadHalf, BearingRiserHeadHalf);
-                }
+                    Block(Math.Min(s * BearingRiserInner, s * BearingRiserOuter), Math.Max(s * BearingRiserInner, s * BearingRiserOuter),
+                        BearingRiserFoot, BearingPlateBottom, BearingRiserFootHalf, bearingHalf);
                 Block(-BearingPlateHalfWidth, BearingPlateHalfWidth, BearingPlateBottom, BearingPlateTop, bearingHalf, bearingHalf);
             }, " articulated bearings");
         }
