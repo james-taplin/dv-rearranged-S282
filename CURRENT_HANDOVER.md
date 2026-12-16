@@ -1,3 +1,11 @@
+## 16 December 2026 - full body-recipe probe brought up to date with the articulated girder and the fleet deltas (committed; probe-only, no mod change)
+
+James: look into the arrangement 46 failure. The full Validate.BodyRecipes.ps1 (no pilot or section flag) had been failing on the installed 3.3.0 as well. The mod was right; the probe was stale in three places:
+- Since 17b26450 (14 Dec), every articulated layout replaces the native s282a_front_boiler_support plate with the built girder (BodyLengthMesh.BuildTrucklessGirder: top girder from 8.32 m, sole cap to SoleFront+.01 = 10.55 m, sole 2 x .67 m). On girder layouts the probe now checks that extent (plus BodyAdvance), the 1.34 m width and the 1.095-1.89 m height, instead of the native plate's rigid move, width and height. 2-10-10-2 measured 8.32 / 10.55 / 1.34.
+- FitTrucklessNose shortens the pilot rib's rear return on girder layouts, so the pilot parts' rear edge is the deck (10.70 m), not the native 9.81 m. That one rear check is skipped for s282a_pilot* on girder layouts; their front, width and height checks remain, and PilotProbe covers the pilot against the swinging engine.
+- PhysicsProbe kept a hand copy of every body delta (FleetDelta), last updated 1 Dec; production has changed since (id 6: -1.82 vs the copy's -1.57, among others). The deltas are approved against FleetRules.cs by StructuralMatrix, so PhysicsProbe and TenderProbe now take BodyPhysicsProfile.Delta and check the boiler, definition and anchor distance follow it, over the same ids 0..55.
+- Result: full BodyRecipes on core 72C10123 passed, 926,101 checks (build/3.3.0-interior-reload/recipes-girder5). This also runs the cab interior rebuild assertions on all five body arrangements.
+
 ## 16 December 2026 - wandering cab controls: the cab interior is rebuilt in place instead of having its joints rewritten (committed; built; not packaged or installed)
 
 James: players report cab controls detaching and wandering; one fire door handle came off the door and moved across the cab until it blocked the reverser. Find the cause.

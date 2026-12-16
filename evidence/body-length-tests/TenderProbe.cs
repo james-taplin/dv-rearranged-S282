@@ -411,7 +411,7 @@ public static partial class BodyRecipeProbe
         var sequence=new[]{19,20,20,20,6,6,27,27,10}.Concat((int[])sequenceMethod.Invoke(null,null)).ToArray();
         foreach(int id in sequence)
         {
-            Mark("transition "+id);float delta=FleetDelta[id];
+            Mark("transition "+id);float delta=(float)Call("BodyPhysicsProfile","Delta",id);
             using(var scope=(IDisposable)Call("BodyLengthTender","Begin",loco,delta))
             {
                 var physics=Call("BodyBoilerPhysics","Prepare",loco,id);

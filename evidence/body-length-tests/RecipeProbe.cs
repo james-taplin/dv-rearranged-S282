@@ -430,6 +430,12 @@ public static partial class BodyRecipeProbe
                     if(filter.name=="s282a_sand_dome"){float shift=DomeShift();lo=before.min.z+shift;hi=before.max.z+shift;}
                     if(filter.name=="s282a_bell"){lo=before.min.z+bellShift;hi=before.max.z+bellShift;}
                     if(filter.name=="s282a_bell_air_line"&&delta<0f){lo=before.min.z-delta;hi=before.max.z-delta+(delta<-1.5f?-.3f:0);}
+                    // Since 17b26450 (14 Dec 2026) every articulated layout replaces the native saddle plate
+                    // with the built front girder (BodyLengthMesh.BuildTrucklessGirder). Independent mirror of
+                    // its authored extent: the top girder from 8.32 m, the sole cap to 10.55 m, moved with
+                    // the smokebox by BodyAdvance. PilotProbe checks the girder's fit to the swinging pilot.
+                    bool girderSupport=filter.name=="s282a_front_boiler_support"&&(bool)Call("WheelArrangement","UsesArticulatedGirder",id);
+                    if(girderSupport){float advance=(float)Get(layout,"BodyAdvance");lo=8.32f+advance;hi=10.55f+advance;}
                     if(filter.name=="s282a_body"&&delta<0)
                     {
                         // Fixed rear wheel/suspension islands can still set the
@@ -440,10 +446,18 @@ public static partial class BodyRecipeProbe
                             .Where(v=>Mathf.Abs(v.x)>.09f&&Mathf.Abs(v.x)<.20f&&v.y>.73f&&v.y<.86f).ToArray();
                         Check(bars.Length>0&&bars.Min(v=>v.z)>=-1.37f-delta,"Short rear frame bars end at rear coupling");
                     }
-                    else Near(after.min.z,lo,"Native body part rear envelope: "+filter.name);
+                    // Girder layouts shorten the pilot rib's long rear return (BodyLengthMesh.FitTrucklessNose), so
+                    // the pilot's rear is the deck's; PilotProbe checks the pilot against the swinging front engine.
+                    else if(!(filter.name.StartsWith("s282a_pilot")&&(bool)Call("WheelArrangement","UsesArticulatedGirder",id)))
+                        Near(after.min.z,lo,"Native body part rear envelope: "+filter.name);
                     Near(after.max.z,hi,"Native body part front envelope: "+filter.name);
                     var fullBefore=UsedBounds(original,filter.transform,car.transform);var fullAfter=UsedBounds(mesh,filter.transform,car.transform);
-                    Near(fullAfter.size.x,fullBefore.size.x,"Native body width retained");Near(fullAfter.size.y,fullBefore.size.y,"Native body height retained");
+                    if(girderSupport)
+                    {
+                        // The girder's own section: sole 2 x 0.67 m wide, from the sole underside (1.095 m) to the top girder (1.89 m).
+                        Near(fullAfter.size.x,1.34f,"Front girder width");Near(fullAfter.min.y,1.095f,"Front girder sole underside");Near(fullAfter.max.y,1.89f,"Front girder top");
+                    }
+                    else{Near(fullAfter.size.x,fullBefore.size.x,"Native body width retained");Near(fullAfter.size.y,fullBefore.size.y,"Native body height retained");}
                     if(delta>0&&filter.name=="s282a_body")
                     {
                         var matrix=car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;

@@ -67,7 +67,11 @@ public static partial class BodyRecipeProbe
     }
     static void Refuse(Action action,string label)
     {bool refused=false;try{action();}catch(Exception){refused=true;}Check(refused,label);}
-    static readonly float[] FleetDelta={-1,.15f,.95f,.60f,.56f,2.135f,-1.57f,-.32f,.18f,-1.23f,0,.5f,.219f,1.419f,1.919f,.27f,.7f,1.29f,0f,.68f,1.18f,.32f,1,1.5f,1.52f,2.2f,2.7f,.294f,.67f,1.25f,2.15f,1.14f,1.54f,0,-2.156f,-1,-2,2.145f,1.6f,3.77f,2,3.686f,3.292f,2,-1.498f,2,6.883f,2,1.66f,.70f,3.769f,-.159f,1.822f,2.706f,-2,4.278f}; // 55: 2-8-8-2 Simple Simon
+    // James, 16 Dec 2026: this was a hand copy of every arrangement's body delta, last updated 1 Dec and since
+    // overtaken by production (fleet rules, Erie drivers, Fat Fellow, x-12-2 setback). The deltas are approved
+    // against evidence/structural-matrix-tests/FleetRules.cs by Validate.StructuralMatrix.ps1; here the physics
+    // cases take the production delta and check boiler, definition and anchor follow it. Same ids as before.
+    const int FleetCount=56; // ids 0..55 (55: 2-8-8-2 Simple Simon)
     static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
@@ -76,11 +80,10 @@ public static partial class BodyRecipeProbe
         if(massOnly){rows.Merge(RunMassCases(template));yield break;}
         Mark("mass start");rows.Merge(RunMassCases(template));Mark("mass complete");
         float stockVolume=Mathf.PI*.85f*.85f*8.8f*.85f*1000;
-        foreach(int id in Enumerable.Range(0,FleetDelta.Length))
+        foreach(int id in Enumerable.Range(0,FleetCount))
         {
             Mark("physics "+id);
-            float delta=FleetDelta[id],pilot=0f; // 22 Nov 2026: every 0-x-x keeps the stock pilot
-            Near((float)Call("BodyPhysicsProfile","Delta",id),delta,"Approved fleet delta "+id);
+            float delta=(float)Call("BodyPhysicsProfile","Delta",id),pilot=0f; // 22 Nov 2026: every 0-x-x keeps the stock pilot
             Near((float)Call("BodyPhysicsProfile","PilotOffset",id),pilot,"Existing pilot offset "+id);
             var car=Rig(template);var boiler=AddSimulation(car);var definition=car.GetComponent<BoilerDefinition>();
             float diameter=id==36||id==54?1.3f:1.7f; // 54: 4-2-2 Stirling Single, the Super Single boiler
@@ -201,7 +204,7 @@ public static partial class BodyRecipeProbe
         Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,4,4,2},.712f,0f),6500,"Second engine adds fixed equipment allowance");
         Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{2,8,2},1.424f,0f),27600,"Double driver diameter changes wheel area, not rod or axle count");
         Near((float)Call("BodyMassFormula","LocomotiveDelta",new[]{4,0,4},.712f,0f),-14300,"Unpowered novelty removes driving gear");
-        foreach(int id in Enumerable.Range(0,FleetDelta.Length))
+        foreach(int id in Enumerable.Range(0,FleetCount))
         {
             Set(massCar.SimController.drivingForce,"wheelRadius",id==36||id==54?1.4f:.712f);
             Call(owner.GetType(),"Apply",owner,id);float dry=massCar.massController.CarMass,rated=(float)Get(owner,"RatedMass");
