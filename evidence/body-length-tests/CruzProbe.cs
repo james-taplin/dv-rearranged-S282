@@ -61,6 +61,75 @@ public static partial class BodyRecipeProbe
             UnityEngine.Object.Destroy(replacement);
             UnityEngine.Object.Destroy(car.gameObject);
         }
+        // The three 1.0.0 kits share both lower stations. Use measured centres,
+        // synthetic lens triangles and two housing LODs, with the real B99 glass transform.
+        foreach(int id in new[]{31,57})
+        foreach(var variant in new[]{("TripleLampClassic",3.5791f,6.0669f),("TripleLampCentre",2.6091f,6.1419f),("TripleLampLow",3.1591f,6.1169f)})
+        {
+            var car=Rig(template);
+            var presentation=car.gameObject.AddComponent(T("BodyLengthPresentation"));
+            var layout=Get(Call("BodyLengthRecipe","Native",id),"Layout");
+            Set(presentation,"fitted",layout);
+            var kit=new GameObject("Body A");
+            var shells=new[]{Child(kit.transform,"s282_bottom_lights"),Child(kit.transform,"s282_bottom_lights_LOD1")};
+            var housing=new Mesh();
+            housing.vertices=new[]{new Vector3(-1.03f,1.036f,6.212f),new Vector3(1.03f,1.49f,6.504f),new Vector3(0,1.4f,6.4f)};
+            housing.triangles=new[]{0,1,2};
+            foreach(var shell in shells)
+            {
+                shell.localPosition=Vector3.forward*4.880929f;
+                shell.gameObject.AddComponent<MeshFilter>().sharedMesh=housing;
+                shell.gameObject.AddComponent<MeshRenderer>().enabled=shell==shells[0];
+            }
+            var change=car.gameObject.AddComponent(type);
+            var config=ScriptableObject.CreateInstance(configType);
+            Set(change,"TrainCar",car);Set(change,"Config",config);Set(change,"_body",kit);
+            Set(config,"ModificationId",variant.Item1);Set(config,"UseCustomHeadlights",true);
+            var box=new GameObject("Colliders A");
+            var contact=Child(box.transform,"R");
+            contact.localPosition=new Vector3(.87f,1.26f,11.26f);
+            contact.gameObject.AddComponent<BoxCollider>();
+            var holder=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(changer.GetType("CarChanger.Game.ColliderHolder",true));
+            Set(holder,"_itemsInstance",box);Set(change,"_colliderHolder",holder);
+            var filter=car.transform.Find("LocoS282A_Headlights/FrontSide/ext headlights_glass_F").GetComponent<MeshFilter>();
+            var lift=id==57?new Vector3(0,.075f,2.03f):Vector3.zero;
+            filter.transform.parent.localPosition+=lift;
+            Set(presentation,"headlightMove",lift);
+            var source=new Mesh();
+            var points=new[]{new Vector3(-.8715f,1.3291f,6.5169f),new Vector3(.8685f,1.3291f,6.5169f),new Vector3(-.0015f,variant.Item2,variant.Item3)};
+            source.vertices=points.SelectMany(p=>new[]{p,p+Vector3.up*.01f,p+Vector3.right*.01f}).ToArray();
+            source.triangles=Enumerable.Range(0,9).ToArray();source.RecalculateNormals();
+            filter.sharedMesh=source;Set(config,"Mesh",source);
+            Call(presentation.GetType(),"CarryAddOns",presentation,car);
+            Check(filter.sharedMesh!=source,"Articulated lamp needs owned glass "+id);
+            var rest=filter.sharedMesh.vertices;
+            var anchors=shells.Select(t=>t.position).ToArray();
+            var boxStart=contact.position;
+            var lowerShift=filter.transform.TransformPoint(rest[0])-(points[0]+Vector3.forward*4.880929f);
+            Check((lowerShift-(anchors[0]-Vector3.forward*4.880929f)).magnitude<.0001f,"Lower lens shifts with housing "+variant.Item1);
+            Check((rest[6]-points[2]).magnitude<.0001f,"Upper lens stays relative to FrontSide "+variant.Item1);
+            foreach(float angle in new[]{3f,-3f,0f})
+            {
+                var rotation=Quaternion.Euler(0,angle,0);
+                var shift=Vector3.right*angle*.02f;
+                Call(presentation.GetType(),"PosePilotLamps",presentation,shift,rotation);
+                for(int i=0;i<2;i++)Check((shells[i].position-shift-rotation*anchors[i]).magnitude<.0001f,"Housing follows pilot "+id);
+                Check((contact.position-shift-rotation*boxStart).magnitude<.0001f,"Item contact follows pilot "+id);
+                var posed=filter.sharedMesh.vertices;
+                for(int i=0;i<9;i++)
+                {
+                    var start=filter.transform.TransformPoint(rest[i]);
+                    var expected=i<6?shift+rotation*start:start;
+                    Check((filter.transform.TransformPoint(posed[i])-expected).magnitude<.0001f,"Lens follows own frame "+id+" vertex "+i);
+                }
+            }
+            Call(presentation.GetType(),"PosePilotLamps",presentation,Vector3.right*.1f,Quaternion.Euler(0,3,0));
+            Call(presentation.GetType(),"RestorePresentation",presentation,false);
+            Check((contact.position-new Vector3(.87f,1.26f,11.26f)).magnitude<.0001f&&
+                (shells[0].position-Vector3.forward*4.880929f).magnitude<.0001f,"Removal on curve restores contacts and housing");
+            Check(filter.sharedMesh==source&&source.vertices[0]==points[0],"Restore unmodified kit lens "+id);
+            foreach(UnityEngine.Object o in new UnityEngine.Object[]{car.gameObject,kit,source,housing,box})UnityEngine.Object.Destroy(o);
+        }
         // Detached active meshes let the train itself stay inactive in the native rig.
         {
             var car=Rig(template);

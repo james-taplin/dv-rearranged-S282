@@ -61,7 +61,8 @@ public static partial class BodyRecipeProbe
             foreach(var p in n["parts"].Where(p=>(string)p["type"]=="MeshFilter"))
             {
                 string meshName=(string)data["meshes"][(string)p["mesh"]]["name"];
-                if(!path.Contains("Static_LOD")&&!path.StartsWith("[buffers]"))continue;
+                if(!path.Contains("Static_LOD")&&!path.StartsWith("[buffers]")&&
+                    path!="LocoS282A_Headlights/FrontSide/ext headlights_glass_F")continue;
                 var filter=t.gameObject.AddComponent<MeshFilter>();filter.sharedMesh=Native((string)p["mesh"]);
                 t.gameObject.AddComponent<MeshRenderer>();
             }

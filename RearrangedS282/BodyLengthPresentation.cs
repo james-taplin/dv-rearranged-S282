@@ -6,7 +6,7 @@ using UnityEngine;
 using Object=UnityEngine.Object;
 namespace RearrangedS282
 {
-    internal sealed class BodyLengthPresentation : MonoBehaviour
+    internal sealed partial class BodyLengthPresentation : MonoBehaviour
     {
         private readonly List<Action> restore=new List<Action>();
         private readonly List<Mesh> owned=new List<Mesh>();
@@ -313,6 +313,7 @@ namespace RearrangedS282
         }
         private void CarryAddOns(TrainCar car)
         {
+            ResetPilotLamps();
             addOns.RemoveWhere(t=>t==null);
 #if B99_TURBINE_TRIAL
             bool fatFellow=WheelArrangement.IsFatFellow(fitted.Arrangement);
@@ -346,7 +347,8 @@ namespace RearrangedS282
                 }
             }
             addOnColliders.RemoveWhere(c=>c==null);
-            var carried=CruzBodyCompatibility.CarriedColliders(car).Where(c=>c.Collider!=null&&addOnColliders.Add(c.Collider)).ToArray();
+            var contacts=CruzBodyCompatibility.CarriedColliders(car).Where(c=>c.Collider!=null).ToArray();
+            var carried=contacts.Where(c=>addOnColliders.Add(c.Collider)).ToArray();
             foreach(var (owner,collider) in carried)if(!(collider is MeshCollider))CarryPrimitive(car,owner,collider,wide,fatFellow);
             // Loco Tweaks 1.2.2 puts several MeshColliders on one transform (pilot and two step meshes,
             // both firebox shapes). Such a transform moves once, by the bounds of all its meshes, when
@@ -361,6 +363,15 @@ namespace RearrangedS282
                 if(!(bounds is Bounds b))continue;
                 var world=CarryDelta(owner,frame,b,wide,fatFellow);if(world==null)continue;
                 var o=t.localPosition;restore.Add(()=>{if(t!=null)t.localPosition=o;});t.position+=world.Value;
+            }
+            if(WheelArrangement.IsArticulatedId(fitted.Arrangement))
+            {
+                var kits=new HashSet<Component>();
+                foreach(var u in unitFits)
+                    if(LowerHousing(u.Part)){kits.Add(u.Owner);TrackLamp(car,u.Part);}
+                // The pack has one child box per lamp in each of the walkable and item roots.
+                foreach(var t in contacts.Where(c=>kits.Contains(c.Owner)&&c.Collider is BoxCollider)
+                    .Select(c=>c.Collider.transform).Distinct())TrackLamp(car,t);
             }
             FitHeadlights(car,wide,fatFellow);
         }
@@ -527,6 +538,7 @@ namespace RearrangedS282
             }
             var triangles=mesh.triangles;
             for(int i=0;i+2<triangles.Length;i+=3){Join(triangles[i],triangles[i+1]);Join(triangles[i+1],triangles[i+2]);}
+            var lower=pilotLamps.Count>0&&unitFits.Any(u=>u.Owner==owner&&LowerHousing(u.Part))?new List<int>():null;
             bool changed=false;
             foreach(var island in Enumerable.Range(0,vertices.Length).GroupBy(Root))
             {
@@ -534,15 +546,17 @@ namespace RearrangedS282
                 foreach(int i in island){var p=toCar.MultiplyPoint3x4(vertices[i])-headlightMove;stock=Encapsulate(stock,new Bounds(p,Vector3.zero));}
                 var d=CarDelta(owner,stock.Value,wide,fatFellow,out bool matched);
                 if(!matched)continue;
+                if(lower!=null&&stock.Value.center.y<BoilerBandY)lower.AddRange(island);
                 var local=toLocal.MultiplyVector(d-headlightMove);
                 if(local.sqrMagnitude<1e-12f)continue;
                 foreach(int i in island)vertices[i]+=local;
                 changed=true;
             }
-            if(!changed){Object.Destroy(mesh);return null;}
+            if(!changed&&!(lower?.Count>0)){Object.Destroy(mesh);return null;}
             mesh.name="Rearranged S282 fitted "+source.name;
             mesh.vertices=vertices;
             mesh.RecalculateBounds();
+            if(lower?.Count>0)TrackLenses(mesh,toCar,lower);
             return mesh;
         }
         // Car-space bounds of a part's enabled mesh renderers, from their meshes (not world AABBs).
@@ -551,7 +565,7 @@ namespace RearrangedS282
             Bounds? result=null;
             foreach(var renderer in part.GetComponentsInChildren<Renderer>())
             {
-                if(!renderer.enabled)continue;
+                if(!renderer.enabled&&!LowerHousing(renderer.transform))continue;
                 var mesh=renderer.GetComponent<MeshFilter>()?.sharedMesh;
                 var local=mesh!=null?mesh.bounds:new Bounds(renderer.transform.InverseTransformPoint(renderer.bounds.center),Vector3.zero);
                 var toCar=car.transform.worldToLocalMatrix*renderer.transform.localToWorldMatrix;
@@ -597,6 +611,7 @@ namespace RearrangedS282
         private void Suspend()=>RestorePresentation(true);
         private void RestorePresentation(bool refreshContacts)
         {
+            ResetPilotLamps();
             for(int i=restore.Count-1;i>=0;i--)restore[i]();restore.Clear();addOns.Clear();addOnColliders.Clear();unitFits.Clear();fitted=null;headlightMove=Vector3.zero;
             // LMS borrows the visible filters' meshes. Rebind those contacts
             // to restored sources before releasing any generated mesh.

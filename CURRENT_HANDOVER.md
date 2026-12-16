@@ -1,3 +1,12 @@
+## 16 December 2026 - tweak compatibility, lamp checkpoint
+
+Local codex/s282-tweak-compatibility only. No install, package, push or DV session.
+
+- 144321a4 preserves Car Changer's live Centre/Low offsets, front glass and hidden S118 door across geometry snapshots. Fat Fellow lifts the split assembly and compensates its non-lamp children so the lamp's local position remains Car Changer's. CentreLamp uses native glass and needs no new mesh. The previous crown sighting still needs visual confirmation.
+- Extra Lamps 1.0.0 supplies 171 vertices in each triple glass, 57 per lens. Use the existing pilot pose for both lower housing LODs, the kit's item/walkable boxes and only the lower islands of the owned glass copy. The original renderer retains lighting control. Restore from straight coordinates on release. This targets articulated layouts with a body presentation. No changes to the three installed packs.
+- Stage 3 Release 4D0412E9, zero warnings/errors. Offline Unity fixtures in build/lampdoor (5,165 vs 5,161 baseline), build/lampcurve (26,006 checks, 15 articulated layouts), build/lampall (4,817 vs 4,563). RecipeProbe now includes the measured front glass filter, previously omitted outside static LODs. Installed MoveTransformsOnChange used for CentreLamp. S118 hide/glass swap simulated. Three measured triple-lamp stations tested with synthetic triangles, housings and item box on 31 and 57, both turns, straightening and removal on curve. The pilot rig does not render the packs. The lamp fixture exercises pose separately.
+- James to check all three triples on curves, distance changes, lit/dim/off, CentreLamp and S118 removal and return to stock. Remaining work includes alternative pilots and steps, running gear, fireboxes, cab windows and tenders. Original checkout continues independently.
+
 ## 15 December 2026 - tweak compatibility, first checkpoint (local branch only)
 
 codex/s282-tweak-compatibility started at 59b773e9 in an isolated worktree. The original checkout has ongoing pilot edits. Merge those deliberately when integrating. No install, package, push or DV session.
