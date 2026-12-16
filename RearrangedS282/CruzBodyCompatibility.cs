@@ -141,6 +141,10 @@ namespace RearrangedS282
                 var config=configField.GetValue(change);
                 if(config==null||config.GetType().Name!="LocoS282730AConfig")continue;
                 if(!(bodyField.GetValue(change) is GameObject body)||body==null)continue;
+                // Car Changer can call AfterApply before Nitro hides its Drivetrain.
+                // These are axle/pivot-local templates, never boiler-mounted accessories.
+                var id=AccessTools.Field(config.GetType(),"ModificationId")?.GetValue(config) as string;
+                if(id==ExpansionLinkVisuals.Id||id=="S060WheelsetDrivetrain")continue;
                 var units=new HashSet<Transform>();
                 foreach(var renderer in body.GetComponentsInChildren<Renderer>(true))
                 {

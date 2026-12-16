@@ -43,6 +43,12 @@ public static partial class BodyRecipeProbe
             source.gameObject.AddComponent<MeshFilter>().sharedMesh=replacement;
             source.gameObject.AddComponent<MeshRenderer>();
             Set(change,"TrainCar",car);Set(change,"Config",config);Set(change,"_body",body.gameObject);
+            foreach(string id in new[]{"S060WheelsetDrivetrain","ExpansionLinkDrivetrain"})
+            {
+                Set(config,"ModificationId",id);
+                var parts=(IEnumerable)Call("CruzBodyCompatibility","CarriedParts",car);
+                Check(!parts.Cast<object>().Any(),"Ignore drivetrain before Model Tweaks hides the template "+id);
+            }
             var moving=car.transform.Find("LocoS282A_Body/MovingParts_LOD0");
             var left=moving.Find("LocoS282A_Drivetrain L/"+rail);
             var right=moving.Find("LocoS282A_Drivetrain R/"+rail);

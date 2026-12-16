@@ -1,3 +1,12 @@
+## 16 December 2026 - tweak compatibility, expansion link checkpoint
+
+Local codex/s282-tweak-compatibility only. No package, install, push or DV session. The main checkout remains separate.
+
+- f5b4e19b reuses the existing Model Tweaks 1.1.0 callback interception. The supplied ExpansionLinkDrivetrain has an identity-local rail with body material. Borrow the kit mesh on the animated rail and LOD1 or their DriveRetarget proxies. Keep renderer visibility, materials, animation and axle registrations. Skip hidden gear. Suspend before arrangement snapshots, refresh afterwards, handle later tender attachment and restore owned filters on removal.
+- Exclude ExpansionLinkDrivetrain and S060WheelsetDrivetrain templates from body fitting even if Car Changer runs its callback before Model Tweaks hides Drivetrain. Wheel presentation still belongs to Nitro. Next map S060 wheel and paintable pin roles to the actual presented axles. Preserve Franklin and Turbine pin handling. Do not assume all wheel roots are active or that every layout has four drivers.
+- Stage 3 Release 51C1FECD, zero warnings/errors. build/link/validation.json passed 4,830 checks vs 4,817. The offline Unity rig uses the installed Model Tweaks apply callback and Harmony, B99 native rail filters, a constructed config and substitute mesh. Checks include two LODs, a proxy, a cloned drive, controlled tender attach/detach, hidden rail, suspend/refresh, reapply, direct removal prefix and template exclusion. Canonical identity is supplied by the rig. The managed Delta harness passed 135 before and after. The separate -ActualHarmony .NET 8 mode failed during HarmonySharedState initialization on the unchanged baseline. Use the Unity rig for callback evidence.
+- Awaiting James's visual checks of both sides, LOD transitions, paint and moving link clearance on conventional and articulated Walschaerts, changing arrangements, removing the option and returning from hidden gear. The rig does not establish gameplay or rendered appearance.
+
 ## 16 December 2026 - tweak compatibility, lamp checkpoint
 
 Local codex/s282-tweak-compatibility only. No install, package, push or DV session.
