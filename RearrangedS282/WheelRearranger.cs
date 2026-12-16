@@ -2289,8 +2289,7 @@ namespace RearrangedS282
 			rAirTank.localPosition = lAirTank.localPosition;
 			airPump.localPosition = new Vector3(0, 0, 0.07f);
 			airPumpInputPipe.localPosition = airPump.localPosition;
-			airPumpOutputPipe.localPosition = new Vector3(0, 0, -0.58f);
-			airPumpOutputPipe.localScale = new Vector3(1, 1, 1.12f);
+			FitAirPumpOutputPipe(lAirTank.localPosition.z, airPump.localPosition.z);
 
 			//move lubrication and air stuff in interior
 			// External control placement is applied once from its captured native baseline.
@@ -2380,8 +2379,7 @@ namespace RearrangedS282
 			rAirTank.localPosition = lAirTank.localPosition;
 			airPump.localPosition = new Vector3(0, 0, 0.07f);
 			airPumpInputPipe.localPosition = airPump.localPosition;
-			airPumpOutputPipe.localPosition = new Vector3(0, 0, -0.58f);
-			airPumpOutputPipe.localScale = new Vector3(1, 1, 1.12f);
+			FitAirPumpOutputPipe(lAirTank.localPosition.z, airPump.localPosition.z);
 
 			//move lubrication and air stuff in interior
 			// External control placement is applied once from its captured native baseline.
@@ -2391,6 +2389,38 @@ namespace RearrangedS282
 			rfCrossheadBracket.localPosition = lfCrossheadBracket.localPosition;
 			lLiftingArmSupport.gameObject.SetActive(false);
 			rLiftingArmSupport.gameObject.SetActive(false);
+		}
+
+		// James, 16 Dec 2026: the 4- and 6-coupled layouts move the air tanks back and the pump forward.
+		// The old fixed pose for the delivery pipe (z -0.58, length x1.12) scaled it about the car's
+		// origin, where the split body's pipe has its pivot, so its pump end and L-bend landed about
+		// 0.55 m ahead of the pump, unconnected. Measure the native pipe instead and stretch it so its
+		// rear end moves with the tanks and its front end with the pump.
+		private void FitAirPumpOutputPipe(float tankShift, float pumpShift)
+		{
+			airPumpOutputPipe.localPosition = Vector3.zero;
+			airPumpOutputPipe.localScale = Vector3.one;
+			if (!OutputPipeSpan(out float rear, out float front) || front - rear < .05f) return;
+			float length = front - rear;
+			airPumpOutputPipe.localScale = new Vector3(1f, 1f, (length + pumpShift - tankShift) / length);
+			if (!OutputPipeSpan(out float scaledRear, out _)) { airPumpOutputPipe.localScale = Vector3.one; return; }
+			airPumpOutputPipe.position += loco.transform.TransformVector(Vector3.forward * (rear + tankShift - scaledRear));
+		}
+
+		// The delivery pipe's fore-and-aft span in the car's frame.
+		private bool OutputPipeSpan(out float rear, out float front)
+		{
+			rear = float.PositiveInfinity; front = float.NegativeInfinity;
+			var mesh = airPumpOutputPipe.GetComponent<MeshFilter>()?.sharedMesh;
+			if (mesh == null) return false;
+			var b = mesh.bounds;
+			for (int i = 0; i < 8; i++)
+			{
+				var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+				float z = loco.transform.InverseTransformPoint(airPumpOutputPipe.TransformPoint(corner)).z;
+				rear = Mathf.Min(rear, z); front = Mathf.Max(front, z);
+			}
+			return true;
 		}
 
 		private void RestoreStockCylinderFittings()

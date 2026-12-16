@@ -16,6 +16,9 @@ namespace RearrangedS282
         internal string Guid { get; private set; }
         internal bool HasSelection { get; private set; }
         internal bool Randomized { get; private set; }
+        // James, 16 Dec 2026: a newly spawned normal S282 (not a save, pool restore or unique car),
+        // random arrangement or not. Fresh spawns take the tender chosen for their arrangement.
+        internal bool Fresh { get; private set; }
         internal int? PendingId { get; private set; }
         internal int AppliedId { get; private set; } = (int)WheelArrangementType.s282;
         internal bool ManagedStockOverride {get;private set;}
@@ -33,6 +36,7 @@ namespace RearrangedS282
             Guid = null;
             HasSelection = false;
             Randomized = false;
+            Fresh = false;
             ManagedStockOverride=false;
             PendingId = null;
             AppliedId = (int)WheelArrangementType.s282;
@@ -44,6 +48,7 @@ namespace RearrangedS282
         {
             if (HasSelection) return;
             Randomized = allowRandom && settings?.spawnRandomWA == true;
+            Fresh = allowRandom;
             PendingId = Randomized ? settings.PickRandomArrangement(random) : (int)WheelArrangementType.s282;
             HasSelection = true;
             ManagedStockOverride=PendingId==10&&allowRandom&&settings!=null&&settings.spawnRandomWA&&settings.RemoveTrailingTruck(10);
@@ -57,6 +62,7 @@ namespace RearrangedS282
             ManagedStockOverride=false;
             HasSelection = true;
             Randomized = false;
+            Fresh = false;
             if (payload == null)
             {
                 // A save predating this extension is an existing stock car,
@@ -91,6 +97,7 @@ namespace RearrangedS282
             ManagedStockOverride=id==10&&managedStockOverride;
             HasSelection = true;
             Randomized = false;
+            Fresh = false;
             PendingId = null;
             unrecognizedPayload = null;
             retainedPhysicalPayload = null;

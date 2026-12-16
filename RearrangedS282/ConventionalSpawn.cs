@@ -98,8 +98,10 @@ namespace RearrangedS282
         private void OnEnable() { StartPending(); }
         private void OnDisable() { CancelPending(); }
 
+        // Every fresh spawn, not only randomized ones: a stock 2-8-2 spawned with random
+        // arrangements off still takes the tender chosen for the 2-8-2.
         private bool WantsSpawnTender(int id) =>
-            state.Randomized && !MultiplayerSync.InSession &&
+            state.Fresh && !MultiplayerSync.InSession &&
             Main.settings?.TenderFor(id) is Settings.TenderChoice.Short or Settings.TenderChoice.Venti;
 
         private IEnumerator ApplyWhenReady()

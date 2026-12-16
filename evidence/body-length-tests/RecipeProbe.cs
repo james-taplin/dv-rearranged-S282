@@ -193,7 +193,7 @@ public static partial class BodyRecipeProbe
         {
             if(id==0||id==34)
             {
-                // Existing Show4Drivers/Show6Drivers geometry, before the new
+                // Existing Show4Drivers/Show6Drivers geometry (delivery pipe fitted as FitAirPumpOutputPipe), before the new
                 // short-body delta. This lift was missing in the first fixture.
                 float lift=id==0 ? .30f : .21f;
                 foreach(int lod in new[]{0,1})
@@ -204,7 +204,7 @@ public static partial class BodyRecipeProbe
                     {
                         foreach(string name in new[]{"s282a_air_tank_l","s282a_air_tank_r"})root.Find(name).localPosition=Vector3.back*.1f;
                         foreach(string name in new[]{"s282a_air_pump","s282a_air_pump_input_pipe"})root.Find(name).localPosition=Vector3.forward*.07f;
-                        var pipe=root.Find("s282a_air_pump_output_pipe");pipe.localPosition=Vector3.back*.58f;pipe.localScale=new Vector3(1,1,1.12f);
+                        var pipe=root.Find("s282a_air_pump_output_pipe");float PipeRear(out float front){var b=pipe.GetComponent<MeshFilter>().sharedMesh.bounds;float r=float.MaxValue;front=float.MinValue;for(int i=0;i<8;i++){var c=new Vector3((i&1)==0?b.min.x:b.max.x,(i&2)==0?b.min.y:b.max.y,(i&4)==0?b.min.z:b.max.z);float z=car.transform.InverseTransformPoint(pipe.TransformPoint(c)).z;r=Mathf.Min(r,z);front=Mathf.Max(front,z);}return r;}float rear=PipeRear(out float tip);pipe.localScale=new Vector3(1,1,(tip-rear+.17f)/(tip-rear));pipe.position+=car.transform.TransformVector(Vector3.forward*(rear-.1f-PipeRear(out _)));
                         foreach(string name in new[]{"s282a_crosshead_guide_l","s282a_crosshead_guide_r"})
                         {var guide=root.Find(name);guide.localPosition=new Vector3(0,lift,id==0?-1:0);if(id==0)guide.localScale=new Vector3(-1,1,1.25f);}
                     }

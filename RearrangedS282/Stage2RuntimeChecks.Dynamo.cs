@@ -136,6 +136,7 @@ namespace RearrangedS282
             var dynamo=DynamoControl(subject);
             if(dynamo==null){suite["skipReason"]="External C_Dynamo control is not loaded.";yield break;}
             int original=(int)runner.currentWA;bool originalTender=runner.PoweredTenderSelected;
+            var originalChoice=CurrentTenderChoice(subject,runner);
             float originalValue=dynamo.Value,target=originalValue<.5f?1f:0f;
             suite["ran"]=true;suite["originalValue"]=originalValue;suite["targetValue"]=target;suite["originalArrangement"]=original;
             var rows=new JArray();suite["changes"]=rows;bool stable=true;
@@ -155,14 +156,16 @@ namespace RearrangedS282
                 {
                     if(AbortForReadiness(report,subject,control))throw new InvalidOperationException((string)report["error"]);
                     row["dynamoBefore"]=CaptureDynamo(subject);
-                    bool last=rows.Count==DynamoOnCases.Length+1;
-                    switched=runner.TrySwitchStructuralBody(id,last&&originalTender);
+                    bool last=rows.Count==dynamoCases.Length+1;
+                    var choice=last?originalChoice:SettingsTender(id);row["tender"]=choice.ToString();
+                    switched=runner.TrySwitchStructuralBodyTender(id,choice);
                     if(!switched)throw new InvalidOperationException(runner.LastConventionalError??"Generator-on body conversion refused.");
                 }
                 catch(Exception ex){row["error"]=ex.ToString();stable=false;}
                 if(!switched)break;
                 yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
                 for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&!runner.BigEndCupsReady;frame++)yield return null;
+                yield return SettleTender(runner,subject,control,CurrentTenderChoice(subject,runner));
                 yield return new WaitForEndOfFrame();
                 row["dynamoAfter"]=CaptureDynamo(subject);
                 row["dynamoComparison"]=CompareDynamo(baseline,(JObject)row["dynamoAfter"]);
@@ -179,7 +182,7 @@ namespace RearrangedS282
             catch(Exception ex){suite["restoreValueError"]=ex.ToString();}
             for(int i=0;i<30;i++)yield return new WaitForFixedUpdate();
             suite["restoredValue"]=DynamoControl(subject)?.Value;
-            suite["arrangementRestored"]=(int)runner.currentWA==original&&runner.PoweredTenderSelected==originalTender;
+            suite["arrangementRestored"]=(int)runner.currentWA==original&&runner.PoweredTenderSelected==originalTender&&CurrentTenderChoice(subject,runner)==originalChoice;
             suite["limitations"]="Evidence only; does not change the structural pass. Generator switched by the native SetValue path, not a hand grab; stationary.";
         }
 

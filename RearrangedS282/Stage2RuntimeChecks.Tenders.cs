@@ -27,6 +27,24 @@ namespace RearrangedS282
             return choices.ToArray();
         }
 
+        // James, 16 Dec 2026: the structural body sweep and generator-on walk fit each layout
+        // with the tender chosen for it in the settings, as a player's radio change does.
+        internal static Settings.TenderChoice SettingsTender(int id)
+        {
+            var choice=Main.settings?.TenderFor(id)??Settings.TenderChoice.Regular;
+            return choice==Settings.TenderChoice.Powered&&!PoweredTenderPolicy.Supports(id)?Settings.TenderChoice.Regular:choice;
+        }
+
+        // After a swap the new tender's bogies set up in Bogie.Start; let it come to rest.
+        private static IEnumerator SettleTender(WheelRearranger runner,TrainCar subject,TrainCar control,Settings.TenderChoice choice)
+        {
+            for(int frame=0;frame<120&&StructuralReadinessError(subject,control)==null&&
+                ((bool?)CaptureTenderVehicle(subject)["bogiesReady"]!=true||
+                 choice==Settings.TenderChoice.Powered&&runner.TenderEffectsRoot==null);frame++)yield return null;
+            for(float until=Time.realtimeSinceStartup+15f;BodyLengthTender.CouplingSettling(subject)&&Time.realtimeSinceStartup<until&&
+                StructuralReadinessError(subject,control)==null;)yield return null;
+        }
+
         internal static string ExpectedTenderLivery(Settings.TenderChoice choice)=>
             choice==Settings.TenderChoice.Short?BodyLengthTender.ShortLivery:
             choice==Settings.TenderChoice.Venti?BodyLengthTender.LongLivery:BodyLengthTender.RegularLivery;

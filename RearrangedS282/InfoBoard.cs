@@ -22,6 +22,15 @@ namespace RearrangedS282
         private TrainCarPlatesController controller;
         private float next;
 
+        // James, 16 Dec 2026: the B99 build registers its patches one by one (no PatchAll), and
+        // these two were never registered, so no board was ever rewritten on any path: radio,
+        // random spawn, structural test or load. Called from Main.Load with the others.
+        internal static void Register(Harmony harmony)
+        {
+            harmony.CreateClassProcessor(typeof(PlatesCreated)).Patch();
+            harmony.CreateClassProcessor(typeof(CabHud)).Patch();
+        }
+
         // The game's own label with the class digits replaced: S282-730A to S080-730A,
         // S4884-730A, or ST686-730A for the turbine. Anything else is left alone.
         internal static string Name(TrainCar car, string livery)
@@ -87,7 +96,9 @@ namespace RearrangedS282
                 string livery = trainCar.carLivery?.id;
                 if (type != DV.ThingTypes.TrainCarType.LocoSteamHeavy && type != DV.ThingTypes.TrainCarType.Tender &&
                     livery != BodyLengthTender.ShortLivery && livery != BodyLengthTender.LongLivery) return;
-                if (__instance.GetComponent<InfoBoard>() == null) __instance.gameObject.AddComponent<InfoBoard>();
+                var board = __instance.GetComponent<InfoBoard>();
+                if (board == null) board = __instance.gameObject.AddComponent<InfoBoard>();
+                board.car = trainCar; board.controller = __instance; board.next = 0f;
             }
         }
 
