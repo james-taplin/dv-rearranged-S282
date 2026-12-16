@@ -1,3 +1,13 @@
+## 16 December 2026 - 3.3.0 release package (committed; built; packaged; installed; not pushed or published)
+
+James: merge the other session's commits, package 3.3.0 for Nexus and install after validation.
+- Source: 9b3805ae on 3.2.1-dev, including the other session's 30dcc403 and 2dea4026 (info boards). No other branch has unmerged work for this line: the 3.X.X-dev commits are already here (cherry or re-applied, e.g. 7312f367) or obsolete 3.1.x version documents.
+- Package: release/3.3.0/Rearranged S282 B99 Fork 3.3.0.zip, 44 entries, forward slashes, the same entry list as release/3.2.2. SHA256 8E3E5BEF57E07AC83015EF08B7C27ED8426E8F67C7E631B9F4A033262D003738. Core 7F4582F1 (7F4582F132A88465916437A42CFFD56ECABCE43D3AE0F55E883513FDC4875149), bridge F3C5B158 (F3C5B158BF3F704C5236190C7896C1F15A9894BDAB4C1632EBBA951F1900F39F), both 3.3.0. Info.json 3.3.0. Other entries carried from the 3.3.0 iteration package (assets, exporter, licences, tender bundles).
+- Release copy: release-copy/3.3.0. CHANGELOG has one 3.3.0 section describing the final state since 3.2.2 (3.2.3 was never published; its superseded iteration lines dropped), then the published history from 3.2.2. README version lines 3.2.3 -> 3.3.0, a new "New in 3.3.0" paragraph, and the old block relabelled "New in 3.2.1 and 3.2.2". CREDITS unchanged (3.2.0 heading, as in the 3.2.2 package).
+- Validation on the release DLLs: 13 offline suites, pilot rig 26,006, CompatibilityOnly 4,843, ExporterPaths 52; James's 02:02 structural run passed on the build before the last two fixes and the info boards.
+- Installed with DV closed: 44/44 matched, Settings.xml unchanged; the stale same-version UMM cache removed.
+- Not yet seen in game: the brake handle clearance slides, the x-12-2 setback and the info boards. Not pushed; no GitHub release, tag or Nexus upload.
+
 ## 16 December 2026 - brake release handle clear of the drivers; x-12-2 trailing axle back with the body (committed; built; see the 3.3.0 release entry)
 
 James's 3.3.0 structural rerun (02:02) passed: 106/106 running gear, 6/6 Erie, 156/156 body conversions, all restored. Extra Lamps glass read from its bundle. Regulator and cutoff did not move. The trace caught both cab windows opening one notch (0.167) during several later conversions with nobody touching them, C brake_cylinder_release 2.0 cm off its joint right after a conversion (L-029 and L-084), and C_Damper 7 cm off 19 s after one: for after the release. The C_Dynamo lines are the generator-on suite.
