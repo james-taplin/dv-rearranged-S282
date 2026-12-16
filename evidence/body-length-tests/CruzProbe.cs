@@ -24,6 +24,43 @@ public static partial class BodyRecipeProbe
             if(method.Name=="LogVerbose"||method.Name=="Log")h.Patch(method,prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
         h.Patch(type.GetMethod("ForceApplyChange",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(CountReapply),F)));
         Call("CruzBodyCompatibility","Register",h);
+        {
+            var car=Rig(template);
+            var doors=new[]{0,1}.Select(i=>car.transform.Find("LocoS282A_Body/Static_LOD"+i)
+                .Cast<Transform>().Single(t=>t.name.StartsWith("s282a_split_smokebox_door",StringComparison.Ordinal))).ToArray();
+            const string glassPath="LocoS282A_Headlights/FrontSide/ext headlights_glass_F";
+            var glass=car.transform.Find(glassPath).GetComponent<MeshFilter>();
+            var original=glass.sharedMesh;
+            var moved=doors.Select(d=>d.Find("s282a_headlight")).Concat(new[]{glass.transform}).ToArray();
+            var initial=moved.Select(t=>t.localPosition).ToArray();
+            var state=T("WheelRearranger+GeometryState");
+            object Snapshot()=>Activator.CreateInstance(state,F,null,new object[]{car},null);
+            var stock=Snapshot();
+            var moveType=common.GetType("CarChanger.Common.Components.MoveTransformsOnChange",true);
+            var modifier=Child(car.transform,"CentreLamp").gameObject.AddComponent(moveType);
+            var delta=new Vector3(0,-.97f,.075f);
+            Set(modifier,"Position",delta);Set(modifier,"Relative",true);
+            Set(modifier,"TransformPaths",doors.Select(d=>"LocoS282A_Body/"+d.parent.name+"/"+d.name+"/s282a_headlight").Concat(new[]{glassPath}).ToArray());
+            moveType.GetMethod("Apply",F).Invoke(modifier,new object[]{car.transform});
+            Call(state,"Restore",stock);
+            for(int i=0;i<moved.Length;i++)Check((moved[i].localPosition-initial[i]-delta).magnitude<.0001f,"CentreLamp retains native offset "+i);
+            var centre=Snapshot();
+            moveType.GetMethod("OnDestroy",F).Invoke(modifier,null);
+            Call(state,"Restore",centre);
+            for(int i=0;i<moved.Length;i++)Check(moved[i].localPosition==initial[i],"CentreLamp removal survives conversion "+i);
+            var replacement=new Mesh();
+            glass.sharedMesh=replacement;
+            foreach(var door in doors)door.gameObject.SetActive(false);
+            var s118=Snapshot();
+            Call(state,"Restore",stock);
+            Check(glass.sharedMesh==replacement&&doors.All(d=>!d.gameObject.activeSelf),"S118 glass and hidden doors survive conversion");
+            glass.sharedMesh=original;
+            foreach(var door in doors)door.gameObject.SetActive(true);
+            Call(state,"Restore",s118);
+            Check(glass.sharedMesh==original&&doors.All(d=>d.gameObject.activeSelf),"S118 removal survives conversion");
+            UnityEngine.Object.Destroy(replacement);
+            UnityEngine.Object.Destroy(car.gameObject);
+        }
         // Detached active meshes let the train itself stay inactive in the native rig.
         {
             var car=Rig(template);

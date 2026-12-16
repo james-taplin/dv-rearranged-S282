@@ -597,9 +597,14 @@ namespace RearrangedS282
             public GeometryState(TrainCar car)
             {
                 CaptureFrontCouplingMounts(car);
+                // Car Changer owns the live lamp offsets, glass and S118 door hide.
+                // A snapshot can predate selection or removal by many conversions.
+                var optics = car.transform.Find("LocoS282A_Headlights/FrontSide");
                 foreach (var t in car.GetComponentsInChildren<Transform>(true))
                 {
                     if (DeltaTrailingTruckCompatibility.IsPresentation(t) || ArticulatedEffects.IsOwnedPresentation(t)) continue;
+                    if ((optics != null && t != optics && t.IsChildOf(optics)) ||
+                        t.name == "s282a_headlight" || t.name.StartsWith("s282a_split_smokebox_door", StringComparison.Ordinal)) continue;
                     var p = t.localPosition; var q = t.localRotation; var s = t.localScale;
                     var parent = t.parent; int sibling = t.GetSiblingIndex();
                     var name = t.name; bool active = t.gameObject.activeSelf;
@@ -615,6 +620,7 @@ namespace RearrangedS282
                 }
                 foreach (var f in car.GetComponentsInChildren<MeshFilter>(true))
                 { if (DeltaTrailingTruckCompatibility.IsPresentation(f.transform) || ArticulatedEffects.IsOwnedPresentation(f.transform)) continue;
+                    if (optics != null && f.name == "ext headlights_glass_F" && f.transform.parent == optics) continue;
                     var mesh = f.sharedMesh; restore.Add(() => { if (f != null) f.sharedMesh = mesh; }); }
                 foreach (var r in car.GetComponentsInChildren<Renderer>(true))
                 { if (DeltaTrailingTruckCompatibility.IsPresentation(r.transform) || ArticulatedEffects.IsOwnedPresentation(r.transform)) continue;

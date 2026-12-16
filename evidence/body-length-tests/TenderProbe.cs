@@ -100,6 +100,8 @@ public static partial class BodyRecipeProbe
         var filters=assemblies.Select(a=>a.Find("s282a_smokebox_door").GetComponent<MeshFilter>()).ToArray();
         var originals=filters.Select(f=>f.sharedMesh).ToArray();
         var nativeWidths=filters.Select(f=>UsedBounds(f.sharedMesh,f.transform,car.transform).size.x).ToArray();
+        var doorStarts=filters.Select(f=>car.transform.InverseTransformPoint(f.transform.position)).ToArray();
+        var lampHeights=assemblies.Select(a=>car.transform.InverseTransformPoint(a.Find("s282a_headlight").position).y).ToArray();
         var lampStarts=assemblies.Select(a=>a.Find("s282a_headlight").localPosition).ToArray();
         Call(owner.GetType(),"Finish",owner,car,layout);
         Near(front.localPosition.y-lightStart.y,.075f,"Fat Fellow optics rise with lamp");
@@ -107,7 +109,10 @@ public static partial class BodyRecipeProbe
         for(int i=0;i<assemblies.Length;i++)
         {
             Near(assemblies[i].localPosition.z-4.88f,2.03f,"Visible LMS smokebox follows shell");
-            Near(assemblies[i].Find("s282a_headlight").localPosition.y-lampStarts[i].y,.075f,"Lamp housing rises with optics");
+            var lamp=assemblies[i].Find("s282a_headlight");
+            Near(car.transform.InverseTransformPoint(lamp.position).y-lampHeights[i],.075f,"Lamp housing rises with optics");
+            Check(lamp.localPosition==lampStarts[i],"Car Changer keeps its local lamp pose");
+            Near(car.transform.InverseTransformPoint(filters[i].transform.position).y,doorStarts[i].y,"Door stays on boiler axis");
             Check(filters[i].sharedMesh!=originals[i],"Smokebox door uses an owned widened mesh");
             Check(UsedBounds(filters[i].sharedMesh,filters[i].transform,car.transform).size.x>nativeWidths[i]+.14f,
                 "Visible door covers the widened shell");

@@ -191,8 +191,12 @@ namespace RearrangedS282
                 t.name.StartsWith("s282a_split_smokebox_door", StringComparison.Ordinal));
             const string door = "s282a_smokebox_door";
             Shape(car, front.Find(door).GetComponent<MeshFilter>(), layout, door);
-            Move(car, front, layout.BodyAdvance);
-            Move(car, front.Find("s282a_headlight"), Vector3.up * WideBoilerBarrel.RadialGrowth);
+            // Extra Lamps saves and later restores the housing's absolute local pose.
+            // Lift its parent like FrontSide, keeping all non-lamp pieces on the door axis.
+            var lift = Vector3.up * WideBoilerBarrel.RadialGrowth;
+            Move(car, front, Vector3.forward * layout.BodyAdvance + lift);
+            foreach (Transform part in front)
+                if (part.name != "s282a_headlight") Move(car, part, -lift);
         }
 #endif
         internal void Finish(TrainCar car,BodyLengthLayout layout)
