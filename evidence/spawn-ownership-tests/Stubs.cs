@@ -70,6 +70,7 @@ namespace RearrangedS282 {
     internal static class LocoOwnershipCompatibility {internal static void Register(HarmonyLib.Harmony h){}}
     internal static class UniqueCarRecall {internal static void Register(HarmonyLib.Harmony h){}}
     internal static class BodyLengthNativePlacement {internal static void Register(HarmonyLib.Harmony h){}}
+    internal static class BodyLengthCab {internal static void Register(HarmonyLib.Harmony h){}}
     internal static class TenderPaint {internal static void Register(HarmonyLib.Harmony h){}}
     internal static class PowerBoost { internal static bool ResetForPool(TrainCar car)=>true; }
     internal static class BodyBoilerPhysics {internal const string SaveMember="bodyBoiler";internal static bool FailSave;internal static bool ResetForPool(TrainCar c)=>true;internal static void RestoreBeforeNative(TrainCar c,Newtonsoft.Json.Linq.JObject p){}

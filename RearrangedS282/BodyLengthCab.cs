@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using UnityEngine;
 namespace RearrangedS282
 {
@@ -54,8 +55,60 @@ namespace RearrangedS282
                 car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement == (int)WheelArrangementType.s686Turbine;
 #endif
             owner.Scan();
+            owner.RebuildInterior();
             CabControlTrace.Report(car,controls,$"cab moved {shift:F3} m",false);
             owner.WatchWindows();
+        }
+        // James, 16 Dec 2026: players reported cab controls wandering and detaching (one fire door
+        // handle re-hinged across the cab, fouling the reverser). Every native cab control is a
+        // free rigidbody jointed to car.interior's kinematic body, which never moves. This class
+        // used to slide the loaded interior away from that body and rewrite every control's
+        // connected anchor on each conversion, then switch auto-configure back on when returning
+        // to stock; PhysX re-measures the joint frame from wherever the control is at each write,
+        // so any momentary error became the control's new home, cumulatively. Joints here never
+        // break, so a "detached" control was hinged at a wrong point.
+        // Now the loaded interior is never moved and its joints are never touched: the game builds
+        // it already in place (LoadingInterior below offsets the prefab for the instantiation, so
+        // controls that build joints in Awake/OnEnable see the final pose too), and a change of
+        // shift reloads it the way the game itself reloads interiors (TrainCar.
+        // RefreshLoadedPrefabsExplodedState: UnloadInterior; LoadInterior). External interactables
+        // (windows, dynamo, toolbox) keep the at-rest joint moves above, unchanged.
+        private float interiorShift;
+        private void RebuildInterior()
+        {
+            if(car==null||car.loadedInterior==null||Mathf.Abs(interiorShift-shift)<1e-5f)return;
+            if(car.blockInteriorLoading)
+            {Main.Logger.Warning($"Cab interior on {car.ID} could not be rebuilt for the {shift:F3} m cab move: interior loading is blocked.");return;}
+            float was=interiorShift;
+            try{car.UnloadInterior();car.LoadInterior();}
+            catch(Exception error){Main.Logger.LogException($"Cab interior on {car.ID} could not be rebuilt for the {shift:F3} m cab move",error);return;}
+            Main.Logger.Log($"Cab interior on {car.ID} rebuilt in place for the cab move ({was:F3} -> {shift:F3} m); no control joint edited.");
+        }
+        internal static void Register(Harmony harmony)=>harmony.CreateClassProcessor(typeof(LoadingInterior)).Patch();
+        [HarmonyPatch(typeof(TrainCar),nameof(TrainCar.LoadInterior))]
+        private static class LoadingInterior
+        {
+            private static void Prefix(TrainCar __instance,out (Transform Prefab,Vector3 Local)? __state)
+            {
+                __state=null;
+                var owner=__instance!=null?__instance.GetComponent<BodyLengthCab>():null;
+                if(owner==null||__instance.IsInteriorLoaded||__instance.blockInteriorLoading||__instance.interior==null||__instance.carLivery==null)return;
+                // Same prefab choice as the native method.
+                var prefab=__instance.isExploded&&__instance.carLivery.explodedInteriorPrefab!=null?__instance.carLivery.explodedInteriorPrefab:__instance.carLivery.interiorPrefab;
+                if(prefab==null)return;
+                owner.interiorShift=owner.shift;
+                if(owner.shift==0f)return;
+                var root=prefab.transform;
+                __state=(root,root.localPosition);
+                // Instantiate(prefab,interior) keeps the prefab's local pose under interior.
+                root.localPosition+=__instance.interior.InverseTransformVector(__instance.transform.TransformVector(Vector3.forward*owner.shift));
+            }
+            // The prefab is a shared asset: always put it back, also on an exception.
+            private static Exception Finalizer((Transform Prefab,Vector3 Local)? __state,Exception __exception)
+            {
+                if(__state.HasValue&&__state.Value.Prefab!=null)__state.Value.Prefab.localPosition=__state.Value.Local;
+                return __exception;
+            }
         }
         private readonly CabControlTrace.Watch watch=new CabControlTrace.Watch();
         internal static void MarkConversion(TrainCar car){var owner=car!=null?car.GetComponent<BodyLengthCab>():null;if(owner!=null)owner.watch.LastConversion=Time.time;}
@@ -166,7 +219,7 @@ namespace RearrangedS282
                     Move(engine.Find("SteamSafetyRelease"),whistleSectionShift);
                 }
             }
-            Move(car.loadedInterior!=null?car.loadedInterior.transform:null);
+            // The loaded interior is built in place by LoadingInterior; never move it here.
 #if B99_TURBINE_TRIAL
             if (fitTurbineFirebox && !ReferenceEquals(fireboxInterior, car.loadedInterior))
             {

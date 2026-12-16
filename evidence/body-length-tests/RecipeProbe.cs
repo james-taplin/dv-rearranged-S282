@@ -361,6 +361,9 @@ public static partial class BodyRecipeProbe
                 Check(recipe!=null,"Measured shipping recipe exists: "+id);
                 var preserved=car.GetComponentsInChildren<Transform>(true).Where(t=>t.IsChildOf(car.transform.Find("Axle_F"))||t.IsChildOf(car.transform.Find("Axle_R"))||t.name.Contains("Drivetrain")).ToDictionary(t=>t,t=>Tuple.Create(t.localPosition,t.localScale));
                 var cab=Child(car.interior,"[fixture loaded cab]");Set(car,"loadedInterior",cab.gameObject);
+                // The rig has no ECS entity for the native UnloadInterior; block the native
+                // reload here and test the in-place build (LoadingInterior) directly below.
+                car.blockInteriorLoading=true;
                 var ext=Child(car.interior,"[fixture external]");Set(car,"loadedExternalInteractables",ext.gameObject);
                 var controls=Child(ext,"Interactables");var window=Child(controls,"WindowL");window.localPosition=new Vector3(1,2,.809f);
                 var interiorBody=car.interior.gameObject.AddComponent<Rigidbody>();interiorBody.isKinematic=true;
@@ -376,7 +379,7 @@ public static partial class BodyRecipeProbe
                 var safetyAudio=Child(engineAudio,"SteamSafetyRelease");
                 var owner=Call("BodyLengthRestoration","RestoreEarly",car,recipe);
                 Mark("body physical ready "+id);
-                Near(cab.localPosition.z,-delta,"Loaded cab follows rear body");Near(window.localPosition.z,.809f-delta,"Rear external control follows cab");
+                Near(cab.localPosition.z,0,"Loaded cab is never slid: it is rebuilt in place");Near(window.localPosition.z,.809f-delta,"Rear external control follows cab");
                 Near(hinge.connectedAnchor.z,hingeAnchor.z-delta,"Existing native window hinge follows cab");
                 Near(windowBody.position.z,.809f-delta,"Window rigidbody follows coherent root exactly once");
                 Near(compressor.localPosition.z,9.919f,"Front compressor control stays fixed");
@@ -500,12 +503,28 @@ public static partial class BodyRecipeProbe
                 Call(T("BodyLengthRestoration"),"AssertCommitted",owner);
                 var replacement=Child(car.interior,"[fixture reloaded cab]");Set(car,"loadedInterior",replacement.gameObject);
                 Call("BodyLengthCab","Refresh",car);Call("BodyLengthCab","Refresh",car);
-                Near(replacement.localPosition.z,-delta,"Reloaded cab receives rear offset exactly once");
+                Near(replacement.localPosition.z,0,"Reloaded cab is never slid by the scan");
                 var lateBody=Child(replacement,"[fixture late native control]").gameObject.AddComponent<Rigidbody>();lateBody.useGravity=false;
                 lateBody.transform.localPosition=Vector3.forward*.25f;
                 var lateJoint=lateBody.gameObject.AddComponent<HingeJoint>();lateJoint.connectedBody=interiorBody;
                 Call("BodyLengthCab","Refresh",car);
-                Near(lateJoint.connectedAnchor.z,.25f-delta,"Joint initialized after cab move keeps correct native anchor");
+                Near(lateJoint.connectedAnchor.z,.25f,"Cab interior joint keeps its native anchor");
+                Check(lateJoint.autoConfigureConnectedAnchor&&!(bool)Call("BodyLengthCab","OwnsJoint",car,lateJoint),"Cab interior joint is never edited or owned");
+                // In-place build: the native LoadInterior instantiates the prefab at the cab's
+                // moved place, and the shared prefab is put back afterwards.
+                {
+                    var patch=T("BodyLengthCab").GetNestedType("LoadingInterior",BindingFlags.NonPublic);
+                    var prefab=new GameObject("[fixture interior prefab]");prefab.transform.localPosition=new Vector3(.1f,.2f,.3f);
+                    car.carLivery.interiorPrefab=prefab;Set(car,"loadedInterior",null);car.blockInteriorLoading=false;
+                    var args=new object[]{car,null};patch.GetMethod("Prefix",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,args);
+                    float rearShift=(float)Get(layout,"RearShift");
+                    Near(prefab.transform.localPosition.z,.3f+rearShift,"Interior prefab is instantiated at the cab's moved place");
+                    Near((float)Get(car.GetComponent(T("BodyLengthCab")),"interiorShift"),rearShift,"Loaded interior records the shift it was built at");
+                    patch.GetMethod("Finalizer",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new object[]{args[1],null});
+                    Check(prefab.transform.localPosition==new Vector3(.1f,.2f,.3f),"Shared interior prefab is put back after the build");
+                    Set(car,"loadedInterior",replacement.gameObject);car.blockInteriorLoading=true;car.carLivery.interiorPrefab=null;
+                    UnityEngine.Object.Destroy(prefab);
+                }
                 var dummy=Child(car.interior,"[fixture dummy]");Set(car,"loadedDummyExternalInteractables",dummy.gameObject);
                 var dummyControls=Child(dummy,"Interactables");var dummyWindow=Child(dummyControls,"WindowR");dummyWindow.localPosition=Vector3.forward*.809f;
                 Call("BodyLengthCab","Refresh",car);Near(dummyWindow.localPosition.z,.809f-delta,"Dummy cab control receives rear offset");

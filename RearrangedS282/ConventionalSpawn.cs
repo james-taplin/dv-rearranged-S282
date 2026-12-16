@@ -28,6 +28,7 @@ namespace RearrangedS282
             LocoOwnershipCompatibility.Register(harmony);
             BodyLengthLoad.Register(harmony);
             BodyLengthNativePlacement.Register(harmony);
+            BodyLengthCab.Register(harmony);
             TenderPaint.Register(harmony);
             harmony.CreateClassProcessor(typeof(TrainCarStarted)).Patch();
             harmony.CreateClassProcessor(typeof(NewLogicCar)).Patch();
