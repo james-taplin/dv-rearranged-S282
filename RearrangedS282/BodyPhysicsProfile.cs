@@ -27,6 +27,10 @@ namespace RearrangedS282
         internal static float ZeroDriverSetback(int id) => !WheelArrangement.IsZeroLeadingConventional(id) ? 0f
             : (id == (int)WheelArrangementType.s0120 ? ZeroTwelveDriverSetbackM : ZeroLeadingDriverSetbackM) - ZeroDriverForward(id);
         internal const float HudsonTrailingSetbackM = .345f;
+        // James, 16 Dec 2026: on the 2-12-2 and 4-12-2 the Model Tweaks Delta trailing truck's frame reached into
+        // the last driver. The trailing axle goes back this far (his side-view mark) and the body stretches by the
+        // same amount, so the cab keeps its place relative to the rear axle.
+        internal const float TwelveTrailingSetbackM = .55f;
         // The Erie's last driver moves back this far with the Great Northern-size drivers (z-0.35 to -2.32).
         internal const float ErieDriverGrowthM = 1.97f;
         // James, 23 Nov 2026: Mogul and Prairie drivers 4 cm further back (front tyre to casing .057 -> .097 m; the rod spacing rounds to 1 cm); cab follows.
@@ -50,7 +54,7 @@ namespace RearrangedS282
             // 18 Nov 2026 fleet rules (James): set from evidence/structural-matrix-tests
             // FleetRules.cs. Keep previously saved recipes eligible in NeedsBody.
             -1f,.15f,.95f,.60f,.56f,1.79f+HudsonTrailingSetbackM,-1.25f,0f,.5f,-1.23f,0f,.5f,.219f,1.419f,1.919f,.27f, // 0..15
-            .7f,1.29f,.32f,1f,1.5f,.32f,1f,1.5f,1.52f,2.2f,2.7f,.67f,.67f,1.25f,2.15f,1.14f, // 16..31 (31: 2-4-4-2, cab above the rear truck)
+            .7f,1.29f,.32f,1f,1.5f,.32f,1f,1.5f,1.52f,2.2f,2.7f,.67f,.67f,1.25f+TwelveTrailingSetbackM,2.15f+TwelveTrailingSetbackM,1.14f, // 16..31 (31: 2-4-4-2, cab above the rear truck)
             1.54f,0f,-2.196f+MogulDriversBackM,-1f,-2f,2.145f,1.6f,3.77f,2f-ArticulatedZeroDriverForwardM,3.461f+AngusDriversBackM-ArticulatedZeroDriverForwardM,3.292f,2f+ErieDriverGrowthM,-1.538f+PrairieDriversBackM,2f,6.883f,2f,1.66f,.70f,3.769f,.70f-AlternateTrailingAdvanceM,1.572f+TrucklessMalletDriversBackM-ArticulatedZeroDriverForwardM,2.706f,
             -2f, // 54: 4-2-2 Stirling Single, the Super Single body with a lead bogie
             4.278f, // 55: 2-8-8-2 Simple Simon, cab front at the front of the trailing wheel (as the 2-10-10-2)

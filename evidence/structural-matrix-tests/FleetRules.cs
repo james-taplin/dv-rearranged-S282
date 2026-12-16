@@ -322,6 +322,8 @@ internal static class FleetRules
         }
         float trailBack = highSpeed ? Const("HighSpeedTrailingSetbackM") : n == "s4122" ? Const("UnionPacificTrailingSetbackM")
             : n == "s464" ? BodyPhysicsProfile.HudsonTrailingSetbackM : expressBack;
+        // James, 16 Dec 2026: the x-12-2 trailing axle goes back with the body stretch (Delta grows by the same).
+        if (n == "s2122" || n == "s4122") trailBack += BodyPhysicsProfile.TwelveTrailingSetbackM;
         if (trailBack != 0f)
             foreach (var opt in L.Trailing) foreach (var w in opt.Wheels) w.Z -= trailBack;
         if (n == "s262")

@@ -86,10 +86,66 @@ namespace RearrangedS282
             }
             var target = root.TransformPoint(brakeReleaseNativeLocal + offset);
             int joints = JointAnchorRestoration.MoveJointed(handle, target - handle.position);
+            // James, 16 Dec 2026: the handle must not clip a driver on any arrangement. Its
+            // body runs .875 m forward of the pivot at |x| .62-.72, across the drivers' inner
+            // faces (|x| .686), so slide it along the car to the nearest clear place.
+            float clear = currentWA == WheelArrangementType.s282 ? 0f : DriverClearShift(handle);
+            if (clear != 0f) JointAnchorRestoration.MoveJointed(handle, loco.transform.TransformVector(Vector3.forward * clear));
             if (brakeReleaseLastOffset != offset && !noGuide)
                 Main.Logger.Log($"Brake cylinder release handle follows the guide: offset y {offset.y:+0.000;-0.000} z {offset.z:+0.000;-0.000} m" +
+                    (clear != 0f ? $", then {clear:+0.000;-0.000} m along the car to clear the drivers" : "") +
                     (joints > 0 ? $", {joints} joint anchor(s) moved at rest." : "."));
             brakeReleaseLastOffset = offset;
+        }
+
+        private const float DriverClearanceM = .02f, DriverClearStepM = .01f, DriverClearReachM = 2f;
+        private readonly System.Collections.Generic.List<Bounds> handleClearWheels = new System.Collections.Generic.List<Bounds>();
+
+        // Car-frame box of a renderer's mesh.
+        private Bounds CarBounds(Renderer renderer)
+        {
+            var mesh = renderer.GetComponent<MeshFilter>()?.sharedMesh;
+            var b = mesh != null ? mesh.bounds : new Bounds(renderer.transform.InverseTransformPoint(renderer.bounds.center), Vector3.zero);
+            var box = new Bounds(loco.transform.InverseTransformPoint(renderer.transform.TransformPoint(b.center)), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                box.Encapsulate(loco.transform.InverseTransformPoint(renderer.transform.TransformPoint(b.center +
+                    Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)))));
+            return box;
+        }
+
+        // Shift along the car (0 if already clear) that keeps the handle's visible parts at least
+        // DriverClearanceM from every active driver on its side, treating each driver as a disc
+        // in the y-z plane across its x span. The smallest shift either way wins; none within
+        // reach leaves it in place with a warning.
+        private float DriverClearShift(Transform handle)
+        {
+            handleClearWheels.Clear();
+            foreach (var renderer in loco.GetComponentsInChildren<MeshRenderer>(false))
+                if (renderer.enabled && renderer.name.StartsWith("s282_wheels_driving", System.StringComparison.Ordinal))
+                    handleClearWheels.Add(CarBounds(renderer));
+            Bounds? part = null;
+            foreach (var renderer in handle.GetComponentsInChildren<MeshRenderer>(true))
+            { var b = CarBounds(renderer); if (part is Bounds p) { p.Encapsulate(b); part = p; } else part = b; }
+            if (!(part is Bounds h) || handleClearWheels.Count == 0) return 0f;
+            bool Clear(float dz)
+            {
+                foreach (var w in handleClearWheels)
+                {
+                    if (w.max.x + DriverClearanceM < h.min.x || w.min.x - DriverClearanceM > h.max.x) continue;
+                    float r = Mathf.Max(w.extents.y, w.extents.z) + DriverClearanceM;
+                    float y = Mathf.Clamp(w.center.y, h.min.y, h.max.y), z = Mathf.Clamp(w.center.z, h.min.z + dz, h.max.z + dz);
+                    if ((y - w.center.y) * (y - w.center.y) + (z - w.center.z) * (z - w.center.z) < r * r) return false;
+                }
+                return true;
+            }
+            if (Clear(0f)) return 0f;
+            for (float d = DriverClearStepM; d <= DriverClearReachM; d += DriverClearStepM)
+            {
+                if (Clear(-d)) return -d;
+                if (Clear(d)) return d;
+            }
+            Main.Logger.Warning($"Brake cylinder release handle: no place within {DriverClearReachM:0.0} m clears the drivers on {currentWA}; left at the guide.");
+            return 0f;
         }
     }
 }

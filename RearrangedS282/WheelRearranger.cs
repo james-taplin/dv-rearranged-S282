@@ -1268,6 +1268,9 @@ namespace RearrangedS282
 				case WheelArrangementType.s2122:
 				case WheelArrangementType.s4122:
 					ShowTwoTrailingWheelsFor12Coupled();
+					// James, 16 Dec 2026: clear the Delta truck from the last driver; Delta grows to match.
+					foreach (var part in new[] { secondRearAxle, secondRearAxleSupport })
+						part.localPosition += Vector3.back * BodyPhysicsProfile.TwelveTrailingSetbackM;
 					break;
 
 				//four trailing wheels:
@@ -1582,6 +1585,9 @@ namespace RearrangedS282
 				case WheelArrangementType.s2122:
 				case WheelArrangementType.s4122:
 					ShowTwoTrailingWheelsFor12Coupled();
+					// James, 16 Dec 2026: clear the Delta truck from the last driver; Delta grows to match.
+					foreach (var part in new[] { secondRearAxle, secondRearAxleSupport })
+						part.localPosition += Vector3.back * BodyPhysicsProfile.TwelveTrailingSetbackM;
 					break;
 
 				//four trailing wheels:
