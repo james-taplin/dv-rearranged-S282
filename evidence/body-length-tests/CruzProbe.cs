@@ -83,8 +83,70 @@ public static partial class BodyRecipeProbe
             Check(lf.sharedMesh==replacement&&left.Find(rail+"(Clone)")==null,"Reapply without a second renderer");
             Call("DeltaTrailingTruckCompatibility","RemoveDelta",change);
             Check(lf.sharedMesh==highMesh&&rearRail.sharedMesh==highMesh&&proxy.sharedMesh==highMesh&&low.sharedMesh==lowMesh,"Removal restores all links");
+            const string wheel="s282_wheels_driving_",overlay="[Rearranged S060 wheel]";
+            var wheelChange=car.gameObject.AddComponent(type);
+            var wheelConfig=ScriptableObject.CreateInstance(configType);
+            Set(wheelConfig,"ModificationId","S060WheelsetDrivetrain");
+            var wheelBody=Child(car.transform,"wheel kit");
+            Set(wheelChange,"TrainCar",car);Set(wheelChange,"Config",wheelConfig);Set(wheelChange,"_body",wheelBody.gameObject);
+            var bundle=AssetBundle.LoadFromFile(Path.Combine(Path.GetDirectoryName(tweaksPath),"change_bundle"));
+            Check(bundle!=null,"Installed Model Tweaks wheel bundle");
+            var pack=bundle.LoadAllAssets<ScriptableObject>().Single(p=>p.GetType().Name=="CarChangePack");
+            var selected=((IEnumerable)Get(pack,"PackConfigs")).Cast<object>().Single(c=>(string)Get(c,"ModificationId")=="S060WheelsetDrivetrain");
+            var bank=UnityEngine.Object.Instantiate(((GameObject)Get(selected,"BodyPrefab")).transform.Find("Drivetrain"),wheelBody,false);
+            bank.name="Drivetrain";
+            var meshes=bank.GetComponentsInChildren<MeshFilter>(true).Select(f=>f.sharedMesh).ToDictionary(m=>m.name);
+            Check(meshes.Count==8,"Four original S060 wheel and paintable mesh pairs");
+            var drive=left.parent;
+            var outer=drive.Find(wheel+1);
+            var main=drive.Find(wheel+3);
+            Transform Duplicate(string name)
+            {
+                var copy=UnityEngine.Object.Instantiate(outer.gameObject,drive).transform;
+                copy.name=name;
+                return copy;
+            }
+            var five=Duplicate(wheel+5);
+            var six=Duplicate(wheel+6);
+            var seven=Duplicate(wheel+7);
+            five.GetComponent<MeshFilter>().sharedMesh=drive.Find(wheel+2).GetComponent<MeshFilter>().sharedMesh;
+            var pitched=Duplicate("[Rearranged pitched wheel L "+wheel+"2]");
+            drive.Find(wheel+2).GetComponent<MeshFilter>().sharedMesh=null;
+            var special=Duplicate(wheel+8);
+            special.GetComponent<MeshFilter>().sharedMesh=replacement;
+            var dormant=Duplicate(wheel+9);dormant.gameObject.SetActive(false);
+            bool Has(Transform target,int number)
+            {
+                var model=target.Find(overlay+"/"+wheel+number);
+                var paint=model!=null?model.Find(wheel+number+"_paintable"):null;
+                return paint!=null&&target.GetComponent<MeshRenderer>().forceRenderingOff&&
+                    model.GetComponent<MeshFilter>().sharedMesh==meshes[wheel+number+".001"]&&
+                    paint.GetComponent<MeshFilter>().sharedMesh==meshes[wheel+number+".001_paintable"];
+            }
+            void ApplyWheels()=>apply.Invoke(null,new object[]{wheelChange,wheelConfig});
+            ApplyWheels();
+            var set=car.GetComponent(T("S060WheelVisuals"));
+            Check(set!=null&&!bank.gameObject.activeSelf,"S060 callback hides template");
+            Check(Has(outer,1)&&Has(main,3)&&Has(right.parent.Find(wheel+4),4),"Outer wheels and long pin assigned on both sides");
+            Check(Has(five,2)&&Has(six,1)&&Has(seven,1),"S060 role follows assigned meshes through seventh driver");
+            Check(Has(pitched,1)&&drive.Find(wheel+2).Find(overlay)==null,"Pitched wheel replaces empty source once");
+            Check(Has(rear.Find(wheel+3),3)&&dormant.Find(overlay)==null&&special.Find(overlay)==null,"Extra engine, dormant and custom drivers");
+            Check(outer.Find(wheel+"1_LOD1").GetComponent<MeshRenderer>().forceRenderingOff,"Native coarse wheel suppressed");
+            Call("ExpansionLinkVisuals","SetTender",car,tender);
+            Check(Has(tenderRail.transform.parent.Find(wheel+3),3),"Powered tender receives wheelset");
+            Call("ExpansionLinkVisuals","SetTender",car,null);
+            Check(tenderRail.transform.parent.Find(wheel+3).Find(overlay)==null,"Detach clears tender wheelset");
+            Call(set.GetType(),"Suspend",set);
+            Check(outer.Find(overlay)==null&&!outer.GetComponent<MeshRenderer>().forceRenderingOff,"Suspend before snapshots");
+            Call(set.GetType(),"Refresh",set);
+            ApplyWheels();
+            Check(outer.Cast<Transform>().Count(t=>t.name==overlay)==1,"Repeated application adds one wheel");
+            Call("DeltaTrailingTruckCompatibility","RemoveDelta",wheelChange);
+            Check(outer.Find(overlay)==null&&!outer.GetComponent<MeshRenderer>().forceRenderingOff&&
+                !outer.Find(wheel+"1_LOD1").GetComponent<MeshRenderer>().forceRenderingOff,"Remove restores both native details");
             UnityEngine.Object.Destroy(car.gameObject);
             UnityEngine.Object.Destroy(replacement);
+            bundle.Unload(true);
         }
         {
             var car=Rig(template);

@@ -1,3 +1,11 @@
+## 16 December 2026 - S060 wheel checkpoint
+
+59590c15 on codex/s282-tweak-compatibility. Local Stage 3 release 5E6044DB built cleanly, no installation, package, push or gameplay. S060WheelVisuals uses Nitro's processed paired wheel and paintable templates on active native and pitched driver meshes by role. Extra engines and powered tender use the same presentation. Both native detail levels are suppressed while fitted. Detach before snapshot and reapply after conversion. Native presentation on explosion. Leave nonstandard meshes such as separated Franklin pins, Turbine short pin and Stirling custom singles intact.
+
+Offline Delta harness 135 checks passed. build/s060pack/validation.json passed 4,843 in the Unity fixture. Load the installed change_bundle via CarChangePack.PackConfigs and BodyPrefab (mesh assets are nested). Real eight meshes and installed Nitro apply callback, constructed applied change, measured drives, synthetic extra slots through seven, pitched wheel, second engine and controlled tender. No rendering, live paint, damage, real arrangement switching or game acceptance. Measured outer pin ends on Nitro are about 25 mm shorter for ordinary pins and 39 mm shorter on the main driver than native. Check rod seating before further pin edits.
+
+James to check both sides, motion, near/far visibility, skins, removal and save reload. The kit uses one visual detail like Nitro. Check custom pin exceptions, live repaint and explosion/repair before claiming full fleet support.
+
 ## 16 December 2026 - tweak compatibility, expansion link checkpoint
 
 Local codex/s282-tweak-compatibility only. No package, install, push or DV session. The main checkout remains separate.
