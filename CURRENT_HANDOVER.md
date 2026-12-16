@@ -3,6 +3,7 @@
 The trace's pivot drift is measured from the first home it saw. The external C_Dynamo (moved with the cab by BodyLengthCab.RememberJoint) and C_BrakeCompressor (moved with its pump by JointAnchorRestoration.MoveJointed) have their connected anchors rewritten on purpose. So every conversion logged drift equal to the move (the 20:14 run had 256 lines, all from these two; no interior control was ever flagged).
 - New CabControlTrace.Rehome(joint), called at each of the mod's deliberate connected-anchor writes: BodyLengthCab.RememberJoint, JointAnchorRestoration.MoveJointed, and JointAnchorRestoration.Restore when it moves a joint. The trace then re-records the home after the move, so only drift the mod did not make is reported. Interior joints are never written since 4c99901b, so they keep their first-seen homes.
 - Checks: build/3.3.0-final/bin core D7ACB5EF, bridge 54A655AF, 0 warnings. 11 offline suites pass (lab skipped). Not seen in game.
+- Packaged: release/3.3.0 ZIP 9A7EEA86 (44 entries, DLLs restamped). Installed with the game closed; Settings.xml unchanged; no stale cache.
 
 ## 16 December 2026 - UMM tenders out of the structural test, tender sweep waits for rest, 2-12-x three-cylinder delivery pipe hidden; 3.3.0 repackaged (committed; built; packaged; installed; not pushed or published)
 
