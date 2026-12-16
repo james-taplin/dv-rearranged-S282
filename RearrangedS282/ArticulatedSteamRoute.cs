@@ -80,7 +80,7 @@ namespace RearrangedS282
         // centres (fixed socket S, floating knuckle K, chest C).
         internal sealed class Rocker
         {
-            internal string Name; internal int Side; internal Owner Fixed, Chest;
+            internal string Name; internal int Side; internal Owner Fixed, Chest; internal bool Tee;
             internal Vector3 Socket, Port, RestKnuckle, ChestOutward;
             internal float Link, Arm, Radius;
         }
@@ -222,7 +222,9 @@ namespace RearrangedS282
                     var chests = swinging.Where(c => c.Side == side).OrderBy(c => c.Face.z).ToArray();
                     // Body feeds the first swinging engine behind the boiler; a
                     // triplex branches on the middle engine and crosses its pin.
-                    Owner fixedOwner = Owner.Body; Chest previous = null;
+                    // James, 16 Dec 2026 (simple Fat Fellow): the run carrying the first link's tee rides
+                    // on the rear engine with the rear chest (SwingFixedRun), so its socket does too.
+                    Owner fixedOwner = rear.Owner; Chest previous = null;
                     float earliest = body.Points[body.Points.Length - 3].z + .70f;
                     foreach (var chest in chests)
                     {
@@ -239,7 +241,16 @@ namespace RearrangedS282
                     }
                 }
                 else foreach (var chest in swinging.Where(c => c.Side == side)) design.Sockets.Add((side, chest.Owner, chest.Face));
-                if (input.Compound && rear.Owner != Owner.Body) SwingFixedRun(design, side, body, rear.Owner);
+                if (rear.Owner != Owner.Body)
+                {
+                    // James, 16 Dec 2026 (simple Fat Fellow): simple layouts part at the rear chest on
+                    // tight curves too. Their first link tees off this run, so the swing ends just
+                    // ahead of that tee and the run from there aft rides on the rear engine.
+                    float? teeZ = null;
+                    foreach (var rocker in design.Rockers)
+                        if (rocker.Side == side && rocker.Tee) teeZ = Math.Max(teeZ ?? float.MinValue, rocker.Socket.z - RockerTeeBackM);
+                    SwingFixedRun(design, side, body, rear.Owner, teeZ);
+                }
             }
             if (input.Compound) AddReceiver(input, design);
             AddFrontExhaust(input, design);
@@ -282,14 +293,18 @@ namespace RearrangedS282
         // James, 14 Dec 2026 (2-10-10-2 on an extreme curve): since 3.2.2 rail
         // steering yaws and shifts the rear engine root under the boiler, and the
         // rear chest manifold rides on it, so a body-fixed outboard run parts from
-        // it. Compound only: keep the neck and its turn on the boiler, swing the
-        // straight run on a ball just behind the smokebox collar through a packed
-        // expansion sleeve between them, to a ball on the rear chest at its
-        // manifold inlet. Same swinging slip as the front
-        // exhaust. Simple layouts carry their front link tee on this run and are
-        // unchanged.
+        // it. Keep the neck and its turn on the boiler, swing the straight run on a
+        // ball just behind the smokebox collar through a packed expansion sleeve
+        // between them, to a ball on the rear chest at its manifold inlet. Same
+        // swinging slip as the front exhaust. Simple layouts carry their front link
+        // tee on this run (AddRocker: socket .66 m aft, boss .24 m long): the run
+        // and the swing ends on a ball just ahead of it (teeZ, the foremost tee):
+        // the corridor from that ball aft, the tee and the rear chest ride on the
+        // rear engine together.
         internal const float GlandSleeveLength = .36f, ChestRiseM = .30f;
-        private static void SwingFixedRun(Design design, int side, Run body, Owner rearOwner)
+        // AddRocker: tee .66 m behind the link socket, boss .24 m long; the ball sits .10 m ahead of the boss.
+        internal const float RockerTeeBackM = .66f, TeeClearM = .12f + .10f;
+        private static void SwingFixedRun(Design design, int side, Run body, Owner rearOwner, float? teeZ = null)
         {
             var p = body.Points;
             if (p.Length < 5) { design.Notes.Add($"{SideName(side)} outboard run too short to swing; left fixed"); return; }
@@ -299,6 +314,7 @@ namespace RearrangedS282
             // bend before the manifold inlet (or the drop onto the chest-top boss); the
             // sleeve only slides on that line.
             var turn = p[2]; var inlet = p[p.Length - 1]; var corner = p[p.Length - 2];
+            if (teeZ.HasValue) { SwingToTee(design, side, body, rearOwner, teeZ.Value); return; }
             // A manifold inlet sits above the corridor: rising the whole line to it met a
             // native body bracket at z7.15 on the left (37/41/42/45/52, curve lab). Keep
             // the line level and seat the ball just ahead of the chest, which carries the
@@ -325,6 +341,42 @@ namespace RearrangedS282
                 // Half the sleeve inserted at rest: R35 stretches the 2-10-10-2 outer run
                 // 319 mm and compresses the inner 65 mm (articulated curve lab).
                 BarrelLength = span - sleeve + Math.Max(.6f * GlandSleeveLength, .5f * sleeve), SleeveSwings = true });
+        }
+        // Simple layouts: the swinging slip runs straight aft along the corridor from the collar ball
+        // to a straight-through ball ahead of the link tee; the rest of the run is the rear engine's.
+        private static void SwingToTee(Design design, int side, Run body, Owner rearOwner, float teeZ)
+        {
+            var p = body.Points; var turn = p[2];
+            float r = body.Radius, ball = r * BallRatio, housing = HousingDepth * ball, elbow = r * 2.25f + .03f;
+            var b = new Vector3(turn.x, turn.y, teeZ + TeeClearM);
+            var tail = p.Skip(3).Where(q => q.z < b.z - .05f).ToList();
+            if (tail.Count == 0) { design.Notes.Add($"{SideName(side)} link tee leaves no run behind it; left fixed"); KeepTeeOnBoiler(design, side); return; }
+            var dir = Unit(b - turn);
+            var collarEnd = turn + dir * elbow; var a = collarEnd + dir * housing;
+            float span = Vector3.Dot(b - a, dir);
+            if (span < 1.0f) { design.Notes.Add($"{SideName(side)} outboard run has {span:0.00} m ahead of the link tee for an expansion sleeve; left fixed"); KeepTeeOnBoiler(design, side); return; }
+            design.Runs.Remove(body);
+            design.Runs.Add(new Run { Name = SideName(side) + " live-steam collar run", Owner = Owner.Body, Points = new[] { p[0], p[1], turn, collarEnd }, Radius = r });
+            // Keeps the name that seats the original rear feed collar on the manifold.
+            design.Runs.Add(new Run { Name = SideName(side) + " fixed live-steam run", Owner = rearOwner, Points = new[] { b }.Concat(tail).ToArray(), Radius = r });
+            var stub = Unit(tail[0] - b);
+            design.Joints.Add(new Joint { Name = SideName(side) + " smokebox collar ball", Owner = Owner.Body, Centre = a, Axis = -dir, PipeRadius = r });
+            design.Joints.Add(new Joint { Name = SideName(side) + " rear feed ball", Owner = rearOwner, Centre = b, Axis = stub, PipeRadius = r, Cup = Vector3.Dot(stub, dir) < .97f });
+            float sleeve = Math.Min(span * .5f, Math.Max(GlandSleeveLength + .15f, span * .25f));
+            design.Slips.Add(new Slip { Name = SideName(side) + " outboard live-steam slip", A = Owner.Body, B = rearOwner, RestA = a, RestB = b, Radius = r * .92f,
+                SleeveRadius = r * .92f * 1.32f, SleeveLength = sleeve, GlandLength = GlandSleeveLength,
+                BarrelLength = span - sleeve + Math.Max(.6f * GlandSleeveLength, .5f * sleeve), SleeveSwings = true });
+        }
+        // The run stays on the boiler: so do the tee, its link feed and socket.
+        private static void KeepTeeOnBoiler(Design design, int side)
+        {
+            foreach (var rocker in design.Rockers.Where(k => k.Side == side && k.Tee))
+            {
+                rocker.Fixed = Owner.Body;
+                foreach (var run in design.Runs) if (run.Name == rocker.Name + " link feed") run.Owner = Owner.Body;
+                foreach (var casting in design.Castings) if (casting.Name == rocker.Name + " branch boss") casting.Owner = Owner.Body;
+                foreach (var joint in design.Joints) if (joint.Name == rocker.Name + " link socket") joint.Owner = Owner.Body;
+            }
         }
         private static string SideName(int side) => side > 0 ? "right" : "left";
         // Swinging sleeve with a plain tube from its ball and the packed gland
@@ -387,7 +439,7 @@ namespace RearrangedS282
             if (sweep.Max > link + arm - ReachReserveM)
                 design.Notes.Add($"{(side > 0 ? "right" : "left")} {chest.Owner.ToString().ToLowerInvariant()} rocker reaches {DesignYawDeg - (sweep.Max - link - arm + ReachReserveM) / Math.Max(.01f, (port - pivot).magnitude) * 57.3f:0.0}° of {DesignYawDeg:0}° design yaw");
             string name = (side > 0 ? "right " : "left ") + (chest.Owner == Owner.Front ? "front" : "middle");
-            design.Rockers.Add(new Rocker { Name = name, Side = side, Fixed = fixedOwner, Chest = chest.Owner, Socket = socket, Port = port,
+            design.Rockers.Add(new Rocker { Name = name, Side = side, Fixed = fixedOwner, Chest = chest.Owner, Tee = previous == null, Socket = socket, Port = port,
                 RestKnuckle = knuckle, ChestOutward = outward, Link = link, Arm = arm, Radius = r });
             // Chest flange, housing and ball (chest owner).
             design.Castings.Add(new Casting { Name = name + " chest flange", Owner = chest.Owner, Centre = chest.Face + outward * .014f, Axis = outward,
@@ -396,12 +448,13 @@ namespace RearrangedS282
             // Fixed socket: housing faces aft, its stub leaves the run that feeds it.
             design.Joints.Add(new Joint { Name = name + " link socket", Owner = fixedOwner, Centre = socket, Axis = -Vector3.forward, PipeRadius = r });
             var housingEnd = socket - Vector3.forward * (HousingDepth * ball);
-            if (fixedOwner == Owner.Body)
+            if (previous == null)
             {
-                var tee = new Vector3(side * design.FixedX, design.FixedY, socket.z - .66f);
+                // Tee on the outboard run: the boiler's, or the rear engine's once that run swings.
+                var tee = new Vector3(side * design.FixedX, design.FixedY, socket.z - RockerTeeBackM);
                 var bend = new Vector3(socket.x, socket.y, socket.z - .40f);
-                design.Runs.Add(new Run { Name = name + " link feed", Owner = Owner.Body, Points = new[] { tee, bend, housingEnd }, Radius = r });
-                design.Castings.Add(new Casting { Name = name + " branch boss", Owner = Owner.Body, Centre = tee, Axis = Vector3.forward,
+                design.Runs.Add(new Run { Name = name + " link feed", Owner = fixedOwner, Points = new[] { tee, bend, housingEnd }, Radius = r });
+                design.Castings.Add(new Casting { Name = name + " branch boss", Owner = fixedOwner, Centre = tee, Axis = Vector3.forward,
                     Stations = Boss(r, .24f) });
             }
             else

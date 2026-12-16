@@ -1,3 +1,9 @@
+## 16 December 2026 - simple articulateds: outboard steam run swings to the rear engine like the compounds (committed; built; not installed)
+
+James: on the simple Fat Fellow the rear cylinders part from the outboard steam pipe at high articulation angles. d0b31931/591e120d (14 Dec) fixed this for compounds only. On simple layouts the run stayed on the boiler while PlaceRear yaws and shifts the rear engine (see the rear-engine-root-moves note).
+- ArticulatedSteamRoute: simple layouts now take the compound pattern. The neck and turn stay on the boiler, a ball sits on the smokebox collar, and a packed swinging sleeve runs straight aft to a ball just ahead of the front link's tee. From that ball aft, the run, the tee, the link feed and socket, and the rear chest ride on the rear engine together (first rocker fixed owner = rear chest owner). If there is no room for a 1 m sleeve, the run, tee and socket stay on the boiler (KeepTeeOnBoiler) with a route note. Compounds are unchanged.
+- Checks: Stage 3 Release build/3.3.0-simple-swing/bin core 92DD2A50, 0 warnings/errors. By James's instruction no lab was used. A lab run during development, before he stopped it, showed every simple layout (31, 32, 38, 40, 47, 50, 55) swinging with no route notes. It also showed the new left barrel crossing a body part near z7.13, as the compound barrels already do (37/42/45/52); worth a look in game. The Fat Fellow (57) itself is not in any capture: first seen in game.
+
 ## 16 December 2026 - full body-recipe probe brought up to date with the articulated girder and the fleet deltas (committed; probe-only, no mod change)
 
 James: look into the arrangement 46 failure. The full Validate.BodyRecipes.ps1 (no pilot or section flag) had been failing on the installed 3.3.0 as well. The mod was right; the probe was stale in three places:
