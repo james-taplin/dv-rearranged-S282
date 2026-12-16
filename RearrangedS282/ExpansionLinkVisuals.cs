@@ -15,6 +15,7 @@ namespace RearrangedS282
         private Component owner;
         private Mesh replacement;
         private Transform tender;
+        internal Transform Tender => tender;
 
         internal static void Bind(TrainCar car, Component change, GameObject body)
         {
@@ -47,6 +48,7 @@ namespace RearrangedS282
                         visuals.original.Remove(filter);
                     }
             visuals.tender = root;
+            car.GetComponent<S060WheelVisuals>()?.TenderChanged(root);
             if (root != null) visuals.Refresh();
         }
 

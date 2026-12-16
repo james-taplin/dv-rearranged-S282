@@ -144,7 +144,7 @@ namespace RearrangedS282
                 // Car Changer can call AfterApply before Nitro hides its Drivetrain.
                 // These are axle/pivot-local templates, never boiler-mounted accessories.
                 var id=AccessTools.Field(config.GetType(),"ModificationId")?.GetValue(config) as string;
-                if(id==ExpansionLinkVisuals.Id||id=="S060WheelsetDrivetrain")continue;
+                if(id==ExpansionLinkVisuals.Id||id==S060WheelVisuals.Id)continue;
                 var units=new HashSet<Transform>();
                 foreach(var renderer in body.GetComponentsInChildren<Renderer>(true))
                 {

@@ -65,7 +65,7 @@ namespace RearrangedS282
                 Disable("its hooks could not be installed", error);
                 return;
             }
-            Status = "Delta trailing truck compatibility enabled (single trailing axle). Model Tweaks expansion links enabled.";
+            Status = "Delta trailing truck compatibility enabled (single trailing axle). Model Tweaks expansion links and S060 wheels enabled.";
             Main.Logger.Log(Status);
         }
 
@@ -73,7 +73,7 @@ namespace RearrangedS282
         {
             configField = bodyField = carField = null;
             Status = "Delta trailing truck compatibility is off: " + reason +
-                ". Avoid the Delta truck and Model Tweaks expansion link on rearranged engines.";
+                ". Avoid the Delta truck, S060 wheels and Model Tweaks expansion link on rearranged engines.";
             if (error == null) Main.Logger.Warning(Status);
             else Main.Logger.LogException(Status, error);
         }
@@ -116,11 +116,16 @@ namespace RearrangedS282
         private static bool ApplyDelta(object __0, object __1)
         {
             var id = ModificationId(__1);
-            if (id != DeltaId && id != ExpansionLinkVisuals.Id) return true;
+            if (id != DeltaId && id != ExpansionLinkVisuals.Id && id != S060WheelVisuals.Id) return true;
             var owner = __0 as Component;
             var car = carField.GetValue(__0) as TrainCar;
             if (!S282Target.IsCanonical(car)) return true;
             var body = bodyField.GetValue(__0) as GameObject;
+            if (id == S060WheelVisuals.Id)
+            {
+                S060WheelVisuals.Bind(car, owner, body);
+                return false;
+            }
             if (id == ExpansionLinkVisuals.Id)
             {
                 ExpansionLinkVisuals.Bind(car, owner, body);
@@ -146,7 +151,14 @@ namespace RearrangedS282
 
         private static void RemoveDelta(object __instance)
         {
-            if (ModificationId(configField.GetValue(__instance)) == ExpansionLinkVisuals.Id)
+            var id = ModificationId(configField.GetValue(__instance));
+            if (id == S060WheelVisuals.Id)
+            {
+                var loco = carField.GetValue(__instance) as TrainCar;
+                if (loco != null) loco.GetComponent<S060WheelVisuals>()?.Clear(__instance as Component);
+                return;
+            }
+            if (id == ExpansionLinkVisuals.Id)
             {
                 var loco = carField.GetValue(__instance) as TrainCar;
                 if (loco != null) loco.GetComponent<ExpansionLinkVisuals>()?.Clear(__instance as Component);
