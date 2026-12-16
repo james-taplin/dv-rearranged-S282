@@ -1,3 +1,13 @@
+## 16 December 2026 - Extra Lamps glass left behind its housings: Mods folder resolved to our own folder (committed; built; not installed, packaged, pushed or published)
+
+James (screenshots, L-084 with S282 Extra Lamps Triple Lamps Classic): on Fat Fellow and the 4-2-2 Stirling the lamp glass stood apart from the housings.
+- Player.log on every lengthened conversion: "headlight glass s282_headlight_glass left at its stock place (No installed mesh source matches s282_headlight_glass: Native body export ... 98 triangles; the game mesh has 294)". The refusal list held only the native reason, so the change_bundle search never ran (the 3.2.3 run's 150 fallbacks were the same).
+- Cause: MeshExportPaths.ModsDirectory took Directory.GetParent of UMM's mod path, which ends in a separator; GetParent of "...\Mods\RearrangedS282\" is the mod folder itself, so no other mod's change_bundle was ever found. The glass-from-bundle path (5df38f70) only ever ran in the offline fixtures, which supply the path.
+- Fix: trim the separator before GetParent. evidence/exporter-paths checks ModsDirectory with and without the trailing separator (fails on the old line, naming the mod folder; 52 checks pass).
+- The installed exporter on S282ExtraLamps/change_bundle gives exactly one s282_headlight_glass.obj (171 vertices, 294 faces), with _centre and _lower as separate names. The bounds comparison against the loaded mesh only runs in game.
+- Checks: Stage 3 Release build/3.3.0-lamp-glass/bin, 0 warnings/errors, core FB9804A4 (includes the cab control trace). 13 offline suites pass; pilot rig 26,006; CompatibilityOnly 4,843. Not installed (James asked to hold).
+- In game, expect "Read s282_headlight_glass from S282ExtraLamps/change_bundle for body fitting." once per session and no more "left at its stock place" lines; James to check the glass on Fat Fellow, 4-2-2 and a conventional stretch.
+
 ## 16 December 2026 - inboard spring hanger clamps (committed; built; not packaged, installed, pushed or published)
 
 James (sketch): the same clamp on the other side of each suspension hanger, facing the other way.

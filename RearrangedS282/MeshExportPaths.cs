@@ -32,7 +32,10 @@ namespace RearrangedS282
         }
 
         // UMM's Mods folder: other mods' Car Changer bundles (<mod>/change_bundle) live beside ours.
-        internal string ModsDirectory => Directory.GetParent(ModDirectory).FullName;
+        // UMM gives the mod path with a trailing separator, and GetParent of "...\Mods\RearrangedS282\"
+        // is the mod folder itself: the lamp kits' bundles were never searched, and S282 Extra Lamps glass
+        // stayed at its stock place on every lengthened body (James, 16 Dec 2026).
+        internal string ModsDirectory => Directory.GetParent(ModDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)).FullName;
 
         internal ProcessStartInfo CreateStartInfo(string meshName) => CreateStartInfo(meshName, Resources, ExportDirectory);
 

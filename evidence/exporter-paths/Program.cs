@@ -27,6 +27,8 @@ internal static class Program
                 var paths = new MeshExportPaths(game + @"\Mods\RearrangedS282" + tail, game + @"\DerailValley_Data" + tail);
                 Check(paths.Executable == game + @"\Mods\RearrangedS282\" + MeshExportPaths.ToolFolder + @"\AssetStudioModCLI.exe", "Absolute UMM install path changed");
                 Check(paths.Resources == game + @"\DerailValley_Data\resources.assets", "Running game data path changed");
+                // Other mods' Car Changer bundles are searched beside ours; UMM's path ends in a separator.
+                Check(paths.ModsDirectory == game + @"\Mods", "Mods folder resolved to " + paths.ModsDirectory);
                 var relative = new MeshExportPaths(@"Mods\RearrangedS282", game + @"\DerailValley_Data" + tail);
                 Check(relative.Executable == paths.Executable, "Relative UMM path used shell current directory");
             }
