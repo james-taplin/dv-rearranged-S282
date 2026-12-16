@@ -1,3 +1,7 @@
+## 16 December 2026 - 3.3.0 Nexus package rebuilt from HEAD (packaged; installed; not pushed or published)
+
+- release/3.3.0/Rearranged S282 B99 Fork 3.3.0.zip (CF973098, 44 entries) now carries core ACD45264 and bridge D24AA797 (f2b1e2ac source), plus the release copy updated with the coupler hook, cab interior rebuild, simple articulated steam swing, cast single support on the pilot bearing block, both-end hanger clamps, the Car Changer trailing-separator path fix and the brake handle clearance log. The previous ZIP is in the session scratchpad. The installed DLLs already match; the installed README and CHANGELOG were refreshed.
+
 ## 16 December 2026 - no-truck front support: cradle on the boiler, bearing block on the pilot (checked; HEAD installed)
 
 James asked for 13cf9470's support to be split so the cradle and leg ride the boiler and the bearing block rides the pilot. It already is: the cradle, arms, leg and foot are built into `s282a_front_boiler_support` (BodyLengthMesh.CastCradle), which stays under `Static_LOD0/s282a_split_body` on the boiler. The bearing block is added to `s282a_frame_box_front` (ArticulatedPilotFittings.AppendSoleRisers), which CarryPilot moves under the front engine (`MovingParts_LOD0/pin/front`). The 3.2.3 air-lines scene dumps show these parents on all three no-truck layouts (40, 41, 52) and on every other girder layout. 13cf9470 changed only the shapes, not these parents. In the native LOD0 and LOD1 exports, only `s282a_front_boiler_support` holds a saddle island, so no pilot part gets a cradle copy. No code change.

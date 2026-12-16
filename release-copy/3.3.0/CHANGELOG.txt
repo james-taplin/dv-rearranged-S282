@@ -8,16 +8,17 @@ Articulated locomotives
   board. The front rail becomes pilot posts on the engine and a handrail
   along the smokebox; the front grab rails are removed.
 - New front support: two legs under a head beam on a sole bar and wear
-  plate. Layouts without a leading truck have a single support (smokebox
-  cradle, centre leg and two beams). The 0-6-6-0, 0-8-8-0 Angus and
+  plate. Layouts without a leading truck have a single cast support
+  (smokebox cradle, arms and centre leg) on the boiler, whose foot rides
+  a deep bearing block on the swinging pilot. The 0-6-6-0, 0-8-8-0 Angus and
   0-2-2-2-0 Triplex share a curved girder seated on the pilot deck.
 - A fork-and-tongue hinge at each engine split, a closed crossbeam on the
   moving front frame, and no fixed axle pedestals.
 - The mid boiler bearing is a fixed riser either side of the receiver
   pipe with a wear plate on top; the boiler legs slide on it as the
   engine swings.
-- Each front-engine spring hanger has its own clamp on the outer end of
-  its bolt, on the frame top, in place of the long frame plates.
+- Each front-engine spring hanger bolt is clamped at both ends on the
+  frame top, in place of the long frame plates.
 - The compressors hang under the smokebox (in tandem where the front
   exhaust leaves room) in a cradle of flat welded strap tied to the front
   support. The air lines run tucked under the smokebox with clips into
@@ -26,6 +27,8 @@ Articulated locomotives
 - Compound articulateds: the outboard live-steam pipes run straight from
   a ball at the smokebox collar to a ball at the rear cylinders, with a
   sliding expansion sleeve, so they stay connected on tight curves.
+  Simple articulateds now do the same: the outboard steam run swings
+  with the rear engine.
 - Little Boy and Fat Fellow take the full front package. Their leading
   truck turns on a pivot barrel, Fat Fellow's frame rails reach its own
   pilot again, and the front exhaust branch pipes enter the saddle T
@@ -34,6 +37,11 @@ Articulated locomotives
 - New fittings take their texture from the S282's own atlas.
 
 Other arrangements
+- Cab controls no longer wander or detach after body conversions: the
+  cab interior is rebuilt in place instead of having its control joints
+  rewritten.
+- The front coupler hook no longer disappears after viewing the
+  locomotive from a distance on layouts that move the front coupler.
 - 2-12-2 and 4-12-2: the trailing axle and the cab sit 0.55 m further
   back, so the Model Tweaks Delta trailing truck clears the last driver.
 - The external brake cylinder release handle is kept clear of the
@@ -55,13 +63,16 @@ Compatibility
   Fellow lifts; kit colliders and headlight glass match only the current
   kit. Cruzer's front railing toggle is followed on both articulated rail
   sections.
+- Car Changer kits from other mods are found again when UMM reports the
+  mod folder with a trailing separator.
 - The radio again accepts a restored demonstrator S282 after
   MoreDemoLocos takes over its restoration record.
 
 Diagnostics
 - The game log records any cab control that moves during a body
   conversion, or comes away from its joint, to help trace wandering
-  controls.
+  controls, and where the brake release handle sits relative to the
+  nearest driver.
 
 REARRANGED S282 B99 FORK 3.2.2
 13 December 2026

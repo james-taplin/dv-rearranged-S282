@@ -40,10 +40,11 @@ New in 3.3.0
 The articulateds have a new front end: the pilot, steps and buffers swing
 with the front engine, a front support with a fixed sliding bearing
 carries the boiler, and the compressors hang under the smokebox with
-re-routed air lines. Compound live-steam pipes stay connected on tight
-curves. The 2-12-2 and 4-12-2 trailing axle sits further back, the info
-boards show the rearranged class, mass and length, and S282 Model Tweaks
-and S282 Extra Lamps kits follow rearranged and resized locomotives.
+re-routed air lines. Outboard live-steam pipes stay connected on tight
+curves, and cab controls no longer wander after body conversions. The
+2-12-2 and 4-12-2 trailing axle sits further back, the info boards show
+the rearranged class, mass and length, and S282 Model Tweaks and S282
+Extra Lamps kits follow rearranged and resized locomotives.
 
 New in 3.2.1 and 3.2.2
 
