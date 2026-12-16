@@ -18,6 +18,7 @@ $project = @"
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$root\RearrangedS282\DeltaTrailingTruckCompatibility.cs" />
+    <Compile Include="$root\RearrangedS282\ExpansionLinkVisuals.cs" />
     <Compile Include="$root\RearrangedS282\S282Target.cs" />
     <Compile Include="$root\RearrangedS282\DeltaTrailingTruckVisuals.cs" />
     <Compile Include="$root\evidence\delta-compatibility-tests\Stubs.cs" />
@@ -37,7 +38,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Delta compatibility validation failed.' }
 $reportPath = Join-Path $runDirectory 'validation.json'
 $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
 $hashes = [ordered]@{}
-foreach ($name in @('DeltaTrailingTruckCompatibility.cs','DeltaTrailingTruckVisuals.cs')) {
+foreach ($name in @('DeltaTrailingTruckCompatibility.cs','DeltaTrailingTruckVisuals.cs','ExpansionLinkVisuals.cs')) {
     $hashes[$name] = (Get-FileHash -LiteralPath (Join-Path $root "RearrangedS282\$name") -Algorithm SHA256).Hash
 }
 $report | Add-Member -NotePropertyName sourceSHA256 -NotePropertyValue $hashes

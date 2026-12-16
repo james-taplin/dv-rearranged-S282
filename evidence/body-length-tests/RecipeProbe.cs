@@ -62,7 +62,9 @@ public static partial class BodyRecipeProbe
             {
                 string meshName=(string)data["meshes"][(string)p["mesh"]]["name"];
                 if(!path.Contains("Static_LOD")&&!path.StartsWith("[buffers]")&&
-                    path!="LocoS282A_Headlights/FrontSide/ext headlights_glass_F")continue;
+                    path!="LocoS282A_Headlights/FrontSide/ext headlights_glass_F"&&
+                    !path.EndsWith("/s282_mech_cutoff_rail",StringComparison.Ordinal)&&
+                    !path.EndsWith("/s282_mech_cutoff_rail_LOD1",StringComparison.Ordinal))continue;
                 var filter=t.gameObject.AddComponent<MeshFilter>();filter.sharedMesh=Native((string)p["mesh"]);
                 t.gameObject.AddComponent<MeshRenderer>();
             }

@@ -24,6 +24,62 @@ public static partial class BodyRecipeProbe
             if(method.Name=="LogVerbose"||method.Name=="Log")h.Patch(method,prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(SkipOptimization),F)));
         h.Patch(type.GetMethod("ForceApplyChange",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod(nameof(CountReapply),F)));
         Call("CruzBodyCompatibility","Register",h);
+        var tweaksPath=Path.Combine(game,"Mods/S282ModelTweaks/S282ModelTweaks.dll");
+        if(File.Exists(tweaksPath))
+        {
+            // Invoke the installed Nitro postfix through the same Harmony hook as production.
+            // The fixture supplies a distinct mesh and the measured B99 animated hierarchy.
+            var tweaks=Assembly.LoadFrom(tweaksPath);
+            var apply=tweaks.GetType("S282ModelTweaks.PatchAppliedChange",true).GetMethod("ApplyS282730A",F);
+            Call("DeltaTrailingTruckCompatibility","Register",h);
+            const string rail="s282_mech_cutoff_rail";
+            var car=Rig(template);
+            var change=car.gameObject.AddComponent(type);
+            var config=ScriptableObject.CreateInstance(configType);
+            Set(config,"ModificationId","ExpansionLinkDrivetrain");
+            var body=Child(car.transform,"expansion link template");
+            var source=Child(Child(body,"Drivetrain"),rail);
+            var replacement=new Mesh { name="fixture replacement" };
+            source.gameObject.AddComponent<MeshFilter>().sharedMesh=replacement;
+            source.gameObject.AddComponent<MeshRenderer>();
+            Set(change,"TrainCar",car);Set(change,"Config",config);Set(change,"_body",body.gameObject);
+            var moving=car.transform.Find("LocoS282A_Body/MovingParts_LOD0");
+            var left=moving.Find("LocoS282A_Drivetrain L/"+rail);
+            var right=moving.Find("LocoS282A_Drivetrain R/"+rail);
+            var low=left.Find(rail+"_LOD1").GetComponent<MeshFilter>();
+            var lf=left.GetComponent<MeshFilter>();var rf=right.GetComponent<MeshFilter>();
+            var highMesh=lf.sharedMesh;var lowMesh=low.sharedMesh;
+            Check(highMesh!=null&&lowMesh!=null,"Measured expansion link meshes");
+            var rear=UnityEngine.Object.Instantiate(left.parent.gameObject,moving.transform).transform;
+            var rearRail=rear.Find(rail).GetComponent<MeshFilter>();
+            var tender=Child(car.transform,"detached tender frame");
+            var tenderRail=UnityEngine.Object.Instantiate(left.parent.gameObject,tender).transform.Find(rail).GetComponent<MeshFilter>();
+            var proxy=Child(right,"[Rearranged retarget] "+rail).gameObject.AddComponent<MeshFilter>();
+            proxy.sharedMesh=rf.sharedMesh;rf.sharedMesh=null;
+            low.gameObject.SetActive(false);
+            apply.Invoke(null,new object[]{change,config});
+            var visuals=car.GetComponent(T("ExpansionLinkVisuals"));
+            Check(visuals!=null&&!source.parent.gameObject.activeSelf,"Model Tweaks callback consumed and source hidden");
+            Check(lf.sharedMesh==replacement&&low.sharedMesh==replacement&&!low.gameObject.activeSelf,"Both link LODs retain visibility");
+            Check(proxy.sharedMesh==replacement&&rf.sharedMesh==null,"Retarget proxy owns replacement");
+            Check(rearRail.sharedMesh==replacement&&tenderRail.sharedMesh==highMesh,"Extra engine fitted independently");
+            Call("ExpansionLinkVisuals","SetTender",car,tender);
+            Check(tenderRail.sharedMesh==replacement,"Powered tender attached late");
+            Call("ExpansionLinkVisuals","SetTender",car,null);
+            Check(tenderRail.sharedMesh==highMesh,"Tender detach restores link");
+            Call(visuals.GetType(),"Suspend",visuals);
+            Check(lf.sharedMesh==highMesh&&low.sharedMesh==lowMesh&&proxy.sharedMesh==highMesh,"No kit meshes in arrangement snapshot");
+            left.gameObject.SetActive(false);
+            Call(visuals.GetType(),"Refresh",visuals);
+            Check(lf.sharedMesh==highMesh&&!left.gameObject.activeSelf&&rearRail.sharedMesh==replacement,"Hidden gear remains hidden");
+            left.gameObject.SetActive(true);
+            apply.Invoke(null,new object[]{change,config});
+            Check(lf.sharedMesh==replacement&&left.Find(rail+"(Clone)")==null,"Reapply without a second renderer");
+            Call("DeltaTrailingTruckCompatibility","RemoveDelta",change);
+            Check(lf.sharedMesh==highMesh&&rearRail.sharedMesh==highMesh&&proxy.sharedMesh==highMesh&&low.sharedMesh==lowMesh,"Removal restores all links");
+            UnityEngine.Object.Destroy(car.gameObject);
+            UnityEngine.Object.Destroy(replacement);
+        }
         {
             var car=Rig(template);
             var doors=new[]{0,1}.Select(i=>car.transform.Find("LocoS282A_Body/Static_LOD"+i)

@@ -156,6 +156,7 @@ namespace RearrangedS282
 #endif
                 ReleaseIndependentDrive();
                 DeltaTrailingTruckCompatibility.Suspend(loco);
+                loco.GetComponent<ExpansionLinkVisuals>()?.Suspend();
                 // Capture and measure the native S282, including automatic first
                 // setup and stock-length manual selections. Resume Cruz in finally
                 // only when no physical recipe remains committed.
@@ -456,6 +457,7 @@ namespace RearrangedS282
                 return false;
             }
             finally { skipWheelArrangementChange = false; DeltaTrailingTruckCompatibility.Refresh(loco);
+                loco.GetComponent<ExpansionLinkVisuals>()?.Refresh();
                 CruzBodyCompatibility.Set(loco,loco.GetComponent<BodyLengthRestoration>()?.Committed==true); }
         }
 
@@ -531,6 +533,7 @@ namespace RearrangedS282
                 loco = GetComponent<TrainCar>();
                 ClearBigEndCups();
                 DeltaTrailingTruckCompatibility.Clear(loco);
+                loco.GetComponent<ExpansionLinkVisuals>()?.Clear();
                 EasyRiderBogiePlacement.Prepare(loco, false, pooling: true)?.Invoke();
                 if (stockGeometry != null) RestoreConventionalStock();
                 currentWA = WheelArrangementType.s282;
