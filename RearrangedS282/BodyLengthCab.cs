@@ -42,15 +42,23 @@ namespace RearrangedS282
         {
             var owner=car.GetComponent<BodyLengthCab>();
             if(owner==null){if(shift==0)return;owner=car.gameObject.AddComponent<BodyLengthCab>();owner.car=car;car.InteriorLoaded+=owner.Loaded;car.ExternalInteractableLoaded+=owner.Loaded;car.OnCarAboutToBeDestroyed+=owner.RestorePoses;}
-            owner.RestorePoses();owner.shift=shift;owner.bellShift=bellShift;owner.whistleSectionShift=whistleSectionShift;
+            // James, 16 Dec 2026: trace the cab controls through each phase of the move (changes only).
+            var controls=CabControlTrace.Take(car);float was=owner.shift;
+            owner.RestorePoses();
+            CabControlTrace.Report(car,controls,$"cab returned to stock (was {was:F3} m)",false);
+            controls=CabControlTrace.Take(car);
+            owner.shift=shift;owner.bellShift=bellShift;owner.whistleSectionShift=whistleSectionShift;
             owner.toolboxShift=toolboxShift;
 #if B99_TURBINE_TRIAL
             owner.fitTurbineFirebox = shift != 0f &&
                 car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement == (int)WheelArrangementType.s686Turbine;
 #endif
             owner.Scan();
+            CabControlTrace.Report(car,controls,$"cab moved {shift:F3} m",false);
             owner.WatchWindows();
         }
+        private readonly CabControlTrace.Watch watch=new CabControlTrace.Watch();
+        internal static void MarkConversion(TrainCar car){var owner=car!=null?car.GetComponent<BodyLengthCab>():null;if(owner!=null)owner.watch.LastConversion=Time.time;}
         // James, 15 Dec 2026: the cab glass turned white again after Fat Fellow -> 0-6-6-0.
         // Record, on each cab entry, where the window grab pass parts are against the cab.
         private DV.VFX.WindowDropletsGrabPass grabPass;private float lastWindowLog=-100f;
@@ -77,7 +85,7 @@ namespace RearrangedS282
         internal static bool OwnsJoint(TrainCar car,Joint joint)
         {var owner=car.GetComponent<BodyLengthCab>();return owner!=null&&owner.ownedJoints.Contains(joint);}
         private void Loaded(GameObject _) {Scan();BodyLengthNativePlacement.Refresh(car);}
-        private void LateUpdate(){if(shift!=0)Scan();}
+        private void LateUpdate(){if(shift!=0){Scan();watch.Tick(car);}}
         private void RestorePoses()
         {
 #if B99_TURBINE_TRIAL

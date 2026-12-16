@@ -25,6 +25,7 @@ namespace RearrangedS282
             bool switched=false;
             bool hadBody=GetComponent<BodyLengthRestoration>()?.Committed==true;
             bool hadMass=GetComponent<BodyMassPhysics>()?.Enabled==true;
+            var controls=CabControlTrace.Take(GetComponent<TrainCar>());
             try
             {
                 var car=GetComponent<TrainCar>();
@@ -82,7 +83,15 @@ namespace RearrangedS282
                 LastConventionalError=ConversionErrorMessage(failure);
                 Main.Logger.LogException("Attached-tender body conversion "+previous+" -> "+id+" refused",failure);return false;
             }
-            finally{tender?.Dispose();requestBodyLength=false;restorePoweredTender=null;}
+            finally
+            {
+                tender?.Dispose();requestBodyLength=false;restorePoweredTender=null;
+                var traced=GetComponent<TrainCar>();
+                string context=$"body conversion {(WheelArrangementType)previous} -> {(WheelArrangementType)id}";
+                CabControlTrace.Report(traced,controls,context,false);
+                BodyLengthCab.MarkConversion(traced);
+                if(isActiveAndEnabled&&traced!=null)StartCoroutine(CabControlTrace.Follow(traced,controls,context));
+            }
         }
         // The cab's move on a lengthened/shortened boiler, for the reach rod's cab end (HiddenLinkages).
         partial void ReadCabShift(ref float shift) { shift = BodyLayout?.RearShift ?? 0f; }
