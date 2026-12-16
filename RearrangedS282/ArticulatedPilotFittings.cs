@@ -182,9 +182,13 @@ namespace RearrangedS282
         // and a foot reaching inward onto the frame rail top (rail |x| .403..609, y.915). Below the
         // hanger the upright steps in to stay inside the drivers' back faces (|x| .686). The foot
         // starts outboard of the mid bearing's pedestals (|x| <= .50).
+        // James, 16 Dec 2026: and a second clamp facing the other way on the inboard end of the bolt:
+        // upright on the inner nut (|x| .242..276), cap and strap outward over the inner leg
+        // (.276..319), straight down (no wheel here) to a foot running out to meet the outboard one.
         internal const float HangerClampReach = .63f, HangerUprightInner = .667f, HangerUprightOuter = .697f,
             HangerLegInner = .635f, HangerLegOuter = .675f, HangerJoggle = 1.22f, HangerPlate = .03f, HangerLap = .024f,
-            HangerFootInner = .505f, HangerFootBottom = .905f, HangerFootTop = .95f;
+            HangerFootInner = .505f, HangerFootBottom = .905f, HangerFootTop = .95f,
+            HangerInboardInner = .246f, HangerInboardOuter = .276f, HangerInboardReach = .313f;
         internal static void HangerClamp(Builder b, float side, float hangerRear, float hangerFront, float hangerBottom, float hangerTop)
         {
             float r = hangerRear - HangerLap, f = hangerFront + HangerLap;
@@ -196,6 +200,10 @@ namespace RearrangedS282
             Solid(HangerClampReach, HangerUprightInner, hangerBottom - HangerPlate, hangerBottom);
             Solid(HangerLegInner, HangerLegOuter, HangerFootTop, HangerJoggle + HangerPlate);
             Solid(HangerFootInner, HangerLegOuter, HangerFootBottom, HangerFootTop);
+            Solid(HangerInboardInner, HangerInboardOuter, HangerFootTop, top);
+            Solid(HangerInboardOuter, HangerInboardReach, hangerTop, top);
+            Solid(HangerInboardOuter, HangerInboardReach, hangerBottom - HangerPlate, hangerBottom);
+            Solid(HangerInboardInner, HangerFootInner, HangerFootBottom, HangerFootTop);
         }
 
         internal static Builder SpringClampBuilder(Mesh finishSource, Matrix4x4 toCar) => new Builder(finishSource, toCar, "Rearranged spring hanger clamps");

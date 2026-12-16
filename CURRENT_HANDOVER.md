@@ -1,3 +1,9 @@
+## 16 December 2026 - inboard spring hanger clamps (committed; built; not packaged, installed, pushed or published)
+
+James (sketch): the same clamp on the other side of each suspension hanger, facing the other way.
+- ArticulatedPilotFittings.HangerClamp: upright |x| .246..276 on the inner nut, cap and lower strap out to .313, straight from the foot (no wheel to joggle round), foot y.905..950 out to .505 where it meets the outboard foot. PilotProbe clamp bounds widened to match.
+- Checks: Stage 3 Release build/3.3.0-inboard-clamps/bin, 0 warnings/errors (the tree also held another session's uncommitted MeshExportPaths work). Render build/3.3.0-inboard-clamps/clamps.png from a native spring unit. Rig not run: it carries no suspension, so builds no clamps. Not seen in game. Stations beside the mid bearing may overlap its risers (|x| .15..30).
+
 ## 16 December 2026 - no-lead-truck front support: thick bearing block and one-piece cradle (committed; built; not packaged, installed, pushed or published)
 
 James (screenshot): keep the design; the bearing plate on the pilot thicker, from its top down to the pilot low deck, and a little longer at each end; the cradle under the smokebox nose one cast steel piece, not blocks.

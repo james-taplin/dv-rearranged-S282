@@ -158,14 +158,14 @@ public static partial class BodyRecipeProbe
                     "Native step carried and hidden " + name);
             }
             var springClamps = engine.GetComponentsInChildren<MeshFilter>(true).Where(m => m.name == "Rearranged spring hanger clamps").ToArray();
-            // James, 15 Dec 2026: a clamp on the outer end of each hanger bolt, a child of its spring unit, clear
-            // of the bearing pedestals (|x| <= .50) and seated on the rail top (y.915). The rig's own front root
+            // James, 15 and 16 Dec 2026: clamps on both ends of each hanger bolt, a child of the spring unit,
+            // from |x| .246 (inboard) to .70 (outboard) and seated on the rail top (y.915). The rig's own front root
             // carries no suspension, so the clamps are built only in game; check any that are present.
             foreach (var clamp in springClamps)
             {
                 var cb = UsedBounds(clamp.sharedMesh, clamp.transform, car.transform);
                 float inner = Mathf.Min(Mathf.Abs(cb.min.x), Mathf.Abs(cb.max.x)), outer = Mathf.Max(Mathf.Abs(cb.min.x), Mathf.Abs(cb.max.x));
-                Check(cb.min.x * cb.max.x > 0f && inner > .50f && outer < .70f && cb.min.y > .90f && cb.max.y < 1.52f &&
+                Check(cb.min.x * cb.max.x > 0f && inner > .24f && inner < .26f && outer < .70f && cb.min.y > .90f && cb.max.y < 1.52f &&
                     clamp.transform.parent.name.IndexOf("s282a_suspension_", StringComparison.Ordinal) >= 0, "Spring hanger clamp " + cb);
                 Check(SolidFault(clamp, car.transform) == null, "Spring hanger clamp solid " + SolidFault(clamp, car.transform));
             }
