@@ -5,6 +5,7 @@ James's structural run on b10d13b1 (stage2-runtime-checks.json, 20:14) passed 10
 - Tender sweep: WaitForTenderRest after every swap and after the restore. The loco and tender must stay inside ReadinessError's limits, with no coupler joint adaptation, for 0.5 s (30 s timeout) before anything is measured.
 - 2-12-x three-cylinder (MoveAirPumpClearOfLevers): every s282a_air_pump_output_pipe renderer is hidden while the pump is moved and restored with it. James: the pipe ends in the air in front of the lifted pump. AirLineJoiner writes its tubes into that pipe's own mesh, so they hide with it. b10d13b1's x-4-x/x-6-x refit is kept.
 - Checks: build/3.3.0-final/bin core 458AB599, bridge C5C81A0F, 0 warnings. 11 offline suites pass; ArticulatedPipework (lab) skipped per James's rule. Not seen in game.
+- Packaged: release/3.3.0/Rearranged S282 B99 Fork 3.3.0.zip BE4BC895, 44 entries, DLLs and docs restamped. Installed from it with the game closed: 44 files, Settings.xml unchanged, stale RearrangedS282.dll.38853.cache removed. The previous ZIP and DLLs (b10d13b1) are in the session scratchpad.
 
 ## 16 December 2026 - info boards wired in, settings tenders on fresh spawns and in the structural body sweep, x-4-x/x-6-x delivery pipe refitted (committed; built; installed; not packaged or pushed)
 
