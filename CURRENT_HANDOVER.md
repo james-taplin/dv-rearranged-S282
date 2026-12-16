@@ -1,3 +1,10 @@
+## 16 December 2026 - info boards follow the rearrangement (committed; built; not packaged, installed, pushed or published)
+
+James: name the board S080-730 / S4884-730 / ST686-730 etc and reflect the body's mass.
+- New RearrangedS282/InfoBoard.cs: added with each S282 locomotive and tender's plates; once a second writes the class name (locomotive only: the game's own label with 282 replaced by the wheel digits, keeping -730A; turbine ST686), CarMass and InterCouplerDistance to both car plates and, through ValueChanged, the HUD panel. The cab HUD's loco type gets a LocoHUDProvider.HUDChanged postfix.
+- Comms radio spawn menu and fee booklets name the type and are unchanged. Variants sharing digits read the same.
+- Checks: Stage 3 Release build/3.3.0-info-boards/bin, 0 warnings/errors (the tree also held another session's uncommitted BrakeReleaseHandle work). No automated test covers it; not seen in game or in multiplayer.
+
 ## 16 December 2026 - front saddle arms enter the T on its axis (committed; built; see the install entry for packaging)
 
 James (Fat Fellow screenshot): a gap at the bottom of the T under the smokebox; branch pipes must seat in their sockets, on every arrangement.

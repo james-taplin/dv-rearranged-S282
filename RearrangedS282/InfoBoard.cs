@@ -1,0 +1,93 @@
+#if B99_ALL_STANDARD
+using System.Collections.Generic;
+using DV.HUD;
+using DV.Localization;
+using HarmonyLib;
+using UnityEngine;
+
+namespace RearrangedS282
+{
+    // James, 16 Dec 2026: the info boards (and the HUD panel that copies them) follow the
+    // rearrangement: the class digits of the locomotive's name, and the real mass and coupled
+    // length of locomotive and tender. The game writes all three once, when the car is created.
+    // This compares them once a second, which covers radio changes, saves, multiplayer sync,
+    // restoring to stock and pooled cars without hooking each of those.
+    internal sealed class InfoBoard : MonoBehaviour
+    {
+        private static readonly AccessTools.FieldRef<TrainCarPlatesController, List<TrainCarPlate>> Plates =
+            AccessTools.FieldRefAccess<TrainCarPlatesController, List<TrainCarPlate>>("trainCarPlates");
+
+        private TrainCar car;
+        private TrainCarPlatesController controller;
+        private float next;
+
+        // The game's own label with the class digits replaced: S282-730A to S080-730A,
+        // S4884-730A, or ST686-730A for the turbine. Anything else is left alone.
+        internal static string Name(TrainCar car, string livery)
+        {
+            string stock = LocalizationAPI.L(livery);
+            var rearranger = car.GetComponent<WheelRearranger>();
+            if (rearranger == null || !S282Target.IsCanonical(car)) return stock;
+            int id = (int)rearranger.currentWA;
+            if (id == (int)WheelArrangementType.s282 || !WheelArrangement.IsSupportedId(id)) return stock;
+            string digits = WheelArrangement.WheelArrangementNames[id].Split(' ')[0].Replace("-", "");
+#if B99_TURBINE_TRIAL
+            if (id == (int)WheelArrangementType.s686Turbine) return stock.Replace("S282", "ST" + digits);
+#endif
+            return stock.Replace("282", digits);
+        }
+
+        private void Update()
+        {
+            if (Time.unscaledTime < next) return;
+            next = Time.unscaledTime + 1f;
+            if (car == null) car = GetComponent<TrainCar>();
+            if (controller == null) controller = GetComponent<TrainCarPlatesController>();
+            if (car == null || controller == null || car.massController == null) return;
+            string type = Name(car, car.carLivery.parentType.localizationKey);
+            string mass = Mathf.RoundToInt(car.massController.CarMass) + "kg";
+            string length = $"{car.InterCouplerDistance:0.#}m";
+            string massLength = mass + length.PadLeft(TrainCarPlate.VEHICLE_INFO_CHARACTERS_PER_ROW - mass.Length);
+            if (controller.carTypeText == type && controller.carMassLengthText == massLength) return;
+            var plates = Plates(controller);
+            if (plates == null) return;
+            controller.carTypeText = type;
+            controller.carMassLengthText = massLength;
+            foreach (var plate in plates)
+            {
+                if (plate == null) continue;
+                plate.carType.text = type;
+                plate.carMassLength.text = massLength;
+            }
+            // The only public way to raise ValueChanged, which the HUD panel listens to.
+            controller.OverrideId(controller.carIdText);
+        }
+
+        [HarmonyPatch(typeof(TrainCarPlatesController), nameof(TrainCarPlatesController.CreateTrainCarPlates))]
+        private static class PlatesCreated
+        {
+            private static void Postfix(TrainCarPlatesController __instance, TrainCar trainCar)
+            {
+                var type = trainCar.carType;
+                string livery = trainCar.carLivery?.id;
+                if (type != DV.ThingTypes.TrainCarType.LocoSteamHeavy && type != DV.ThingTypes.TrainCarType.Tender &&
+                    livery != BodyLengthTender.ShortLivery && livery != BodyLengthTender.LongLivery) return;
+                if (__instance.GetComponent<InfoBoard>() == null) __instance.gameObject.AddComponent<InfoBoard>();
+            }
+        }
+
+        // The loco type beside the cab controls on the HUD is written from the livery name.
+        [HarmonyPatch(typeof(LocoHUDProvider), "HUDChanged")]
+        private static class CabHud
+        {
+            private static void Postfix(HUDInterfacer.HUDChangeEvent __0)
+            {
+                var loco = __0.newBase != null ? __0.newBase.car : null;
+                if (loco == null || !__0.newManager || !__0.newControls || loco.carType != DV.ThingTypes.TrainCarType.LocoSteamHeavy) return;
+                var label = __0.newControls.text.locoTypeText;
+                if (label) label.SetTextValue(Name(loco, loco.carLivery.localizationKey));
+            }
+        }
+    }
+}
+#endif
