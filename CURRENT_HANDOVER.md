@@ -1,3 +1,12 @@
+## 16 December 2026 - front saddle arms enter the T on its axis (committed; built; see the install entry for packaging)
+
+James (Fat Fellow screenshot): a gap at the bottom of the T under the smokebox; branch pipes must seat in their sockets, on every arrangement.
+- The T is the front saddle centre casting (ArticulatedSteamRoute.AddFrontExhaust, a boss along x); the branches are the two front saddle arms. Measured from the curve lab's production geometry step (3.2.3 capture, 14 articulated layouts, no Fat Fellow): every arm enters level on the axis except Little Boy (50), whose chests sit behind the saddle window. Its high routing dropped straight to the centre: 29 deg down, crossing the boss end face 94.5 mm above the axis (one boss radius), so the socket was open below the pipe. Fat Fellow takes the same branch.
+- Every other pipe ending at a casting was checked: link-feed and middle branch tees, compound receiver neck and exhaust nozzle, rear chest feed bosses and triplex branch flanges all enter on axis or as a side tee.
+- Fix: the high arm drops just outside the boss (|x| = SaddleBossLength/2 + 1.6 rc, .321 on Little Boy) and runs level into it. Inboard of the frame rails (.407 against .413) and above their tops; the saddle is ~.19 m behind the right-hand bracket on Little Boy.
+- CurveLabProgram now checks each arm's last leg is along x with its elbow outside the boss: 1,218 checks on 14 layouts (1,162 before; fails on the old geometry). Only the lab's C# geometry step was run; its Python clearance review is stale and slow and was not run.
+- Checks: Stage 3 Release build/3.3.0-saddle-arms/bin, 0 errors, core CBF5FDA1 (with the trace and lamp fixes). 13 offline suites pass; pilot rig 26,006. Fat Fellow not measured (not in any capture).
+
 ## 16 December 2026 - Extra Lamps glass left behind its housings: Mods folder resolved to our own folder (committed; built; not installed, packaged, pushed or published)
 
 James (screenshots, L-084 with S282 Extra Lamps Triple Lamps Classic): on Fat Fellow and the 4-2-2 Stirling the lamp glass stood apart from the housings.

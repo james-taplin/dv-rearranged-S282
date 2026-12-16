@@ -543,6 +543,8 @@ namespace RearrangedS282
         internal const float AirPumpRunBottom = 1.155f, FrontFrameTop = .915f, SmokeboxSaddleUnderside = 1.818f, SmokeboxSaddleRearZ = 9.10f;
         internal const float SaddleWindowRear = 8.95f, SaddleWindowFront = 9.66f;
         internal const float FrontBracketFront = 8.85f, FrontBracketTop = 1.145f;
+        // Front saddle centre casting, along the car's x axis; the arms enter its end faces.
+        internal const float SaddleBossLength = .34f;
         internal static float SaddlePanelBottom(float z) => SaddlePanelTopY - SaddlePanelFall * (z - SaddlePanelRearZ);
 
         internal struct Saddle { internal float Z, Y, Radius; }
@@ -591,7 +593,13 @@ namespace RearrangedS282
                     // and drop into the saddle just inboard of the air-pump pipe.
                     float high = FrontBracketTop + rc * .92f + .02f;
                     var root = new Vector3(side * (chest.InnerX - .035f), high, rootZ);
-                    points = new[] { root, new Vector3(side * (armX - .05f), high, saddle.Z), centre };
+                    // James, 16 Dec 2026 (Fat Fellow screenshot): the drop went straight to the
+                    // saddle centre and met the boss end face 29 deg down and ~95 mm above its
+                    // axis (Little Boy, curve lab), leaving the socket open below the pipe. Come
+                    // down just outside the boss and enter it level, on its axis.
+                    float entryX = SaddleBossLength * .5f + 1.6f * rc;
+                    points = new[] { root, new Vector3(side * (armX - .05f), high, saddle.Z),
+                        new Vector3(side * entryX, saddle.Y, saddle.Z), centre };
                 }
                 else
                 {
@@ -602,7 +610,7 @@ namespace RearrangedS282
                 }
                 design.Runs.Add(new Run { Name = (side > 0 ? "right" : "left") + " front saddle arm", Owner = Owner.Front, Radius = rc * .92f, Points = points });
             }
-            design.Castings.Add(new Casting { Name = "front saddle centre", Owner = Owner.Front, Centre = centre, Axis = Vector3.right, Stations = Boss(rc, .34f) });
+            design.Castings.Add(new Casting { Name = "front saddle centre", Owner = Owner.Front, Centre = centre, Axis = Vector3.right, Stations = Boss(rc, SaddleBossLength) });
             // Riser to the saddle ball; on a compound it leans forward clear of
             // the receiver neck that enters the same casting from behind.
             // The saddle ball sits low, its housing sunk into the casting, so

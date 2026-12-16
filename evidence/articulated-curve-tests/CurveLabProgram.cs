@@ -214,6 +214,14 @@ internal static class CurveLabProgram
             }
             poses.Add(Snapshot("straight", 0f, 0, "straight", 0f, new float[railNodes.Length - 1], true, 0f));
             Check(actor.MaximumGapM < .003f, "Neutral endpoint gap " + actor.MaximumGapM + " on " + id);
+            // James, 16 Dec 2026: each front saddle arm enters the centre boss's end face level and on its
+            // axis, with its elbow outside the boss (a sloped drop left the socket open below the pipe).
+            foreach (var arm in actor.Design.Runs.Where(r => r.Name.EndsWith("front saddle arm")))
+            {
+                var p = arm.Points; var leg = p[p.Length - 1] - p[p.Length - 2];
+                Check(Math.Abs(leg.normalized.x) > .9999f, $"{arm.Name} enters the saddle boss off its axis on {id}: last leg {leg}");
+                Check(Math.Abs(leg.x) >= ArticulatedSteamRoute.SaddleBossLength * .5f + arm.Radius, $"{arm.Name} elbow inside the saddle boss on {id}");
+            }
             foreach (float radius in Radii)
                 foreach (int sign in new[] { 1, -1 })
                     foreach (var (where, c) in Positions(railNodes))
