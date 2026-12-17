@@ -1,3 +1,8 @@
+## 17 December 2026 - 3.3 Nexus description refreshed
+
+- [Paste-ready Nexus description](release-copy/3.3.0/NEXUS_DESCRIPTION.txt) keeps James's page layout, skin credits and request list. Checked against the 3.3.0 source, cumulative changelog and packaged arrangement list. The Stage 3 radio has 58 layouts, with 50 eligible for Powered and 14 for three cylinders. The tender settings now select Powered, Short, Regular or Venti per layout. Short and Venti need CCL, and swapping the tender vehicle is single-player only. The Realistic Firing wording reflects multiplayer support for its extra boiler data and the earlier reports involving Realistic Cylinders.
+- Page copy only. The 3.3.0 ZIP and installation were untouched, and the Nexus description is ready for James to paste.
+
 ## 16 December 2026 - cab trace no longer reports the mod's own control moves (committed; built; packaged; installed; not pushed or published)
 
 The trace's pivot drift is measured from the first home it saw. The external C_Dynamo (moved with the cab by BodyLengthCab.RememberJoint) and C_BrakeCompressor (moved with its pump by JointAnchorRestoration.MoveJointed) have their connected anchors rewritten on purpose. So every conversion logged drift equal to the move (the 20:14 run had 256 lines, all from these two; no interior control was ever flagged).
