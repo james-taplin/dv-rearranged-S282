@@ -1,118 +1,78 @@
-**Current 0.3.0-indev:** The -1 m 4-4-0 / 2-6-0 reservoir clashes are resolved in
-targeted offline checks. Read the [relocation report](BODY_LENGTH_RELOCATION_0_3_0.md)
-for the six-case build, evidence and limits. No installation or DV testing.
+# Rearranged S282 B99 Fork
 
-# 0.3.0-indev measured body-length prototype
+Turn Derail Valley's S282 into a small Mogul, a giant-wheeled single, a long rigid freight engine, an articulated Mallet or a steam turbine. This is JimTaplin's B99 continuation of SatiricRug's [Rearranged S282](https://github.com/pjschinske/dv-rearranged-S282), made with the original author's permission.
 
-Current branch: `0.3.0-dev`. Six manual single-player layouts now use measured
-short, stock and extended bodies. See [implementation/evidence](BODY_LENGTH_RECIPES_0_3_0.md)
-and [current handover](CURRENT_HANDOVER.md). Both chains and hoses must be detached
-to change length. No installation or DV testing; unique recall and multiplayer
-physical resizing are unsupported. The following stable-release material is
-retained history.
+**Current version: 3.3.1** for Derail Valley B99 on Windows · [Download](https://github.com/james-taplin/dv-rearranged-S282/releases/latest) · [Nexus page](https://www.nexusmods.com/derailvalley/mods/1777) · [Changelog](release-copy/3.3.1/CHANGELOG.txt)
 
-# REARRANGED S282 B99 FORK 2.1
+## Requirements
 
-The first stable release is **2.1**, with UMM/runtime version **2.1.0**. It includes all implemented features and fixes from the original mod and B99 continuation: 51 arrangements, 45 optional powered-tender choices, native articulated engines and independent drive, oiling, owned/restored S282 support, native-compatible oil saves, multiplayer radio/host permissions, restored linkages and the final Franklin pin correction. The manifest, compiled metadata and UMM panel display **REARRANGED S282 B99 FORK 2.1**.
+- [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) 0.27.3 or later
+- [Locomotive Mesh Splitter](https://www.nexusmods.com/derailvalley/mods/867)
+- DV Car Changer
+- Optional: Custom Car Loader for B99, which enables the included Short and Venti tenders
+- Optional: DV Multiplayer 0.1.16.0-beta
 
-The UMM-ready archive is [REARRANGED S282 B99 FORK 2.1.zip](<release/2.1-stable/REARRANGED S282 B99 FORK 2.1.zip>). Read the [player guide](release-copy/2.1/README.txt), [all 51 arrangements](release-copy/2.1/ARRANGEMENTS.txt), [options](release-copy/2.1/UMM_OPTIONS.md), [cumulative changelog](release-copy/2.1/CHANGELOG.txt) and [credits](release-copy/2.1/CREDITS.txt). Plain-text [Nexus copy](release-copy/2.1/NEXUS_DESCRIPTION.txt) is ready. Packaging does not install or publish the mod.
+## Installation
 
-The stable core retains the validated pin-repair candidate's compiled methods except for its UMM title string; metadata is aligned to 2.1.0. The package passed 80 checks. Scoped offline evidence and the latest James-owned game acceptance are distinguished in [STABLE_2_1_RELEASE.md](STABLE_2_1_RELEASE.md). The older prepared `S282 REARRANGED B99 FORK 2.1.zip` is preserved and superseded by this archive. Current installation status is in the [handover](CURRENT_HANDOVER.md).
+1. Close the game and install the requirements above.
+2. Install the release ZIP through Unity Mod Manager. To install by hand, put all three folders (`RearrangedS282`, `RearrangedS282_ExtendedTender` and `RearrangedS282_ShortenedTender`) directly inside the game's `Mods` folder.
+3. Keep your existing `Settings.xml` when updating.
+4. Start the game, press Ctrl+F10 and check that Rearranged S282 shows version 3.3.1 and is active.
 
-The following development notes retain the history leading to 2.1.
+From 3.3.1, mod managers that read a mod's repository file, such as [DV Mod Manager](https://github.com/Fuggschen/DVModManager), can find updates through [repository.json](repository.json).
 
-The earlier 2.0.9.1-beta corrected independent-slip startup and RPM binding. [Drivetrain investigation](BUGS_2026_10_31.md) · [Multiplayer startup investigation](MULTIPLAYER_STARTUP_REPORT_2026_10_31.md)
+## Changing a locomotive
 
-This separate `codex/s282-multiplayer` branch uses the complete **2.0.8-slip-test** source (checkpoint `31389e811d0b99fb68b238174fd59b9264f389ef`), including experimental independent wheelslip. It replaces the earlier multiplayer alpha baseline and carries its later fixes and expanded catalogue.
+1. Stop the S282, close the regulator and let the wheels settle.
+2. Couple an S282 tender behind it. Leave the tender's rear uncoupled with room to move, and keep the front of the locomotive clear.
+3. Make sure the boiler has a safe water level.
+4. Select **Wheel Rearranger** on the comms radio, point at the S282, choose a layout and confirm.
 
-Every player uses their own Wheel Rearranger radio. The host validates changes and shares the layout and relevant settings. Host UMM controls allow all guests or block individuals for the session. Locked guests still see updates. The native multiplayer mod owns transport, train movement and port replication; independent traction runs on the host and guest presentation follows native outputs.
+If a conversion is refused, the radio says why. The first conversion takes a few extra seconds while the included exporter prepares meshes from your game files. Each locomotive's layout is saved with it.
 
-Multiplayer is optional. Absent/inactive Multiplayer and its internal single-player mode retain normal single-player controls with no multiplayer status or permission UI. Online peers need the same complete S282 package and **DV Multiplayer 0.1.16.0-beta**. LocoMeshSplitter remains required. Leave Realistic Firing off.
+## Arrangements
 
-The source review covers the Stage 3 core and optional bridge. Current corrected-beta tester copy is under [release-copy/2.0.9.9-beta](release-copy/2.0.9.9-beta/README.txt), including the [changelog since 2.0.9.3-beta](release-copy/2.0.9.9-beta/CHANGELOG.txt). Earlier Nexus copy under2.0.9.8-beta is historical. Package hashes and preparation status are recorded in the handover.
-
-See [current handover](CURRENT_HANDOVER.md) and [optional tester checklist](MULTIPLAYER_TESTING.txt). Code and native fixtures do not establish live multiplayer acceptance. Powered-tender independent slip, actual peer audio/visual/driving behavior and live save/reconnect tests remain outside local validation.
-
-The retained base's gameplay reference follows; its version-specific paragraphs describe earlier changes.
-
-Turn the S282 into a small Mogul, a large-wheeled Pacific, a long rigid freight engine or an articulated Mallet. This is JimTaplin's B99 continuation of SatiricRug's Rearranged S282, continued with the original author's permission.
-
-The development catalogue has **51 selectable arrangements**. The original layouts are retained alongside the Prairie, larger Mallets and triplexes. The **2-4-4-4-0** puts three two-axle driver groups under the locomotive, with an ordinary unpowered tender.
-
-The **4-6-2 Scotch Glider** is an express Pacific with enlarged drivers. The **4-6-6-4 Little Boy** has two three-axle powered engines and an ordinary unpowered tender. Both new random-spawn options are off by default; their new geometry still needs James's gameplay testing.
-
-The **4-8-2 Express** uses the existing large-driver express running gear with a four-wheel leading truck. The original Mountain remains available. Its random-spawn option is off by default, and it supports the optional powered tender.
-
-Version 2.0.7-beta restores the complete mesh-exporter package, corrects articulated oilcup mounts and lid bindings, and adds the four missing bearing cups on the 2-10-10-2. The Erie tender's rear supports use the native tender LODs, and its sounds and particles clean up correctly when changing arrangements. Existing saved cup levels and lid states keep their original slots.
-
-Optional automatic oilcup filling and lid closing is available in UMM, off by default. This update retains the earlier quartering, rod alignment, Express oilcup and mechanical lubricator fixes. It adds no arrangements or driving-physics changes.
-
-## What the mod does
-
-- Changes the S282's drivers, carrying wheels and running gear to suit the selected arrangement.
-- Uses DV's native bogies and articulation constraints for the articulated layouts.
-- Gives modified arrangements different starting pull and adhesion characteristics through driver size, driven weight and cylinder sizing. The stock 2-8-2 keeps its original physics when its powered-tender option is off.
-- Adds matching cylinder casings, rods, guides and steam pipes, using the original locomotive and mod assets wherever possible.
-- Supports B99 oilcups and refill points, with optional oiling cups on the driven big ends.
-- Provides sounds and effects for the additional engines, including the Erie's tender exhaust, cylinder-cock steam, drips and driving-gear clanks.
-- Adds optional curve drag and flange squeal for longer rigid wheelbases.
-- Remembers manually selected arrangements with each locomotive and can give newly spawned S282s random arrangements from your chosen list.
-- Retains explosion materials and compatibility handling for Cruzer's Delta trailing trucks.
-
-## Powered tenders
-
-You can use the Erie powered tender with **45 compatible arrangements**, including Scotch Glider and other rigid locomotives. Open the powered-tender section in UMM and tick the arrangements you want. Erie is the only one enabled by default, and you can untick it to use its locomotive with an ordinary tender. Little Boy uses its ordinary unpowered tender.
-
-For a locomotive already in the world, stop, close the regulator, highlight it with Wheel Rearranger and press **REAPPLY CURRENT ARRANGEMENT** in UMM. The checkboxes also apply when locomotives spawn or their arrangements are restored on loading. They do not change every loaded locomotive immediately.
-
-The powered tender adds pull and draws steam from the same S282 boiler. It needs a regular S282 tender coupled behind the locomotive. Other tender types are not supported. The three-engine locomotive triplexes already use all three engine simulations; the unpowered 4-0-4 and unfinished giant 2-2-2 are also excluded.
-
-## Included arrangements
+There are 58 to choose from. The [full radio list](release-copy/3.3.1/ARRANGEMENTS.txt) shows which ones can take the powered tender or a third cylinder.
 
 | Family | Arrangements |
 |---|---|
-| Four driving wheels | 4-4-0 American, 4-4-2 Atlantic, 4-4-4 Reading, 2-4-0 |
-| Six driving wheels | 4-6-0 Ten-wheeler, 4-6-2 Pacific, 4-6-2 Scotch Glider, 4-6-4 Hudson, 2-6-0 Mogul, 2-6-2 Prairie |
-| Eight driving wheels | 0-8-0, 0-8-2, 0-8-4, 2-8-0, 2-8-2, 2-8-4, 4-8-0, 4-8-2, 4-8-4, plus high-speed 2-8-0, 2-8-2 and 2-8-4 variants and the 4-8-2 Express |
+| Singles | 2-2-2 Super Single, 4-2-2 Stirling Single |
+| Four driving wheels | 2-4-0, 4-4-0 American, 4-4-2 Atlantic, 4-4-4 Reading |
+| Six driving wheels | 2-6-0 Mogul, 2-6-2 Prairie, 4-6-0 Ten-wheeler, 4-6-2 Pacific, 4-6-2 Scotch Glider, 4-6-2 Alternate, 4-6-4 Hudson |
+| Eight driving wheels | 0-8-0, 0-8-2, 0-8-4, 2-8-0, 2-8-2, 2-8-4 (and high-speed versions of those three), 4-8-0, 4-8-2 Mountain, 4-8-2 Express, 4-8-4 Northern, 6-8-6 Easy Rider |
 | Ten driving wheels | 0-10-0, 0-10-2, 0-10-4, 2-10-0, 2-10-2, 2-10-4, 4-10-0, 4-10-2, 4-10-4 |
-| Larger rigid layouts | 0-12-0, 2-12-0, 2-12-2, 4-12-2, 4-14-4 |
-| Articulated two-engine layouts | 2-4-4-2, 4-4-4-4, 2-6-6-2 Mallet, 4-6-6-4 Little Boy, 0-8-8-0 Angus, 2-6-8-0 Great Northern, 2-6-6-0 Mallet, 2-10-10-2 Mallet |
-| Triplexes | 2-2-2-2-2, 0-2-2-2-0, 2-8-8-8-2 Erie with its tender engine, 2-4-4-4-0 |
-| Novelty and prototype | Unpowered 4-0-4 Drivers not found; unfinished giant-driver 2-2-2 |
+| Twelve and fourteen driving wheels | 0-12-0, 2-12-0, 2-12-2, 4-12-2, 4-14-4 |
+| Articulated, two engines | 2-4-4-2, 4-4-4-4, 0-6-6-0, 2-6-6-0, 2-6-6-2, 4-6-6-4 Little Boy, 2-6-8-0 Great Northern, 0-8-8-0 Angus, 2-8-8-2 Simple Simon, 4-8-8-4 Fat Fellow, 2-10-10-2 |
+| Triplexes | 2-2-2-2-2, 0-2-2-2-0, 2-4-4-4-0, 2-8-8-8-2 Erie |
+| Turbine and novelty | 6-8-6 S2 Turbine Conversion (single player only), 4-0-4 Drivers not found |
 
-## Requirements and installation
+## What it does
 
-You need **Derail Valley B99 on Windows**, **Unity Mod Manager** and [**Locomotive Mesh Splitter**](https://www.nexusmods.com/derailvalley/mods/867). The mod's manager requirement is UMM 0.27.3 or newer; Mesh Splitter 1.1.9 is the tested version.
+- **Running gear:** matching cylinders, rods, guides and steam pipes, reusing the original locomotive and mod assets wherever possible.
+- **Bodies:** body length, boiler capacity and weight change to suit the layout.
+- **Articulated engines:** these use the game's own bogies and articulation, with extra steam engines, sounds and effects. Compound layouts feed the front engine from the rear engine's exhaust.
+- **Tenders:** choose Powered, Short, Regular or Venti for each layout. 50 layouts can take the powered tender, and the Erie uses it by default.
+- **Three cylinders:** 14 layouts can have a third cylinder with Gresley conjugated valve gear and a six-beat exhaust.
+- **Power boost:** optional, for about 20% more pull with a smaller boiler safety margin.
+- **Long wheelbases:** extra curve drag, flange squeal and derailment stress on tight curves. This can be turned off.
+- **Random spawns:** new S282s can take random layouts from a pool you choose.
 
-Close the game and install the ZIP through UMM. When updating, install it over your existing Rearranged S282 installation. Your saved settings are retained. Custom Car Loader is not required.
+The settings are in Unity Mod Manager (Ctrl+F10). See the [options guide](release-copy/3.3.1/UMM_OPTIONS.txt) for all of them.
 
-Keep the included **AssetStudio** folder. The mod uses it to prepare running-gear meshes from your installed game files; it detects your installation paths automatically.
+## Other mods
 
-The mod handles its own extra-engine sounds. **MultiCylinderChuffFix is optional**, not a dependency: its entry in `LoadAfter` only sets load order if it is installed.
+- **Car Changer add-ons:** most of Cruzer's Loco Tweaks and the S282 Extra Lamps are fitted to resized bodies. Replacement fireboxes and square cab windows are suspended on them.
+- **S282 Model Tweaks and S060 wheel and hub kits** follow the rearranged running gear.
+- **ZCouplers 2.4.2** is kept in step with body and tender changes.
+- **Realistic Firing:** if an articulated conversion falls back to stock, turn off its Realistic Cylinders option and try again.
 
-## Choosing an arrangement
+## Multiplayer
 
-Select **Wheel Rearranger** on the comms radio, point at a stationary S282 and select it. Cycle through the list and confirm your choice. Close the regulator and let driving force and wheel slip settle before changing layouts.
+Multiplayer is optional. Everyone needs the same complete 3.3.1 package and DV Multiplayer 0.1.16.0-beta. Each player uses their own radio, the host validates changes, and the host's settings apply. The S2 Turbine Conversion and tender vehicle swaps are single player only.
 
-UMM contains the valve-gear, trailing-truck, curve-effect, oiling and random-spawn options. Reapply the arrangement after appearance changes. If the radio selection gets stuck, use **RESET WHEEL-ARRANGER RADIO SELECTION**.
+## Reporting a problem
 
-Some rigid-family valve-gear options are off by default. Hiding the gear is a visual choice and does not remove cylinder power. The Pacific, Hudson and Prairie share the polished Walschaerts option; articulated layouts prepare their own gear.
-
-Random spawning is off by default. Enable its master switch, then tick the arrangements you want in the pool. Saved locomotive choices are kept, and an empty pool falls back to stock. The new triplex is not in the default random pool.
-
-The accepted proportions are built in. The temporary resizing sliders and power recorder have been removed. The **structural test button** remains available for troubleshooting; it is not needed for normal play.
-
-**Automatically fill oilcups and close their lids** is under the expanded arrangement settings. It takes effect immediately and supplies free cup oil while enabled; switch it off for manual filling and lid operation. It applies only to Rearranged S282 oiling components. The central mechanical lubricator still needs its normal oil.
-
-## A few things to know
-
-These are S282 conversions, rather than exact replicas of every historical locomotive named in the list. The giant 2-2-2 is still an unfinished clearance prototype with hidden rods and non-colliding added wheels. The 4-0-4 is deliberately unpowered.
-
-The Mallet and Erie sound profiles have a different character, but **true series compound expansion is not simulated**. Powered-tender grip still uses the existing simplified model with locomotive-linked wheel speed; independent tender slipping is not implemented.
-
-**Realistic Firing is not currently supported alongside this mod.** Please reproduce steam, power or speed problems without it before reporting them. Multiplayer and VR compatibility have not been established.
-
-If something goes wrong, include the arrangement, mod version, whether a powered tender was enabled and what you switched from. A screenshot and `Player.log` are useful. There is no need to run the structural test unless you are helping investigate a problem.
+Please include the mod version, the arrangement and what you switched from, the tender, any related mods, the steps to reproduce it and your `Player.log`. For multiplayer, say who was host and send the affected player's log. Reports are welcome on the [Nexus page](https://www.nexusmods.com/derailvalley/mods/1777?tab=posts).
 
 ## Credits
 
@@ -138,20 +98,27 @@ If something goes wrong, include the arrangement, mod version, whether a powered
 **JimTaplin** / *B99 continuation, arrangement development, physics calibration, integration, testing and releases;*\
 **Claude and Codex** / *coding, investigation, geometry tooling and implementation assistance;*
 
+**AMacro and DV Multiplayer contributors** / *the optional native multiplayer mod and public packet API (not bundled).*
+
 ## Licence and source
 
-The original mod is by SatiricRug / Peter Schinske and is distributed under the MIT licence. Its original copyright and licence text are retained in `LICENSE`. Bundled libraries keep their own licences; the complete notices are included in `THIRD_PARTY_NOTICES.txt` and `licenses/`.
+The original mod is by SatiricRug / Peter Schinske and is distributed under the MIT licence. Its original copyright and licence text are retained in [LICENSE](LICENSE). Bundled libraries keep their own licences; the complete notices are included in the download as `THIRD_PARTY_NOTICES.txt` ([copy here](release-copy/3.3.1/THIRD_PARTY_NOTICES.txt)) and `licenses/`.
 
 The Verde contribution is a reference for the sound-tuning technique; no Verde code, meshes or audio assets are bundled. Derailroader and MultiCylinderChuffFix are not bundled or required at runtime.
 
-Original source: https://github.com/pjschinske/dv-rearranged-S282
-Original Nexus mod: https://www.nexusmods.com/derailvalley/mods/752
-B99 fork: https://github.com/james-taplin/dv-rearranged-S282
+Original source: https://github.com/pjschinske/dv-rearranged-S282  
+Original Nexus mod: https://www.nexusmods.com/derailvalley/mods/752  
+B99 fork: https://github.com/james-taplin/dv-rearranged-S282  
+B99 fork on Nexus: https://www.nexusmods.com/derailvalley/mods/1777
 
-## Building the B99 fork
+## Building from source
 
-The runtime targets .NET Framework 4.8 against the installed B99 game and Mesh Splitter assemblies. Select Stage 3 to compile the full arrangement catalogue. The optional bridge references DV Multiplayer API 1.1. The reviewed 2.0.9.5 core, package and offline evidence are identified in the [version audit](VERSION_AUDIT_2_0_9_5.md).
+You need the .NET SDK, Derail Valley B99, and Locomotive Mesh Splitter and DV Car Changer installed in the game's `Mods` folder. From the repository root:
 
-For the first stable 2.1 release, `Validate.Stable21Identity.ps1` verifies candidate method identity and metadata, and `Package.Stable21.ps1` combines that core, the previously validated matching 2.1 bridge, protected assets/licences and the new cumulative player copy. The existing `Validate.MultiplayerPackage.ps1` verifies the resulting archive. The isolated local source checkpoint and hash receipts preserve provenance without changing the active branch/index. Uploading remains James's action.
+```powershell
+dotnet build RearrangedS282\RearrangedS282.csproj -c Release -p:Stage=3 "-p:GamePath=C:\path\to\Derail Valley" -o build\bin
+```
 
-The current [options guide](release-copy/2.1/UMM_OPTIONS.md) and [changelog](release-copy/2.1/CHANGELOG.txt) describe 2.1 stable. Current development work is tracked in the [handover](CURRENT_HANDOVER.md) and [to-do ledger](TODO.md).
+`Stage=3` builds the full arrangement list. The multiplayer bridge is a separate project, `RearrangedS282.Multiplayer`, and also needs `-p:MultiplayerApiPath=` set to your copy of `MultiplayerAPI.dll`.
+
+The `Validate.*.ps1` scripts are the offline checks. Many contain paths for the maintainer's machine. Development notes are in [CURRENT_HANDOVER.md](CURRENT_HANDOVER.md), newest first, with open reports in [TODO.md](TODO.md). The other reports in this folder are kept as history and describe the version they name.

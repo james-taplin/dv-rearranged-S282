@@ -1,3 +1,9 @@
+## 18 December 2026 - 3.3.1 published on GitHub; repository docs refreshed (docs only; no build)
+
+- v3.3.1 tagged on a6111bda and released on james-taplin/dv-rearranged-S282 with ZIP CD05457A, then main pushed. repository.json on main lists 3.3.1 and 3.3.0; both downloads answer. Nexus upload remains James's.
+- README.md rewritten for 3.3.1. It still opened with 0.3.0-indev and 2.1 text; that history is in Git and STABLE_2_1_RELEASE.md.
+- release-copy/3.3.1 now also holds ARRANGEMENTS, UMM_OPTIONS, CREDITS and THIRD_PARTY_NOTICES with the version labels corrected. The published 3.3.1 ZIP still has the old labels (3.2.0, 3.2.3, 3.2.0, 3.1.2); use these copies in the next package.
+
 ## 18 December 2026 - 3.3.1: Fat Fellow pilot collision box, mod manager repository (committed; built; packaged; not pushed or published)
 
 Player report on 3.3.0: the 4-8-8-4 pilot hits road crossings and damages the locomotive.
