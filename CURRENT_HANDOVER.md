@@ -1,3 +1,15 @@
+## 18 December 2026 - 3.3.2: one-folder package so UMM updates keep the Venti tender (committed; built; packaged; not pushed or published)
+
+Report (logs from James's B:\Steam install): Venti greyed out, CCL "car ID already ingame" for RearrangedS282_ShortenedTender.
+
+- Cause: UMM's installer (UnityModManagerApp/Mods.cs InstallMod) takes the first Info.json in the ZIP as the mod and, if it is installed, replaces the first folder of every entry with that mod's folder. Our three-folder ZIPs (3.2.0 to 3.3.1) were flattened on update: Short's Info.json and ccl_bundle overwrote the others. 3.3.1 listed the Venti Info.json first, so an update went into the Venti folder. Clean installs and DV Mod Manager 0.2.0 are not affected.
+- Fix: the bundles ship unchanged at RearrangedS282/assets/Tenders/Short and Venti (as the S060 does); CCL searches all subfolders of an active mod. There is one Info.json and one top-level folder. Livery IDs are unchanged, so saved tenders keep their type.
+- Old tender folders left in Mods, or a stray RearrangedS282/ccl_bundle, only repeat the CCL "already ingame" error. README and changelog tell players to delete them.
+- Validate.PackageLayout.py replays UMM's steps. Run it on every release ZIP. 3.3.2 passes clean, over itself, and over clean and mixed-up 3.2.2, 3.3.0 and 3.3.1.
+- No code change from 3.3.1 apart from the version. Player texts have corrected version labels.
+- Checks: build/3.3.2/bin, 0 warnings; 11 offline suites and BodyRecipes -TenderOnly pass. CCL loading the nested packs was not seen in game.
+- Packaged: release/3.3.2 ZIP 5FEC8DE9, 42 entries. repository.json lists 3.3.2 first: publish the release before pushing main.
+
 ## 18 December 2026 - 3.3.1 published on GitHub; repository docs refreshed (docs only; no build)
 
 - v3.3.1 tagged on a6111bda and released on james-taplin/dv-rearranged-S282 with ZIP CD05457A, then main pushed. repository.json on main lists 3.3.1 and 3.3.0; both downloads answer. Nexus upload remains James's.

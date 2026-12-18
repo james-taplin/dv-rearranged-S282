@@ -2,7 +2,7 @@
 
 Turn Derail Valley's S282 into a small Mogul, a giant-wheeled single, a long rigid freight engine, an articulated Mallet or a steam turbine. This is JimTaplin's B99 continuation of SatiricRug's [Rearranged S282](https://github.com/pjschinske/dv-rearranged-S282), made with the original author's permission.
 
-**Current version: 3.3.1** for Derail Valley B99 on Windows · [Download](https://github.com/james-taplin/dv-rearranged-S282/releases/latest) · [Nexus page](https://www.nexusmods.com/derailvalley/mods/1777) · [Changelog](release-copy/3.3.1/CHANGELOG.txt)
+**Current version: 3.3.2** for Derail Valley B99 on Windows · [Download](https://github.com/james-taplin/dv-rearranged-S282/releases/latest) · [Nexus page](https://www.nexusmods.com/derailvalley/mods/1777) · [Changelog](release-copy/3.3.2/CHANGELOG.txt)
 
 ## Requirements
 
@@ -15,9 +15,9 @@ Turn Derail Valley's S282 into a small Mogul, a giant-wheeled single, a long rig
 ## Installation
 
 1. Close the game and install the requirements above.
-2. Install the release ZIP through Unity Mod Manager. To install by hand, put all three folders (`RearrangedS282`, `RearrangedS282_ExtendedTender` and `RearrangedS282_ShortenedTender`) directly inside the game's `Mods` folder.
-3. Keep your existing `Settings.xml` when updating.
-4. Start the game, press Ctrl+F10 and check that Rearranged S282 shows version 3.3.1 and is active.
+2. Install the release ZIP through Unity Mod Manager. To install by hand, put the `RearrangedS282` folder directly inside the game's `Mods` folder.
+3. When updating, keep your existing `Settings.xml`. From 3.3.1 or earlier, also delete the old `RearrangedS282_ExtendedTender` and `RearrangedS282_ShortenedTender` folders from `Mods`, and `RearrangedS282/ccl_bundle` if there is one. The tenders are now inside the main mod.
+4. Start the game, press Ctrl+F10 and check that Rearranged S282 shows version 3.3.2 and is active.
 
 From 3.3.1, mod managers that read a mod's repository file, such as [DV Mod Manager](https://github.com/Fuggschen/DVModManager), can find updates through [repository.json](repository.json).
 
@@ -32,7 +32,7 @@ If a conversion is refused, the radio says why. The first conversion takes a few
 
 ## Arrangements
 
-There are 58 to choose from. The [full radio list](release-copy/3.3.1/ARRANGEMENTS.txt) shows which ones can take the powered tender or a third cylinder.
+There are 58 to choose from. The [full radio list](release-copy/3.3.2/ARRANGEMENTS.txt) shows which ones can take the powered tender or a third cylinder.
 
 | Family | Arrangements |
 |---|---|
@@ -57,7 +57,7 @@ There are 58 to choose from. The [full radio list](release-copy/3.3.1/ARRANGEMEN
 - **Long wheelbases:** extra curve drag, flange squeal and derailment stress on tight curves. This can be turned off.
 - **Random spawns:** new S282s can take random layouts from a pool you choose.
 
-The settings are in Unity Mod Manager (Ctrl+F10). See the [options guide](release-copy/3.3.1/UMM_OPTIONS.txt) for all of them.
+The settings are in Unity Mod Manager (Ctrl+F10). See the [options guide](release-copy/3.3.2/UMM_OPTIONS.txt) for all of them.
 
 ## Other mods
 
@@ -68,7 +68,7 @@ The settings are in Unity Mod Manager (Ctrl+F10). See the [options guide](releas
 
 ## Multiplayer
 
-Multiplayer is optional. Everyone needs the same complete 3.3.1 package and DV Multiplayer 0.1.16.0-beta. Each player uses their own radio, the host validates changes, and the host's settings apply. The S2 Turbine Conversion and tender vehicle swaps are single player only.
+Multiplayer is optional. Everyone needs the same complete 3.3.2 package and DV Multiplayer 0.1.16.0-beta. Each player uses their own radio, the host validates changes, and the host's settings apply. The S2 Turbine Conversion and tender vehicle swaps are single player only.
 
 ## Reporting a problem
 
@@ -102,7 +102,7 @@ Please include the mod version, the arrangement and what you switched from, the 
 
 ## Licence and source
 
-The original mod is by SatiricRug / Peter Schinske and is distributed under the MIT licence. Its original copyright and licence text are retained in [LICENSE](LICENSE). Bundled libraries keep their own licences; the complete notices are included in the download as `THIRD_PARTY_NOTICES.txt` ([copy here](release-copy/3.3.1/THIRD_PARTY_NOTICES.txt)) and `licenses/`.
+The original mod is by SatiricRug / Peter Schinske and is distributed under the MIT licence. Its original copyright and licence text are retained in [LICENSE](LICENSE). Bundled libraries keep their own licences; the complete notices are included in the download as `THIRD_PARTY_NOTICES.txt` ([copy here](release-copy/3.3.2/THIRD_PARTY_NOTICES.txt)) and `licenses/`.
 
 The Verde contribution is a reference for the sound-tuning technique; no Verde code, meshes or audio assets are bundled. Derailroader and MultiCylinderChuffFix are not bundled or required at runtime.
 

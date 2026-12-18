@@ -2,6 +2,11 @@
   "Releases": [
     {
       "Id": "RearrangedS282",
+      "Version": "3.3.2",
+      "DownloadUrl": "https://github.com/james-taplin/dv-rearranged-S282/releases/download/v3.3.2/Rearranged.S282.B99.Fork.3.3.2.zip"
+    },
+    {
+      "Id": "RearrangedS282",
       "Version": "3.3.1",
       "DownloadUrl": "https://github.com/james-taplin/dv-rearranged-S282/releases/download/v3.3.1/Rearranged.S282.B99.Fork.3.3.1.zip"
     },
