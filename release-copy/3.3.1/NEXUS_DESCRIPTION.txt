@@ -1,0 +1,101 @@
+REARRANGED S282: RE-ARRANGED v3.3
+A fork of Rearranged S282 originally by SatiricRug.
+~ <3 ~
+Skins used: S282 British Rail Green and S282 British Rail Black by NeoladFD; British Rail(ways) S282-730 (Maroon) by 17Anon; Black And Brass S282 by WhistleWiz; S282 DVRT Pinstripes by fauxnik & Clean S282 Steamer Skins by furrypropaganda
+---
+
+    The articulateds get a rebuilt front end. The pilot, buffers and toolbox swing with the front engine, with new sliding boiler supports and steam pipes that move with the engines through curves.
+    The cab interior is rebuilt at its new position when the body changes length, giving the controls fresh native mounts. The front coupler hook now follows its moved mount when it comes back into view.
+    The info boards show the rearranged class, mass and length. Short, Venti and powered tenders get their own labels.
+    The 2-12-2 and 4-12-2 have their rear axle and cab set further back to clear the Delta trailing truck.
+
+Requires Derail Valley B99 on Windows, Unity Mod Manager 0.27.3 or later, Locomotive Mesh Splitter and DV Car Changer. Install the complete ZIP through UMM and keep your Settings.xml when updating. Custom Car Loader for B99 is optional and enables the included Short and Venti tender packs.
+
+To change layouts, stop with the regulator closed and select your S282 with Wheel Rearranger on the comms radio. Cycle to the layout you want and confirm. Keep the tender’s rear clear and a safe boiler water level for body resizing.
+
+DV Car Changer (DVCC) is the required framework that Rearranged uses for body adjustments. Cruzer’s Loco Tweaks is an optional add-on whose options appear in Car Changer’s radio mode.
+
+Cruzer’s smokebox doors, smoke deflectors, pilots, stacks, railings and Delta trailing truck have support. Replacement fireboxes and square cab windows are suspended on resized bodies. S282 Extra Lamps glass follows its housings on resized bodies, including the Stirling Singles, and pilot lamps follow the swinging front end. S282 Model Tweaks expansion links and S060 wheel and hub kits also follow the fitted running gear, including the powered tender.
+
+If a CruzLoco tweak looks wrong on your layout, disable the tweaks on that locomotive, then re-enable them one at a time to see which one is involved.
+
+Rearranged passes Realistic Firing’s extra boiler save data to multiplayer guests [thanks, Acegi!]. Players on earlier builds reported problems with Realistic Firing’s Realistic Cylinders option. If an articulated conversion falls back to stock, try with Realistic Cylinders turned off and include both mod versions in your report.
+
+---
+
+REMOVE UNNECESSARY TRAILING TRUCKS
+Engage “Hyce mode” in spirit. In UMM, open “Locomotive trailing trucks — arrangement options”, tick the layouts you want and reapply. Removing the rear truck can put more of the locomotive’s weight on the drivers. This can give you duplicate wheel layouts, e.g. a 2-10-4 becoming a 2-10-0 [which already exists]. YMMV.
+
+MULTIPLAYER
+Everyone needs the same complete 3.3.1 package and DV Multiplayer 0.1.16.0-beta. Each player uses their own Wheel Rearranger radio. Stop and close the regulator before selecting a layout. The host validates changes and shares the accepted arrangement and its effective settings. Ctrl+F10 > Rearranged S282 has host permissions and reapply controls. Blocked guests still receive updates, and individual locks clear when they leave. DV Multiplayer handles transport and train movement.
+
+The S2 Turbine Conversion and tender vehicle swaps are single-player only.
+
+THE PATCHING WILL CONTINUE UNTIL MORALE IMPROVES.
+---
+
+KNOWN ISSUES
+Some multi-engine layouts have previously been reported to miss exhaust chuffs. If you see this in 3.3, please include the arrangement and tender. For conversion problems, include what you switched from, any relevant add-ons and Player.log.
+
+KNOWN REQUESTS
+Kitson / Meyer S282
+Garratt?
+Climax
+Westworld 4-4-0
+
+RESTORED FEATURES
+
+    all 31 original conventional arrangements, including the high-speed 2-8-x variants
+    the 2-4-4-2 and 4-4-4-4 as true articulated engines, with a swinging front engine and a second working steam engine
+    the “4-0-4 Drivers not found” long distance express layout [now with an optional way to move under its own steam]
+    optional random spawning with a tick-box for each eligible arrangement
+    saving each loco’s arrangement
+    trailing truck styles and valve gear visibility settings
+    burnt and exploded materials on added running gear
+    the Wheel Rearranger radio mode
+    the 2-6-6-2 Mallet
+
+
+AND NEW FEATURES
+
+
+Arrangements
+There are 58 selectable arrangements in total, including the original layouts.
+
+    2-6-0 Mogul, 2-4-0, 2-6-2 Prairie and the 4-14-4 “локомотив”
+    2-2-2 Super Single and 4-2-2 Stirling Single, both with a fixed giant driver size
+    0-8-8-0 “Angus”, 2-6-8-0 Great Northern, the 2-6-6-0 Mallet and the 2-10-10-2 “Planet Rotator”
+    Erie 2-8-8-8-2 Triplex, now on larger Great Northern drivers with a longer body
+    2-2-2-2-2 “All-Twos”, 0-2-2-2-0 Franklin and 2-4-4-4-0, all with three powered groups under the locomotive itself
+    4-6-6-4 Little Boy, 2-8-8-2 Simple Simon and wide-boiler 4-8-8-4 Fat Fellow
+    6-8-6 Easy Rider and the separate 6-8-6 S2 Turbine Conversion, with its own drive and sound
+    and MORE! See ARRANGEMENTS.txt in the download for the full radio list.
+
+Engines
+Articulated layouts use DV’s native bogies and articulation constraints, with extra steam engine simulations, chuffs, cylinder-cock steam, drips and driving-gear clanks. On compound layouts the rear high-pressure engine exhausts into a receiver that feeds the larger low-pressure front engine. The Erie shares that low-pressure stage with its powered tender, complete with tender exhaust.
+
+Physics
+
+    body length changes to fit the running gear, with matching changes to boiler capacity and locomotive weight. Driver size, driven weight and cylinder size affect starting pull and grip. The standard 2-8-2 Mikado remains available.
+    long rigid wheelbases get extra curve drag, flange squeal and derailment stress on tight curves and turnouts. The curve options are in UMM and on by default.
+    14 layouts offer an optional third cylinder with Gresley conjugated valve gear and six-beat exhaust. Choose them per arrangement in UMM. Off by default.
+    optional power boost gives eligible layouts about 20% more pull and reduces the boiler’s damage margin. Set it separately for conventional, compound and simple articulated layouts in UMM. Off by default.
+
+Running gear and oiling
+Matching cylinder casings, rods, guides and steam pipes use the original locomotive and mod assets wherever possible.
+
+B99 oilcups and refill points are supported, with optional cups on the driven big ends. The stock S282 mechanical lubricator stays in use. UMM can keep the mod’s oilcups filled and closed automatically, for all filthy casuals [like me].
+
+POWERED TENDERS
+The Erie powered tender is available on 50 layouts, including rigid locomotives, so you can still give something other than the Erie a tender engine :3. Erie is the only layout that picks Powered by default. On the 4-0-4 Drivers not found, the powered tender is your only drive.
+
+Open “Tender — arrangement options” in UMM and choose Powered, Short, Regular or Venti per arrangement. Powered uses a regular S282 tender with its front coupled to the rear of the loco and draws steam from the same boiler. Short and Venti are the included S282T Short and S282T Long cars. They become selectable when CCL loads their packs. A replacement tender arrives full of water and coal.
+
+For a loco already in the world
+    stop on clear, straight track, close the regulator and let the loco settle
+    keep an S282 tender coupled with the brake hose connected and its rear free. Keep the loco’s front free if the conversion moves the pilot.
+    highlight the loco with Wheel Rearranger, choose the tender in UMM and press REAPPLY CURRENT ARRANGEMENT
+
+Fresh single-player S282s use their layout’s tender choice when ready, even with random arrangements off. A saved Short or Venti tender stays with the loco on reload and needs CCL and its tender pack to load. To change a tender already in the world, apply or reapply the arrangement.
+
+---

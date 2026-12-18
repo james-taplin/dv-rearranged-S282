@@ -78,11 +78,10 @@ namespace RearrangedS282
                     }
                     if(name=="front" && layout.PilotStretch!=null)
                     {
-                        var extension=local.MultiplyVector(Vector3.forward*layout.PilotStretch.DeltaM);
-                        // The stock front box is pitched. Enclose the straight
-                        // chassis extension in the existing box's local axes.
-                        center+=local.MultiplyVector(Vector3.forward*layout.BodyAdvance)+extension*.5f;
-                        size+=new Vector3(Mathf.Abs(extension.x),Mathf.Abs(extension.y),Mathf.Abs(extension.z));
+                        // The stock front box is pitched about 55 degrees, so growing it along its own
+                        // axes dropped its lower corner from .253 m to .008 m above the rail and it hit
+                        // road crossings (3.3.0 report). Carry the stock box to the new nose instead.
+                        center+=local.MultiplyVector(Vector3.forward*layout.PilotOffset);
                     }
                     boxes.Add(new BodyLengthBox(path,box.center,box.size,center,size));
                 }

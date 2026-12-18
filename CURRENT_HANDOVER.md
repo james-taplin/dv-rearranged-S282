@@ -1,3 +1,14 @@
+## 18 December 2026 - 3.3.1: Fat Fellow pilot collision box, mod manager repository (committed; built; packaged; not pushed or published)
+
+Player report on 3.3.0: the 4-8-8-4 pilot hits road crossings and damages the locomotive.
+
+- Cause (calculated from the native LocoS282A prefab; the hit itself was not reproduced in game): [collision]/front is pitched about 55 degrees. BodyLengthRecipe grew it along its own axes for the .52 m nose stretch, which dropped its lowest corner from .253 to .008 m above the rail. Only id 57 has a PilotStretch.
+- Fix: the stock-sized box is carried by PilotOffset (2.55 m), so the front edge stays at z14.329 and the bottom at .253. It leaves about .34 m between this box and the body box.
+- TenderProbe's old assertion required the stretch. It now requires the stock size, and CheckCollisionBottoms checks that no recipe's collision box sits lower than stock.
+- Info.json has a Repository line to repository.json on james/main. That file now lists 3.3.1 and 3.3.0 (the inherited upstream 1.x entries are removed). Its 3.3.1 link works only once the v3.3.1 GitHub release exists with the asset name Rearranged.S282.B99.Fork.3.3.1.zip. Publish the release before pushing main, or managers will be offered a missing download.
+- Checks: build/3.3.1/bin core 6E026FF1, bridge 59F2E423, 0 warnings. 11 offline suites pass (BodyRestore needs -ProductionCore with the candidate while the installed version differs). BodyRecipes -TenderOnly passes, 5,334 checks. Not seen in game.
+- Packaged: release/3.3.1 ZIP CD05457A, 44 entries.
+
 ## 17 December 2026 - 3.3 Nexus description refreshed
 
 - [Paste-ready Nexus description](release-copy/3.3.0/NEXUS_DESCRIPTION.txt) keeps James's page layout, skin credits and request list. Checked against the 3.3.0 source, cumulative changelog and packaged arrangement list. The Stage 3 radio has 58 layouts, with 50 eligible for Powered and 14 for three cylinders. The tender settings now select Powered, Short, Regular or Venti per layout. Short and Venti need CCL, and swapping the tender vehicle is single-player only. The Realistic Firing wording reflects multiplayer support for its extra boiler data and the earlier reports involving Realistic Cylinders.

@@ -1,76 +1,14 @@
-
 {
-    "Releases":
-    [
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.2.9",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.2.9/RearrangedS282_v1.2.9.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.2.8",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.2.8/RearrangedS282_v1.2.8.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.2.7",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.2.7/RearrangedS282_v1.2.7.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.2.3",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.2.3/RearrangedS282_v1.2.3.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.2.2",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.2.2/RearrangedS282_v1.2.2.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.1.4",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.1.4/RearrangedS282_v1.1.4.zip"
-        },
-		{
-            "Id": "RearrangedS282",
-            "Version": "1.1.3",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.1.3/RearrangedS282_v1.1.3.zip"
-        },
-		{
-            "Id": "RearrangedS282",
-            "Version": "1.1.2",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.1.2/RearrangedS282_v1.1.2.zip"
-        },
-		{
-            "Id": "RearrangedS282",
-            "Version": "1.1.1",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.1.1/RearrangedS282_v1.1.1.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.1.0",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.1.0/RearrangedS282_v1.1.0.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.0.3",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.0.3/RearrangedS282_v1.0.3.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.0.2",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.0.2/RearrangedS282_v1.0.2.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.0.1",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-S282/releases/download/v1.0.1/RearrangedS282_v1.0.1.zip"
-        },
-        {
-            "Id": "RearrangedS282",
-            "Version": "1.0.0",
-            "DownloadUrl": "https://github.com/pjschinske/dv-rearranged-s282/releases/download/v1.0.0/RearrangedS282_v1.0.0.zip"
-        }
-    ]
+  "Releases": [
+    {
+      "Id": "RearrangedS282",
+      "Version": "3.3.1",
+      "DownloadUrl": "https://github.com/james-taplin/dv-rearranged-S282/releases/download/v3.3.1/Rearranged.S282.B99.Fork.3.3.1.zip"
+    },
+    {
+      "Id": "RearrangedS282",
+      "Version": "3.3.0",
+      "DownloadUrl": "https://github.com/james-taplin/dv-rearranged-S282/releases/download/v3.3.0/Rearranged.S282.B99.Fork.3.3.0.zip"
+    }
+  ]
 }

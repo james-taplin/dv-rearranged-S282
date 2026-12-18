@@ -129,6 +129,33 @@ public static partial class BodyRecipeProbe
         UnityEngine.Object.DestroyImmediate(car.gameObject);
     }
 
+    // 3.3.0 report: the 4-8-8-4 front box reached .008 m above the rail and hit road crossings.
+    // No layout's collision box may sit lower than the stock box it replaces.
+    static void CheckCollisionBottoms(GameObject template)
+    {
+        int recipes=0;
+        for(int id=0;id<58;id++)
+        {
+            var recipe=Call("BodyLengthRecipe","Native",id);if(recipe==null)continue;recipes++;
+            foreach(var plan in ((IEnumerable)recipe.GetType().GetField("Boxes",F).GetValue(recipe)).Cast<object>())
+            {
+                object Read(string name)=>plan.GetType().GetField(name,F).GetValue(plan);
+                var path=(string)Read("Path");
+                var toCar=template.transform.worldToLocalMatrix*template.transform.Find(path).localToWorldMatrix;
+                float Bottom(Vector3 c,Vector3 s)
+                {
+                    var half=toCar.MultiplyVector(Vector3.right*s.x*.5f);
+                    float y=Mathf.Abs(half.y)+Mathf.Abs(toCar.MultiplyVector(Vector3.up*s.y*.5f).y)+Mathf.Abs(toCar.MultiplyVector(Vector3.forward*s.z*.5f).y);
+                    return toCar.MultiplyPoint3x4(c).y-y;
+                }
+                float stock=Bottom((Vector3)Read("OriginalCenter"),(Vector3)Read("OriginalSize"));
+                float now=Bottom((Vector3)Read("Center"),(Vector3)Read("Size"));
+                Check(now>=stock-.001f,"Collision box no lower than stock: "+id+" "+path+" "+now.ToString("F3")+" / "+stock.ToString("F3"));
+            }
+        }
+        Check(recipes>40,"Collision height check covered the body recipes: "+recipes);
+    }
+
     static IEnumerator RunTenderCases(GameObject template)
     {
         var harmony=new Harmony("s282.body.tender.fixture");
@@ -144,10 +171,10 @@ public static partial class BodyRecipeProbe
         var actualCenter = (Vector3)pilot.GetType().GetField("Center",F).GetValue(pilot);
         var actualSize = (Vector3)pilot.GetType().GetField("Size",F).GetValue(pilot);
         Check(Mathf.Abs(deltaBox.y)>.001f,"Fat Fellow test uses the pitched stock front box");
-        Check((actualCenter-box.center-toBox.MultiplyVector(Vector3.forward*2.29f)).magnitude<.0001f,
-            "Fat Fellow box is centered along the stretched pilot");
-        Check((actualSize-box.size-new Vector3(Mathf.Abs(deltaBox.x),Mathf.Abs(deltaBox.y),Mathf.Abs(deltaBox.z))).magnitude<.0001f,
-            "Fat Fellow box encloses the extension in its pitched local axes");
+        Check((actualCenter-box.center-toBox.MultiplyVector(Vector3.forward*2.55f)).magnitude<.0001f,
+            "Fat Fellow box is carried to the advanced nose");
+        Check((actualSize-box.size).magnitude<.0001f,"Fat Fellow box keeps its stock size");
+        CheckCollisionBottoms(template);
         var track=Track();
         foreach(bool strengthened in new[]{false,true})
         foreach(int id in new[]{36,0,34,10,39,46})
