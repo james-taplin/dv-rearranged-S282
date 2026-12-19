@@ -1,3 +1,15 @@
+## 19 December 2026 - 3.3.3 rebuilt: Stirling firebox closed (committed; built; packaged; not pushed or published)
+
+James confirmed Short and Venti servicing in game, then reported that the 4-2-2 firebox still shows the fire bed and inner surfaces through both sides. f073da27 was in the build, with two faults:
+
+- The casing was inside out. StirlingPresentation wrote car-space winding into s282a_body, which hangs under a mirrored transform. It now reverses the triangles when toCar.determinant < 0, as CoverUnderCab already did.
+- The native chamber and coal bed (cab interior, 2 m shift) are wider, longer and deeper (y .16) than the casing (y 1.33). New StirlingInnerFirebox refits both after the interior loads and restores them on return to stock, like TurbineFirebox. Simulation, fire door and shovel target are untouched.
+- The drawn casing (StirlingFirebox.VisibleShape) now runs back to the backhead, has no rear wall or lid (they would block the fire door view once facing out), and its rim runs forward to z 5.16 over the opening under the boiler. The contact shape is unchanged.
+- Why December missed it: its winding check ignored the mirrored transform, and the Blender preview turned faces by their normals. NativeFitProbe.CheckFirebox now judges facing as Unity draws it and checks the chamber corners fit. It fails on a build without the flip. Run.NativeFit.ps1 was missing PilotProbe.cs.
+- Checks: build/3.3.3-firebox/bin core FED952C8, 0 warnings; Stirling native fit 47,688; 11 offline suites and BodyRecipes -TenderOnly; package layout and tender service checks pass. Culled offline renders show no chamber from outside and a clear fire door view. Flame particles and the fitted interior were not exercised offline.
+- Packaged: release/3.3.3 ZIP FA9F4426, replacing AA64ABFB (kept in build/3.3.3/superseded-zip).
+- To check in game on the 2-2-2 and 4-2-2: both sides with the fire lit, the coal bed and flames through the fire door, shovelling, and return to stock.
+
 ## 19 December 2026 - 3.3.3: serviceable Short and Venti tenders (committed; built; packaged; installed; not pushed or published)
 
 - 3.3.2 plus the 1.0.8 tender packs from the entry below. No code change apart from the version.
@@ -5,7 +17,7 @@
 - Packaged: release/3.3.3 ZIP AA64ABFB, 42 entries (build/3.3.3/package.py).
 - Installed over 3.3.1 with the game closed: 42 files match the ZIP, Settings.xml unchanged, DLLs newer than the UMM cache. The old RearrangedS282_ExtendedTender and RearrangedS282_ShortenedTender folders were moved out of Mods. The complete previous install is in build/3.3.3/install-backup.
 - repository.json lists 3.3.3 first: publish the release before pushing main.
-- To test in game: both tenders load from the nested folders, and water and coal filling works on each.
+- James confirmed in game on 19 December 2026 that the tenders work.
 
 ## 19 December 2026 - Short and Venti tenders could not be serviced (source fixed; tender bundles built; not packaged, installed or published)
 

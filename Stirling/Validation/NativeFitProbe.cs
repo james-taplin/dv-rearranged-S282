@@ -59,6 +59,40 @@ public static partial class BodyRecipeProbe
         Set(swap,"affectedGameObjects",new[]{car.transform.Find("LocoS282A_Body").gameObject});
         var array=Array.CreateInstance(entryType,1);array.SetValue(swap,0);field.SetValue(handler,array);
     }
+    // Judges facing as Unity draws it: culling flips under a mirrored transform. Winding alone passed
+    // the inside-out casing of 3.2.2 to 3.3.3. Then every native chamber corner must land in the casing.
+    static void CheckFirebox(TrainCar car)
+    {
+        var shape=Call("StirlingFirebox","VisibleShape");
+        var expected=((IEnumerable<Vector3>)shape.GetType().GetField("Vertices",F).GetValue(shape)).ToArray();
+        var middle=new Vector3(0f,1.85f,3.3f);int lods=0;
+        foreach(var filter in car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="s282a_body"&&f.sharedMesh!=null&&f.sharedMesh.name.StartsWith("Stirling narrow")))
+        {
+            var mesh=filter.sharedMesh;var toCar=car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+            var points=mesh.vertices.Select(toCar.MultiplyPoint3x4).ToArray();
+            var casing=points.Select(p=>expected.Any(e=>(e-p).sqrMagnitude<1e-8f)).ToArray();var t=mesh.triangles;int faces=0;
+            for(int i=0;i<t.Length;i+=3)
+            {
+                if(!casing[t[i]]||!casing[t[i+1]]||!casing[t[i+2]])continue;
+                Vector3 a=points[t[i]],b=points[t[i+1]],c=points[t[i+2]];
+                var front=Vector3.Cross(b-a,c-a)*(toCar.determinant<0f?-1f:1f);faces++;
+                Check(Vector3.Dot(front,(a+b+c)/3f-middle)>0f,"Stirling casing face is drawn from outside");
+            }
+            Check(faces==24,"Stirling casing has its 24 faces, found "+faces);lods++;
+        }
+        Check(lods==2,"Both detailed split bodies carry the Stirling casing");
+        // Native chamber corners in car space with the Singles' 2 m interior shift.
+        foreach(var n in new[]{new Vector3(.42f,.15548f,3.18f),new Vector3(.42f,.37f,3.71f),new Vector3(.42f,.45f,3.18f),new Vector3(.42f,.67f,3.71f),
+            new Vector3(.41f,1.11f,3.98f),new Vector3(.41f,1.33f,2.21f),new Vector3(.50f,1.38f,4.18f),new Vector3(.50f,1.62f,2.21f),
+            new Vector3(.52f,2.10f,2.21f),new Vector3(.52f,2.10f,4.74f),new Vector3(.52f,2.10f,5.14f)})
+            foreach(float side in new[]{-1f,1f})
+            {
+                var p=(Vector3)Call("StirlingFirebox","FitChamberPoint",new Vector3(n.x*side,n.y,n.z));
+                var level=expected.Where(e=>e.z>3f).GroupBy(e=>e.y).OrderBy(g=>g.Key).Select(g=>new Vector3(g.Max(e=>e.x),g.Key,g.Max(e=>e.z))).ToArray();
+                int k=p.y<level[1].y?0:1;float f=Mathf.InverseLerp(level[k].y,level[k+1].y,p.y);var limit=Vector3.Lerp(level[k],level[k+1],f);
+                Check(p.y>1.33f&&Mathf.Abs(p.x)<limit.x&&(p.z<limit.z||p.z>5f&&p.y>=2.3f),"Native chamber corner fits inside the casing: "+n+" -> "+p);
+            }
+    }
     static void ExportFit(TrainCar car,string path)
     {
         var entries=new JArray();
@@ -180,6 +214,7 @@ public static partial class BodyRecipeProbe
             }
             Call(T("BodyLengthRestoration"),"AssertCommitted",owner);
         }
+        if(core.GetType("RearrangedS282.StirlingInnerFirebox")!=null)CheckFirebox(car);
         ExportFit(car,Path.Combine(Path.GetDirectoryName(output),"native-fit.json"));
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"contact-geometry.json"),Geometry(car,36).ToString(Newtonsoft.Json.Formatting.None));
         if(fitted)File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"contact-checks.json"),StirlingContactChecks.Check(car).ToString());

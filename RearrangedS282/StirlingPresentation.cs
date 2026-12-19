@@ -223,7 +223,7 @@ namespace RearrangedS282
             if (filter.name == "s282a_body")
             {
                 StirlingContactGeometry.StripObsoleteBody(copy, toCar);
-                var shape = StirlingFirebox.Shape();
+                var shape = StirlingFirebox.VisibleShape();
                 var mesh = new Mesh { name = "Stirling lower firebox" };
                 try
                 {
@@ -231,6 +231,9 @@ namespace RearrangedS282
                     var frame = new ThreeCylinderParts.Patch(.098f, .978f, .004f, .010f);
                     mesh.SetUVs(0, shape.Uv.Select(frame.Map).ToList());
                     mesh.subMeshCount = copy.subMeshCount;
+                    // The split body hangs under a mirrored transform, which Unity culls the other way
+                    // round. Without this the casing is inside out and only its far side is drawn.
+                    if (toCar.determinant < 0f) shape.Triangles.Reverse();
                     mesh.SetTriangles(shape.Triangles, 0);
                     var fitted = BodyLengthMesh.Merge(new List<Mesh> { copy, mesh }, copy.subMeshCount);
                     meshes[meshes.Count - 1] = fitted;

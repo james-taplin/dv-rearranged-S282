@@ -20,6 +20,11 @@ namespace RearrangedS282
         private GameObject fireboxInterior;
         private TurbineFirebox turbineFirebox;
 #endif
+#if B99_STIRLING_SINGLE
+        private bool fitStirlingFirebox;
+        private GameObject stirlingInterior;
+        private StirlingInnerFirebox stirlingFirebox;
+#endif
         private readonly Dictionary<Transform,(Vector3 Position,float Shift)> poses=new Dictionary<Transform,(Vector3,float)>();
         private readonly HashSet<Transform> owned=new HashSet<Transform>();
         private readonly Dictionary<Joint,JointPose> joints=new Dictionary<Joint,JointPose>();
@@ -53,6 +58,10 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
             owner.fitTurbineFirebox = shift != 0f &&
                 car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement == (int)WheelArrangementType.s686Turbine;
+#endif
+#if B99_STIRLING_SINGLE
+            var fitted = car.GetComponent<BodyLengthRestoration>()?.Layout;
+            owner.fitStirlingFirebox = shift != 0f && fitted != null && StirlingContactGeometry.Applies(fitted);
 #endif
             owner.Scan();
             owner.RebuildInterior();
@@ -144,6 +153,9 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
             turbineFirebox?.Dispose();turbineFirebox=null;fireboxInterior=null;
 #endif
+#if B99_STIRLING_SINGLE
+            stirlingFirebox?.Dispose();stirlingFirebox=null;stirlingInterior=null;
+#endif
             foreach(var pose in poses)if(pose.Key!=null)ShiftRoot(pose.Key,pose.Key.parent.TransformPoint(pose.Value.Position)-pose.Key.position);
             foreach(var entry in joints)if(entry.Key!=null)
             {JointAnchorRestoration.Restore(entry.Key,entry.Key.anchor,entry.Value.Anchor,entry.Value.Auto);}
@@ -231,6 +243,19 @@ namespace RearrangedS282
                 {
                     try { turbineFirebox = TurbineFirebox.Fit(fireboxInterior); }
                     catch (Exception error) { Main.Logger.LogException("Could not fit the turbine inner firebox", error); }
+                }
+            }
+#endif
+#if B99_STIRLING_SINGLE
+            if (fitStirlingFirebox && !ReferenceEquals(stirlingInterior, car.loadedInterior))
+            {
+                stirlingFirebox?.Dispose();
+                stirlingFirebox = null;
+                stirlingInterior = car.loadedInterior;
+                if (stirlingInterior != null)
+                {
+                    try { stirlingFirebox = StirlingInnerFirebox.Fit(stirlingInterior, shift); }
+                    catch (Exception error) { Main.Logger.LogException("Could not fit the Stirling inner firebox", error); }
                 }
             }
 #endif

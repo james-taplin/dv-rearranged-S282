@@ -40,7 +40,8 @@ CHANGELOG.txt lists the changes in 3.3.3 and earlier releases.
 New in 3.3.3
 
 Water and coal service stations now detect the Short and Venti tenders, so
-you can refill them.
+you can refill them. The firebox on the 2-2-2 and 4-2-2 singles is closed, so
+the fire no longer shows through its sides.
 
 New in 3.3.2
 

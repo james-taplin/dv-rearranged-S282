@@ -3,6 +3,9 @@ REARRANGED S282 B99 FORK 3.3.3
 
 - Short and Venti tenders: water and coal service stations now detect them,
   so they can be refilled. Tenders already in a save are fixed too.
+- 2-2-2 Super Single and 4-2-2 Stirling Single: the firebox is closed from
+  the outside. You could see through its sides to the fire. The inner firebox
+  and coal bed now fit inside it.
 
 REARRANGED S282 B99 FORK 3.3.2
 18 December 2026
