@@ -1,4 +1,4 @@
-## 19 December 2026 - 3.3.3 rebuilt: Stirling firebox closed (committed; built; packaged; not pushed or published)
+## 19 December 2026 - 3.3.3 rebuilt: Stirling firebox closed (committed; built; packaged; installed; not pushed or published)
 
 James confirmed Short and Venti servicing in game, then reported that the 4-2-2 firebox still shows the fire bed and inner surfaces through both sides. f073da27 was in the build, with two faults:
 
