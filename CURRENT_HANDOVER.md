@@ -1,3 +1,12 @@
+## 19 December 2026 - 3.3.3: serviceable Short and Venti tenders (committed; built; packaged; installed; not pushed or published)
+
+- 3.3.2 plus the 1.0.8 tender packs from the entry below. No code change apart from the version.
+- Checks: build/3.3.3/bin core and bridge, 0 warnings; 11 offline suites and BodyRecipes -TenderOnly (5,334) pass. Validate.PackageLayout.py passes clean, over itself and over clean and mixed-up 3.3.0 to 3.3.2. check_service.py passes on the packaged bundles.
+- Packaged: release/3.3.3 ZIP AA64ABFB, 42 entries (build/3.3.3/package.py).
+- Installed over 3.3.1 with the game closed: 42 files match the ZIP, Settings.xml unchanged, DLLs newer than the UMM cache. The old RearrangedS282_ExtendedTender and RearrangedS282_ShortenedTender folders were moved out of Mods. The complete previous install is in build/3.3.3/install-backup.
+- repository.json lists 3.3.3 first: publish the release before pushing main.
+- To test in game: both tenders load from the nested folders, and water and coal filling works on each.
+
 ## 19 December 2026 - Short and Venti tenders could not be serviced (source fixed; tender bundles built; not packaged, installed or published)
 
 Player report on 3.3.2: neither water nor coal service stations register the Venti tender, spawned or not.

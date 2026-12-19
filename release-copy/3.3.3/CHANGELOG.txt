@@ -1,0 +1,442 @@
+REARRANGED S282 B99 FORK 3.3.3
+19 December 2026
+
+- Short and Venti tenders: water and coal service stations now detect them,
+  so they can be refilled. Tenders already in a save are fixed too.
+
+REARRANGED S282 B99 FORK 3.3.2
+18 December 2026
+
+- The Short and Venti tenders are now inside the main RearrangedS282 folder.
+  Updating an earlier version through Unity Mod Manager could unpack every
+  folder into one, so Short overwrote Venti and Venti was greyed out, or the
+  main mod did not update. When updating, delete the old
+  RearrangedS282_ExtendedTender and RearrangedS282_ShortenedTender folders.
+  Saved tenders keep working.
+- Corrected old version numbers in the included text files.
+
+REARRANGED S282 B99 FORK 3.3.1
+18 December 2026
+
+- 4-8-8-4 Fat Fellow: the pilot's collision box is back at its stock height
+  above the rail, so it no longer hits road crossings and damages the
+  locomotive.
+- Mod managers that read a mod's repository file, such as DV Mod Manager,
+  can now find and download updates.
+
+REARRANGED S282 B99 FORK 3.3.0
+16 December 2026
+
+Articulated locomotives
+- New swinging front end: the pilot, centre box, toolbox, buffers, bottom
+  step tread and pilot posts ride the front engine; the upper steps and a
+  smokebox handrail stay on the boiler. Little Boy and Fat Fellow included.
+- New boiler supports: a front support (twin legs on a sole bar, or a
+  single cast cradle where there is no leading truck, or a curved girder
+  on the 0-6-6-0, Angus and Triplex) and a fixed mid bearing, each sliding
+  on a wear plate or bearing block as the engine swings.
+- Reworked front frame: hinges at the engine splits, a closed crossbeam,
+  clamped spring hangers, a leading truck pivot barrel, and Fat Fellow's
+  frame rails and saddle T branch pipes refitted.
+- Compressors hang under the smokebox in a welded strap cradle, with
+  air lines rerouted and clipped beneath it.
+- Outboard live-steam pipes on compound and simple articulateds swing
+  with the rear engine on a sliding sleeve and stay connected on curves.
+
+All arrangements
+- Cab controls no longer wander or detach after body conversions.
+- The front coupler hook no longer vanishes after viewing from a distance.
+- 2-12-2 and 4-12-2: trailing axle and cab 0.55 m further back to clear
+  the Model Tweaks Delta truck.
+- Brake release handle kept clear of the drivers; narrower two-axle
+  bogie frame; new fittings use the S282's own textures.
+- Info boards show the rearranged class name, mass and length, including
+  the short, Venti and powered tenders.
+- Fresh spawns take the tender chosen for their layout in the settings,
+  with random arrangements on or off.
+- The compressor delivery pipe on 4- and 6-coupled layouts runs from the
+  moved air tanks to the moved compressor; on 2-12-x three-cylinder
+  conversions, whose compressor is lifted clear of the gear, it is hidden.
+
+Compatibility
+- S282 Model Tweaks expansion links and S060 wheel and hub kits fit every
+  rearranged driver, extra engine and powered tender.
+- Car Changer lamp kits (including S282 Extra Lamps) keep their glass in
+  the housings on resized bodies and follow the articulated pilot; lamp,
+  door and Cruzer railing choices survive conversions; other mods' kits
+  are found again whatever UMM's folder format.
+- The radio again accepts a restored demonstrator S282 under MoreDemoLocos.
+
+Diagnostics
+- The game log traces cab controls through body conversions and records
+  the brake release handle's clearance to the nearest driver.
+- The tender sweep test waits for the locomotive and tender to stop
+  after every tender swap.
+
+REARRANGED S282 B99 FORK 3.2.2
+13 December 2026
+
+- 0-6-6-0 test: recessed pilot, flanged pilot girder with exhaust passage, front webbing and toolbox removed, inboard compressor and lines, and shorter leading driver fitting.
+- Both Stirling Singles share a shallower, enclosed lower firebox and ashpan.
+- A smaller under-cab filler follows the firebox on shortened and lengthened bodies.
+- The native window capture renderer now moves with the cab.
+- Fat Fellow pilot toolbox lid and grab point follow the chest on reload.
+- Fat Fellow front cylinder exhaust now meets the advanced, wider smokebox.
+- Single carrying axle housings slide as rigid units under fixed guides.
+- Front exhaust joints have sealed sleeve ends and maintain insertion on bends. Two-axle truck pivots are unchanged.
+- RigidStress logs record native and weighted stress during curve tests.
+  Derailment calibration is unchanged.
+- Increased compression travel for the 2-10-10-2 receiver sleeve.
+- Two-axle carrying bogies on Fat Fellow, Little Boy and optional framed
+  trailing trucks now pivot with both wheelsets as a single assembly.
+- Crosshead guide plates now check clearance against the fitted drivers
+  on each engine, including the Angus, before moving the plate end.
+- Articulated driver groups now follow the rail through curves as rigid
+  assemblies, including the Erie powered tender. Native bogies are unchanged.
+- Added the missing desktop coal pickup target to Short and Venti.
+  Both tender packs are now 1.0.7.
+
+REARRANGED S282 B99 FORK 3.2.1
+11 December 2026
+
+- Custom Car Loader is optional. Short and Venti become selectable only
+  when CCL has registered the corresponding tender.
+- Restored the native coal shovelling trigger at the front coal opening
+  on Short and Long. Both tender packs are now 1.0.6.
+- New single-player random spawns apply Short or Venti when the native
+  tender is ready. Reload preserves the saved tender.
+- Regular, Short and Venti tender paint follows the coupled locomotive.
+- Excluded visual post-processing volumes from tender clearance checks.
+
+
+REARRANGED S282 B99 FORK 3.2.0
+10 December 2026
+
+Changes since 3.1.2
+
+new
+
+- 6-8-6 S2 Turbine Conversion with its own metered turbine drive and
+  turbine sound, a fitted chassis, trucks, pipework and pilot on native
+  paint, and no cylinder cock control. single player only for now.
+- 4-8-8-4 Fat Fellow with a wide boiler, refitted cylinders and drivers,
+  raised air tanks and an inboard steam run.
+- wide boiler profile shared by the S2 Turbine and Fat Fellow, with domes,
+  smokebox door, headlight and side pipework seated on the wider shell.
+- the Erie 2-8-8-8-2 now runs on the larger Great Northern drivers with a
+  longer body.
+- Short (S282T Short) and Venti (S282T Long) CCL tenders, selectable per
+  layout and swapped by the comms radio, kept on reapply, with stock hatch
+  and load displays, lights and paint matched to the locomotive skin.
+- a tender supplied through the mod arrives full of water and coal;
+  changing to a smaller tender simply drops any excess.
+- optional power boost, set separately for conventional, compound and
+  simple articulated layouts: the safety valve lifts at 17.8 bar instead
+  of 15 and the firebox and steam flow rise by 20 percent, for about 20
+  percent more pull at all speeds. the boiler's damage margin before an
+  explosion is halved. the stock 2-8-2, the singles and the S2 Turbine are
+  never boosted.
+- the S2 Turbine reverser is a three-notch selector: forward, neutral and
+  reverse. a change of direction while moving or under steam goes to
+  neutral with a short on-screen note.
+- tender sweep and articulated structural tests in the mod settings.
+
+physics
+
+- compound articulateds now have full-size high-pressure cylinders and
+  low-pressure cylinders with 2.4 times their area. they start harder than
+  a stock 2-8-2 and use less steam than the simple articulateds, instead
+  of being weaker than a stock 2-8-2.
+- the Erie tender engine is now a proper low-pressure stage sharing the
+  low-pressure area with the front engine, so it adds pull instead of
+  taking steam from the front engine at speed.
+- tender engines keep their grip limit on a boosted locomotive.
+
+visual
+
+- articulated steam pipework rework, including the opened frame box, the
+  Little Boy saddle, the 2-10-10-2 high-pressure fork, compound exhaust
+  arms through the pedestal frame openings and a shorter 4-4-4-4 rear
+  manifold.
+- multiplex layouts carry the boiler on narrow trapezoid supports with a
+  slab under it, seat the air tanks and lubricator on the running boards
+  and run the steam pipe inboard.
+- air lines now join moved air reservoirs.
+- length-changed bodies keep the rear under-boiler pieces and the stepped
+  firebox side skirt with the firebox.
+- guide plates refitted on the single-driver triplexes, 0-12-0, Fat
+  Fellow, 0-6-6-0 and 0-8-8-0. the 4-12-2 rear guide plate no longer
+  clips the lead driver.
+- tender info boards sit in the stock position.
+- the S2 Turbine truck top covers and wide pivot drums now ship, and its
+  plume follows the regulator instead of staying dense from low flow.
+- lengthened bodies get a chassis plate under the cab, over the ash pan,
+  filling the gap the stock trailing axle used to hide, and the Fat
+  Fellow's firebox cradle no longer tears under the cab.
+
+fixes
+
+- steam dome and Fat Fellow headlight collisions now sit on the wide
+  boiler instead of below it.
+- info boards are placed absolutely, so repeated conversions no longer
+  stack their raise; the Fat Fellow boards follow its air tanks.
+- Car Changer body add-ons, including Cruz Loco Tweaks and S282 Extra
+  Lamps, now follow length-changed bodies and fit the wide boiler. their
+  colliders move with them and no longer block a conversion, a Loco Tweaks
+  smokebox door sits on the Fat Fellow's smokebox, and custom lamp glass
+  lights inside its housing.
+- the S2 Turbine coupling rods sit on their crank pins.
+- leading and trailing carrying wheels follow the track on curves instead
+  of running off the rail and turning the wrong way on long layouts.
+- the compound LP receiver dial now sits in its own housing.
+- ZCouplers 2.4.2 compatibility: hooks follow body changes and tender
+  swaps keep the coupling state.
+- random spawns now get the body change of their layout.
+- a missing locomotive-to-tender air hose is reconnected before conversion.
+- a Car Changer update that changes its internals no longer stops the
+  whole mod from loading.
+- radio, independent drive, Loco Ownership request spacing, Stirling
+  motion and tender paint failures now log once and fall back instead of
+  breaking or flooding the log.
+- leading and trailing carrying wheels spin at the right speed after
+  converting back to stock.
+- rod and body mesh exports refresh every session instead of reusing the
+  first export and piling up copies.
+- an Erie tender coupled rear-first runs unpowered instead of driving at
+  the wrong end.
+- lower per-frame cost for the S2 Turbine controls, curve squeal and
+  three-cylinder chuff audio.
+- multiplayer guests keep the host's spawn and delete order, so a car
+  deleted before its profile arrives no longer returns as a ghost; the
+  bridge refuses unsupported DV Multiplayer builds cleanly.
+- 0-8-0 Eight-wheel switcher name and a contradictory brake handle log
+  line.
+
+
+REARRANGED S282 B99 FORK 3.1.2
+3 December 2026
+
+Changes since 3.1.1
+
+new
+
+- long rigid wheelbases now derail more readily on tight curves and
+  diverging turnouts. with "extra curve drag and derail stress" on (the
+  default), the safe speed compared with the stock S282 is about 5 km/h
+  lower for ten-coupled layouts (including the 2-10-10-2), 10 km/h lower
+  for twelve-coupled layouts and 25 km/h lower for the 4-14-4. straight
+  track, broad curves, the stock S282, shorter articulated engines,
+  duplexes and singles are unchanged. this is a first balance: please
+  report how it plays.
+- the 4-4-4-4 can now use the optional two-axle trailing bogie frame.
+  tick it under "four-wheel trailing trucks - bogie frame options". off
+  by default.
+
+layouts without a leading truck
+
+- on the 0-8-x, 0-10-x and 0-12-0 the front cylinders move 50cm forward
+  and the drivers 25cm forward, with the motion fitted to suit. the cab
+  follows the rear axle.
+- on the 0-8-8-0 Angus, 0-6-6-0 and 0-2-2-2-0 the front cylinders move
+  50cm forward and every engine 25cm forward, keeping its size and
+  wheel spacing. the cab follows.
+- every layout without a leading truck gets the forward front steps of
+  the three-cylinder conversions: the steps move forward, the running
+  board is lengthened to meet them and the front grab rails are removed.
+- the three-cylinder option is no longer offered on the 0-8-0, 0-8-2
+  and 0-8-4, which now take this front instead. 14 layouts keep it. a
+  saved tick for an 0-8-x is ignored and the locomotive has two
+  cylinders.
+
+fixes
+
+- the external brake cylinder release handle now moves with the
+  cylinders and guides on every layout and on resized bodies. before, it
+  stayed in the stock place and could clip a driver. it moves without
+  being pressed or pulled.
+- 4-6-0 Ten-wheeler: the cylinders are back at the stock position, as
+  on the 4-6-2, with the motion fitted to them and the stock steps and
+  rails. before, they sat too far forward and too large. the rear lead
+  axle moves 15cm forward towards the cylinders.
+- high-speed 2-8-x and the 2-2-2/4-2-2 singles: the raised air tanks are
+  turned a quarter turn so that their stand-offs point into the boiler
+  instead of up into the air. the number plates stay on the outward
+  face.
+- 2-2-2 Super Single and 4-2-2 Stirling Single: the valve gear is
+  refitted so it no longer clips the cylinders or itself in motion.
+- 4-2-2 Stirling Single: the front lead axle sits under its spring and
+  axle box again, and the lead bogie's springs and axle boxes are
+  centred over their axles.
+
+known issues
+
+- on layouts without a leading truck the pilot platform may clip the
+  moved front steps.
+- some multiplex layouts are reported to be missing exhaust chuffs.
+  please report which layouts.
+- multiplayer has not been tested with three-cylinder conversions, the
+  trailing bogie frame, the 4-0-4 powered tender or the long-rigid
+  derailment change.
+
+REARRANGED S282 B99 FORK 3.1.1
+2 December 2026
+
+Changes since 3.1.0
+
+- the 4-0-4 Drivers not found can now take the powered tender. tick it
+  in the powered tender list and reapply. the tender is then its only
+  drive.
+- the 4-0-4's locomotive engine, which has no wheels to drive, no
+  longer uses steam or chuffs when the regulator is open.
+- 2-12-0 and 2-12-2 three-cylinder conversions: the air compressor
+  moves forward, and up onto the pilot plate, clear of the conjugated
+  valve gear it was clipping through. its pipes, valve and label move
+  with it.
+
+known issues
+
+- some multiplex layouts are reported to be missing exhaust chuffs.
+  please report which layouts.
+- multiplayer has not been tested with three-cylinder conversions, the
+  trailing bogie frame or the 4-0-4 powered tender.
+
+REARRANGED S282 B99 FORK 3.1.0
+2 December 2026
+
+Changes since 3.0.3
+
+new
+
+- added the 2-8-8-2 Simple Simon (radio ID 55), an articulated
+  locomotive with two simple engines (no compounding). the powered
+  tender option is available on it.
+- three-cylinder conversions are no longer a test option. they can now
+  be fitted to 17 layouts: every 0-8-x, 2-8-x, high-speed 2-8-x and
+  4-8-x from the 0-8-0 to the 4-8-4, plus the 2-10-0, 2-10-2, 2-10-4,
+  2-12-0 and 2-12-2. each layout is ticked separately in the settings
+  and all are off by default. the 2-6-x is left out because its driving
+  axle sits too far forward for an inside cylinder.
+- added an optional two-axle trailing bogie frame, from the 4-6-6-4
+  Little Boy, for the four-wheel trailing truck on the 4-4-4, 4-6-4,
+  0-8-4, 2-8-4, high-speed 2-8-4, 4-8-4, 0-10-4, 2-10-4 and 4-10-4.
+  it changes the frame's look only: axles, wheels and physics are the
+  same. off by default.
+
+three-cylinder conversions
+
+- the inside cylinder is driven by Gresley conjugated valve gear. its
+  fulcrum bracket stands on the pilot plate, and the inside valve
+  spindle runs from a universal joint on the equal lever into the
+  centre of the cylinder's front cover, at the cylinder's own angle, on
+  every layout. on the high-speed 2-8-x the gear sits 20cm further
+  forward and the outside spindle extensions are lengthened to suit.
+- the inside cylinder bay is detailed: rear gussets and a bottom plate,
+  a front crossmember with brackets, drain cocks with jets angled
+  forward and down, live steam and exhaust pipes up to the smokebox,
+  relief valves, a lubricator atomiser and oil pipe, and the drain
+  cock rod.
+- the front of the frame is opened to show the inside cylinder. the
+  boiler support plate, the pilot-deck gear chest and its lid, and the
+  front grab rails are removed, and their collisions go with them. the
+  front steps move forward clear of the levers, and the running board
+  is lengthened to meet them. on the high-speed 2-8-x the running
+  boards, front steps and grab rails are removed instead.
+- the inside cylinder parts now follow the ambient lighting with the
+  rest of the locomotive. before, they could lag behind it or not
+  update at all.
+- pins, nuts, washers and bosses on the gear no longer disappear when
+  seen from some angles.
+- power: all three cylinders together keep the stock total piston area,
+  but each cylinder takes its own steam beat (six per turn). this gives
+  more pull at speed and at short cutoff than two cylinders.
+
+fixes
+
+- fixed the generator (dynamo) switch flipping, twitching or refusing
+  to switch off after a conversion while it was on. this was the known
+  issue on the 2-4-4-2 and 4-4-4-4, and on some other layouts too.
+- fixed the air compressor valve flickering after an arrangement
+  change. it now moves with its joint in the same way as the generator
+  switch.
+- 2-2-2 Super Single and 4-2-2 Stirling Single: the front vertical grab
+  rails are removed, along with their collisions.
+- 2-2-2 Super Single: a replaced (lamp-kit) headlight glass no longer
+  stops the conversion.
+- Info.json now links the Nexus page, so DVModManager can check for
+  updates.
+
+known issues
+
+- some multiplex layouts are reported to be missing exhaust chuffs.
+  please report which layouts.
+- three-cylinder conversions and the trailing bogie frame passed the
+  full stationary structural test. multiplayer has not been tested
+  with them yet.
+
+REARRANGED S282 B99 FORK 3.0.3
+1 December 2026
+
+Changes since 3.0.2
+
+- fixed falling through the cab floor, or being pushed out of the cab,
+  on a converted locomotive when ZCouplers' "Toggle Buffers Visuals" is
+  off. that setting switches the S282 over to its older walkable
+  colliders.
+- the S282's older walkable colliders ([walkable]/[old]) now move and
+  stretch with a converted body. the cab group slides with the cab, and
+  the other boxes and capsules stretch across a body cut or move with
+  their part of the body. the cylinder pieces stay with the arrangement
+  code that already moves them.
+- fixed returning a converted locomotive to stock failing with
+  "Borrowed source mesh was not restored". the mod now falls back to the
+  exact stock walkable mesh when the game won't rebind its own.
+- body mesh exports are refreshed each session and checked against the
+  native mesh before use.
+- fixed the injector raising boiler pressure on the compound layouts
+  (Erie, Angus, Great Northern, the Mallets and the 0-6-6-0). the injector
+  feedwater is back to stock temperature, so it cools the boiler again.
+- added the steam-chest admission sound for the rear, middle and Erie
+  tender engines. before, only the front engine made it.
+- made the oil cup lids easier to click on the articulated layouts.
+  invisible running-gear guards no longer block the click.
+
+known issues
+
+- on the 2-4-4-2 and 4-4-4-4 the dynamo may not switch off, or may
+  flicker under acceleration. relogging clears it.
+- some multiplex layouts are reported to be missing exhaust chuffs.
+  please report which layouts.
+
+REARRANGED S282 B99 FORK 3.0.2
+28 November 2026
+
+Changes since 3.0.1
+
+- added the 4-2-2 Stirling Single, using the Super Single's bodywork,
+  large driver, motion and suspension with a four-wheel leading bogie.
+- moved the second lead axle on the 4-2-2 back 1.1m. the front axle,
+  driver, trailing axle and the rest of the locomotive stay where they were.
+- added copies of the lead leaf springs, axleboxes and hangers above the
+  second lead axle on both sides.
+- fixed those copied springs floating forward, sideways or above the axle
+  when the locomotive is facing a different direction or sitting on a slope.
+- moved the lead axle and its supports back 15cm on all three high-speed
+  2-8-x variants: the Consolidation, Mikado and Berkshire.
+- added an optional three-cylinder setup for the normal and high-speed
+  2-8-2 Mikados, with an inside cylinder, Gresley conjugated valve gear,
+  120-degree crank spacing and six-beat chuffs. the outside cylinders are
+  smaller to keep the same total piston area. this option is still experimental.
+- made the three-cylinder option selectable separately for each Mikado
+  in the UMM settings. uncheck it and reapply to go back to two cylinders.
+- added the inside-cylinder and valve-gear details in the native rod and
+  casing finishes.
+- fixed the cranks stepping by 30 degrees during repeated arrangement changes.
+- updated the structural test to check the selected cylinder setup and
+  return to a proper stock two-cylinder locomotive afterwards.
+- corrected the independent-engine settling check so small drivers use
+  the same stopped-speed tolerance as the normal conversion check.
+- fixed a shutdown error caused by refreshing gadget colliders after
+  they had already been destroyed.
+
+the earlier "borrowed source mesh" conversion refusal is still unresolved,
+so please don't take the settling change as a confirmed fix for that one.
