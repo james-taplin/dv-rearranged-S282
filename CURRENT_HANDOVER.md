@@ -1,3 +1,12 @@
+## 19 December 2026 - Short and Venti tenders could not be serviced (source fixed; tender bundles built; not packaged, installed or published)
+
+Player report on 3.3.2: neither water nor coal service stations register the Venti tender, spawned or not.
+
+- Cause: PitStop.OnTriggerEnter ignores any collider not tagged MainTriggerCollider. The stock LocoS282B collision box has the tag. CCL cars get it from CCL's ServiceCollider component, which both tender packs have always lacked. The 3.3.2 folder change did not cause it: its bundles are byte-identical to 3.2.2's.
+- Fix: ExtendedTenderBuild.cs adds ServiceCollider to the [collision] box and refuses to export without it. Packs are 1.0.8. Object dumps of old and new bundles differ only by that component.
+- Checks: new TenderVariants/Extended/check_service.py fails on 1.0.7 and passes on both 1.0.8 bundles; check_shovel.py and the broader serialized tender checks pass.
+- Bundles: build/tender-service-1.0.8/ccl (Venti 90ecc359, Short a432a612). Filling water and coal in game is not yet tested.
+
 ## 18 December 2026 - 3.3.2: one-folder package so UMM updates keep the Venti tender (committed; built; packaged; not pushed or published)
 
 Report (logs from James's B:\Steam install): Venti greyed out, CCL "car ID already ingame" for RearrangedS282_ShortenedTender.

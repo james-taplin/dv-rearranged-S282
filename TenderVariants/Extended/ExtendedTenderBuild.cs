@@ -86,7 +86,7 @@ public static class ExtendedTenderBuild
         var type = AssetDatabase.LoadAssetAtPath<CustomCarType>($"{folder}/{id}_cartype.asset");
         var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{id}_livery.asset");
         var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{id}_pack.asset");
-        pack.Version = "1.0.7";
+        pack.Version = "1.0.8";
         EditorUtility.SetDirty(pack);
         type.wheelRadius = geometry.radius;
         type.mass = geometry.shortened ? 22000f : 31000f;
@@ -269,7 +269,11 @@ public static class ExtendedTenderBuild
             var size = Vec(box.size);
             if (!(size.x > 0f && size.y > 0f && size.z > 0f))
                 throw new InvalidOperationException($"Non-positive {box.name} box size: {size}.");
-            Child(groups.Find($"[{box.name}]"), box.name, Vec(box.center)).gameObject.AddComponent<BoxCollider>().size = size;
+            var target = Child(groups.Find($"[{box.name}]"), box.name, Vec(box.center)).gameObject;
+            target.AddComponent<BoxCollider>().size = size;
+            // Service stations only detect colliders tagged MainTriggerCollider, as on
+            // the stock tender. CCL's component applies that game tag at spawn.
+            if (box.name == "collision") target.AddComponent<ServiceCollider>();
         }
         foreach (var part in meshes.Where(p => p.Key.group == "contact"))
             Child(groups.Find($"[{part.Key.name}]"), part.Key.name, Vector3.zero).gameObject
@@ -515,6 +519,9 @@ public static class ExtendedTenderBuild
                 axles.Select(a => a.localPosition.z).Distinct().Count() != spec.AxlesPerBogie)
                 throw new InvalidDataException(name + " does not match the specified wheelsets.");
         }
+        var service = root.GetComponentsInChildren<ServiceCollider>(true);
+        if (service.Length != 1 || service[0].transform.parent != root.transform.Find("[colliders]/[collision]"))
+            throw new InvalidOperationException("The tender needs one ServiceCollider on its collision box to be seen by service stations.");
         var water = root.transform.Find("[sim]/water").GetComponent<ResourceContainerProxy>();
         var coal = root.transform.Find("[sim]/coal").GetComponent<ResourceContainerProxy>();
         if (water.capacity != spec.WaterCapacity || water.defaultValue != spec.WaterCapacity ||

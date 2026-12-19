@@ -36,6 +36,10 @@ coal opening. The physical trigger uses layer 12 and its coincident child
 uses layer 22 for desktop aiming. Both belong to the same item-use target.
 The body cuts are behind that opening.
 
+In 1.0.8 the collision box of both tenders carries CCL's `ServiceCollider`.
+Service stations cannot detect the tender without it. Run
+`check_service.py <long ccl_bundle> <short ccl_bundle>` on every export.
+
 ## Local authoring and export
 
 1. Use an isolated Unity 2019.4.40f1 project with CCL Car Creator 3.1.9, the
