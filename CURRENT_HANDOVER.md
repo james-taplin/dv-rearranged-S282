@@ -1,3 +1,28 @@
+## 28 December 2026 - 3.3.4 open: saves on very large maps, and a failed loco no longer costs the save (committed; built; not packaged, installed, pushed or published)
+
+3.3.4 stays open for more commits (James). README, repository.json and release-copy still describe 3.3.3 and are updated when it is packaged.
+
+Player report: every car was deleted on resuming a save on a 67.6 km Mapify map. The log is from 3.3.3, not 3.3.0. The second S282 (L-035) failed with "Coupler anchors do not match the requested body-length change", and our load handler then deleted all cars.
+
+- Cause: BodyLengthDimensions measured the coupler distance from world positions with a 1 mm tolerance. DV creates saved cars at raw map coordinates (player at 57018, 202, 38085) before WorldMover.ForceMove, where float positions round to 4-8 mm. Nothing was wrong with the loco, its length or the map. The stock map is mostly spared because its coordinates stay under about 16 km (0.14% of simulated poses at the far corner).
+- Fix: the distance uses the anchors' local positions. DV's own cached length is still measured in world space, so the baseline check allows 20 mm (smallest body change: 109 mm). Physical and Presentation matrices use RelativePose for the same reason.
+- James: a failing loco must not be deleted but reset to the native 2-8-2 and native tender. BodyLengthNativeReset undoes body, boiler, mass, gadgets and moved bogie pivots of that loco only; saved pressure and water are kept. Everything else loads as saved. A Short or Venti tender is exchanged for the native one once it is ready.
+- The loco (or, if its front is coupled, the cars behind) is moved to close the coupling gap left by the old body length.
+- The save file is copied to rearranged_failed_load_*.bak whenever a loco is reset, and the log names the loco and reason.
+- Limits: the Short/Venti tender is kept, with a log warning, in multiplayer or when it cannot be exchanged within 30 s (for example cars behind it). If a body cannot be taken off, the loco keeps it. A failure of DV's own load still clears the cars, as before. Unique-car recall and multiplayer replicas still refuse a bad body and delete nothing.
+- The player's save: our handler had already copied it beside the original as rearranged_failed_load_20261229-050138_N.bak. That copy should load on 3.3.4; it has not been tried.
+
+Checks (core 80D3512C, 0 warnings, build/3.3.4/release-candidate; items marked * ran on A4EA6AD2, which differs only in one log message):
+
+- New Validate.BodyRecipes.ps1 -LongMapOnly*: three positions up to 66 km, then all 56 body recipes twice at the player's position. 3.3.3 restores 64 of 112; the fix restores 112 of 112, contacts within 0.002 mm of the same restore at the origin.
+- BodyRestore 2,276, LocoOwnershipLifecycle 1,149 in both orders, SpawnOwnership* 125, all with new reset cases (ownership, price, pressure and water kept; neighbours keep their bodies). BodyRecipes default* 926,288, including seating a reset loco.
+- BodyDimensions 221, -TenderOnly 5,334, -ContactFramesOnly* 5,562, MultiplayerPhysical 103, and the other offline suites* pass. Stirling native fit* passes.
+- Failing, and identical on 3.3.3: -TransitionsOnly and -LegacyWalkableOnly, both at layout 57 after every earlier layout passes, and Run.DrivenSprings.ps1 (null reference in its own probe). Not investigated. LocoOwnershipTeleport (6 cases) tests only LO's own code, as noted earlier.
+- Run.DrivenSprings.ps1 and Run.NativeFit.ps1 were missing probe files in their compile lists; added.
+- Not tested in game: a real load on a large map, and the reset with its tender exchange.
+
+Draft player text: "Fixed every car being deleted when resuming a save on very large custom maps. If one S282 cannot be restored, only that locomotive now returns to the standard 2-8-2 and tender; everything else loads normally."
+
 ## 19 December 2026 - 3.3.3 rebuilt: Stirling firebox closed (committed; built; packaged; installed; not pushed or published)
 
 James confirmed Short and Venti servicing in game, then reported that the 4-2-2 firebox still shows the fire bed and inner surfaces through both sides. f073da27 was in the build, with two faults:

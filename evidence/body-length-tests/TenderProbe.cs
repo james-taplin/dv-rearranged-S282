@@ -36,14 +36,19 @@ public static partial class BodyRecipeProbe
         car.couplers=new[]{front.gameObject.AddComponent<Coupler>(),rear.gameObject.AddComponent<Coupler>()};
         for(int i=0;i<2;i++){car.couplers[i].train=car;car.couplers[i].isFrontCoupler=i==0;}
         Set(car,"_bounds",new Bounds(Vector3.up*2,new Vector3(3,3,10)));
+        FitBogies(car,track);
+        Brakes(car);return car;
+    }
+    static void FitBogies(TrainCar car,RailTrack track)
+    {
+        float z=car.transform.position.z;
         foreach(bool isFront in new[]{true,false})
         {
-            var root=Child(go.transform,isFront?"Axle_F":"Axle_R");root.localPosition=Vector3.forward*(isFront?3:-3);
+            var root=Child(car.transform,isFront?"Axle_F":"Axle_R");root.localPosition=Vector3.forward*(isFront?3:-3);
             var b=root.gameObject.AddComponent<Bogie>();b.rb=root.gameObject.AddComponent<Rigidbody>();b.rb.isKinematic=true;
             b.isFrontBogie=isFront;b.fullyInitialized=true;b.traveller=new PointSetTraveller(track.GetKinkedPointSet());b.traveller.MoveToSpan(z+(isFront?3:-3)+100);
             b.track=track;Set(b,"_car",car);Set(b,"bogiesOnTrack",new HashSet<Bogie>{b});
         }
-        Brakes(car);return car;
     }
     static void CheckInspectionPivots()
     {
@@ -588,6 +593,27 @@ public static partial class BodyRecipeProbe
             Check(!(bool)Get(again,"Moved")&&Get(again,"Skipped")==null,"Seated coupling is left alone: "+id);
             UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);
             UnityEngine.Object.Destroy(tender.gameObject);UnityEngine.Object.Destroy(wagon.gameObject);
+            yield return null;
+        }
+        // Reset to native (28 Dec 2026): the loco is stock again, its tender still stands where the
+        // converted body left it. The loco moves to its tender when
+        // its front is free; a loco with a saved front coupling stays and the tender comes to it.
+        foreach(var (offset,frontHeld) in new[]{(1.75f,false),(-1.7f,false),(4.2f,false),(-5.6f,false),(1.75f,true),(-1.7f,true)})
+        {
+            var loco=Rig(template);var rear=loco.rearCoupler;float gap=.2f+offset;string label=offset+" m, front held="+frontHeld;
+            FitBogies(loco,track);
+            float jointZ=(rear.transform.position-rear.transform.forward*.1f).z;
+            var tender=Tender(track,jointZ-gap-4.9f);
+            foreach(var c in new[]{tender.frontCoupler,tender.rearCoupler}){var p=c.transform.position;p.x=rear.transform.position.x;p.y=rear.transform.position.y;c.transform.position=p;}
+            Near(SeatGap(rear,tender.frontCoupler),gap,"Reset loco's saved gap reproduced: "+label);
+            int parked=(int)ChainCouplerInteraction.State.Parked;
+            Func<TrainCar,bool,int?> saved=(c,front)=>c==loco?(front&&!frontHeld?parked:tight):parked;
+            float locoZ=loco.transform.position.z,tenderZ=tender.transform.position.z;
+            Call("BodyLengthLoadSeating","Seat",loco,saved,new List<TrainCar>{loco,tender},offset);
+            float locoMoved=loco.transform.position.z-locoZ,tenderMoved=tender.transform.position.z-tenderZ;
+            Near(SeatGap(rear,tender.frontCoupler),.2f,"Reset loco and tender at the native tight distance: "+label+" loco moved "+locoMoved+", tender moved "+tenderMoved);
+            Near(frontHeld?locoMoved:tenderMoved,0f,(frontHeld?"Loco with a saved front coupling":"Tender behind a free loco")+" stays: "+label);
+            UnityEngine.Object.Destroy(loco.interior.gameObject);UnityEngine.Object.Destroy(loco.gameObject);UnityEngine.Object.Destroy(tender.gameObject);
             yield return null;
         }
         {

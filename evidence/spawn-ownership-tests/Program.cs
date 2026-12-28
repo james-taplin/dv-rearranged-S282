@@ -22,6 +22,7 @@ static class Program {
     public static void Main(string[] args) {
         StockTruckOwnership();
         RandomTenderSelection();
+        NativeReset();
         foreach(string kind in new[]{"generic heavy","custom steam","copied stock ID","demonstrator livery","missing livery","missing logic"}) {
             var car=Car();
             if(kind=="generic heavy")car.carLivery=new(){id="LocoSteamHeavy"};
@@ -187,6 +188,45 @@ static class Program {
         MultiplayerSync.InSession=false;
         BodyPhysicsProfile.LayoutWithBodyChange=null;
         RearrangedS282.Main.settings=previous;
+    }
+    // James, 28 Dec 2026: a saved loco whose body cannot be restored loads as the native 2-8-2 with the native tender.
+    static void NativeReset()
+    {
+        (TrainCar Car,WheelRearranger Gear,System.Collections.IEnumerator Routine) Load(string tender)
+        {
+            var car=Car();var gear=car.gameObject.AddComponent<WheelRearranger>();
+            if(tender!=null){var other=new GameObject().AddComponent<TrainCar>();other.carLivery=new(){id=tender};car.rearCoupler.coupledTo=new Coupler{train=other};}
+            BodyLengthLoad.Native.Add(car);Hook("LoadingCarState","Postfix",car,Data());BodyLengthLoad.Native.Clear();
+            var routine=car.GetComponent<ConventionalSpawn>().Started.Single().Routine;routine.MoveNext();routine.MoveNext();
+            return (car,gear,routine);
+        }
+        bool Finished(TrainCar car){var s=State(car.GetComponent<ConventionalSpawn>());return s.PendingId==null&&s.AppliedId==10&&!s.NativeReset;}
+        foreach(string livery in new[]{BodyLengthTender.ShortLivery,BodyLengthTender.LongLivery})
+        {
+            BodyLengthTender.NotReady="tender still settling";
+            var (car,gear,routine)=Load(livery);
+            Check(gear.NativeTenderSwaps==0&&!Finished(car),"Reset loco waits for its tender: "+livery);
+            BodyLengthTender.NotReady=null;routine.MoveNext();
+            Check(gear.NativeTenderSwaps==1&&gear.Applied==0&&Finished(car),"Reset loco takes the native tender and no arrangement: "+livery);
+            Check((int)Save(car)[ConventionalArrangementState.SaveKey]["arrangement"]==10,"Reset loco saves as the 2-8-2: "+livery);
+        }
+        foreach(string livery in new[]{"LocoS282B","CCL_OtherTender",null})
+        {
+            var (car,gear,_)=Load(livery);
+            Check(gear.NativeTenderSwaps==0&&gear.BodyTransactions.Count==0&&Finished(car),"Any other tender is left alone: "+(livery??"none"));
+        }
+        BodyLengthTender.NotReady="cars behind the tender";
+        {
+            var (car,gear,routine)=Load(BodyLengthTender.ShortLivery);
+            Time.realtimeSinceStartup+=31;routine.MoveNext();
+            Check(gear.NativeTenderSwaps==0&&Finished(car),"A tender that never becomes free is kept after the wait");
+        }
+        BodyLengthTender.NotReady=null;MultiplayerSync.InSession=true;
+        {
+            var (car,gear,_)=Load(BodyLengthTender.LongLivery);
+            Check(gear.NativeTenderSwaps==0&&Finished(car),"Multiplayer host keeps the tender vehicle");
+        }
+        MultiplayerSync.InSession=false;
     }
     static void StockTruckOwnership()
     {

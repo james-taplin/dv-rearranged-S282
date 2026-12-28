@@ -12,11 +12,14 @@ namespace RearrangedS282
         private bool? restorePoweredTender;
         private BodyLengthLayout BodyLayout => loco?.GetComponent<BodyLengthRestoration>()?.Layout;
         internal bool TrySwitchBodyLength(int id, bool selectTender = false) => ApplyBodyLength(id, selectTender);
+        // The native 2-8-2 and native tender whatever the settings say.
+        internal bool TrySwitchNativeTender() => ApplyBodyLength((int)WheelArrangementType.s282, true, true);
         internal bool TrySwitchRadioArrangement(int id) => ApplyBodyLength(id, true);
 
-        private bool ApplyBodyLength(int id, bool selectTender)
+        private bool ApplyBodyLength(int id, bool selectTender, bool nativeTender = false)
         {
             requestBodyLength=true;
+            if(nativeTender)restorePoweredTender=false;
             BodyLengthTender tender=null;
             TenderReplacement replacement=null;
             BodyBoilerPhysics.Change physics=null;
@@ -48,6 +51,7 @@ namespace RearrangedS282
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
                     if(Stage2RuntimeChecks.Running&&structuralTenderChoice.HasValue)choice=structuralTenderChoice.Value;
 #endif
+                    if(nativeTender)choice=Settings.TenderChoice.Regular;
                     replacement=TenderReplacement.Prepare(car,choice,tender,delta);
                 }
                 BodyMassPhysics.For(car).Enable();

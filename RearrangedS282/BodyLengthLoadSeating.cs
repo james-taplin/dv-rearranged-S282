@@ -56,14 +56,39 @@ namespace RearrangedS282
             }
         }
 
+        // Locomotives reset to the native 2-8-2: the saved tender stands `offset` further back (+) or
+        // nearer (-) than a native coupling, up to several metres. Move the locomotive to it when its
+        // front is free, otherwise the group behind.
+        internal static void SeatNative(IDictionary<TrainCar, float> reset, Func<TrainCar, bool, int?> savedState)
+        {
+            if (reset.Count == 0) return;
+            try
+            {
+                var cars = UnityEngine.Object.FindObjectsOfType<TrainCar>();
+                foreach (var entry in reset)
+                    try
+                    {
+                        var loco = entry.Key;
+                        var result = Seat(loco, savedState, cars, entry.Value);
+                        if (result.Moved) Main.Logger.Log($"{loco.ID} reset to native: coupling re-seated, gap {result.Gap:F3} m, {(result.Cars == 0 ? "locomotive" : result.Cars + " car(s) behind")} moved {result.Shift:F3} m along track.");
+                        else if (result.Skipped != null) Main.Logger.Warning($"{loco.ID} reset to native: its coupling was left to native restoration: {result.Skipped}");
+                    }
+                    catch (Exception ex) { Main.Logger.LogException("Seating failed for a locomotive reset to native; it was returned to its saved place", ex); }
+            }
+            catch (Exception ex) { Main.Logger.LogException("Seating the locomotives reset to native failed", ex); }
+        }
+
         internal static Result Seat(TrainCar loco, Func<TrainCar, bool, int?> savedState, IList<TrainCar> cars)
+            => Seat(loco, savedState, cars, 0f);
+
+        private static Result Seat(TrainCar loco, Func<TrainCar, bool, int?> savedState, IList<TrainCar> cars, float offset)
         {
             var result = new Result();
             var coupler = loco.rearCoupler;
             if (coupler == null) return result;
             bool holdsChain = Attached(savedState(loco, false));
             if (coupler.IsCoupled()) { if (holdsChain) result.Skipped = "already coupled"; return result; }
-            var partner = Link(coupler, savedState, cars, true, out float gap, out int chain);
+            var partner = Link(coupler, savedState, cars, true, out float gap, out int chain, offset);
             if (partner == null)
             {
                 if (holdsChain) result.Skipped = "no saved partner coupler found within " + SearchAlong + " m";
@@ -73,6 +98,18 @@ namespace RearrangedS282
             float shift = Target(chain) - gap;
             if (Mathf.Abs(shift) <= Tolerance) return result;
             var outward = coupler.transform.forward;
+            if (offset != 0f && !loco.frontCoupler.IsCoupled() && !Attached(savedState(loco, true)) &&
+                Link(loco.frontCoupler, savedState, cars, true, out _, out _) == null)
+            {
+                var own = PlanCar(loco, outward, -shift, out _);
+                if (own != null && !Blocked(own, new HashSet<TrainCar> { loco, partner.train }))
+                {
+                    try { Apply(own); } catch { Revert(own); Physics.SyncTransforms(); throw; }
+                    Physics.SyncTransforms();
+                    result.Moved = true; result.Shift = -shift;
+                    return result;
+                }
+            }
             var group = Group(loco, partner, savedState, cars);
             if (group == null) { result.Skipped = "saved coupled group is ambiguous or too long"; return result; }
             var plans = new List<CarPlan>();
@@ -111,7 +148,7 @@ namespace RearrangedS282
         // chain is that saved state. seating=true allows a stale (length-changed)
         // gap anywhere in the window; otherwise the gap must match the chain.
         private static Coupler Link(Coupler from, Func<TrainCar, bool, int?> savedState, IList<TrainCar> cars,
-            bool seating, out float gap, out int chain)
+            bool seating, out float gap, out int chain, float offset = 0f)
         {
             gap = 0f; chain = 0; Coupler best = null; float bestScore = float.MaxValue;
             int? own = savedState(from.train, from == from.train.frontCoupler);
@@ -127,8 +164,8 @@ namespace RearrangedS282
                     if (held == null) continue;
                     if (Vector3.Dot(c.transform.forward, outward) > -.8f) continue; // must face us
                     var d = JointPoint(c) - a; float s = Vector3.Dot(d, outward);
-                    if (Mathf.Abs(s) > SearchAlong || (d - outward * s).magnitude > SearchLateral) continue;
-                    float score = Mathf.Abs(s - Target(held.Value));
+                    if (Mathf.Abs(s - offset) > SearchAlong || (d - outward * s).magnitude > SearchLateral) continue;
+                    float score = Mathf.Abs(s - offset - Target(held.Value));
                     if (!seating && score > ChainTolerance) continue;
                     if (score < bestScore) { bestScore = score; best = c; gap = s; chain = held.Value; }
                 }

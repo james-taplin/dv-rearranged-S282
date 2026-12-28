@@ -71,13 +71,23 @@ namespace RearrangedS282
             return state?.PendingId??(int)(candidate.GetComponent<WheelRearranger>()?.currentWA??WheelArrangementType.s282);
         }
 
+        internal static void SelectNative(TrainCar candidate)
+        {
+            if (MultiplayerSync.DeferAutomatic(candidate)) return;
+            var owner = For(candidate);
+            if (owner == null) return;
+            owner.CancelPending();
+            owner.state.SelectNativeReset();
+            owner.StartPending();
+        }
+
         private void StartPending()
         {
             if (MultiplayerSync.DeferAutomatic(car)) { CancelPending(); return; }
             if (!IsS282(car)) return;
             // Newly instantiated/native-pooled stock needs no geometry or sim
             // edit, even if loaded with its regulator open or while derailed.
-            if (state.PendingId == (int)WheelArrangementType.s282 && !state.ManagedStockOverride && !WantsSpawnTender((int)WheelArrangementType.s282) &&
+            if (state.PendingId == (int)WheelArrangementType.s282 && !state.NativeReset && !state.ManagedStockOverride && !WantsSpawnTender((int)WheelArrangementType.s282) &&
                 !(Main.settings?.PoweredTenderEnabled((int)WheelArrangementType.s282) ?? false) && car != null &&
                 car.GetComponent<BodyLengthRestoration>()?.Committed!=true &&
                 (car.GetComponent<WheelRearranger>() == null || car.GetComponent<WheelRearranger>().currentWA == WheelArrangementType.s282))
@@ -122,6 +132,27 @@ namespace RearrangedS282
                 {
                     int id = state.PendingId.Value;
                     var rearranger = car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>();
+                    if (state.NativeReset)
+                    {
+                        // Already a native 2-8-2; only a Short or Venti tender is left to exchange.
+                        string tender = car.rearCoupler?.coupledTo?.train?.carLivery?.id;
+                        if (tender is BodyLengthTender.ShortLivery or BodyLengthTender.LongLivery)
+                        {
+                            string notReady = MultiplayerSync.InSession ? "swapping the tender vehicle requires single player" : BodyLengthTender.SpawnReadiness(car);
+                            if (float.IsNaN(bodyWaitStarted)) bodyWaitStarted = Time.realtimeSinceStartup;
+                            if (notReady != null && !MultiplayerSync.InSession && Time.realtimeSinceStartup - bodyWaitStarted < BodyWaitSeconds)
+                            {
+                                yield return new WaitForSecondsRealtime(.5f);
+                                continue;
+                            }
+                            if (notReady == null && rearranger.TrySwitchNativeTender())
+                                Main.Logger.Log($"{car.ID}: the native tender was fitted after its reset to the native 2-8-2.");
+                            else
+                                Main.Logger.Warning($"{car.ID}: reset to the native 2-8-2 but its {(tender == BodyLengthTender.ShortLivery ? "Short" : "Venti")} tender was kept ({notReady ?? rearranger.LastConventionalError}). Select 2-8-2 with the radio to fit the native tender.");
+                        }
+                        state.RecordApplied(id);
+                        break;
+                    }
                     // The native save restores its own tender. Only newly randomized
                     // locomotives apply the current setting to a different tender vehicle.
                     var body = car.GetComponent<BodyLengthRestoration>();
@@ -276,12 +307,13 @@ namespace RearrangedS282
         {
             [HarmonyPriority(Priority.First)]
             private static void Prefix(TrainCar spawnedCar,JObject simCarState)
-            {var data=simCarState?[ConventionalArrangementState.SaveKey] as JObject;BodyBoilerPhysics.RestoreBeforeNative(spawnedCar,data);BodyMassPhysics.RestoreSelection(spawnedCar,data);}
+            {BodyLengthLoad.RestoreProfiles(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject);}
             private static void Postfix(TrainCar spawnedCar, JObject simCarState)
             {
                 // Synchronous physical stage: no coroutine, sim, bogie or LMS
-                // readiness dependency. A batch failure prevents all connections.
+                // readiness dependency. In a world load a failure resets this car only.
                 if(!BodyLengthLoad.RestoreEarly(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject))return;
+                if (BodyLengthLoad.IsNative(spawnedCar)) { SelectNative(spawnedCar); return; }
                 if (MultiplayerSync.DeferAutomatic(spawnedCar)) return;
                 var owner = For(spawnedCar);
                 if (owner == null) return;

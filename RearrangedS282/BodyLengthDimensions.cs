@@ -16,6 +16,10 @@ namespace RearrangedS282
         private static readonly FieldInfo DistanceCache = AccessTools.Field(typeof(TrainCar), "_interCouplerDistance");
         private static readonly FieldInfo BoundsCache = AccessTools.Field(typeof(TrainCar), "_bounds");
         private static readonly FieldInfo LogicLength = AccessTools.Field(typeof(Car), nameof(Car.length));
+        // DV measures a car's length once, in world space, where it is created. Saved cars are created
+        // before WorldMover.ForceMove, at raw map coordinates, so on a 67.6 km map that native value is
+        // up to ~9 mm out (player report, 28 Dec 2026). The smallest body change is 109 mm.
+        private const float NativeRoundingM = .02f;
         private readonly TrainCar car;
         private readonly Car logic;
         private readonly string guid;
@@ -41,8 +45,8 @@ namespace RearrangedS282
             originalFrontAnchor = car.FrontCouplerAnchor.localPosition;
             originalRearAnchor = car.RearCouplerAnchor.localPosition;
             if (!FinitePositive(originalLogicLength)) throw new InvalidOperationException("The native logic-car length is invalid.");
-            if (Mathf.Abs(originalLogicLength - OriginalAnchorDistanceM) > .001f ||
-                originalCache != 0f && (!FinitePositive(originalCache) || Mathf.Abs(originalCache - OriginalAnchorDistanceM) > .001f))
+            if (Mathf.Abs(originalLogicLength - OriginalAnchorDistanceM) > NativeRoundingM ||
+                originalCache != 0f && (!FinitePositive(originalCache) || Mathf.Abs(originalCache - OriginalAnchorDistanceM) > NativeRoundingM))
                 throw new InvalidOperationException("Restore a consistent native coupling baseline before capturing body dimensions.");
         }
 
@@ -186,7 +190,9 @@ namespace RearrangedS282
         {
             if (car.FrontCouplerAnchor == null || car.RearCouplerAnchor == null)
                 throw new InvalidOperationException("Both native coupler anchors are required.");
-            float distance = Vector3.Distance(car.FrontCouplerAnchor.position, car.RearCouplerAnchor.position);
+            // Both anchors are direct children of the unscaled car (TrainCar finds them by name). World
+            // positions round to several mm far from the origin and refused correct bodies there.
+            float distance = Vector3.Distance(car.FrontCouplerAnchor.localPosition, car.RearCouplerAnchor.localPosition);
             if (!FinitePositive(distance)) throw new InvalidOperationException("Native coupler anchors have invalid separation.");
             return distance;
         }

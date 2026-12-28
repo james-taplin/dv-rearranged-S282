@@ -374,7 +374,7 @@ public static partial class BodyRestoreProbe
         var live=world.Values.First(c=>c.carType==TrainCarType.LocoSteamHeavy);string guid=live.CarGUID;
         var tender=world.Values.First(c=>c.carType==TrainCarType.Tender);string tenderGuid=tender.CarGUID;
         var pairA=CurrentData(live,wanted[guid]);var pairB=CurrentData(tender,wanted[tenderGuid]);var metadata=Metadata();
-        foreach(string mode in new[]{"null-control","missing-track-hash","missing-car-list","track-hash-mismatch","physical-preflight","ownership-prefix-exception"})
+        foreach(string mode in new[]{"null-control","missing-track-hash","missing-car-list","track-hash-mismatch","ownership-prefix-exception"})
         {
             Check(LoadOwned(Save(pairA,pairB),metadata),"Fresh owned pair before rejected load: "+mode);ValidateOwnership();
             var oldCars=world.Values.ToArray();var oldTrackers=Trackers.Cast<object>().ToArray();var oldMetadata=Metadata();
@@ -384,11 +384,6 @@ public static partial class BodyRestoreProbe
             if(mode=="missing-track-hash")invalid.Remove("trackHash");
             if(mode=="missing-car-list")invalid.Remove("carsData");
             if(mode=="track-hash-mismatch")invalid["trackHash"]="wrong-track-hash";
-            if(mode=="physical-preflight")
-            {
-                var bad=Data(Guid.NewGuid().ToString(),36);bad["simCarState"]["RearrangedS282"]["bodyLength"]["version"]=99;
-                invalid["carsData"]=new JArray(bad);
-            }
             var incoming=mode=="ownership-prefix-exception"?OwnershipMeta((guid,1f),(guid,2f)):metadata;
             var raw=invalid?.DeepClone();bool loaded=false;Exception error=null;
             try{loaded=LoadOwned(invalid,incoming);}catch(Exception ex){error=ex;}
@@ -402,13 +397,38 @@ public static partial class BodyRestoreProbe
             Check(JToken.DeepEquals(CaptureOwnershipRoot(),oldMetadata),"Next LO root save retains current-world purchase records: "+mode);
         }
         if(!HasOwnershipRepair)return;
-        // Once deletion starts, never resurrect old controllers even when the
-        // incoming world reuses the same GUID. Fail actual physical commit.
-        var oldRefs=Trackers.Cast<object>().ToArray();int priorDeletes=deletes;
+        // James, 28 Dec 2026: an owned loco whose body cannot be restored becomes the native 2-8-2 and
+        // stays owned, with its saved boiler contents in the native boiler. Its tender is unaffected.
         Patch(harmony,T("BodyLengthDimensions").GetMethod("ApplyArrangement",Flags),"FailPublish");
-        var failed=Data(guid,36);failingCommit=guid;bool replacementLoaded=false;
-        try{replacementLoaded=LoadOwned(Save(failed),OwnershipMeta((guid,9999f)));}catch(Exception){}
-        finally{failingCommit=null;}
+        foreach(string mode in new[]{"body","payload"})foreach(int id in new[]{36,39})
+        {
+            string label="reset owned loco, "+mode+" "+id;
+            var a=CompositeData(guid,id,tenderGuid,true,true);var b=Data(tenderGuid,10,false,guid,null);
+            b["type"]=(int)TrainCarType.Tender;b["fixtureZ"]=-14.2f-Delta(id);
+            if(mode=="payload")a["simCarState"]["RearrangedS282"]["bodyLength"]["version"]=99;else failingCommit=guid;
+            resetToNative.Add(guid);var save=Save(a,b);var before=save.DeepClone();int d=deletes;
+            var record=OwnershipMeta((guid,123456f),(tenderGuid,23456f));bool ok;
+            try{ok=LoadOwned(save,record);}finally{failingCommit=null;}
+            Check(ok&&deletes==d+1&&world.Count==2,"World loads complete: "+label);
+            Check(JToken.DeepEquals(before,save),"Saved data unchanged: "+label);
+            ValidateOwnership();Check(Trackers.Count==2,"Loco and tender stay owned: "+label);
+            Check(JToken.DeepEquals(Metadata(),record),"Purchase records unchanged: "+label);
+            CheckNative(guid,label);var car=world[guid];
+            Near(car.GetComponent<BoilerDefinition>().length,8.8f,"Native boiler length: "+label);
+            var boiler=car.SimController.simFlow.OrderedSimComps.OfType<Boiler>().Single().GetSaveStateData();
+            Near((float)boiler["pressure"],8f,"Saved boiler pressure kept: "+label);
+            Near((float)boiler["waterLevelNormalized"],.72f,"Saved water level kept: "+label);
+            var state=car.GetComponent<SimCarStateSave>().GetStateSaveData()["RearrangedS282"];
+            Check((int)state["arrangement"]==10&&state["bodyLength"]==null&&state["bodyBoiler"]==null&&state["bodyMass"]==null,"Next save records a plain 2-8-2: "+label+" "+state);
+            resetToNative.Remove(guid);
+            loRows.Add(new JObject{["case"]="owned-loco-reset-to-native",["mode"]=mode,["arrangement"]=id,["passed"]=true});
+        }
+        // Once deletion starts, never resurrect old controllers even when the incoming world reuses the
+        // same GUID. This failure is in DV's own car creation, which still clears the new world.
+        Check(LoadOwned(Save(pairA,pairB),metadata),"Owned pair before a native failure");ValidateOwnership();
+        var oldRefs=Trackers.Cast<object>().ToArray();int priorDeletes=deletes;
+        var failed=Data(guid,36);var broken=Data(Guid.NewGuid().ToString(),36);broken["fixtureZ"]="not a number";bool replacementLoaded=false;
+        try{replacementLoaded=LoadOwned(Save(failed,broken),OwnershipMeta((guid,9999f)));}catch(Exception){}
         Check(!replacementLoaded&&deletes>priorDeletes&&world.Count==0,"Failed same-GUID replacement cleans failed new world after native deletion");
         Check(Trackers.Count==0&&PendingPrices().Count==0&&!Trackers.Cast<object>().Any(oldRefs.Contains),"Post-deletion failure cannot resurrect old LO controllers or prices");
         loRows.Add(new JObject{["case"]="failed-same-guid-replacement-after-deletion",["passed"]=true,["remainingLiveTrackers"]=Trackers.Count,["remainingPendingPrices"]=PendingPrices().Count});

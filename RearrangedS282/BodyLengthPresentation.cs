@@ -119,7 +119,7 @@ namespace RearrangedS282
             var mesh=bodyFilter!=null?bodyFilter.sharedMesh:null;
             if(renderer==null||mesh==null||!mesh.isReadable){Main.Logger?.Warning("Under-cab cover skipped: no readable split body.");return;}
             // UV of the body vertex nearest a point on the cradle's side web (stock x .54, y 1.0, z 1.5).
-            var toCar=car.transform.worldToLocalMatrix*bodyFilter.transform.localToWorldMatrix;
+            var toCar=BodyLengthRecipe.RelativePose(car.transform,bodyFilter.transform);
             var probe=new Vector3(.54f,1.0f,1.5f+layout.RearShift);
             var vertices=mesh.vertices;var uvs=mesh.uv;
             if(uvs.Length!=vertices.Length){Main.Logger?.Warning("Under-cab cover skipped: split body has no UVs.");return;}
@@ -164,7 +164,7 @@ namespace RearrangedS282
         private void Shape(TrainCar car,MeshFilter filter,BodyLengthLayout layout,string part)
         {
             var original=filter.sharedMesh;
-            var mesh=BodyLengthMesh.Resize(original,car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix,layout,part);
+            var mesh=BodyLengthMesh.Resize(original,BodyLengthRecipe.RelativePose(car.transform,filter.transform),layout,part);
             if(mesh!=original){owned.Add(mesh);restore.Add(()=>{if(filter!=null)filter.sharedMesh=original;});filter.sharedMesh=mesh;}
         }
         // Number plates: absolute placement; restore to the native anchor, never a captured (possibly raised) pose.
@@ -378,7 +378,7 @@ namespace RearrangedS282
         private static Transform Frame(TrainCar car,Transform t)=>car.interior!=null&&t.IsChildOf(car.interior)?car.interior:car.transform;
         private static Bounds LocalBounds(Transform frame,Transform t,Vector3 c,Vector3 e)
         {
-            var toFrame=frame.worldToLocalMatrix*t.localToWorldMatrix;
+            var toFrame=BodyLengthRecipe.RelativePose(frame,t);
             var bounds=new Bounds(toFrame.MultiplyPoint3x4(c),Vector3.zero);
             for(int i=0;i<8;i++)
                 bounds.Encapsulate(toFrame.MultiplyPoint3x4(c+Vector3.Scale(e,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
@@ -523,7 +523,7 @@ namespace RearrangedS282
                 }
             }
             var vertices=mesh.vertices;
-            var toCar=car.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+            var toCar=BodyLengthRecipe.RelativePose(car.transform,filter.transform);
             var toLocal=toCar.inverse;
             // Glass islands: vertices welded by position, joined by triangles.
             var parent=new int[vertices.Length];
@@ -568,7 +568,7 @@ namespace RearrangedS282
                 if(!renderer.enabled&&!LowerHousing(renderer.transform))continue;
                 var mesh=renderer.GetComponent<MeshFilter>()?.sharedMesh;
                 var local=mesh!=null?mesh.bounds:new Bounds(renderer.transform.InverseTransformPoint(renderer.bounds.center),Vector3.zero);
-                var toCar=car.transform.worldToLocalMatrix*renderer.transform.localToWorldMatrix;
+                var toCar=BodyLengthRecipe.RelativePose(car.transform,renderer.transform);
                 for(int i=0;i<8;i++)
                 {
                     var corner=toCar.MultiplyPoint3x4(local.center+Vector3.Scale(local.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));

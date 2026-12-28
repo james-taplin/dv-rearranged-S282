@@ -37,9 +37,11 @@ public sealed class TrainCar : UnityEngine.Component {
     public DV.ThingTypes.TrainCarLivery carLivery=DV.Globals.G.Types.Normal;
     public Entity entity=new(); public Adhesion adhesionController=new(); public DV.Simulation.Cars.SimController SimController=new();
     public UnityEngine.Component interior;
+    public Coupler rearCoupler=new();
     public bool AreBogiesFullyInitialized()=>true; public float GetForwardSpeed()=>Speed; public void PrepareForDestroy() {}
     public void InitializeNewLogicCar() {} public void ReturnCarToPool() {}
 }
+public sealed class Coupler { public TrainCar train; public Coupler coupledTo; }
 public sealed class Entity { public bool IsConverted=true; }
 public sealed class Adhesion { public bool IsWheelSliding; }
 public sealed class SimFlow { public bool TryGetPort(string id,out Port value) { value=new(); return true; } }
@@ -80,9 +82,14 @@ namespace RearrangedS282 {
     internal static class BodyLengthRecipe {internal const string SaveMember="bodyLength";}
     // This suite checks legacy ownership. Physical load transactions are
     // exercised separately against the original game in the native fixture.
-    internal static class BodyLengthLoad { internal static void Register(HarmonyLib.Harmony h){} internal static bool RestoreEarly(TrainCar c,Newtonsoft.Json.Linq.JObject p)=>true; }
+    internal static class BodyLengthLoad { internal static void Register(HarmonyLib.Harmony h){} internal static bool RestoreEarly(TrainCar c,Newtonsoft.Json.Linq.JObject p)=>true;
+        // Cars whose saved body could not be restored in this world load.
+        internal static readonly HashSet<TrainCar> Native=new();
+        internal static bool IsNative(TrainCar c)=>Native.Contains(c);
+        internal static void RestoreProfiles(TrainCar c,Newtonsoft.Json.Linq.JObject p){} }
     internal static class BodyPhysicsProfile { internal static int? LayoutWithBodyChange; internal static bool NeedsBody(int id)=>id==LayoutWithBodyChange; }
     internal static class BodyLengthTender {
+        internal const string LongLivery="RearrangedS282_ExtendedTender", ShortLivery="RearrangedS282_ShortenedTender";
         internal static string NotReady;
         internal static string SpawnReadiness(TrainCar car)=>NotReady;
     }
@@ -123,6 +130,8 @@ namespace RearrangedS282 {
             BodyTransactions.Add(selectTender);
             return (!selectTender || AllowTenderSwap) && TrySwitchStage2(id);
         }
+        internal int NativeTenderSwaps;
+        internal bool TrySwitchNativeTender() { NativeTenderSwaps++; return AllowTenderSwap; }
         internal bool ResetConventionalForPool() { Reset++; currentWA=WheelArrangementType.s282; return true; }
     }
 }

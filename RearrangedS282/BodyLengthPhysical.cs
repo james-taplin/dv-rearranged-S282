@@ -185,7 +185,7 @@ namespace RearrangedS282
                     string nativeName=generated?collider.name.Substring("[GadgetCollider][".Length,collider.name.Length-"[GadgetCollider][".Length-1):collider.name;
                     if(Ancestors(collider.transform,root).Any(t=>t.name=="[old]"))continue;
                     if(ladders.Any(t=>collider.transform==t||collider.transform.IsChildOf(t)))continue;
-                    var toCar=NativeBodyFrame(car,collider.transform).worldToLocalMatrix*collider.transform.localToWorldMatrix;
+                    var toCar=BodyLengthRecipe.RelativePose(NativeBodyFrame(car,collider.transform),collider.transform);
                     var fromCar=toCar.inverse;
                     if(collider is MeshCollider mesh)
                     {
@@ -352,7 +352,7 @@ namespace RearrangedS282
             {
                 var t=collider.transform;
                 if(Skip(t)||(cab!=null&&(t==cab||t.IsChildOf(cab))))continue;
-                var toCar=NativeBodyFrame(car,t).worldToLocalMatrix*t.localToWorldMatrix;var fromCar=toCar.inverse;
+                var toCar=BodyLengthRecipe.RelativePose(NativeBodyFrame(car,t),t);var fromCar=toCar.inverse;
                 if(collider is BoxCollider box)
                 {
                     var b=CarBounds(car,box);
@@ -399,7 +399,7 @@ namespace RearrangedS282
         }
         private static Bounds CarBounds(TrainCar car,Collider collider)
         {
-            var t=collider.transform;var toCar=NativeBodyFrame(car,t).worldToLocalMatrix*t.localToWorldMatrix;
+            var t=collider.transform;var toCar=BodyLengthRecipe.RelativePose(NativeBodyFrame(car,t),t);
             Vector3 c,e;
             switch(collider)
             {

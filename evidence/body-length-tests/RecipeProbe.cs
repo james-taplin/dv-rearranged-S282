@@ -300,6 +300,12 @@ public static partial class BodyRecipeProbe
                 ["scope"]="Actual candidate prepare/apply/assert/restore of measured native [walkable]/[old] colliders for every body arrangement in Unity, aligned and recorded 3.0.4 poses. Does not run ZCouplers or DV gameplay."}.ToString());
             yield break;
         }
+        if((bool?)config["longMapOnly"]==true)
+        {
+            var longMap=RunLongMapCases(template);while(longMap.MoveNext())yield return longMap.Current;
+            File.WriteAllText(output,new JObject{["passed"]=true,["checks"]=checks,["longMap"]=longMapEvidence,
+                ["scope"]="Actual candidate dimension transaction and early body restoration on measured native rigs in Unity at raw long-map coordinates. No DV world load or gameplay acceptance."}.ToString());yield break;
+        }
         RunFarFromOriginValidation(template);
         if((bool?)config["tenderOnly"]==true)
         {

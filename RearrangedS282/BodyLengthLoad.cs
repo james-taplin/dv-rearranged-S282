@@ -10,6 +10,10 @@ namespace RearrangedS282
 {
     // Scoped to the native synchronous world-load transaction. Saves without a
     // physical recipe remain on the native legacy-length path.
+    // James, 28 Dec 2026: in a world load one locomotive that cannot be restored is reset to the native
+    // 2-8-2 (BodyLengthNativeReset) and every other car loads. Only a failure of DV's own load still
+    // clears the cars. Single restorations (unique recall, multiplayer replicas) stay strict: they keep
+    // their stored record and must match it exactly.
     internal static class BodyLengthLoad
     {
         private sealed class Aborted : Exception { internal Aborted(string message):base(message){} }
@@ -20,6 +24,12 @@ namespace RearrangedS282
             internal readonly Dictionary<string,JObject> MassExpected=new Dictionary<string,JObject>(StringComparer.Ordinal);
             // Saved couplerStateF/R of every car, for load-time coupling seating.
             internal readonly Dictionary<string,(int? F,int? R)> CouplerStates=new Dictionary<string,(int? F,int? R)>(StringComparer.Ordinal);
+            // World loads only: cars reset to the native 2-8-2, with the reason, and the coupling gap their
+            // saved rear partner is left at (+ after a lengthened body, - after a shortened one).
+            internal readonly Dictionary<string,string> Native=new Dictionary<string,string>(StringComparer.Ordinal);
+            internal readonly Dictionary<string,float> NativeGaps=new Dictionary<string,float>(StringComparer.Ordinal);
+            internal readonly Dictionary<string,JObject> SimStates=new Dictionary<string,JObject>(StringComparer.Ordinal);
+            internal bool Strict;
             internal string Failure;
             internal bool WorldDeleted, ConnectionsStarted, Cleaning;
         }
@@ -30,13 +40,13 @@ namespace RearrangedS282
         {
             harmony.CreateClassProcessor(typeof(LoadingAll)).Patch();
             harmony.CreateClassProcessor(typeof(DeletedWorld)).Patch();
-            harmony.CreateClassProcessor(typeof(SpawningSavedCar)).Patch();
             harmony.CreateClassProcessor(typeof(ConnectingSavedCars)).Patch();
         }
         // After a refused or aborted load DV carries on with the saved cars missing
         // ("trains were reset"), and its next saves are written from that world. In
         // single-save mode the second one also replaces previous_N.bak. Keep a dated
         // copy with DV's own backup, as SaveGameManager does before a zero-money save.
+        // Also after a load that reset a locomotive: the next save records it as a 2-8-2.
         private static void BackUpLatestSave()
         {
             try
@@ -45,7 +55,7 @@ namespace RearrangedS282
                 if(latest==null){Main.Logger.Warning("No current save to back up after the failed physical-body load.");return;}
                 string prefix="rearranged_failed_load_"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+"_";
                 if(SaveGameManager.MakeSaveBackup(latest,prefix))
-                    Main.Logger.Warning("The latest save was copied beside itself as "+prefix+"N.bak before the game can save over the reset world.");
+                    Main.Logger.Warning("The latest save was copied beside itself as "+prefix+"N.bak before the game can save over it.");
             }
             catch(Exception ex){Main.Logger.Warning("Could not back up the latest save after the failed physical-body load: "+ex.Message);}
         }
@@ -59,23 +69,33 @@ namespace RearrangedS282
             // Multiplayer itself skips CarsSaveManager.Load on clients. Only refuse a confirmed client,
             // so a Multiplayer install whose bridge failed does not lock single-player saves.
             if(nativeWorld&&MultiplayerSync.IsConfirmedClient)throw new Aborted("Only the host can load a saved world.");
-            var batch=new Batch();var seen=new HashSet<string>(StringComparer.Ordinal);
+            var batch=new Batch{Strict=!nativeWorld};var seen=new HashSet<string>(StringComparer.Ordinal);
             foreach(var token in cars)
             {
                 var data=token as JObject;
                 string guid=data?["carGuid"]?.Type==JTokenType.String?(string)data["carGuid"]:null;
-                if(data==null||string.IsNullOrEmpty(guid)||!seen.Add(guid))throw new Aborted("Physical-body save has missing or duplicate car identities.");
+                if(data==null||string.IsNullOrEmpty(guid)||!seen.Add(guid))
+                {
+                    if(batch.Strict)throw new Aborted("Physical-body save has missing or duplicate car identities.");
+                    continue; // Native handles the entry; an S282 body on it is reset when it is restored.
+                }
                 batch.CouplerStates[guid]=(data["couplerStateF"]?.Type==JTokenType.Integer?(int?)(int)data["couplerStateF"]:null,
                     data["couplerStateR"]?.Type==JTokenType.Integer?(int?)(int)data["couplerStateR"]:null);
-                BodyBoilerPhysics.ValidatePayload(Arrangement(data));
-                BodyMassPhysics.ValidatePayload(Arrangement(data));
-                var recipe=BodyLengthRecipe.Read(Arrangement(data));
-                bool hasMass=Arrangement(data)?[BodyMassPhysics.SaveMember]!=null;
-                if(recipe==null&&!hasMass)continue;
-                if(data["type"]?.Type!=JTokenType.Integer||(TrainCarType)(int)data["type"]!=TrainCarType.LocoSteamHeavy)
-                    throw new Aborted("A physical S282 body recipe belongs to another native vehicle type.");
-                if(recipe!=null)batch.Expected.Add(guid,recipe);
-                if(hasMass)batch.MassExpected.Add(guid,(JObject)Arrangement(data).DeepClone());
+                if(data["simCarState"] is JObject sim)batch.SimStates[guid]=sim;
+                try
+                {
+                    BodyBoilerPhysics.ValidatePayload(Arrangement(data));
+                    BodyMassPhysics.ValidatePayload(Arrangement(data));
+                    var recipe=BodyLengthRecipe.Read(Arrangement(data));
+                    bool hasMass=Arrangement(data)?[BodyMassPhysics.SaveMember]!=null;
+                    if(recipe==null&&!hasMass)continue;
+                    if(data["type"]?.Type!=JTokenType.Integer||(TrainCarType)(int)data["type"]!=TrainCarType.LocoSteamHeavy)
+                        throw new Aborted("A physical S282 body recipe belongs to another native vehicle type.");
+                    if(recipe!=null)batch.Expected.Add(guid,recipe);
+                    if(hasMass)batch.MassExpected.Add(guid,(JObject)Arrangement(data).DeepClone());
+                }
+                catch(Exception ex) when(!batch.Strict)
+                {batch.Native[guid]="its saved body data cannot be used: "+ex.Message;}
             }
             return batch;
         }
@@ -85,7 +105,7 @@ namespace RearrangedS282
             internal SingleRestore(JObject data)
             {
                 if(current!=null)throw new Aborted("Nested saved-car restoration is not supported.");
-                previous=current;batch=Preflight(new JObject { ["carsData"]=new JArray(data.DeepClone()) },false)??new Batch();current=batch;
+                previous=current;batch=Preflight(new JObject { ["carsData"]=new JArray(data.DeepClone()) },false)??new Batch{Strict=true};current=batch;
             }
             internal void Verify(){VerifyAll(batch);}
             public void Dispose(){current=previous;}
@@ -101,12 +121,56 @@ namespace RearrangedS282
             if(current==null||car==null||!S282Target.IsCanonical(car)||!current.MassExpected.TryGetValue(car.CarGUID,out var expected)||
                 !JToken.DeepEquals(expected,arrangement))throw new Aborted("Mass profile restoration requires its preflighted S282 identity and payload.");
         }
+        private static bool InWorldLoad(TrainCar car) => current!=null&&!current.Strict&&car!=null&&!string.IsNullOrEmpty(car.CarGUID);
+        internal static bool IsNative(TrainCar car) => InWorldLoad(car)&&current.Native.ContainsKey(car.CarGUID);
+        // Boiler and mass selection, before native state is read into them.
+        internal static void RestoreProfiles(TrainCar car,JObject arrangement)
+        {
+            if(IsNative(car))return;
+            try{BodyBoilerPhysics.RestoreBeforeNative(car,arrangement);BodyMassPhysics.RestoreSelection(car,arrangement);}
+            catch(Exception ex) when(InWorldLoad(car))
+            {current.Native[car.CarGUID]="its boiler or mass profile could not be restored: "+ex.Message;}
+        }
+        // Reset one saved locomotive to the native 2-8-2. False only if its fitted body could not be
+        // taken off: it then keeps that body, and is still never deleted.
+        private static bool ResetToNative(TrainCar car,string reason)
+        {
+            string guid=car.CarGUID;
+            current.SimStates.TryGetValue(guid,out var sim);
+            string was=BodyLengthNativeReset.Apply(car,Arrangement(new JObject{["simCarState"]=sim?.DeepClone()}),sim,out float gap,out bool done);
+            LastError=car.ID+": "+reason;
+            if(!done)
+            {
+                current.Native.Remove(guid);
+                Main.Logger.Error($"{car.ID} ({was}) could not be reset to the native 2-8-2 ({reason}). It was kept as it stands; use the radio to select an arrangement again.");
+                return false;
+            }
+            current.Native[guid]=reason;current.NativeGaps[guid]=gap;current.Ready.Remove(guid);
+            Main.Logger.Warning($"{car.ID} ({was}) was reset to the native 2-8-2 because {reason.TrimEnd('.')}. The rest of the save is unaffected. Use the radio to select the arrangement again.");
+            return true;
+        }
         internal static bool RestoreEarly(TrainCar car,JObject arrangement)
+        {
+            if(!InWorldLoad(car))return RestoreStrict(car,arrangement);
+            if(!current.Native.TryGetValue(car.CarGUID,out string reason))
+            {
+                try{if(RestoreStrict(car,arrangement))return true;reason="its body could not be restored.";}
+                catch(Exception ex){Main.Logger.LogException("Physical body restoration failed for "+car.ID,ex);reason="its body could not be restored: "+ex.Message;}
+            }
+            if(S282Target.IsCanonical(car))ResetToNative(car,reason);
+            else
+            {
+                current.Native[car.CarGUID]=reason; // Another vehicle carrying our data: already native.
+                Main.Logger.Warning($"{car.ID}: S282 body data on another vehicle was ignored because {reason}");
+            }
+            return true;
+        }
+        private static bool RestoreStrict(TrainCar car,JObject arrangement)
         {
             if(!BodyLengthRecipe.HasPayload(BodyLengthRecipe.Payload(arrangement)))
             {
                 if(current!=null&&car!=null&&current.Expected.ContainsKey(car.CarGUID))
-                {current.Failure="A required physical-body payload was not restored.";return false;}
+                {if(current.Strict)current.Failure="A required physical-body payload was not restored.";return false;}
                 return current?.Failure==null;
             }
             if(current==null)
@@ -123,7 +187,7 @@ namespace RearrangedS282
                 current.Ready[car.CarGUID]=owner;
                 return true;
             }
-            catch(Exception ex)
+            catch(Exception ex) when(current.Strict)
             {
                 current.Failure="Early physical-body restoration failed: "+ex.Message;
                 LastError=current.Failure;
@@ -131,6 +195,35 @@ namespace RearrangedS282
                 return false;
             }
         }
+        // World load, before the first saved connection: reset each body that is not ready. Afterwards the
+        // cars are coupled, so a late difference is only reported.
+        private static void VerifyWorld(Batch batch)
+        {
+            foreach(string guid in batch.Expected.Keys.ToArray())
+            {
+                if(batch.Native.ContainsKey(guid))continue;
+                batch.Ready.TryGetValue(guid,out var owner);
+                var car=owner!=null?owner.GetComponent<TrainCar>():SavedCar(guid);
+                if(car==null)continue; // Native itself skipped this entry.
+                try
+                {
+                    if(owner==null)throw new Aborted("its body was not restored with its saved state.");
+                    owner.AssertCommitted();
+                    if(!batch.ConnectionsStarted&&!BodyLengthDimensions.IsUncoupled(car))
+                        throw new Aborted("saved couplings appeared before its body was ready.");
+                }
+                catch(Exception ex)
+                {
+                    if(batch.ConnectionsStarted)Main.Logger.Warning($"{car.ID}: body check after loading reported: {ex.Message} The locomotive was kept.");
+                    else if(ResetToNative(car,ex.Message))
+                    {
+                        try{ConventionalSpawn.SelectNative(car);}
+                        catch(Exception select){Main.Logger.LogException("Selecting the native 2-8-2 for "+car.ID+" failed",select);}
+                    }
+                }
+            }
+        }
+        private static TrainCar SavedCar(string guid) => DV.Utils.SingletonBehaviour<TrainCarRegistry>.Instance?.GetTrainCarByCarGuid(guid);
         private static void VerifyAll(Batch batch)
         {
             if(batch.Failure!=null)throw new Aborted(batch.Failure);
@@ -168,14 +261,21 @@ namespace RearrangedS282
                 try
                 {
                     if(__exception==null&&__result)
-                    {VerifyAll(__state);if(!__state.ConnectionsStarted)throw new Aborted("Native saved connections did not reach the readiness barrier.");}
+                    {
+                        VerifyWorld(__state);
+                        if(__state.Native.Count>0)
+                        {
+                            Main.Logger.Warning(__state.Native.Count+" saved S282(s) were reset to the native 2-8-2; every other car was loaded as saved.");
+                            BackUpLatestSave();
+                        }
+                    }
                 }
                 catch(Exception ex){__exception=ex;}
                 try
                 {
-                    if(__exception!=null||__state.Failure!=null||!__result)
+                    if(__exception!=null||!__result)
                     {
-                        __result=false;LastError=__state.Failure??__exception?.Message??"Native save loading failed.";
+                        __result=false;LastError=__exception?.Message??"Native save loading failed.";
                         if(__state.WorldDeleted)
                         {
                             // The old world has already been deleted by native
@@ -201,9 +301,6 @@ namespace RearrangedS282
         [HarmonyPatch(typeof(CarsSaveManager),nameof(CarsSaveManager.DeleteAllExistingCars))]
         private static class DeletedWorld
         {private static void Postfix(){if(current!=null&&!current.Cleaning)current.WorldDeleted=true;}}
-        [HarmonyPatch(typeof(CarsSaveManager),"InstantiateCarFromSavegame")]
-        private static class SpawningSavedCar
-        {[HarmonyPriority(Priority.First)] private static void Prefix(){if(current?.Failure!=null)throw new Aborted(current.Failure);}}
         [HarmonyPatch(typeof(CarsSaveManager),"RestoreCarConnections")]
         private static class ConnectingSavedCars
         {
@@ -212,14 +309,18 @@ namespace RearrangedS282
             {
                 if(current==null)return;
                 bool first=!current.ConnectionsStarted;
-                VerifyAll(current);
                 // Once, while every car is still detached: seat each restored
                 // body's saved rear partner at the native coupled distance.
+                if(current.Strict)VerifyAll(current);
+                else if(first)VerifyWorld(current);
                 if(first)
                 {
                     var batch=current;
-                    BodyLengthLoadSeating.SeatAll(batch.Ready.Values.Select(r=>r!=null?r.GetComponent<TrainCar>():null),
-                        (car,front)=>car!=null&&batch.CouplerStates.TryGetValue(car.CarGUID,out var s)?(front?s.F:s.R):null);
+                    Func<TrainCar,bool,int?> saved=(car,front)=>car!=null&&batch.CouplerStates.TryGetValue(car.CarGUID,out var s)?(front?s.F:s.R):null;
+                    BodyLengthLoadSeating.SeatAll(batch.Ready.Values.Select(r=>r!=null?r.GetComponent<TrainCar>():null),saved);
+                    var reset=new Dictionary<TrainCar,float>();
+                    foreach(var g in batch.NativeGaps){var car=SavedCar(g.Key);if(car!=null&&g.Value!=0f)reset[car]=g.Value;}
+                    BodyLengthLoadSeating.SeatNative(reset,saved);
                 }
                 current.ConnectionsStarted=true;
             }

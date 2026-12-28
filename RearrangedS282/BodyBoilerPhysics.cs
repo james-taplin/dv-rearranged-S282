@@ -200,6 +200,14 @@ namespace RearrangedS282
             BodyLengthLoad.RequirePhysicsBatch(car,arrangement);
             new Change(Get(car),(int)arrangement["arrangement"],false).Apply();
         }
+        // The saved pressure and water level, read again into the native volume.
+        internal static void AbandonToStock(TrainCar car,JObject sim)
+        {
+            var owner=car.GetComponent<BodyBoilerPhysics>();if(owner?.applied==null)return;
+            owner.Write(owner.originalCaches,(WaterPressureVessel)Vessel.GetValue(owner.boiler),
+                owner.originalLength,owner.originalDiameter,owner.originalSpawnWater,null);
+            if(sim?["sim"]?[owner.boiler.id] is JObject saved){owner.boiler.SetSaveStateData(saved);owner.PublishContents();}
+        }
         internal static string CaptureReplicaState(TrainCar car)
         {
             var owner=car.GetComponent<BodyBoilerPhysics>();if(owner?.applied==null)return null;

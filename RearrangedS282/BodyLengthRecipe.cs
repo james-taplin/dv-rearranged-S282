@@ -152,7 +152,7 @@ namespace RearrangedS282
         }
         // The live collision group is reparented to the car by native Awake, so
         // the chain differs from the prefab's; both compose to the same pose.
-        private static Matrix4x4 RelativePose(Transform root,Transform part)
+        internal static Matrix4x4 RelativePose(Transform root,Transform part)
         {
             var pose=Matrix4x4.identity;
             for(var t=part;t!=root;t=t.parent)

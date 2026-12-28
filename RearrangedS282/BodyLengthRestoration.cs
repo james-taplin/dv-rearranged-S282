@@ -198,6 +198,22 @@ namespace RearrangedS282
             applied=null;PresentationComplete=false;stockRestored=true;
             BodyLengthNativePlacement.Refresh(car);
         }
+        // As RestoreStock, but the committed state need not verify: it may be what failed.
+        internal void AbandonToStock()
+        {
+            if(applied==null){CruzBodyCompatibility.Set(car??GetComponent<TrainCar>(),false);return;}
+            try{RestoreStock();}
+            catch(Exception)
+            {
+                dimensions.RequireUncoupled();
+                originalGeometry();dimensions.Restore();
+                BodyLengthCab.Set(car,0f);
+                nativePhysical?.Dispose();nativePhysical=null;
+                applied=null;PresentationComplete=false;stockRestored=true;
+                BodyLengthNativePlacement.Refresh(car);
+            }
+            CruzBodyCompatibility.Set(car,false);
+        }
         private void OnDestroy(){nativePhysical?.DetachForDestroy();nativePhysical?.Dispose();}
         internal static bool ResetForPool(TrainCar car)
         {

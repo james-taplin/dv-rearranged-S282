@@ -71,7 +71,7 @@ public static partial class BodyRestoreProbe
     static void VerifyCommitted(TrainCar car)
     {
         var payload=wanted[car.CarGUID]["simCarState"]?["RearrangedS282"] as JObject;
-        if(payload?["bodyLength"]==null){Near(car.InterCouplerDistance,14,"Legacy dimensions retained");return;}
+        if(payload?["bodyLength"]==null||resetToNative.Contains(car.CarGUID)){Near(car.InterCouplerDistance,14,"Legacy dimensions retained");return;}
         var owner=Owner(car);Check(owner!=null,"All physical endpoints ready before first saved connection");
         Invoke(owner.GetType(),"AssertCommitted",owner);
         Check((bool)Get(owner,"Committed"),"Applied physical recipe committed");
@@ -79,6 +79,18 @@ public static partial class BodyRestoreProbe
         Near(car.InterCouplerDistance,14+delta,"Early native coupling distance");
         Near(car.logicCar.length,14+delta,"Early native logic length");
         Near(car.Bounds.size.z,14+delta,"Early native collision bounds");
+    }
+    static readonly HashSet<string> resetToNative=new HashSet<string>();
+    static void CheckNative(string guid,string why)
+    {
+        Check(world.TryGetValue(guid,out var car),"The reset loco still exists: "+why);
+        Near(car.InterCouplerDistance,14,"Reset loco has the native coupling distance: "+why);
+        Near(car.logicCar.length,14,"Reset loco has the native logic length: "+why);
+        Near(car.Bounds.size.z,14,"Reset loco has the native bounds: "+why);
+        var owner=Owner(car);Check(owner==null||!(bool)Get(owner,"Committed"),"Reset loco holds no converted body: "+why);
+        var saved=(JObject)Call("BodyLengthRestoration","SaveApplied",car,
+            (JObject)Invoke(T("ConventionalArrangementState"),"SavePayload",Get(car.GetComponent(T("ConventionalSpawn")),"state")));
+        Check((int)saved["arrangement"]==10&&saved["bodyLength"]==null&&saved["bodyMass"]==null,"Reset loco saves as a native 2-8-2: "+why);
     }
     static void BeforeConnection(JObject carData)
     {
@@ -226,12 +238,13 @@ public static partial class BodyRestoreProbe
             observations.Add("Native load: "+id+", neighbour first="+neighbourFirst+", both physical endpoints ready before every connection");
         }
 
-        // Preflight rejects unsupported/unknown data without deleting an existing
-        // connected world or changing any raw save data.
-        var retained=world.Values.First();int d=deletes;
+        // James, 28 Dec 2026: a loco whose body cannot be restored loads as the native 2-8-2. It never
+        // costs the world, its neighbours or the raw save data.
+        int d=deletes;
         var bad=Data(Guid.NewGuid().ToString(),36);bad["simCarState"]["RearrangedS282"]["bodyLength"]["version"]=99;
-        var invalid=Save(bad);var original=invalid.DeepClone();
-        Check(!Load(invalid)&&deletes==d&&cars.Contains(retained),"Unknown recipe rejected before native deletion");
+        var invalid=Save(bad);var original=invalid.DeepClone();resetToNative.Add((string)bad["carGuid"]);
+        Check(Load(invalid)&&deletes==d+1,"Unknown recipe no longer refuses the world");
+        CheckNative((string)bad["carGuid"],"unknown recipe");
         Check(JToken.DeepEquals(invalid,original),"Unknown physical save payload retained verbatim");
         foreach(string failure in new[]{"revision","id","type"})
         {
@@ -239,12 +252,15 @@ public static partial class BodyRestoreProbe
             var selection=(JObject)profile["simCarState"]["RearrangedS282"];
             selection["bodyMass"]=new JObject{["revision"]=failure=="revision"?99:1,["arrangement"]=failure=="id"?5:10};
             if(failure=="type")profile["type"]=(int)TrainCarType.Tender;
-            Check(!Load(Save(profile))&&deletes==d&&cars.Contains(retained),"Invalid mass-only profile rejected before world deletion: "+failure);
+            Check(Load(Save(profile)),"Invalid mass-only profile still loads the world: "+failure);
+            CheckNative((string)profile["carGuid"],"mass "+failure);
+            Check(world[(string)profile["carGuid"]].GetComponent(T("BodyMassPhysics"))==null,"Invalid mass profile is not enabled: "+failure);
         }
-        var incompatible=Data(Guid.NewGuid().ToString(),36);var template=(GameObject)Get(descriptors[36],"StockTemplate");
+        var incompatible=Data(Guid.NewGuid().ToString(),36);resetToNative.Add((string)incompatible["carGuid"]);var template=(GameObject)Get(descriptors[36],"StockTemplate");
         var templateBox=template.transform.Find("[colliders]/[collision]").GetComponent<BoxCollider>();var oldCenter=templateBox.center;
         templateBox.center+=Vector3.up;
-        Check(!Load(Save(incompatible))&&deletes==d&&cars.Contains(retained),"Native template incompatibility rejected before deletion");
+        Check(Load(Save(incompatible)),"Native template incompatibility still loads the world");
+        CheckNative((string)incompatible["carGuid"],"template");
         templateBox.center=oldCenter;
 
         foreach(string mode in new[]{"commit","missing","baseline"})foreach(bool neighbourFirst in new[]{false,true})
@@ -253,12 +269,31 @@ public static partial class BodyRestoreProbe
             failingCommit=mode=="commit"?a:null;missingRestore=mode=="missing"?a:null;brokenBaseline=mode=="baseline"?a:null;
             var aa=Data(a,36,true,b,null);var bb=Data(b,36,true,null,a);
             var save=neighbourFirst?Save(bb,aa):Save(aa,bb);int before=connections;int brakeBefore=brakes;d=deletes;
-            Check(!Load(save),"Failed early stage returns native load failure: "+mode);
-            Check(connections==before&&brakes==brakeBefore,"Failure never reaches even the neighbour's connection or post-load continuation");
-            Check(cars.Count==0&&deletes==d+2,"Native failed-new-world cleanup after old-world deletion");
-            Check(T("BodyLengthLoad").GetProperty("LastError",Flags).GetValue(null)!=null,"Failure reported explicitly");
+            var raw=save.DeepClone();resetToNative.Add(a);
+            Check(Load(save),"One failed body no longer fails the load: "+mode);
+            Check(connections==before+2&&brakes>brakeBefore,"Every saved connection and the post-load continuation still run: "+mode);
+            Check(cars.Count==2&&deletes==d+1,"Only the old world is deleted: "+mode);
+            Check(((string)T("BodyLengthLoad").GetProperty("LastError",Flags).GetValue(null))?.Contains("rig-"+a)==true,"The reset loco is named: "+mode);
+            Check(JToken.DeepEquals(save,raw),"Saved data is unchanged by the reset: "+mode);
+            CheckNative(a,mode);
+            VerifyCommitted(world[b]);
+            Check((int)AppliedSave(world[b])["bodyLength"]["revision"]==1,"The neighbour keeps its converted body: "+mode);
         }
         failingCommit=missingRestore=brokenBaseline=null;
+
+        // Unique-car recall and multiplayer replicas stay strict: refused, stored record untouched.
+        var strict=Data(Guid.NewGuid().ToString(),36);strict["simCarState"]["RearrangedS282"]["bodyLength"]["version"]=99;
+        var single=T("BodyLengthLoad").GetNestedType("SingleRestore",Flags);
+        ExpectFailure(()=>Construct(single,strict),"Single-car restoration still refuses unknown body data");
+        Check(!(bool)T("BodyLengthLoad").GetProperty("Restoring",Flags).GetValue(null),"A refused single restoration leaves no batch open");
+        {
+            string s=Guid.NewGuid().ToString();var record=Data(s,36);var batch=(IDisposable)Construct(single,record);
+            var car=Rig(s);failingCommit=s;bool ok=true;
+            try{ok=(bool)Call("BodyLengthLoad","RestoreEarly",car,(JObject)record["simCarState"]["RearrangedS282"]);}catch(Exception){ok=false;}
+            Check(!ok,"Single-car restoration still reports a failed body");
+            ExpectFailure(()=>Invoke(single,"Verify",batch),"Single-car restoration still fails its final check");
+            failingCommit=null;batch.Dispose();UnityEngine.Object.Destroy(car.gameObject);
+        }
 
         var massOnly=Data(Guid.NewGuid().ToString(),10,false);
         var massSelection=(JObject)massOnly["simCarState"]["RearrangedS282"];

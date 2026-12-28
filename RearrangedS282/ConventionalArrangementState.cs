@@ -22,6 +22,8 @@ namespace RearrangedS282
         internal int? PendingId { get; private set; }
         internal int AppliedId { get; private set; } = (int)WheelArrangementType.s282;
         internal bool ManagedStockOverride {get;private set;}
+        // A saved locomotive reset to the native 2-8-2 while loading: it also takes the native tender.
+        internal bool NativeReset { get; private set; }
 
         internal bool BeginIdentity(string guid)
         {
@@ -37,6 +39,7 @@ namespace RearrangedS282
             HasSelection = false;
             Randomized = false;
             Fresh = false;
+            NativeReset = false;
             ManagedStockOverride=false;
             PendingId = null;
             AppliedId = (int)WheelArrangementType.s282;
@@ -60,6 +63,7 @@ namespace RearrangedS282
         {
             retainedPhysicalPayload=null;
             ManagedStockOverride=false;
+            NativeReset = false;
             HasSelection = true;
             Randomized = false;
             Fresh = false;
@@ -90,6 +94,8 @@ namespace RearrangedS282
             return false;
         }
 
+        internal void SelectNativeReset() { LoadPayload(null); NativeReset = true; }
+
         internal void RecordApplied(int id,bool managedStockOverride=false)
         {
             if (!WheelArrangement.IsSupportedId(id)) throw new ArgumentOutOfRangeException(nameof(id));
@@ -98,6 +104,7 @@ namespace RearrangedS282
             HasSelection = true;
             Randomized = false;
             Fresh = false;
+            NativeReset = false;
             PendingId = null;
             unrecognizedPayload = null;
             retainedPhysicalPayload = null;
