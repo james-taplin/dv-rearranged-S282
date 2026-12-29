@@ -272,7 +272,7 @@ namespace RearrangedS282
 				Main.Logger.Error("WheelRearranger initialized on something that isn't a train car");
 				return;
 			}
-			if (loco.carType != TrainCarType.LocoSteamHeavy)
+			if (!S282Target.IsType(loco))
 			{
 				Main.Logger.Error("WheelRearranger initialized on something that isn't an S282");
 				return;

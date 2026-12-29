@@ -35,6 +35,8 @@ namespace RearrangedS282
         // S4884-730A, or ST686-730A for the turbine. Anything else is left alone.
         internal static string Name(TrainCar car, string livery)
         {
+            // The 2-6-4T vehicle takes its number from the S282's name, like every other arrangement.
+            if (TankVehicle.Is(car)) livery = DV.ThingTypes.TrainCarType.LocoSteamHeavy.ToV2().parentType.localizationKey;
             string stock = LocalizationAPI.L(livery);
             var rearranger = car.GetComponent<WheelRearranger>();
             if (rearranger == null || !S282Target.IsCanonical(car)) return stock;
@@ -94,7 +96,7 @@ namespace RearrangedS282
             {
                 var type = trainCar.carType;
                 string livery = trainCar.carLivery?.id;
-                if (type != DV.ThingTypes.TrainCarType.LocoSteamHeavy && type != DV.ThingTypes.TrainCarType.Tender &&
+                if (!S282Target.IsType(trainCar) && type != DV.ThingTypes.TrainCarType.Tender &&
                     livery != BodyLengthTender.ShortLivery && livery != BodyLengthTender.LongLivery) return;
                 var board = __instance.GetComponent<InfoBoard>();
                 if (board == null) board = __instance.gameObject.AddComponent<InfoBoard>();
@@ -109,7 +111,7 @@ namespace RearrangedS282
             private static void Postfix(HUDInterfacer.HUDChangeEvent __0)
             {
                 var loco = __0.newBase != null ? __0.newBase.car : null;
-                if (loco == null || !__0.newManager || !__0.newControls || loco.carType != DV.ThingTypes.TrainCarType.LocoSteamHeavy) return;
+                if (loco == null || !__0.newManager || !__0.newControls || !S282Target.IsType(loco)) return;
                 var label = __0.newControls.text.locoTypeText;
                 if (label) label.SetTextValue(Name(loco, loco.carLivery.localizationKey));
             }

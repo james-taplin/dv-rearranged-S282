@@ -32,7 +32,7 @@ namespace RearrangedS282
 			static void Postfix(ref TrainCar __instance)
 			{
 				if (__instance is not null
-					&& __instance.carType == TrainCarType.LocoSteamHeavy)
+					&& S282Target.IsType(__instance))
 				{
 					__instance.gameObject.AddComponent<WheelRearranger>();
 				}
@@ -63,7 +63,7 @@ namespace RearrangedS282
 			{
 				Transform loco = __instance.transform;
 				TrainCar locoTrainCar = loco.GetComponent<TrainCar>();
-				if (locoTrainCar is null || locoTrainCar.carType != TrainCarType.LocoSteamHeavy)
+				if (!S282Target.IsType(locoTrainCar))
 				{//only continue if we're working with an S282
 					//Main.Logger.Error("Tried to explode something that wasn't an S282");
 					return;

@@ -87,6 +87,14 @@ namespace RearrangedS282 {
         internal static readonly HashSet<TrainCar> Native=new();
         internal static bool IsNative(TrainCar c)=>Native.Contains(c);
         internal static void RestoreProfiles(TrainCar c,Newtonsoft.Json.Linq.JObject p){} }
+    internal static class TankVehicle {
+        internal static bool Is(TrainCar car) => car?.carLivery?.id == "RearrangedS282_TankEngine";
+        internal static void Register(object harmony) {}
+    }
+    internal static class TankExchange {
+        internal static void Register(object harmony) {}
+        internal static void Started(TrainCar car) {}
+    }
     internal static class TankLinks { internal static class Supplies { } }
     internal static class TankFees {
         internal static void SaveTender(TrainCar c, Newtonsoft.Json.Linq.JObject d) { }

@@ -82,7 +82,21 @@ namespace RearrangedS282
 		}
 #endif
 
-		private int selectedWheelArrangement = (int)WheelArrangementType.s282;
+		private static bool Offered(int id)
+        {
+#if B99_ALL_STANDARD
+            if (id == (int)WheelArrangementType.s264T) return TankVehicle.Available;
+#endif
+            return WheelArrangement.IsRuntimeId(id);
+        }
+
+        private static int NextChoice(int id, int direction)
+        {
+            int next = WheelArrangement.NextRuntimeId(id, direction);
+            return Offered(next) ? next : WheelArrangement.NextRuntimeId(next, direction);
+        }
+
+        private int selectedWheelArrangement = (int)WheelArrangementType.s282;
 
 		private const float SIGNAL_RANGE = 100f;
 		private static readonly Vector3 HIGHLIGHT_BOUNDS_EXTENSION = new Vector3(0.25f, 0.8f, 0f);
@@ -270,6 +284,7 @@ namespace RearrangedS282
 					break;
 
 				case State.SelectWheelArrangement:
+                    if (!Offered(selectedWheelArrangement)) selectedWheelArrangement = NextChoice(selectedWheelArrangement, 1);
 					SetSelectedWheelArrangement(selectedWheelArrangement);
 					ButtonBehaviour = ButtonBehaviourType.Override;
 					break;
@@ -397,7 +412,7 @@ namespace RearrangedS282
 			if (SettingsMenuOpen) return true;
 			if (CurrentState == State.SelectWheelArrangement)
 			{
-				selectedWheelArrangement = WheelArrangement.NextRuntimeId(selectedWheelArrangement, -1);
+				selectedWheelArrangement = NextChoice(selectedWheelArrangement, -1);
 				SetSelectedWheelArrangement(selectedWheelArrangement);
 				return true;
 			}
@@ -413,7 +428,7 @@ namespace RearrangedS282
 			if (SettingsMenuOpen) return true;
 			if (CurrentState == State.SelectWheelArrangement)
 			{
-				selectedWheelArrangement = WheelArrangement.NextRuntimeId(selectedWheelArrangement, 1);
+				selectedWheelArrangement = NextChoice(selectedWheelArrangement, 1);
 				SetSelectedWheelArrangement(selectedWheelArrangement);
 				return true;
 			}
@@ -441,7 +456,7 @@ namespace RearrangedS282
 
 		private bool ApplySelectedWheelArrangement()
 		{
-			if (!WheelArrangement.IsRuntimeId(selectedWheelArrangement))
+			if (!Offered(selectedWheelArrangement))
 				return RefuseSelection("Tried to select out-of-bounds wheel arrangement",
 					"The selected arrangement is not available in this build.");
 			if (SelectedCar == null)

@@ -30,7 +30,7 @@ namespace RearrangedS282.Patches
 			{
 				//This is why we're patching TrainCar and not SimController.
 				//We need to be able to detect if we're an S282A or not.
-				if (__instance is null || __instance.carType != TrainCarType.LocoSteamHeavy)
+				if (__instance is null || !S282Target.IsType(__instance))
 				{
 					return;
 				}
@@ -176,7 +176,7 @@ namespace RearrangedS282.Patches
 			static void Prefix(ref AudioClipSimReadersController __instance,
 				TrainCar car, SimulationFlow simFlow)
 			{
-				if (car == null || car.carType != TrainCarType.LocoSteamHeavy)
+				if (car == null || !S282Target.IsType(car))
 				{
 					return;
 				}
@@ -202,7 +202,7 @@ namespace RearrangedS282.Patches
 			static void Prefix(ref LayeredAudioSimReadersController __instance,
 				TrainCar car, SimulationFlow simFlow)
 			{
-				if (car == null || car.carType != TrainCarType.LocoSteamHeavy)
+				if (car == null || !S282Target.IsType(car))
 				{
 					return;
 				}
@@ -228,7 +228,7 @@ namespace RearrangedS282.Patches
 				TrainCar trainCar, DamageController damageController)
 			{
 				if (trainCar == null
-					|| trainCar.carType != TrainCarType.LocoSteamHeavy)
+					|| !S282Target.IsType(trainCar))
 				{
 					return;
 				}

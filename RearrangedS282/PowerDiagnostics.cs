@@ -123,7 +123,7 @@ namespace RearrangedS282
             {
                 if (Stage2RuntimeChecks.Running || sim == null || !TimeUtil.IsFlowing) return;
                 var car = sim.train;
-                if (car == null || car.carType != TrainCarType.LocoSteamHeavy || sim.simFlow == null ||
+                if (car == null || !S282Target.IsType(car) || sim.simFlow == null ||
                     sim.tractionPortsFeeder == null || sim.drivingForce == null) return;
                 var target = targets.GetValue(sim, controller => {
                     var engines = controller.simFlow.OrderedSimComps.OfType<ReciprocatingSteamEngine>().ToArray();

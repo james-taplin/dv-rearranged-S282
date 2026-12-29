@@ -48,7 +48,8 @@ namespace RearrangedS282
             }
         }
         // True once the bundle is loaded and its prefabs are complete.
-        internal static bool Ready => holder && Livery != null;
+        internal static bool Ready => !failed && holder && Livery?.prefab != null;
+        internal static bool Available => Ready && !MultiplayerSync.InSession;
         internal static bool Is(TrainCar car) => car != null && car.carLivery != null && car.carLivery.id == Id;
 
         // After Custom Car Loader and Loco Mesh Splitter have prepared the native prefabs, before any car exists.
@@ -72,6 +73,9 @@ namespace RearrangedS282
                 livery.parentType.audioPoolSize = 2;
             }
         }
+
+        // Custom Car Loader numbers its cars for each save, but cannot see a template that is held inactive.
+        internal static void Number() { var livery = Livery; livery.prefab.GetComponent<TrainCar>().carType = livery.v1; }
 
         internal static void Prepare()
         {

@@ -1,3 +1,15 @@
+## 29 December 2026 - 3.3.4 dev, optional 2-6-4T vehicle, local branch 264t-tank-engine
+
+James requested a bundled, radio-only CCL tank engine and a safe fallback for players who opt out of CCL. See TankVehicle/README.md for build and operating details. Earlier checkpoints eb18e103, 4c6e6f27 and 3cb50a34 cover the revised side tanks without running boards, tank fronts and native S060 window/wiper controls.
+
+Installed with DV closed and verified against the build. The core is build/ccl264/final/RearrangedS282.dll (SHA256 5FDD78B640670E8E4CD461DD7DF1D6462E50B46CA12EEB7629A583306ECC3731). The pack is build/ccl264/pack2/ccl_bundle (431DFF06D79B55853E5F5AC65AEDABC8EA0B18CEAF86D28B77A9D0213BCC27A7), installed under RearrangedS282/assets/TankEngine. No standalone pack Info.json. Settings, root metadata and multiplayer bridge unchanged. Include the bundle explicitly in the next package. Existing tester and release ZIPs predate this revision.
+
+- The installed CCL importer reads customcar for type zero. TankExchange keeps the stock type on disk and chooses the CCL prefab at creation only for a prepared, non-unique, single-player ID59. The existing native body reset handles an unavailable tank before couplings are restored. Quantities are preserved inactive. Saving the reset records stock. A tender is not automatically supplied.
+- Stage 3 clean. Offline CCL radio/settings scenarios missing, disabled, loader only, Short only and Venti only passed 782 checks each. Both tender packs with the tank passed 784. Includes stale confirmation after loader loss. SpawnOwnership passed 131. BodyRestore passed 2,368 against the installed core including a physical ID59 save without CCL. Bare BrakeSystem in the inactive fixture needed the native S282 initial hasHandbrake=false. No production change for that fixture.
+- Arrangement fit ID59 passed 125 checks per cylinder mode in build/arrangement-fit/ccl-ready-two59 and ccl-ready59. ID58 smoke passed in ccl-final58. Earlier isolated compose run build/ccl264/runs/veh5 reported zero missing scripts, untouched donors, air fuse switching and wiper lever output. The vehicle builder matches the successful Unity 2019.4.40f1 export.
+- BodyRecipes -TransitionsOnly passed 6,330 offline checks against core 5FDD78B6, including ID59 in both directions. The fixture excludes ID57.
+- Awaiting James's game tests. Offline checks replace live spawning and do not prove CCL registration in a world, end-to-end radio deletion/respawn, identity, fees, ownership, gadgets, cab controls or live coupling. Test a normal locomotive, save and reload as tank, then free both ends and change back. Use a separate tender for the return to service.
+
 ## 29 December 2026 - 3.3.4 dev: 2-6-4T supplies, fees, collision, handbrake and cab doors (committed locally on 264t-tank-engine; built; installed; tester ZIP only; not pushed or published)
 
 James asked for all the points of the release review to be fixed, "give it the s060 handbrake", the large-map fix to be in, and cab doors that "animate with full native grabbing, scrolling and highlighting".

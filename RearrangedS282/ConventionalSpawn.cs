@@ -29,6 +29,8 @@ namespace RearrangedS282
             harmony.CreateClassProcessor(typeof(TankSupplies.AutoCouple)).Patch();
             harmony.CreateClassProcessor(typeof(TankLinks.Supplies)).Patch();
             TankHandbrake.Register(harmony);
+            TankVehicle.Register(harmony);
+            TankExchange.Register(harmony);
             BodyLengthLoad.Register(harmony);
             BodyLengthNativePlacement.Register(harmony);
             BodyLengthCab.Register(harmony);
@@ -230,7 +232,7 @@ namespace RearrangedS282
         private static class TrainCarStarted
         {
             [HarmonyAfter("LocoMeshSplitter", "Gauge")]
-            private static void Postfix(TrainCar __instance) { Schedule(__instance); }
+            private static void Postfix(TrainCar __instance) { TankExchange.Started(__instance); Schedule(__instance); }
         }
 
         [HarmonyPatch(typeof(TrainCar), nameof(TrainCar.InitializeNewLogicCar))]
@@ -325,6 +327,14 @@ namespace RearrangedS282
                 // Synchronous physical stage: no coroutine, sim, bogie or LMS
                 // readiness dependency. In a world load a failure resets this car only.
                 if(!BodyLengthLoad.RestoreEarly(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject))return;
+                var saved = simCarState?[ConventionalArrangementState.SaveKey] as JObject;
+                if (S282Target.IsCanonical(spawnedCar) && !TankVehicle.Is(spawnedCar) &&
+                    saved?["arrangement"]?.Type == JTokenType.Integer && (long)saved["arrangement"] == (int)WheelArrangementType.s264T)
+                {
+                    if (saved[TankSupplies.Key] is JObject reserves) TankSupplies.For(spawnedCar).Load(reserves);
+                    SelectNative(spawnedCar);
+                    return;
+                }
                 if (BodyLengthLoad.IsNative(spawnedCar)) { SelectNative(spawnedCar); return; }
                 if (MultiplayerSync.DeferAutomatic(spawnedCar)) return;
                 var owner = For(spawnedCar);

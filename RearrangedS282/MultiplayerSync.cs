@@ -359,6 +359,8 @@ namespace RearrangedS282
         internal static bool RequestChange(TrainCar car, int id, out string reason)
         {
             reason = null;
+            if (id == (int)WheelArrangementType.s264T && !TankVehicle.Available)
+            { reason = "The 2-6-4T requires Custom Car Loader and single player."; return false; }
             if (!ValidCar(car) || !S282Target.CanModify(car) || !WheelArrangement.IsSupportedId(id)) { reason = "Select an eligible S282; complete native restoration and servicing first."; return false; }
             if (IsClient)
             {
@@ -370,8 +372,10 @@ namespace RearrangedS282
                 return true;
             }
             if (IsHost) return TryHostRequest(car.CarGUID, id, RevisionFor(car.CarGUID), out reason);
+            reason = TankExchange.Refusal(car, id);
+            if (reason != null) return false;
             bool result = (car.GetComponent<WheelRearranger>() ?? car.gameObject.AddComponent<WheelRearranger>()).TrySwitchRadioArrangement(id);
-            if (result) ConventionalSpawn.RecordApplied(car, id);
+            if (result) { ConventionalSpawn.RecordApplied(car, id); TankExchange.Request(car, id); }
             else reason = car.GetComponent<WheelRearranger>()?.LastConventionalError ?? "Stop, repair and close the regulator; let driving force and wheel slip settle first.";
             return result;
         }

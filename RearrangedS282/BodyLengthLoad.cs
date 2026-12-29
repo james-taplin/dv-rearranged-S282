@@ -126,6 +126,11 @@ namespace RearrangedS282
         // Boiler and mass selection, before native state is read into them.
         internal static void RestoreProfiles(TrainCar car,JObject arrangement)
         {
+            // A saved tank without its registered CCL prefab was instantiated as a stock S282.
+            // Use the world-load reset so coupling gaps and moved pivots are restored as well.
+            if(InWorldLoad(car) && S282Target.IsCanonical(car) && !TankVehicle.Is(car) &&
+                arrangement?["arrangement"]?.Type==JTokenType.Integer && (long)arrangement["arrangement"]==TankSupplies.Id)
+                current.Native[car.CarGUID]="the 2-6-4T vehicle is unavailable";
             if(IsNative(car))return;
             try{BodyBoilerPhysics.RestoreBeforeNative(car,arrangement);BodyMassPhysics.RestoreSelection(car,arrangement);}
             catch(Exception ex) when(InWorldLoad(car))

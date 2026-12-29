@@ -20,8 +20,19 @@ namespace RearrangedS282
             if (car == null || car.carLivery == null) return false;
             var types = Globals.G?.Types;
             return types != null && types.TryGetLivery("LocoS282A", out var normal) &&
-                ReferenceEquals(car.carLivery, normal);
+                ReferenceEquals(car.carLivery, normal) || IsTank(car);
         }
+        private static bool IsTank(TrainCar car)
+        {
+#if B99_ALL_STANDARD
+            return TankVehicle.Is(car);
+#else
+            return false;
+#endif
+        }
+        // The native S282, or the 2-6-4T vehicle made from it.
+        internal static bool IsType(TrainCar car) =>
+            car != null && (car.carType == DV.ThingTypes.TrainCarType.LocoSteamHeavy || IsTank(car));
 
     }
 }

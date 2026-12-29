@@ -40,7 +40,7 @@ namespace RearrangedS282
             }
             if (skipWheelArrangementChange) return false;
             loco = GetComponent<TrainCar>();
-            if (loco == null || loco.carType != TrainCarType.LocoSteamHeavy || loco.derailed ||
+            if (loco == null || !S282Target.IsType(loco) || loco.derailed ||
                 Mathf.Abs(loco.GetForwardSpeed()) > 0.01f)
             {
                 Main.Logger.Warning("Select a stationary, railed S282 before changing its wheel arrangement.");

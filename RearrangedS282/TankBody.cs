@@ -48,7 +48,7 @@ namespace RearrangedS282
                 if(!shell&&!roof)continue;
                 var old=filter.sharedMesh;
                 var matrix=root.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
-                filter.sharedMesh=kit.Adapt(old,matrix,roof);
+                filter.sharedMesh=kit.Adapt(old,matrix,roof,TankVehicle.Is(loco));
                 inspectionRestore.Add(()=>{if(filter)filter.sharedMesh=old;});
             }
             foreach(var obj in inspectionOwned.Where(o=>o && o.name=="[Rearranged Easy Rider bogie frame]"))
@@ -206,7 +206,7 @@ namespace RearrangedS282
             door.transform.localPosition=origin;
             return door.GetComponent<MeshRenderer>();
         }
-        internal Mesh Adapt(Mesh source,Matrix4x4 matrix,bool roof)
+        internal Mesh Adapt(Mesh source,Matrix4x4 matrix,bool roof,bool windows)
         {
             var m=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(source)));
             var inv=matrix.inverse;var v=m.vertices;
@@ -230,7 +230,8 @@ namespace RearrangedS282
             }
             m.vertices=v;
             // The openings of the S060's front windows (TankWindow), which the vehicle's own prefab carries.
-            if(roof)return Own(TankWindow.Cut(m,Matrix4x4.Translate(Vector3.forward*.75f)*matrix,TankWindow.Outer,false));
+            // An S282 still wearing its own cab (a garage engine, or no Custom Car Loader) keeps its own windows.
+            if(roof&&windows)return Own(TankWindow.Cut(m,Matrix4x4.Translate(Vector3.forward*.75f)*matrix,TankWindow.Outer,false));
             Filter(m,(a,b,c)=>!remove[a]&&!remove[b]&&!remove[c]);
             m.RecalculateBounds();
             return m;
@@ -368,7 +369,8 @@ namespace RearrangedS282
         internal void FollowPaint(Renderer source)
         {
             paint=source;
-            painted=GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterial==shell).ToArray();
+            painted=GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterial==shell)
+                .Concat(TrainCar.Resolve(source.gameObject)?.transform.Find("[264T front windows]/264T window frames")?.GetComponents<Renderer>()??new Renderer[0]).ToArray();
         }
         private void Repaint()
         {

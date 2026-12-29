@@ -314,6 +314,9 @@ public static partial class BodyRecipeProbe
         brake.GetMethod("Prepare",F).Invoke(null,new object[]{car,new JObject{["arrangement"]=58}});
         Check(!car.brakeSystem.hasHandbrake,"other saved arrangements get none");
         brake.GetMethod("Prepare",F).Invoke(null,new object[]{car,new JObject{["arrangement"]=59}});
+        Check(!car.brakeSystem.hasHandbrake,"stock fallback gets no tank handbrake");
+        car.carLivery.id="RearrangedS282_TankEngine";
+        brake.GetMethod("Prepare",F).Invoke(null,new object[]{car,new JObject{["arrangement"]=59}});
         car.brakeSystem.SetHandbrakePosition(.6f);
         Check(car.brakeSystem.handbrakePosition==.6f&&panel.Value==.6f,"a saved position is restored and shown");
         void Set59(bool on)=>brake.GetMethod("Set",F).Invoke(null,new object[]{car,on});

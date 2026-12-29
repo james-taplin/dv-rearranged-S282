@@ -50,6 +50,9 @@ static class Program
         bool ventiAvailable=cclState is "both" or "venti-only";
         bool bothAvailable=shortAvailable&&ventiAvailable;
         UMM.Ccl=cclState=="missing"?null:new UMM.ModEntry{Active=cclState!="disabled"};
+        bool tankAvailable=cclState=="both";
+        if(tankAvailable||cclState=="disabled")
+            DV.Globals.G.Types.CustomLiveries["RearrangedS282_TankEngine"]=new(){prefab=new GameObject("Tank")};
         if(shortAvailable||cclState=="disabled")
             DV.Globals.G.Types.CustomLiveries[BodyLengthTender.ShortLivery]=new(){prefab=new GameObject("Short")};
         if(ventiAvailable||cclState=="disabled")
@@ -108,7 +111,7 @@ static class Program
         }
         {
             cases++;var r=new Rig();r.SelectA();Check(r.radio.ButtonBehaviour==ButtonBehaviourType.Override,"selection enables cycling");
-            for(int n=0;n<WheelArrangement.SupportedCount*2;n++){int old=Selected(r.radio);Check(r.radio.ButtonBCustomAction(),"closed next handled");Check(Selected(r.radio)==WheelArrangement.NextRuntimeId(old,1),"closed next native catalogue");}
+            for(int n=0;n<WheelArrangement.SupportedCount*2;n++){int old=Selected(r.radio);Check(r.radio.ButtonBCustomAction(),"closed next handled");Check(Selected(r.radio)==(old+1)%(tankAvailable?60:59),"closed next native catalogue");}
             int after=Selected(r.radio);Check(r.radio.ButtonACustomAction()&&Selected(r.radio)==WheelArrangement.NextRuntimeId(after,-1),"closed previous native catalogue");
             int records=ConventionalSpawn.Records.Count,chosen=Selected(r.radio);r.radio.OnUse();
             Check(r.wa.Calls.SequenceEqual(new[]{chosen})&&r.wb.Calls.Count==0,"closed confirm converts selected car only");
@@ -128,7 +131,22 @@ static class Program
             Check(r.radio.display.Content.StartsWith("Select an S282"),"A later successful change clears the refusal text");
         }
         Check(CommsRadioS282Rearranger.ShortRefusal(null)=="see the log or UMM panel."&&CommsRadioS282Rearranger.ShortRefusal(new string('x',200)).Length==110,"Refusal text is bounded for the radio screen");
+        {
+            cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",0);
+            Check(r.radio.ButtonACustomAction()&&Selected(r.radio)==(tankAvailable?59:58),"reverse cycle skips unavailable tank");
+            Set(r.radio,"selectedWheelArrangement",58);
+            Check(r.radio.ButtonBCustomAction()&&Selected(r.radio)==(tankAvailable?59:0),"forward cycle skips unavailable tank");
+        }
+        {
+            cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",59);
+            int records=ConventionalSpawn.Records.Count;
+            if(tankAvailable)UMM.Ccl.Active=false;
+            r.radio.OnUse();
+            Check(r.wa.Calls.Count==0&&ConventionalSpawn.Records.Count==records,"Stale tank selection refused after loader loss");
+            if(tankAvailable)UMM.Ccl.Active=true;
+        }
         foreach(int id in new[]{49,50,51,52,53,54,55,58,59}) {
+            if(id==59&&!tankAvailable)continue;
             cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",id-1);
             Check(r.radio.ButtonBCustomAction()&&Selected(r.radio)==id,"Radio reaches appended arrangement "+id);
             int records=ConventionalSpawn.Records.Count;r.radio.OnUse();
@@ -233,7 +251,7 @@ static class Program
                 Check(options.Any(x=>x.Option=="Powered tender"&&x.Enabled==PoweredTenderPolicy.Supports(id)),"Powered tender follows engine availability for "+id);
             }
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
-                Check(Core.settings.ThreeCylinderEnabled(id)==ThreeCylinderPolicy.Supports(id),"Three-cylinder GUI choices follow fitted policy for catalogue ID "+id);
+                Check(Core.settings.ThreeCylinderEnabled(id)==(ThreeCylinderPolicy.Supports(id)&&(id!=59||tankAvailable)),"Three-cylinder GUI choices follow fitted policy for catalogue ID "+id);
         }
         {
             cases++;var r=new Rig();MultiplayerSync.IsClient=MultiplayerSync.InSession=true;MultiplayerSync.AllowClientRequest=false;int records=ConventionalSpawn.Records.Count;

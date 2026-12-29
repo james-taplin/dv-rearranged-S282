@@ -130,6 +130,8 @@ public static partial class BodyRestoreProbe
         }
         car.transform.position=new Vector3(0,0,(float?)carData["fixtureZ"]??0f);
         var brake=car.GetComponent<BrakeSystem>()??car.gameObject.AddComponent<BrakeSystem>();Set(car,"brakeSystem",brake);
+        // A bare BrakeSystem defaults to a handbrake. The stock S282 prefab has none.
+        if((int?)carData["simCarState"]?["RearrangedS282"]?["arrangement"]==59)brake.hasHandbrake=false;
         Set(car.couplers[0],"_hoseAndCock",brake.Front);Set(car.couplers[1],"_hoseAndCock",brake.Rear);
         snapshots[car]=new List<object>{Snapshot(car)};
         if(guid==brokenBaseline)car.transform.Find("[colliders]/[collision]").GetComponent<BoxCollider>().center+=Vector3.up;
@@ -144,7 +146,7 @@ public static partial class BodyRestoreProbe
         snapshots[car].Add(Snapshot(car));
         __result=car;return false;
     }
-    static float Delta(int id)=>id==36?-1.7f:id==0||id==34?-.85f:id==10?0f:1.75f;
+    static float Delta(int id)=>id==59?.30f:id==36?-1.7f:id==0||id==34?-.85f:id==10?0f:1.75f;
     static object Recipe(int id,int revision=1)
     {
         var template=Rig("template-"+id+"-"+revision);
@@ -236,6 +238,27 @@ public static partial class BodyRestoreProbe
             Check(loco.frontCoupler.hoseAndCock.IsHoseConnected&&loco.rearCoupler.hoseAndCock.IsHoseConnected,"Both native air hoses restored at final couplers");
             Check(loco.frontCoupler.IsCoupled()&&loco.rearCoupler.IsCoupled(),"Both native chains restored");
             observations.Add("Native load: "+id+", neighbour first="+neighbourFirst+", both physical endpoints ready before every connection");
+        }
+
+        if(core.GetType("RearrangedS282.TankExchange")!=null)
+        {
+            var tankRecipe=Recipe(59);
+            catalog.Add("fixture-59",tankRecipe);descriptors.Add(59,tankRecipe);
+            string guid=Guid.NewGuid().ToString();
+            var entry=Data(guid,59);
+            entry["customcar"]="RearrangedS282_TankEngine";
+            var amounts=new JObject{["water"]=7432f,["coal"]=1750f};
+            entry["simCarState"]["RearrangedS282"]["tankSupplies"]=amounts;
+            resetToNative.Add(guid);
+            Check(Load(Save(entry)),"Tank save without a prepared CCL vehicle loads");
+            CheckNative(guid,"CCL unavailable");
+            var stores=world[guid].GetComponent(T("TankSupplies"));
+            var held=new JObject();
+            Invoke(T("TankSupplies"),"Save",stores,held);
+            Check((float)held["tankSupplies"]["water"]==7432f && (float)held["tankSupplies"]["coal"]==1750f &&
+                !(bool)Get(stores,"active"),"Stock fallback preserves inactive quantities");
+            Check(!world[guid].brakeSystem.hasHandbrake && world[guid].GetComponent(T("TankHandbrake"))==null,"Stock fallback does not acquire a tank brake");
+            observations.Add("Saved ID59 with physical recipe and no CCL vehicle restored as stock with dormant reserves");
         }
 
         // James, 28 Dec 2026: a loco whose body cannot be restored loads as the native 2-8-2. It never

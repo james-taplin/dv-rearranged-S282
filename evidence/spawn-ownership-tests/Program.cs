@@ -20,6 +20,16 @@ static class Program {
     static ConventionalArrangementState State(ConventionalSpawn owner)=>(ConventionalArrangementState)typeof(ConventionalSpawn).GetField("state",Private).GetValue(owner);
 
     public static void Main(string[] args) {
+        {
+            var stock=Car();var state=Data();
+            var payload=(JObject)state[ConventionalArrangementState.SaveKey];
+            payload["arrangement"]=59;
+            payload["tankSupplies"]=new JObject{["water"]=8123,["coal"]=1765};
+            Hook("LoadingCarState","Postfix",stock,state);
+            var saved=Save(stock)[ConventionalArrangementState.SaveKey];
+            Check((int?)saved["arrangement"]==(int)WheelArrangementType.s282,"Missing tank vehicle selects stock");
+            Check(JToken.DeepEquals(saved["tankSupplies"],payload["tankSupplies"]),"Dormant tank supplies survive stock fallback");
+        }
         StockTruckOwnership();
         RandomTenderSelection();
         NativeReset();
@@ -79,15 +89,15 @@ static class Program {
             var coroutine=pending.Started.Single().Routine;coroutine.MoveNext();coroutine.MoveNext();
             Check(fresh.GetComponent<WheelRearranger>().Applied==1&&(int)fresh.GetComponent<WheelRearranger>().currentWA==id&&State(pending).PendingId==null,"New saved arrangement applied on reload: "+id);
         }
-        // 2-6-4T: onboard supplies save, reload and leave with a pooled car; a loco reset to native never receives them.
+        // 2-6-4T: onboard supplies save, reload and leave with a pooled car; a stock fallback keeps dormant quantities.
         {
             var tank=Car();ConventionalSpawn.RecordApplied(tank,59);TankSupplies.For(tank).Load(new JObject{["water"]=8000f,["coal"]=2500f});
             var saved=Save(tank);var held=saved[ConventionalArrangementState.SaveKey][TankSupplies.Key];
             Check((int)saved[ConventionalArrangementState.SaveKey]["arrangement"]==59&&(float)held["water"]==8000f&&(float)held["coal"]==2500f,"Tank engine saves its water and coal");
-            var again=Car();Hook("LoadingCarState","Postfix",again,saved);
+            var again=Car();again.carLivery=new(){id="RearrangedS282_TankEngine"};Hook("LoadingCarState","Postfix",again,saved);
             Check(JToken.DeepEquals(again.GetComponent<TankSupplies>().Stored,held)&&State(again.GetComponent<ConventionalSpawn>()).PendingId==59,"Tank engine reloads its water and coal");
             var native=Car();BodyLengthLoad.Native.Add(native);Hook("LoadingCarState","Postfix",native,saved);BodyLengthLoad.Native.Clear();
-            Check(native.GetComponent<TankSupplies>()==null,"A tank engine reset to native takes no onboard supplies");
+            Check(JToken.DeepEquals(native.GetComponent<TankSupplies>().Stored,held),"A stock fallback retains dormant supplies");
             Hook("ReturningToPool","Prefix",again);Check(again.GetComponent<TankSupplies>().Stored==null,"Pooling clears the onboard supplies");
         }
         var future=new JObject{["version"]=999,["arrangement"]=999,["extra"]="keep"};

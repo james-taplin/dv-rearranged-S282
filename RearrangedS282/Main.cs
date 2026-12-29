@@ -263,7 +263,7 @@ namespace RearrangedS282
             settings.threeCylinderArrangements??=Array.Empty<int>();
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
             {
-                if(!ThreeCylinderPolicy.Supports(id))continue;
+                if(!ThreeCylinderPolicy.Supports(id) || (id==(int)WheelArrangementType.s264T && !TankVehicle.Available))continue;
                 bool previous=settings.ThreeCylinderEnabled(id);
                 bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — three cylinders");
                 if(selected&&!previous)settings.threeCylinderArrangements=settings.threeCylinderArrangements.Append(id).ToArray();

@@ -31,7 +31,7 @@ namespace RearrangedS282
         // The brake itself must exist before DV restores the saved position; the wheel follows with the body.
         internal static void Prepare(TrainCar car, JObject arrangement)
         {
-            if (car != null && car.brakeSystem != null && S282Target.IsCanonical(car) && !MultiplayerSync.InSession &&
+            if (car != null && car.brakeSystem != null && TankVehicle.Is(car) && !MultiplayerSync.InSession &&
                 (int?)arrangement?["arrangement"] == TankSupplies.Id) Give(car);
         }
         private static TankHandbrake Give(TrainCar car)

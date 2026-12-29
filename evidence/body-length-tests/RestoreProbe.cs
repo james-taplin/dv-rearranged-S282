@@ -65,6 +65,29 @@ public static partial class BodyRestoreProbe
         Assembly.LoadFrom(Path.Combine((string)config["managed"],"UnityModManager/UnityModManager.dll"));
         core=Assembly.LoadFrom((string)config["core"]);
         var harmony=new Harmony("s282.body.restore.native.fixture");
+        var exchange=core.GetType("RearrangedS282.TankExchange");
+        if(exchange!=null)
+        {
+            exchange.GetMethod("Register",Flags).Invoke(null,new object[]{harmony});
+            var choose=exchange.GetMethod("Identify",Flags);
+            const string tank="RearrangedS282_TankEngine";
+            int stock=(int)DV.ThingTypes.TrainCarType.LocoSteamHeavy;
+            foreach(bool available in new[]{true,false})
+            foreach(bool wasTank in new[]{true,false})
+            foreach(int id in new[]{59,58,10})
+            foreach(bool unique in new[]{true,false})
+            {
+                var state=new JObject{["RearrangedS282"]=new JObject{["arrangement"]=id,
+                    ["tankSupplies"]=new JObject{["coal"]=1000,["water"]=4980}}};
+                var entry=new JObject{["carGuid"]="identity",["type"]=stock,["unique"]=unique,["simCarState"]=state.DeepClone()};
+                if(wasTank)entry["customcar"]=tank;
+                bool want=available&&id==59&&!unique;
+                Check((bool)choose.Invoke(null,new object[]{entry,available})==want,"CCL exchange selection");
+                Check((int)entry["type"]==(want?0:stock)&&(string)entry["customcar"]==(want?tank:null),"CCL/native prefab routing");
+                Check((string)entry["carGuid"]=="identity"&&JToken.DeepEquals(state,entry["simCarState"]),"exchange preserves identity and supplies");
+            }
+            observations.Add("Tank exchange save routing in both directions, including absent loader and unique fallback");
+        }
         harmony.Patch(typeof(CarsSaveManager).GetMethod("RestoreCarState",Flags),
             postfix:new HarmonyMethod(typeof(BodyRestoreProbe).GetMethod("ObserveHook",Flags)));
         foreach(int id in new[]{36,0,34,10,39,46})

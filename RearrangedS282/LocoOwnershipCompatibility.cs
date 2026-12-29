@@ -33,6 +33,15 @@ namespace RearrangedS282
             harmony.CreateClassProcessor(typeof(Loading)).Patch();
             harmony.CreateClassProcessor(typeof(Deleting)).Patch();
         }
+        // LO gives an owned locomotive back to its owner by identity when the game re-creates it, as in a load.
+        internal static void KeepOwner(TrainCar car)
+        {
+            var owner=car.GetComponents<UnityEngine.MonoBehaviour>().FirstOrDefault(c=>c&&c.GetType().FullName=="LocoOwnership.OwnershipHandler.LocoOwnershipController");
+            var state=owner?Capture():null;
+            if(state==null)return;
+            state.Pending[car.CarGUID]=AccessTools.Method(owner.GetType(),"GetUnitPurchaseValue").Invoke(owner,null);
+            state.Trackers.Remove(owner);
+        }
         private static LoadState Capture()
         {
             var type=AccessTools.TypeByName("LocoOwnership.OwnershipHandler.OwnedLocosManager");

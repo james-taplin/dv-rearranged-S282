@@ -18,7 +18,7 @@ namespace DV
             return true;
         }
     }
-    public sealed class Livery { public UnityEngine.GameObject prefab; }
+    public sealed class Livery { public string id; public UnityEngine.GameObject prefab; }
 }
 namespace DV.Localization { }
 namespace DV.Logic.Job { }
@@ -227,6 +227,11 @@ namespace RearrangedS282
     internal static class CruzBodyCompatibility{internal static void Register(HarmonyLib.Harmony h){} }
     internal static class TenderPlates{}
     internal static class InfoBoard{internal static void Register(HarmonyLib.Harmony h){}}
+    internal static class TankVehicle {
+        internal static bool Available => UnityModManagerNet.UnityModManager.Ccl?.Active == true &&
+            DV.Globals.G.Types.CustomLiveries.TryGetValue("RearrangedS282_TankEngine", out var pack) &&
+            pack.prefab != null && !MultiplayerSync.InSession;
+        internal static bool Is(TrainCar car) => car?.carLivery?.id == "RearrangedS282_TankEngine"; }
     internal static class BodyLengthTender
     {
         internal const string ShortLivery="RearrangedS282_ShortenedTender";
