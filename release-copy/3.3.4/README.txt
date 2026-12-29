@@ -2,7 +2,7 @@ Rearranged S282 B99 Fork
 Version 3.3.4 for Derail Valley B99 on Windows
 
 Convert a native S282 with the Wheel Rearranger mode on the comms radio.
-Choose from 59 layouts, from the 2-2-2 Super Single to the 2-10-10-2
+Choose from 60 layouts, from the 2-2-2 Super Single to the 2-10-10-2
 articulated Mallet, the 6-8-6 S2 Turbine Conversion and the 4-8-8-4 Fat
 Fellow. Body length, boiler capacity and weight change with a manual
 conversion. The locomotive keeps its identity and saved selection.
@@ -38,6 +38,14 @@ tenders, power boost, running gear, oiling, random spawns and multiplayer.
 CHANGELOG.txt lists the changes in 3.3.4 and earlier releases.
 
 New in 3.3.4
+
+A 2-6-4T tank engine with its own side tanks, coal bunker, cab doors and
+handbrake wheel, which runs without a tender. It is single player only.
+
+To make one, couple an S282 tender, stop on clear track and step off the
+tender, then convert. Water and coal move aboard, up to 12,000 litres and
+3,500 kg, and the tender is left behind with its handbrake on. Refill at
+the usual water and coal stations.
 
 A 2-6-4 Adriatic tender engine, with an optional third cylinder. Saves on
 very large custom maps no longer lose their cars, and a locomotive that

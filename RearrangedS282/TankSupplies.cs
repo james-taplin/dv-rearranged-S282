@@ -28,6 +28,7 @@ namespace RearrangedS282
         private Port takeWater;
         private bool active;
         private readonly List<BroadcastPortValueConsumer> links = new List<BroadcastPortValueConsumer>();
+        private readonly TankFees fees = new TankFees();
         internal float Fraction => coal?.normalizedReadOutPort.Value ?? 0;
 
         // SteamTenderAutoCoupleMechanism normally starts a new tender scan on every
@@ -45,6 +46,7 @@ namespace RearrangedS282
             if(owner.guid!=train.CarGUID)
             {
                 owner.ResetCar();
+                owner.fees.Detach();
                 owner.car=train;
                 owner.guid=train.CarGUID;
             }
@@ -59,20 +61,24 @@ namespace RearrangedS282
                 Input("REFILL_EXT_IN"),Input("CONSUME_EXT_IN"),Output("AMOUNT"),
                 new PortDefinition(PortType.READONLY_OUT,value,"NORMALIZED"),Output("CAPACITY"));
         }
-        private void Create(float w,float c)
+        private void Create(float w,float c,float? waterStart=null,float? coalStart=null)
         {
+            fees.Detach();
             water=Container("tankWater",ResourceContainerType.WATER,PortValueType.WATER,WaterCapacity,w);
             coal=Container("tankCoal",ResourceContainerType.COAL,PortValueType.COAL,CoalCapacity,c);
+            fees.Attach(car,water,waterStart??water.amountReadOut.Value);
+            fees.Attach(car,coal,coalStart??coal.amountReadOut.Value);
         }
         internal void Load(JObject data)
         {
             ResetCar();
-            if(data!=null)Create((float?)data["water"]??0f,(float?)data["coal"]??0f);
+            if(data!=null)Create((float?)data["water"]??0f,(float?)data["coal"]??0f,(float?)data["waterStart"],(float?)data["coalStart"]);
         }
         internal void Save(JObject data)
         {
             if(car!=null && car.CarGUID==guid && water!=null)
-                data[Key]=new JObject {["water"]=water.amountReadOut.Value,["coal"]=coal.amountReadOut.Value};
+                data[Key]=new JObject {["water"]=water.amountReadOut.Value,["coal"]=coal.amountReadOut.Value,
+                    ["waterStart"]=fees.Start(water),["coalStart"]=fees.Start(coal)};
         }
         private static ResourceContainer Resource(TrainCar t,ResourceContainerType type) =>
             t?.SimController?.resourceContainerController?.GetResourceContainer(type)
@@ -130,10 +136,12 @@ namespace RearrangedS282
                     float amount=Mathf.Min(tank.capacity-tank.amountReadOut.Value,from.amountReadOut.Value);
                     from.consumeExtIn.ExternalValueUpdate(amount);
                     tank.refillExtIn.ExternalValueUpdate(amount);
+                    fees.Moved(source,tank,amount);
                 }
                 source.massController.UpdateTrainCarMass();
             }
             Refresh();
+            TankHandbrake.Set(car,true);
         }
         private void Consume(float amount)
         {
@@ -148,7 +156,14 @@ namespace RearrangedS282
                                        car.GetComponent<DV.Damage.DamageController>());
             car.massController?.UpdateTrainCarMass();
         }
+        // Also reached with nothing active: a saved tank engine whose conversion failed after its cars coupled.
         internal void Suspend()
+        {
+            Release();
+            TankHandbrake.Set(car,false);
+            TankLinks.Reconnect(car);
+        }
+        private void Release()
         {
             if(!active)return;
             active=false;
@@ -164,7 +179,7 @@ namespace RearrangedS282
         }
         internal void ResetCar()
         {
-            Suspend();
+            Release();
             water=coal=null;
             if(pile!=null)Destroy(pile);
             pile=null;

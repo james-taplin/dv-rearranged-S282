@@ -6,7 +6,14 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
+using DV;
+using DV.CabControls;
+using DV.CabControls.NonVR;
+using DV.CabControls.Spec;
 using DV.Simulation.Brake;
+using LocoSim.DVExtensions.PortForward;
+using DV.ThingTypes;
+using DV.ServicePenalty;
 using DV.Simulation.Cars;
 using DV.Simulation.Controllers;
 using DV.Simulation.Ports;
@@ -108,6 +115,329 @@ public static partial class BodyRecipeProbe
         Check(ports["tenderWater.AMOUNT"].Value==12000&&sim.coalPile!=null,"rollback rebinds the same supplies");
         T("TankBody").GetMethod("LateUpdate",F).Invoke(car.GetComponentInChildren(T("TankBody"),true),null);
         Check(car.GetComponentInChildren<ShovelCoalPile>()!=null,"shovel trigger active");
+        TankPaint(car);
+        TankContacts(car);
+        TankTender(car,sim,ports,stores);
+        TankBrake(car,donor);
+    }
+    // James, 29 Dec 2026: the review fixes and the S060 handbrake.
+    static void TankPaint(TrainCar car)
+    {
+        var kit=(Component)car.GetComponentInChildren(T("TankBody"),true);
+        var source=car.transform.Find("LocoS282A_Body/Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body").GetComponent<Renderer>();
+        var old=source.sharedMaterial;
+        var parts=kit.GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterial==old).ToArray();
+        var others=kit.GetComponentsInChildren<Renderer>(true).Except(parts).ToDictionary(r=>r,r=>r.sharedMaterial);
+        Check(parts.Length>=4,"tank platework, bunker and lids wear the locomotive's paint");
+        void Frame()=>T("TankBody").GetMethod("LateUpdate",F).Invoke(kit,null);
+        var theme=new Material(old){name="repainted after conversion"};
+        source.sharedMaterial=theme;Frame();
+        Check(parts.All(r=>ReferenceEquals(r.sharedMaterial,theme)),"a repaint reaches the tanks and bunker");
+        Check(others.All(o=>ReferenceEquals(o.Key.sharedMaterial,o.Value)),"coal and S060 fittings keep their own materials");
+        source.sharedMaterial=old;Frame();
+        Check(parts.All(r=>ReferenceEquals(r.sharedMaterial,old)),"the original paint returns");
+    }
+    static void TankContacts(TrainCar car)
+    {
+        var root=car.interior.Find("[Rearranged 264T walkable]");
+        Check(root!=null&&root.gameObject.layer==car.interior.Find("[walkable]").gameObject.layer,"tank contacts are on the walking layer");
+        Check(root.GetComponent<CharacterReparentTarget>()?.target==car.interior,"tank contacts carry a player with the locomotive");
+        Check(car.interior.Find("[walkable]").GetComponentsInChildren<Collider>(true).All(c=>!c.transform.IsChildOf(root)),"native walking contacts are left alone");
+        Physics.SyncTransforms();
+        var boxes=root.GetComponents<BoxCollider>();
+        // Distance from a car-space point to the nearest tank contact.
+        float Gap(float x,float y,float z)
+        {var p=car.interior.TransformPoint(new Vector3(x,y,z));return boxes.Min(b=>(b.ClosestPoint(p)-p).magnitude);}
+        float Player(float x,float z)=>new[]{1.7f,2.1f,2.5f,2.9f}.Min(y=>Gap(x,y,z));
+        Check(Gap(0f,1.5f,-1.7f)==0f&&Gap(0f,2.9f,-1.7f)==0f&&Gap(1f,2f,-1.7f)==0f&&Gap(-1f,2f,-1.7f)==0f,"the cab back is solid");
+        Check(Gap(0f,2f,-3f)==0f&&Gap(1.3f,2f,-3f)==0f&&Gap(1f,3f,-3f)==0f,"the bunker is solid");
+        Check(new[]{-1.45f,1.45f}.All(x=>Gap(x,2.5f,.8f)==0f&&Gap(x,2.5f,6.4f)==0f&&Gap(x,1.5f,-3f)==0f),"side tanks and rear panniers are solid");
+        Check(Gap(0f,2.05f,-1.7f)>.2f&&Gap(.4f,2.05f,-1.6f)>.08f,"the coal opening stays open");
+        // Player radius about .3 m: driver and fireman positions, and both doorways above the cab ladders.
+        Check(Player(0f,-1.1f)>.3f&&Player(.9f,-.9f)>.3f&&Player(-.9f,-.9f)>.3f,"standing room in the cab");
+        Check(Player(1.45f,-1.15f)>.3f&&Player(-1.45f,-1.15f)>.3f,"both cab doorways stay open");
+    }
+    static void TankTender(TrainCar car,SimController sim,Dictionary<string,Port> ports,object stores)
+    {
+        const string water="tenderWater.AMOUNT",level="tenderWater.NORMALIZED",draw="tenderWater.CONSUME_EXT_IN";
+        var tags=new Dictionary<string,string>{[water]="TENDER_WATER_AMOUNT",[level]="TENDER_WATER_NORMALIZED",["tenderWater.CAPACITY"]="TENDER_WATER_CAPACITY",
+            ["tenderCoal.NORMALIZED"]="TENDER_COAL_NORMALIZED",["tenderCoal.CAPACITY"]="TENDER_COAL_CAPACITY"};
+        foreach(var c in sim.broadcastPortController.consumers){c.connectionTag=tags[c.consumerPortId];c.connection=PortForwardConnectionType.COUPLED_REAR;}
+        // A native tender: its own containers, five gauges out and one demand in.
+        var go=new GameObject("S282B stand-in");go.SetActive(false);
+        var tender=go.AddComponent<TrainCar>();var tenderSim=go.AddComponent<SimController>();
+        tender.logicCar=Blank<DV.Logic.Job.Car>();typeof(DV.Logic.Job.Car).GetField("carGuid",F).SetValue(tender.logicCar,"tender");
+        var front=new GameObject("front").AddComponent<Coupler>();front.transform.SetParent(go.transform);front.train=tender;front.isFrontCoupler=true;
+        ResourceContainer Bin(LocoSim.Resources.ResourceContainerType type,PortValueType value,float capacity,float amount)
+        {
+            PortDefinition D(PortType kind,PortValueType v,string key)=>new PortDefinition(kind,v,key);
+            return new ResourceContainer(type.ToString(),type,amount,capacity,D(PortType.EXTERNAL_IN,value,"REFILL_EXT_IN"),D(PortType.EXTERNAL_IN,value,"CONSUME_EXT_IN"),
+                D(PortType.READONLY_OUT,value,"AMOUNT"),D(PortType.READONLY_OUT,value,"NORMALIZED"),D(PortType.READONLY_OUT,value,"CAPACITY"));
+        }
+        var tenderWater=Bin(LocoSim.Resources.ResourceContainerType.WATER,PortValueType.WATER,30000,25000);
+        var tenderCoal=Bin(LocoSim.Resources.ResourceContainerType.COAL,PortValueType.COAL,10000,9000);
+        var tenderPorts=new Dictionary<string,Port>{["water.AMOUNT"]=tenderWater.amountReadOut,["water.NORMALIZED"]=tenderWater.normalizedReadOutPort,["water.CAPACITY"]=tenderWater.capacityReadOutPort,
+            ["coal.NORMALIZED"]=tenderCoal.normalizedReadOutPort,["coal.CAPACITY"]=tenderCoal.capacityReadOutPort,["water.CONSUME_EXT_IN"]=tenderWater.consumeExtIn};
+        var own=tenderPorts.Values.ToDictionary(p=>p,p=>Get(p,"ValueUpdatedInternally")); // the containers' handlers, before anything couples
+        tenderSim.broadcastPortController=go.AddComponent<BroadcastPortController>();
+        BroadcastPortValueProvider Provider(TrainCar owner,Port port,string tag,PortForwardConnectionType side)
+        {
+            var p=owner.gameObject.AddComponent<BroadcastPortValueProvider>();
+            p.connectionTag=tag;p.connection=side;Set(p,"providerPort",port);Set(p,"car",owner);return p;
+        }
+        tenderSim.broadcastPortController.providers=tags.Select(t=>Provider(tender,tenderPorts[t.Key.Substring(6,1).ToLower()+t.Key.Substring(7)],t.Value,PortForwardConnectionType.COUPLED_FRONT)).ToArray();
+        var demand=go.AddComponent<BroadcastPortValueConsumer>();
+        demand.consumerPortId="water.CONSUME_EXT_IN";demand.connectionTag="TENDER_WATER_CONSUME";demand.connection=PortForwardConnectionType.COUPLED_FRONT;
+        Set(demand,"consumerPort",tenderWater.consumeExtIn);Set(demand,"Car",tender);
+        tenderSim.broadcastPortController.consumers=new[]{demand};
+        sim.broadcastPortController.providers=new[]{Provider(car,ports[draw],"TENDER_WATER_CONSUME",PortForwardConnectionType.COUPLED_REAR)};
+        var rear=car.rearCoupler;
+        void Raise(string handler,Func<Coupler,Coupler,EventArgs> args)
+        {
+            foreach(var pair in new[]{new{own=rear,other=front},new{own=front,other=rear}})
+                foreach(var p in pair.own.train.SimController.broadcastPortController.providers)
+                    typeof(BroadcastPortValueProvider).GetMethod(handler,F).Invoke(p,new object[]{car,args(pair.own,pair.other)});
+        }
+        void Couple(){rear.coupledTo=front;front.coupledTo=rear;Raise("OnCoupled",(a,b)=>new CoupleEventArgs(a,b,false));}
+        void Uncouple(){rear.coupledTo=front.coupledTo=null;Raise("OnUncoupled",(a,b)=>new UncoupleEventArgs(a,b,false,false));}
+        void Invoke(string name,params object[] args)=>T("TankSupplies").GetMethod(name,F).Invoke(stores,args);
+        var harmony=new Harmony("s282.tank.fixture");
+
+        // A save resumed with the tender coupled: DV couples first, the tanks are filled in afterwards.
+        void Resume(){Invoke("ResetCar");Couple();Invoke("Load",new JObject{["water"]=9000f,["coal"]=3000f,["waterStart"]=12000f,["coalStart"]=3500f});Invoke("Activate",new object[]{null});}
+        Resume();Uncouple();
+        Check(ports[water].Value==0f,"control: without the guard, uncoupling the tender empties the boiler's supply reading");
+        bool threw=false;try{tenderWater.refillExtIn.ExternalValueUpdate(1f);}catch(NullReferenceException){threw=true;}
+        Check(threw,"control: and leaves the tender's water raising errors");
+        foreach(var p in own)Set(p.Key,"ValueUpdatedInternally",p.Value);
+        tenderWater.refillExtIn.Value=0f;tenderWater.consumeExtIn.Value=0f;tenderWater.amountReadOut.Value=25000f;
+        harmony.CreateClassProcessor(T("TankLinks").GetNestedType("Supplies",F)).Patch();
+        Resume();
+        Check(ports[water].Value==9000f&&Math.Abs(ports["tenderCoal.NORMALIZED"].Value-3000f/3500f)<.0001f,"resumed with the tender coupled, the gauges read the tanks");
+        ports[draw].Value=50f;
+        Check(ports[water].Value==8950f&&tenderWater.amountReadOut.Value==25000f,"the boiler draws once, from the tanks only: "+ports[water].Value+" "+tenderWater.amountReadOut.Value);
+        Uncouple();
+        Check(ports[water].Value==8950f&&ports[level].Value>0f,"uncoupling the tender keeps the supply");
+        ports[draw].Value=50f;
+        Check(ports[water].Value==8900f,"the boiler still draws after uncoupling");
+        Couple();ports[draw].Value=50f;Uncouple();
+        Check(ports[water].Value==8850f&&tenderWater.amountReadOut.Value==25000f,"coupling to a tender later changes nothing");
+
+        // Fees: the native trackers, holding only what each vehicle has when DV creates it.
+        SimulatedCarDebtTracker Tracker(SimController owner,params ResourceContainer[] bins)
+        {
+            var t=Blank<SimulatedCarDebtTracker>();
+            Set(t,"resourceToResourceContainers",bins.ToDictionary(b=>b.resourceType==LocoSim.Resources.ResourceContainerType.WATER?ResourceType.Water:ResourceType.Coal,b=>new List<ResourceContainer>{b}));
+            Set(t,"debtData",new CarDebtData("x",default(TrainCarType),bins.Select(b=>new DebtComponent(b.capacity,b.resourceType==LocoSim.Resources.ResourceContainerType.WATER?ResourceType.Water:ResourceType.Coal)).ToArray()));
+            Set(owner,"debt",t);return t;
+        }
+        float Owed(SimulatedCarDebtTracker t,ResourceType type){t.UpdateDebtValues();return t.GetTrackedDebts().Where(d=>d.Type==type).Sum(d=>Math.Max(0f,d.StartToEndDiff));}
+        var tenderBill=Tracker(tenderSim,tenderWater,tenderCoal);
+        var engineBill=Tracker(sim);
+        Invoke("Load",new object[]{null});
+        T("TankSupplies").GetMethod("Create",F).Invoke(stores,new object[]{0f,0f,null,null});
+        Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(engineBill,ResourceType.Water)==0f,"before the transfer only the tender's own use is owed");
+        // The transfer itself, as Activate makes it.
+        var fees=Get(stores,"fees");
+        foreach(var pair in new[]{new{to=(ResourceContainer)Get(stores,"water"),from=tenderWater,m=12000f},new{to=(ResourceContainer)Get(stores,"coal"),from=tenderCoal,m=3500f}})
+        {pair.from.consumeExtIn.ExternalValueUpdate(pair.m);pair.to.refillExtIn.ExternalValueUpdate(pair.m);T("TankFees").GetMethod("Moved",F).Invoke(fees,new object[]{tender,pair.to,pair.m});}
+        Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(tenderBill,ResourceType.Coal)==1000f&&Owed(engineBill,ResourceType.Water)==0f&&Owed(engineBill,ResourceType.Coal)==0f,"moving supplies aboard bills nobody: "+Owed(tenderBill,ResourceType.Water)+" "+Owed(tenderBill,ResourceType.Coal)+" "+Owed(engineBill,ResourceType.Water)+" "+Owed(engineBill,ResourceType.Coal)+" tender "+tenderWater.amountReadOut.Value+" "+tenderCoal.amountReadOut.Value+" bills "+string.Join(",",tenderBill.GetTrackedDebts().Concat(engineBill.GetTrackedDebts()).Select(d=>d.Type+":"+d.StartValue+">"+d.EndValue)));
+        Invoke("Activate",new object[]{null});ports[draw].Value=700f;((ResourceContainer)Get(stores,"coal")).consumeExtIn.ExternalValueUpdate(40f);
+        Check(Owed(engineBill,ResourceType.Water)==700f&&Owed(engineBill,ResourceType.Coal)==40f&&Owed(tenderBill,ResourceType.Water)==5000f,"what the engine burns is on its own fees");
+        // Save both, and rebuild DV's trackers as a load does.
+        var saved=new JObject();Invoke("Save",saved);var tenderSaved=new JObject();T("TankFees").GetMethod("SaveTender",F).Invoke(null,new object[]{tender,tenderSaved});
+        tenderBill=Tracker(tenderSim,tenderWater,tenderCoal);engineBill=Tracker(sim);
+        Check(Owed(tenderBill,ResourceType.Water)==17000f,"control: DV's own reload would bill the tender for the transfer");
+        T("TankFees").GetMethod("LoadTender",F).Invoke(null,new object[]{tender,tenderSaved});
+        Invoke("Load",saved["tankSupplies"]);Invoke("Activate",new object[]{null});
+        Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(engineBill,ResourceType.Water)==700f&&Owed(engineBill,ResourceType.Coal)==40f,"both bills survive a save and reload");
+        Invoke("Suspend");
+        Check(Owed(engineBill,ResourceType.Water)==700f,"changing back does not write off the engine's fees");
+        Invoke("Activate",new object[]{null});
+        Check(engineBill.GetTrackedDebts().Length==2,"each resource is billed once");
+        var plain=new JObject();var other=new GameObject("other");other.SetActive(false);T("TankFees").GetMethod("SaveTender",F).Invoke(null,new object[]{other.AddComponent<TrainCar>(),plain});
+        Check(!plain.HasValues,"other vehicles' saves are untouched");
+        // A conversion that falls back to the 2-8-2 with its tender coupled gets the native links back.
+        Couple();
+        Check(ports[water].Value==11300f,"coupled as a tank engine, still on its own tanks");
+        var body=car.GetComponent(T("BodyLengthRestoration"));var applied=Get(body,"applied");
+        Set(body,"applied",null);Invoke("Suspend");
+        Check(ports[water].Value==tenderWater.amountReadOut.Value,"a 2-8-2 left on its tender draws from it again");
+        float before=tenderWater.amountReadOut.Value;ports[draw].Value=0f;ports[draw].Value=60f;
+        Check(tenderWater.amountReadOut.Value==before-60f,"and its demand reaches the tender");
+        Uncouple();ports[draw].Value=0f;Set(body,"applied",applied);Invoke("Activate",new object[]{null});
+        rear.coupledTo=null;
+    }
+    static void TankBrake(TrainCar car,Transform donor)
+    {
+        Type brake=T("TankHandbrake");
+        var type=ScriptableObject.CreateInstance<TrainCarType_v2>();type.brakes=new TrainCarType_v2.BrakesSetup();type.brakes.hasHandbrake=false;car.carLivery.parentType=type;
+        car.brakeSystem=car.brakeSystem??car.gameObject.AddComponent<BrakeSystem>();car.brakeSystem.hasHandbrake=false;
+        brake.GetMethod("Register",F).Invoke(null,new object[]{new Harmony("s282.tank.handbrake.fixture")});
+        var panel=new S282VirtualHandbrake(car);float shown=-1f;panel.ControlUpdated+=v=>shown=v;
+        panel.Set(1f);
+        Check(panel.Value==0f&&car.brakeSystem.handbrakePosition==0f,"the 2-8-2 keeps no handbrake of its own");
+        brake.GetMethod("Prepare",F).Invoke(null,new object[]{car,new JObject{["arrangement"]=58}});
+        Check(!car.brakeSystem.hasHandbrake,"other saved arrangements get none");
+        brake.GetMethod("Prepare",F).Invoke(null,new object[]{car,new JObject{["arrangement"]=59}});
+        car.brakeSystem.SetHandbrakePosition(.6f);
+        Check(car.brakeSystem.handbrakePosition==.6f&&panel.Value==.6f,"a saved position is restored and shown");
+        void Set59(bool on)=>brake.GetMethod("Set",F).Invoke(null,new object[]{car,on});
+        Set59(true);
+        panel.Set(1f);
+        Check(car.brakeSystem.handbrakePosition==1f&&shown==1f,"the driving panel works the locomotive's own brake");
+        Set59(false);
+        Check(!car.brakeSystem.hasHandbrake&&car.brakeSystem.handbrakePosition==0f&&panel.Value==0f,"changing back releases and removes it");
+        Set59(true);
+    }
+
+    // The native Lever settings read from the S060's own prefabs (29 Dec 2026).
+    static Lever NativeLever(Transform t,float mass,float drag,int notches,Vector3 axis,float min,float max,float damper,float scrollSpring,GameObject collider)
+    {
+        var l=t.gameObject.AddComponent<Lever>();
+        l.colliderGameObjects=new[]{collider};l.rigidbodyMass=mass;l.rigidbodyDrag=drag;l.scrollWheelHoverScroll=1f;l.scrollWheelSpring=scrollSpring;
+        l.useSteppedJoint=true;l.steppedValueUpdate=true;l.notches=notches;l.jointAxis=axis;l.useSpring=true;l.jointSpring=100f;l.jointDamper=damper;
+        l.useLimits=true;l.jointLimitMin=min;l.jointLimitMax=max;return l;
+    }
+    static Transform NativeBox(Transform parent,string name,int layer,Vector3 at,Quaternion turn,Vector3 size)
+    {var t=Child(parent,name);t.gameObject.layer=layer;t.localPosition=at;t.localRotation=turn;t.gameObject.AddComponent<BoxCollider>().size=size;return t;}
+    static void Raise(TrainCar car,string name,GameObject value)
+    {
+        Set(car,name=="ExternalInteractableLoaded"?"loadedExternalInteractables":"loadedInterior",value);
+        ((Delegate)typeof(TrainCar).GetField(name,F).GetValue(car))?.DynamicInvoke(value);
+    }
+    // DV's own control, hinge, grab and scroll code running on the fitted parts.
+    static IEnumerator TankControls(TrainCar car)
+    {
+        var donor=Resources.FindObjectsOfTypeAll<Transform>().First(t=>t.name=="S060 donor");
+        typeof(VRManager).GetField("vrEnabled",F|BindingFlags.Static).SetValue(null,(bool?)false);
+        new GameObject("controls").AddComponent<ControlsInstantiator>();
+        var frame=car.interior.gameObject.GetComponent<Rigidbody>()??car.interior.gameObject.AddComponent<Rigidbody>();frame.isKinematic=true;
+        var flat=Quaternion.Euler(90f,0f,0f);
+        foreach(string side in new[]{"L","R"})
+        {
+            float s=side=="L"?-1f:1f;
+            var door=Child(Child(Child(donor,"Interactables"),"Doors"),"Door"+side);door.localPosition=new Vector3(s*1.225f,2.012f,-3.394f);
+            var leaf=Child(door,"C_Door"+side);
+            foreach(string n in new[]{"model","model/LOD1","s060_ext_door_"+side})
+            {
+                var part=n.Contains("/")?Child(leaf.Find("model"),"LOD1"):Child(leaf,n);
+                part.gameObject.AddComponent<MeshFilter>();part.gameObject.AddComponent<MeshRenderer>();
+            }
+            var grab=NativeBox(leaf,"collider",13,new Vector3(s*.006f,.002f,.293f),flat,new Vector3(.03f,.58f,.78f));
+            Child(leaf,"interaction point").localPosition=new Vector3(.01f,.096f,0f);
+            NativeBox(leaf,"WALKABLE",11,new Vector3(s*.006f,.002f,.293f),flat,new Vector3(.03f,.58f,.78f));
+            NativeLever(leaf,50f,4f,5,new Vector3(0f,-s,0f),0f,80f,0f,150f,grab.gameObject);
+            leaf.gameObject.AddComponent<InteractablePortFeeder>();
+        }
+        // Derail Valley's own layer rules, from its globalgamemanagers (29 Dec 2026).
+        var rules=new uint[]{0xcc8026cc,0xc00000c8,0xcc0039c9,0xffffffff,0xcc0000c8,0xc00000c8,0xffffffff,0xffffffff,0xcc0006cc,0xc0000bc9,0xc0a005c9,0xc00002cc,0xcc8010cc,0xc88020cd,0xc08000c8,0xc00000c8,
+            0xc00000c8,0xc00000c8,0xc00000c8,0xc00000c8,0xc00000c8,0xc00004c8,0xc08000c8,0xccc074c9,0xc10000c8,0xc20000c8,0xcc8011dd,0xcc8031dd,0xc00000c8,0xc00000c8,0xffffffff,0xffffffff};
+        for(int i=0;i<32;i++)for(int j=i;j<32;j++)Physics.IgnoreLayerCollision(i,j,(rules[i]>>j&1)==0);
+        foreach(var t in car.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="[collision]"))foreach(var c in t.GetComponentsInChildren<Transform>(true))c.gameObject.layer=10; // as TrainCarColliders does
+        var kit=(Component)car.GetComponentInChildren(T("TankBody"),true);
+        var parked=new[]{"L","R"}.ToDictionary(k=>k,k=>kit.transform.Find("264T cab door "+k).GetComponent<MeshRenderer>());
+        Check(parked.Values.All(r=>r.enabled),"both doors are drawn while DV has no controls loaded");
+        IEnumerator Frames(int count){for(int i=0;i<count;i++){yield return new WaitForFixedUpdate();yield return null;}}
+        var external=Child(car.interior,"[external interactables]").gameObject;
+        Raise(car,"ExternalInteractableLoaded",external);
+        var wait=Frames(12);while(wait.MoveNext())yield return wait.Current;
+        Transform Leaf(string k)=>external.transform.Find("[Rearranged 264T door "+k+"]/Door"+k+"(Clone)/C_Door"+k);
+        foreach(string k in new[]{"L","R"})
+        {
+            var leaf=Leaf(k);
+            Check(leaf!=null&&leaf.GetComponent<LeverNonVR>()!=null&&leaf.GetComponent<DV.Interaction.GrabHandlerHingeJoint>()!=null,"door "+k+" has DV's own lever and grab handler");
+            Check(leaf.GetComponent<HingeJoint>()?.connectedBody==frame,"door "+k+" hangs on the cab");
+            Check(leaf.GetComponentsInChildren<Renderer>().Length==1&&leaf.GetComponentInChildren<Renderer>().GetComponent<MeshFilter>().sharedMesh==parked[k].GetComponent<MeshFilter>().sharedMesh,"hovering highlights the whole of door "+k);
+            Check(!parked[k].enabled,"door "+k+" is drawn once");
+            var hinge=leaf.GetComponent<HingeJoint>();var hits=Physics.OverlapBox(leaf.Find("WALKABLE").position,new Vector3(.02f,.9f,.28f),leaf.rotation).Select(c=>c.name+"/"+c.gameObject.layer+"/"+c.transform.root.name);
+            Check(Quaternion.Angle(leaf.rotation,car.interior.rotation)<1.5f,"door "+k+" starts shut: "+Quaternion.Angle(leaf.rotation,car.interior.rotation)+" hinge "+hinge.angle+" axis "+hinge.axis+" target "+hinge.spring.targetPosition+" limits "+hinge.limits.min+" "+hinge.limits.max+" value "+leaf.GetComponent<ControlImplBase>().Value+" gravity "+leaf.GetComponent<Rigidbody>().useGravity+" near "+string.Join(",",hits));
+        }
+        // Car-space distance from a point to a door's walking box.
+        float Block(string k,float x,float z)
+        {
+            Physics.SyncTransforms();var p=car.interior.TransformPoint(new Vector3(x,2.3f,z));
+            return (Leaf(k).Find("WALKABLE").GetComponent<BoxCollider>().ClosestPoint(p)-p).magnitude;
+        }
+        Check(Block("L",-1.442f,-1.2f)==0f&&Block("R",1.442f,-1.2f)==0f,"shut doors are solid");
+        // The native player (radius .15, height 1.48, skin .08) stepping off the ladder onto the cab floor, with
+        // the native rear door posts where the shorter boiler puts them. Returns the lanes that are clear.
+        var posts=Child(car.interior,"native door posts");
+        foreach(float side in new[]{-1f,1f}){var post=NativeBox(posts,"post",11,new Vector3(side*1.462f,2.367f,-.836f),Quaternion.identity,new Vector3(.1f,2.15f,.088f));}
+        int Lanes(float side)
+        {
+            Physics.SyncTransforms();int clear=0;
+            for(float z=-1.45f;z<=-.95f;z+=.01f)
+            {
+                bool free=true;
+                for(float x=1.9f;x>=.7f&&free;x-=.05f)
+                    free=!Physics.CheckCapsule(car.interior.TransformPoint(new Vector3(side*x,1.37f+.08f+.23f,z)),car.interior.TransformPoint(new Vector3(side*x,1.37f+1.56f-.15f,z)),.23f,1<<11,QueryTriggerInteraction.Ignore);
+                if(free)clear++;
+            }
+            return clear;
+        }
+        Check(Lanes(-1f)==0&&Lanes(1f)==0,"nobody walks through a shut door");
+        foreach(string k in new[]{"L","R"})for(int i=0;i<8;i++){Leaf(k).GetComponent<IScrollable>().Scroll(ScrollAction.ScrollUp);wait=Frames(4);while(wait.MoveNext())yield return wait.Current;}
+        wait=Frames(150);while(wait.MoveNext())yield return wait.Current;
+        foreach(string k in new[]{"L","R"})
+        {
+            float s=k=="L"?-1f:1f;var leaf=Leaf(k);
+            float turned=Quaternion.Angle(leaf.rotation,car.interior.rotation);
+            var tip=car.interior.InverseTransformPoint(leaf.TransformPoint(new Vector3(0f,0f,.577f)));
+            Check(turned>83f&&turned<87f,"scrolling swings door "+k+" open: "+turned);
+            Check(Mathf.Abs(tip.x)<1f&&tip.x*s>0f,"door "+k+" opens into the cab: "+tip.ToString("F3"));
+            Check(leaf.GetComponent<ControlImplBase>().Value>.95f,"door "+k+" reports open");
+            Check(Lanes(s)>=3,"the player can walk in through open door "+k+": lanes "+Lanes(s)+" turned "+turned);
+            var mesh=leaf.Find("model").GetComponent<MeshFilter>().sharedMesh;
+            var world=mesh.vertices.Select(v=>car.interior.InverseTransformPoint(leaf.TransformPoint(v))).ToArray();
+            Check(world.Min(v=>v.z)> -1.55f&&world.Min(v=>Mathf.Abs(v.x))>.75f,"open door "+k+" clears the bunker wall, wheel and coal opening: "+world.Min(v=>v.z).ToString("F3")+" "+world.Min(v=>Mathf.Abs(v.x)).ToString("F3"));
+        }
+        // Repainting, then DV unloading the controls as the player walks away and loading them again.
+        var theme=new Material(parked["L"].sharedMaterial);var source=car.transform.Find("LocoS282A_Body/Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body").GetComponent<Renderer>();
+        var old=source.sharedMaterial;source.sharedMaterial=theme;
+        wait=Frames(3);while(wait.MoveNext())yield return wait.Current;
+        Check(ReferenceEquals(Leaf("L").GetComponentInChildren<Renderer>().sharedMaterial,theme),"the live doors take new paint");
+        source.sharedMaterial=old;wait=Frames(3);while(wait.MoveNext())yield return wait.Current;
+        Raise(car,"ExternalInteractableLoaded",null);
+        Check(external.transform.Cast<Transform>().All(t=>!t.gameObject.activeSelf)&&parked.Values.All(r=>r.enabled&&Quaternion.Angle(r.transform.localRotation,Quaternion.identity)>70f),"from a distance the doors stay drawn as they were left");
+        yield return null;
+        Raise(car,"ExternalInteractableLoaded",external);
+        wait=Frames(200);while(wait.MoveNext())yield return wait.Current;
+        Check(new[]{"L","R"}.All(k=>Quaternion.Angle(Leaf(k).rotation,car.interior.rotation)>70f),"and are still open when the player returns");
+        Leaf("R").GetComponent<ControlImplBase>().SetValue(0f);
+        wait=Frames(200);while(wait.MoveNext())yield return wait.Current;
+        Check(Quaternion.Angle(Leaf("R").rotation,car.interior.rotation)<2f&&Block("R",1.442f,-1.2f)<.01f,"a door shuts again");
+
+        // The S060's wheel, from the local export, driving and following this locomotive's brake.
+        var brake=T("TankHandbrake");var mount=donor.Find("Back/Handbrake");
+        Check(mount!=null,"S060 handbrake input");
+        var hub=new Vector3(-.522f,2.535f,-3.41f);mount.localPosition=hub;
+        foreach(var leaf in mount.GetComponentsInChildren<MeshFilter>(true))leaf.transform.localPosition-=hub;
+        var native=mount.Find("C_handbrake");
+        NativeLever(native,200f,1f,24,Vector3.forward,-165f,165f,10f,100f,NativeBox(native,"collider",13,new Vector3(0f,0f,.055f),Quaternion.identity,new Vector3(.4f,.4f,.06f)).gameObject);
+        native.gameObject.AddComponent<HandbrakeFeeder>();
+        car.brakeSystem.SetHandbrakePosition(0f);
+        var cab=Child(car.transform,"[S282 cab stand-in]");
+        var feeder=brake.GetMethod("Fit",F).Invoke(null,new object[]{cab.gameObject,car.interior,donor}) as HandbrakeFeeder;
+        Check(feeder!=null&&cab.GetComponent<HandbrakeFeedersController>()?.entries.Single()==feeder,"DV's own controller finds the wheel");
+        var ring=cab.GetComponentInChildren<MeshFilter>(true);
+        var corners=ring.sharedMesh.vertices.Select(v=>car.transform.InverseTransformPoint(ring.transform.TransformPoint(v))).ToArray();
+        float back=corners.Min(v=>v.z),face=corners.Max(v=>v.z),low=corners.Min(v=>v.y),high=corners.Max(v=>v.y);
+        Check(back> -1.53f&&back< -1.49f&&face< -1.38f&&low>2.52f&&high<3.2f,"the wheel stands on the bunker wall above the coal opening: "+back+" "+face+" "+low+" "+high);
+        wait=Frames(20);while(wait.MoveNext())yield return wait.Current;
+        for(int i=0;i<30;i++){feeder.GetComponent<IScrollable>().Scroll(ScrollAction.ScrollUp);wait=Frames(3);while(wait.MoveNext())yield return wait.Current;}
+        wait=Frames(100);while(wait.MoveNext())yield return wait.Current;
+        Check(car.brakeSystem.handbrakePosition>.95f,"turning the wheel applies the brake: "+car.brakeSystem.handbrakePosition);
+        car.brakeSystem.SetHandbrakePosition(0f);
+        wait=Frames(200);while(wait.MoveNext())yield return wait.Current;
+        Check(feeder.control.Value<.05f&&car.brakeSystem.handbrakePosition<.05f,"releasing the brake turns the wheel back");
+
+        // Leaving the tank engine takes the live doors with it.
+        kit.gameObject.SetActive(false);
+        Check(external.transform.Cast<Transform>().All(t=>!t.gameObject.activeSelf),"changing back removes the live doors");
+        kit.gameObject.SetActive(true);
+        Check(external.transform.Cast<Transform>().Count(t=>t.gameObject.activeSelf)==2&&parked.Values.All(r=>!r.enabled),"switching the bodywork back on hangs both doors again");
+        Raise(car,"ExternalInteractableLoaded",null);
     }
 
     static Mesh truckMesh;
@@ -361,6 +691,7 @@ public static partial class BodyRecipeProbe
             for (int i = 1; i <= 15; i++) { Mark("Pose " + (frame + i) % 15); Pose(car, animation, (string)config["clip"], (frame + i) % 15); }
         }
         if(id==59)TankFit(car,runner,(string)config["tankDonor"]);
+        if(id==59){Mark("tank controls");var controls=TankControls(car);while(controls.MoveNext())yield return controls.Current;}
         ExportFit(car, Path.Combine(Path.GetDirectoryName(output), "native-fit.json"));
         File.WriteAllText(output, new JObject { ["passed"] = true, ["arrangement"] = id, ["threeCylinder"] = three, ["checks"] = checks, ["crankFrame"] = frame,
             ["driverRadius"] = (float)Get(car.SimController.drivingForce, "wheelRadius"),

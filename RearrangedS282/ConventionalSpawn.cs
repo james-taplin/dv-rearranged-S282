@@ -27,6 +27,8 @@ namespace RearrangedS282
         {
             LocoOwnershipCompatibility.Register(harmony);
             harmony.CreateClassProcessor(typeof(TankSupplies.AutoCouple)).Patch();
+            harmony.CreateClassProcessor(typeof(TankLinks.Supplies)).Patch();
+            TankHandbrake.Register(harmony);
             BodyLengthLoad.Register(harmony);
             BodyLengthNativePlacement.Register(harmony);
             BodyLengthCab.Register(harmony);
@@ -78,6 +80,7 @@ namespace RearrangedS282
             var owner = For(candidate);
             if (owner == null) return;
             owner.CancelPending();
+            TankHandbrake.Set(candidate, false);
             owner.state.SelectNativeReset();
             owner.StartPending();
         }
@@ -246,6 +249,7 @@ namespace RearrangedS282
                     __instance.GetComponent<WheelRearranger>() == null && __instance.GetComponent<BodyLengthRestoration>() == null) return true;
                 MultiplayerSync.Forget(__instance);
                 __instance.GetComponent<TankSupplies>()?.ResetCar();
+                TankHandbrake.Set(__instance, false);
                 var owner = __instance.GetComponent<ConventionalSpawn>();
                 if (owner != null)
                 {
@@ -283,6 +287,7 @@ namespace RearrangedS282
             {
                 if (__result == null) return;
                 var candidate = __instance.GetComponent<TrainCar>();
+                TankFees.SaveTender(candidate, __result);
                 var owner = candidate?.GetComponent<ConventionalSpawn>();
                 if (owner == null || !string.Equals(owner.state.Guid, candidate.CarGUID, StringComparison.Ordinal))
                     owner = For(candidate);
@@ -310,9 +315,13 @@ namespace RearrangedS282
         {
             [HarmonyPriority(Priority.First)]
             private static void Prefix(TrainCar spawnedCar,JObject simCarState)
-            {BodyLengthLoad.RestoreProfiles(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject);}
+            {
+                BodyLengthLoad.RestoreProfiles(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject);
+                TankHandbrake.Prepare(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject);
+            }
             private static void Postfix(TrainCar spawnedCar, JObject simCarState)
             {
+                TankFees.LoadTender(spawnedCar, simCarState);
                 // Synchronous physical stage: no coroutine, sim, bogie or LMS
                 // readiness dependency. In a world load a failure resets this car only.
                 if(!BodyLengthLoad.RestoreEarly(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject))return;

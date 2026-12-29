@@ -16,7 +16,8 @@ and hoses before changing away from ID59, then return to the tender manually.
 
 TankBody uses the approved stance with a .75 m datum offset. New platework, bunker and lids use
 the live S282 body material and atlas. Rear panniers replace the donor footboards and baked shadows.
-Cab ladders remain. Doors and lids are static. TankSupplies binds native containers to the S282
+Cab ladders remain. The lids are static. The cab doors are the S060's own native door controls wearing
+S282 platework (TankDoors), and the handbrake wheel is the S060's (TankHandbrake). TankSupplies binds native containers to the S282
 broadcast ports. The auto-couple guard keeps the tender separate. Stored amounts remain absolute.
 
 Run probe_inputs.py in ignored build/tank with local native.pkl. Never commit native inputs or exports.

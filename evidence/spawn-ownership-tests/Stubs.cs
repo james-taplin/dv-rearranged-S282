@@ -87,6 +87,16 @@ namespace RearrangedS282 {
         internal static readonly HashSet<TrainCar> Native=new();
         internal static bool IsNative(TrainCar c)=>Native.Contains(c);
         internal static void RestoreProfiles(TrainCar c,Newtonsoft.Json.Linq.JObject p){} }
+    internal static class TankLinks { internal static class Supplies { } }
+    internal static class TankFees {
+        internal static void SaveTender(TrainCar c, Newtonsoft.Json.Linq.JObject d) { }
+        internal static void LoadTender(TrainCar c, Newtonsoft.Json.Linq.JObject d) { }
+    }
+    internal static class TankHandbrake {
+        internal static void Register(HarmonyLib.Harmony h) { }
+        internal static void Prepare(TrainCar c, Newtonsoft.Json.Linq.JObject d) { }
+        internal static void Set(TrainCar c, bool on) { }
+    }
     internal sealed class TankSupplies : UnityEngine.Component {
         internal const string Key="tankSupplies";
         internal static class AutoCouple {}

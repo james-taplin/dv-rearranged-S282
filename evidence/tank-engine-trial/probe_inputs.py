@@ -10,7 +10,8 @@ with open('s060-fit.bin','wb') as f:
         if not path.startswith('/LocoS060'):continue
         name=path.split('/')[-1]
         if not (name in ('s060_body','s060_buffer_stems','Buffer_RL','Buffer_RR','HookPlate_R','LocoS060_coal1','LocoS060_coal5') or
-                (name=='model' and 'WaterHatch' in path)):continue
+                (name=='model' and 'WaterHatch' in path) or
+                path.startswith('/LocoS060_Interior/Back/Handbrake/') and name=='HandWheel_02'):continue
         rel=path.split('/',2)[2].encode()
         assert len(rel)<128
         f.write(bytes([len(rel)])+rel)

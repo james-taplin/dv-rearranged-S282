@@ -6,6 +6,11 @@ REARRANGED S282 B99 FORK 3.3.4
   spaced, the main rod on the middle axle, spoked leading and trailing
   wheels, and a two-axle truck under the cab. It can take the powered tender
   and the three-cylinder conversion.
+- New arrangement: 2-6-4T Tank Engine, single player only. It carries 12,000
+  litres of water and 3,500 kg of coal in its own side tanks and bunker and
+  runs without a tender. The cab doors open and shut by hand, the tanks,
+  bunker and cab back are solid, and it has its own handbrake wheel on the
+  back wall of the cab. It can take the three-cylinder conversion.
 - Fixed every car being deleted when resuming a save on very large custom
   maps. If one S282 cannot be restored, only that locomotive now returns to
   the standard 2-8-2 and tender; everything else loads normally.

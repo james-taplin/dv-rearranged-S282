@@ -1,3 +1,26 @@
+## 29 December 2026 - 3.3.4 dev: 2-6-4T supplies, fees, collision, handbrake and cab doors (committed locally on 264t-tank-engine; built; not installed, pushed, packaged or published)
+
+James asked for all the points of the release review to be fixed, "give it the s060 handbrake", the large-map fix to be in, and cab doors that "animate with full native grabbing, scrolling and highlighting".
+
+- Tender link (TankLinks): DV couples the saved tender before the tanks are loaded, and blanked the engine's supply gauges when that tender was later uncoupled. While coupled, the boiler could also draw from both. The TENDER_* broadcast links are now refused when either vehicle is ID59. Headlamp and dynamo links are untouched. A conversion that falls back to the 2-8-2 gets the native links back.
+- Career fees (TankFees): each tank is billed for what the engine burns. Moving supplies moves the starting amount too, so nobody pays for the transfer. Starting amounts are saved (tankSupplies waterStart/coalStart, and rearrangedS282TankTransfer on the tender). Paying the tender's fee refills it to full as DV always does, so that refill is slightly cheap after a transfer.
+- Paint: the added bodywork wears whatever material the locomotive's own body has, including a theme applied later.
+- Collision (TankBody.Contacts): side tanks, bunker, rear panniers and cab back are solid; the coal opening is not. It is a separate group beside [walkable], so body resizing and ZCouplers leave it alone.
+- Handbrake (TankHandbrake): the S060's own wheel, label and feeder on the bunker wall at car (-.522, 2.79, -1.496), working the locomotive's own brake. Saved by DV. The driving panel's handbrake works it as well. Removed on changing back.
+- Cab doors (TankDoors): the S060's own C_DoorL/R controls wearing S282 platework, so hinge, notches, grab, scroll, highlight and sounds are DV's. They swing in to 85 degrees (80 on the S060, which left the player almost no room). Solid when shut. From a distance a static panel stands in at the same angle. Not saved: doors are shut after a reload.
+- Large maps: e0a5fe71 is an ancestor of this branch, and -LongMapOnly now covers ID59.
+- arrangement-fit for 59 runs DV's own control, broadcast, fee and brake code on the fitted parts, with DV's layer rules and player size (radius .15, height 1.48, skin .08), and walks that player through the doorway. probe_inputs.py also exports the handwheel and materials.py its material.
+
+Checks (core AA3C0BBE, bridge 7E970229, build/rc/bin, Stage 3, 0 warnings):
+
+- arrangement-fit 59 with two and three cylinders (81 each) and 58 with two and three; 21 managed suites including SpawnOwnership 129.
+- BodyRecipes default 926,831, -LongMapOnly 119, -TransitionsOnly 6,330, -TenderOnly 5,337, -LegacyWalkableOnly 45,830. BodyRestore 2,280, BodyDimensions 221, MultiplayerPhysical 103, LocoOwnershipLifecycle 1,149, JointRestoration 130.
+- BodyRestore and LocoOwnershipLifecycle caught the handbrake clean-up relying on the car's livery during a world load; it now undoes only what the mod gave.
+- Failing before this work and not rerun: the ten suites listed in the review-fix entry below. ScotchRods and ScotchLinkages need private inputs this worktree lacks.
+- Cab renders reviewed (build/tank/doors). A stray native effect quad crosses the cab in them; it is not part of the bodywork.
+- Not covered: anything in game, VR grabbing, multiplayer (ID59 stays single player only), and paying a fee at a real office.
+- Installed files are unchanged: core D277DE28 and bridge 4DA3D0AF. The release ZIP predates ID59.
+
 ## 29 December 2026 - 3.3.4 dev: one Multiplayer lookup (committed locally on 264t-tank-engine; not built for release, installed, pushed, packaged or published)
 
 With DV Multiplayer absent or switched off, MultiplayerSync.TryLoadBridge searched UMM's whole mod list on every frame. Found by reading Acegi's Derail Valley Performance 0.1.1, which patches the same call. It now searches once at startup, keeps the entry and reads only its Active flag. UMM fills the list before loading any mod and never adds to it. S060 has the same fix (ef716c7a).

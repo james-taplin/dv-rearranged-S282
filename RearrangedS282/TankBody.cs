@@ -30,6 +30,8 @@ namespace RearrangedS282
             var native=body.Find("Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body");
             var cab=native.GetComponent<Renderer>().sharedMaterial;
             kit.Build(loco,donor,external,cab);
+            kit.FollowPaint(native.GetComponent<Renderer>());
+            inspectionOwned.Add(TankBody.Contacts(loco));
             foreach(var filter in body.GetComponentsInChildren<MeshFilter>(true))
             {
                 if(filter.sharedMesh==null)continue;
@@ -68,6 +70,8 @@ namespace RearrangedS282
         private readonly List<CombineInstance> panels=new List<CombineInstance>();
         private Mesh cube;
         private Material shell;
+        private Renderer paint;
+        private Renderer[] painted;
         private enum Finish { Steel, Tank, Cab, Handle }
         private Mesh Own(Mesh m){owned.Add(m);return m;}
         private void OnDestroy()
@@ -132,14 +136,11 @@ namespace RearrangedS282
                 void P(float x,float xx,float y,float yy,float z,float zz,Finish m=Finish.Steel)=>
                     Box(m,s*x,s*xx,y,yy,z,zz);
                 P(.51f,1.405f,1.79f,2.32f,-2.33f,-2.28f);
-                P(1.421f,1.463f,1.26f,3.354f,-2.275f,-1.618f,Finish.Cab);
+                // Kick plate below the live door, level with the cab floor's edge.
+                P(1.421f,1.463f,1.26f,1.432f,-2.275f,-1.618f,Finish.Cab);
                 foreach(float z in new[]{-2.305f,-1.655f})P(1.41f,1.497f,1.25f,3.36f,z,z+.055f);
                 P(1.3f,1.498f,1.174f,1.281f,-2.32f,-1.61f);
                 P(1.4f,1.497f,3.27f,3.36f,-2.31f,-1.61f);
-                P(1.46f,1.478f,2.304f,2.337f,-2.25f,-1.655f);
-                foreach(float y in new[]{1.47f,2.93f})P(1.463f,1.494f,y,y+.065f,-2.27f,-2.165f);
-                P(1.46f,1.49f,2.09f,2.21f,-1.773f,-1.712f);
-                P(1.485f,1.531f,2.153f,2.18f,-1.884f,-1.734f,Finish.Handle);
                 P(1.03f,1.445f,1.255f,3.36f,-2.324f,-2.25f);
                 P(.92f,1.035f,.895f,1.2f,-2.002f,-.46f);
                 P(1.12f,1.33f,.945f,1.19f,-3.96f,-2.02f);
@@ -169,12 +170,36 @@ namespace RearrangedS282
                     P(.96f,1.18f,2.215f,2.34f,z-.015f,z+.085f);
                 }
             }
-            var sheet=Own(new Mesh{name="264T platework"});
-            sheet.CombineMeshes(panels.ToArray());
-            sheet.RecalculateTangents();
+            var sheet=Merge("264T platework",Vector3.zero);
             Part(sheet.name,sheet,shell);
+        }
+        private Mesh Merge(string label,Vector3 origin)
+        {
+            var move=Matrix4x4.Translate(-origin);
+            var sheet=Own(new Mesh{name=label});
+            sheet.CombineMeshes(panels.Select(p=>new CombineInstance{mesh=p.mesh,transform=move*p.transform}).ToArray());
+            sheet.RecalculateTangents();
             foreach(var panel in panels){owned.Remove(panel.mesh);Destroy(panel.mesh);}
             panels.Clear();
+            return sheet;
+        }
+        private MeshRenderer CabDoor(float s)
+        {
+            void P(float x,float xx,float y,float yy,float z,float zz,Finish m=Finish.Steel)=>
+                Box(m,s*x,s*xx,y,yy,z,zz);
+            var origin=TankDoors.Hinge(s);float hinge=origin.z,front=TankDoors.Panel.Front;
+            P(1.421f,1.463f,TankDoors.Panel.Bottom,TankDoors.Panel.Top,hinge,front,Finish.Cab);
+            P(1.46f,1.478f,2.304f,2.337f,hinge+.005f,front-.005f);
+            foreach(float y in new[]{1.47f,2.93f})P(1.463f,1.494f,y,y+.065f,hinge+.005f,hinge+.1f);
+            P(1.46f,1.49f,2.09f,2.21f,-1.773f,-1.712f);
+            P(1.485f,1.531f,2.153f,2.18f,-1.884f,-1.734f,Finish.Handle);
+            // The same latch and handle inside.
+            P(1.405f,1.424f,2.09f,2.21f,-1.773f,-1.712f);
+            P(1.362f,1.408f,2.153f,2.18f,-1.884f,-1.734f,Finish.Handle);
+            var mesh=Merge("264T cab door "+(s<0?"L":"R"),origin);
+            var door=Part(mesh.name,mesh,shell);
+            door.transform.localPosition=origin;
+            return door.GetComponent<MeshRenderer>();
         }
         internal Mesh Adapt(Mesh source,Matrix4x4 matrix,bool roof)
         {
@@ -324,9 +349,57 @@ namespace RearrangedS282
             var trigger=Instantiate(srcTrigger.gameObject,gate.transform,false);
             trigger.transform.localPosition=new Vector3(0,1.94f,-2.31f);
             shovel=gate;
+            gameObject.AddComponent<TankDoors>().Build(train,external,CabDoor(-1f),CabDoor(1f));
+        }
+        // DV and SkinManager repaint only the renderers they listed when the car was made. Take whatever
+        // material the locomotive's own body wears, including a theme applied after the save has loaded.
+        internal void FollowPaint(Renderer source)
+        {
+            paint=source;
+            painted=GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterial==shell).ToArray();
+        }
+        private void Repaint()
+        {
+            if(!paint)return;
+            var now=paint.sharedMaterial;
+            if(!now)return;
+            foreach(var r in painted)if(r && !ReferenceEquals(r.sharedMaterial,now))r.sharedMaterial=now;
+        }
+        // Player collision. Kept beside [walkable], not in it: that group belongs to the body resizing and to
+        // ZCouplers. The cab doors (TankDoors) bring their own, and the coal opening stays open.
+        internal static GameObject Contacts(TrainCar train)
+        {
+            var native=train.interior.Find("[walkable]");
+            if(!native)throw new InvalidOperationException("Native walking surfaces are missing.");
+            var root=new GameObject("[Rearranged 264T walkable]"){layer=native.gameObject.layer,tag=native.tag};
+            root.transform.SetParent(train.interior,false);
+            root.transform.localPosition=Vector3.forward*.75f;
+            var target=root.AddComponent<CharacterReparentTarget>();
+            target.target=train.interior;target.isTrain=true;
+            void Box(float x0,float x1,float y0,float y1,float z0,float z1)
+            {
+                var box=root.AddComponent<BoxCollider>();
+                box.center=new Vector3(x0+x1,y0+y1,z0+z1)*.5f;
+                box.size=new Vector3(Mathf.Abs(x1-x0),y1-y0,z1-z0);
+            }
+            // Cab back around the coal opening, then the bunker behind it.
+            Box(-1.405f,1.405f,1.26f,1.79f,-2.7f,-2.28f);
+            Box(-1.405f,1.405f,2.32f,2.47f,-2.7f,-2.28f);
+            Box(-1.405f,1.405f,1.17f,2.47f,-4.165f,-2.7f);
+            Box(-1.22f,1.22f,2.47f,3.56f,-4.165f,-2.28f);
+            foreach(float s in new[]{-1f,1f})
+            {
+                Box(s*.51f,s*1.405f,1.79f,2.32f,-2.7f,-2.28f);
+                Box(s*1.03f,s*1.445f,2.47f,3.36f,-2.33f,-2.25f);
+                Box(s*1.17f,s*1.55f,1.225f,2.505f,-4.165f,-2.325f);
+                Box(s*.795f,s*1.31f,2.335f,3.18f,-.085f,5.825f);
+                Box(s*1.303f,s*1.54f,1.935f,3.18f,-.085f,5.825f);
+            }
+            return root;
         }
         private void LateUpdate()
         {
+            Repaint();
             if(!stores||!upper||!lower)return;
             if(!shovel.activeSelf && stores.GetComponent<TrainCar>().SimController.coalPile!=null)shovel.SetActive(true);
             float f=stores.Fraction;

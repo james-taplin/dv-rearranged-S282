@@ -9,7 +9,7 @@ for tex in catalog['textures'].values():
         tex['file'] = str(base/tex['file'])
 env = UnityPy.load('B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/resources.assets')
 for obj in env.objects:
-    if obj.path_id not in (359, 7) or not obj.assets_file.name.endswith('resources.assets'):
+    if obj.path_id not in (359, 367, 7) or not obj.assets_file.name.endswith('resources.assets'):
         continue
     m = obj.read()
     textures = {}

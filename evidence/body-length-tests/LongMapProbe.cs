@@ -45,8 +45,9 @@ public static partial class BodyRecipeProbe
     {
         var random=new System.Random(28);float Jitter(double scale)=>(float)((random.NextDouble()*2-1)*scale);
         var problems=new List<string>();var bands=new JArray();
-        var recipes=Enumerable.Range(0,59).Select(id=>new{id,recipe=Call("BodyLengthRecipe","Native",id)}).Where(r=>r.recipe!=null).ToArray();
+        var recipes=Enumerable.Range(0,60).Select(id=>new{id,recipe=Call("BodyLengthRecipe","Native",id)}).Where(r=>r.recipe!=null).ToArray();
         Check(recipes.Length>40,"Body recipes registered: "+recipes.Length);
+        Check(recipes.Any(r=>r.id==59),"The 2-6-4T is part of the large-map check");
         // 1. The dimension transaction alone, over many poses.
         var car=Rig(template);var rear=car.transform.Find("[coupler rear]");var stockRear=rear.localPosition;
         foreach(var band in new[]{new{name="stock map far corner",at=new Vector3(15500f,150f,15500f)},new{name="reported player",at=reportedPlayer},new{name="67.6 km map corner",at=new Vector3(66000f,250f,66000f)}})

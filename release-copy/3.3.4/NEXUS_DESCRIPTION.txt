@@ -60,9 +60,9 @@ AND NEW FEATURES
 
 
 Arrangements
-There are 59 selectable arrangements in total, including the original layouts.
+There are 60 selectable arrangements in total, including the original layouts.
 
-    2-6-0 Mogul, 2-4-0, 2-6-2 Prairie, 2-6-4 Adriatic and the 4-14-4 “локомотив”
+    2-6-0 Mogul, 2-4-0, 2-6-2 Prairie, 2-6-4 Adriatic, 2-6-4T Tank Engine (single player only) and the 4-14-4 “локомотив”
     2-2-2 Super Single and 4-2-2 Stirling Single, both with a fixed giant driver size
     0-8-8-0 “Angus”, 2-6-8-0 Great Northern, the 2-6-6-0 Mallet and the 2-10-10-2 “Planet Rotator”
     Erie 2-8-8-8-2 Triplex, now on larger Great Northern drivers with a longer body
