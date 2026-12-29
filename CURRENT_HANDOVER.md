@@ -1,4 +1,4 @@
-## 29 December 2026 - 3.3.4 open: 2-6-4 Adriatic (ID58), two or three cylinders (committed; built; not pushed or published)
+## 29 December 2026 - 3.3.4 open: 2-6-4 Adriatic (ID58), two or three cylinders (committed; built; packaged; installed; not pushed or published)
 
 James: a 2-6-4 that looks balanced and well stanced, with suitably sized drivers, possibly spoked lead wheels, and the existing three-cylinder option. Two radio entries were asked for: this tender engine, and a later "2-6-4T" tank engine (not started; next free ID is 59).
 
@@ -17,9 +17,11 @@ Checks (core 2C0E0B61, bridge 7261A5B5, build/adriatic/bin, 0 warnings):
 - BodyRecipes physics now covers IDs 56-58. -TransitionsOnly (6,308) and -LegacyWalkableOnly (45,026) pass and cover 58, but skip the Fat Fellow (57), where they already failed on 3.3.3. In -LegacyWalkableOnly the probe ignored its forward body (2.03 m). In -TransitionsOnly production refuses with "Unexpected rear-coupling change during conversion"; not investigated, so 57 converted while coupled is unproven offline.
 - Stale fixtures repaired: ThreeCylinder (missing ArticulatedFrameClipper) and FleetFeatures' truck stub.
 - Failing before this work and not touched: PrairieMotion, PrairieCylinders, ScotchDispatch, ExpressMountain, RendererLifetime, LittleBoy (missing stubs). evidence/hidden-linkages/validate.ps1 and LittleBoyLinkages reject the installed structural report (ID37's drive is .119 degrees off straight in it), so those checks need a fresh report. PreliminaryPhysics is retired.
+- Packaged: release/3.3.4 ZIP 046892E4, 42 entries (build/adriatic/package.py, from the 3.3.3 ZIP); Validate.PackageLayout.py passes clean, over itself and over 3.3.3. An in-progress 3.3.4: more commits are expected, so README.md and repository.json stay at 3.3.3 until release.
+- Installed over 3.3.3 with the game closed: 42 files match the ZIP, Settings.xml unchanged, DLLs newer than the UMM cache. This also installs the large-map save fix below. The complete previous install is in build/adriatic/install-backup.
 - Nothing has been seen in game. To check there: 2-6-4 with two and three cylinders at speed and in both directions, tight curves (lead wheel against pilot, truck against ashpan), reverser and lubricator rods, powered tender, trailing truck removed, save and reload, return to stock, and a structural run (110 running-gear cases).
 
-## 28 December 2026 - 3.3.4 open: saves on very large maps, and a failed loco no longer costs the save (committed; built; not packaged, installed, pushed or published)
+## 28 December 2026 - 3.3.4 open: saves on very large maps, and a failed loco no longer costs the save (committed; built; installed with the 2-6-4 build above; not pushed or published)
 
 3.3.4 stays open for more commits (James). README, repository.json and release-copy still describe 3.3.3 and are updated when it is packaged.
 
