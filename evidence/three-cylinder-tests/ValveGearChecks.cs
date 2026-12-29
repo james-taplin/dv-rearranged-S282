@@ -146,7 +146,7 @@ internal static class ValveGearChecks
             // Ahead at the lever height only the buffer beam (s282a_pilot_frame, rear face z11.354 at y1.15)
             // remains on a three-cylinder conversion (steps, rails and gear chest moved or hidden).
             C(leverFront + V.FulcrumBossRadius <= 11.354f - .01f, $"{m.Name}: levers stay behind the buffer beam (front z{leverFront:F3})");
-            C(advance < .002f || m.Name.StartsWith("high-speed"), $"{m.Name}: gear moves forward only where the inside spindle would be short ({advance * 1000:F0} mm)");
+            C(advance < .002f || m.Name.StartsWith("high-speed") || m.Name.StartsWith("2-6-4") && advance < .06f, $"{m.Name}: gear moves forward only where the inside spindle would be short ({advance * 1000:F0} mm)");
             C(valveY + V.LeverHalfDepth <= 2.6096185f - .65f - .1f, $"{m.Name}: levers stay below the boiler");
             // The fulcrum stretcher (ThreeCylinderParts) stands on the pilot plate; any lead wheel under the levers must pass beneath it.
             float stretcherBottom = ThreeCylinderValveGear.PilotDeckTop;

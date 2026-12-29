@@ -22,6 +22,7 @@ internal static class InsideLayoutChecks
     // axles from FleetRules, lead radii from WheelRearranger.NativeCylinders (4-8-0/2 .345, 4-8-4
     // .31). In the 4-8-x the lead bogie takes driver 1's place and driver 2
     // stays the crank axle. Casing fronts follow FleetRules' cylinder front for each placement.
+    const float AdriaticScale = .8636f / .7121f;
     internal static readonly (string Name, float Scale, float Offset, float CasingFrontZ, (float Z, float R)[] Lead)[] Layouts =
     {
         ("stock Mikado", 1f, 0f, 10.22f, new[] { (10.55f, .355f) }),
@@ -38,6 +39,9 @@ internal static class InsideLayoutChecks
         // front cover would stand near z11.64, ahead of the buffer beam (z11.354); it waits for its own placement.
         ("2-10-0 / 2-10-2 / 2-10-4", 1f, 0f, 10.22f, new[] { (10.55f, .355f) }),
         ("2-12-0 / 2-12-2", .84f, 1.1f, 1.1f + .84f * 10.22f + .10f, new[] { (10.55f, .355f) }),
+        // 28 Dec 2026: the 2-6-4 Adriatic draws the whole inside motion with its crank on the middle driver
+        // (z5.60), one driver behind the drive frame's own, so the cylinder stays behind the outside casings.
+        ("2-6-4 Adriatic", AdriaticScale, 5.60f - AdriaticScale * L.CrankAxleZ, 10.22f, new[] { (10.725f, .423f) }),
     };
     // The two layouts the detailed-part solids were logged on (PartsChecks).
     internal static (string Name, float Scale, float Offset, float CasingFrontZ, (float Z, float R)[] Lead)[] Mikados => new[] { Layouts[0], Layouts[1] };
@@ -98,6 +102,15 @@ internal static class InsideLayoutChecks
         float pistonRear = L.CrossheadRearS + L.PistonOffset - L.PistonHalfThickness, pistonFront = L.CrossheadFrontS + L.PistonOffset + L.PistonHalfThickness;
         Near(pistonRear, L.CylinderRearS + L.CoverThickness, "Piston meets the rear cover face at back stroke", 1e-5f);
         Near(pistonFront, L.CylinderFrontS - L.CoverThickness, "Piston meets the front cover face at fore stroke", 1e-5f);
+
+        if (name.StartsWith("2-6-4"))
+        {   // Its leading coupled axle stands 2.25 m ahead of the crank axle, not at the native spacing.
+            float axle = (5.60f + 2.25f - offset) / scale, lowest = float.MaxValue;
+            for (int k = 0; k < 3600; k++) { float y = L.RodHeightAt(L.Solve(Dir(k / 3600f)), axle); if (!float.IsNaN(y)) lowest = Math.Min(lowest, y); }
+            float bar = L.AxisHeightAt(axle) - (L.CrossheadHalfHeight + 2f * L.GuideHalfThickness) / L.Axis.Z;
+            C(lowest - L.AxleY - L.AxleRadius - L.RodWebHalfHeight >= .02f / scale, $"{name}: inside rod passes over its own leading axle ({(lowest - L.AxleY - L.AxleRadius - L.RodWebHalfHeight) * scale * 1000:F0} mm)");
+            C(bar - L.AxleY - L.AxleRadius >= .02f / scale, $"{name}: lower slidebar clears its own leading axle ({(bar - L.AxleY - L.AxleRadius) * scale * 1000:F0} mm)");
+        }
 
         // 4. Clearances in car metres (high-speed Mikado).
         float rodAllowance = L.AxleRadius + L.RodWebHalfHeight + .02f / Scale;   // axle, rod web, 20 mm margin

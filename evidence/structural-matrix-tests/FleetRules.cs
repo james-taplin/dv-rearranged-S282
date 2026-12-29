@@ -32,7 +32,7 @@ internal static class FleetRules
     }
 
     internal const float NativeTyreGap = 8.803f - (8.0019f + .7121f);
-    static readonly int[] TyreGapIds = { 6, 7, 8, 18, 19, 20, 27, 34, 44, 41, 52 };
+    static readonly int[] TyreGapIds = { 6, 7, 8, 18, 19, 20, 27, 34, 44, 41, 52, 58 };
     internal const float PilotBeamRearZ = 11.23f; // lowest vertices of the LMS s282a_pilot_frame (z11.23..11.36, y < .3)
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
     static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
@@ -345,6 +345,20 @@ internal static class FleetRules
         return F(m.Groups["z"].Value);
     }
 
+    // 2-6-4 Adriatic (James, 28 Dec 2026), from the constants ApplyAdriaticGeometry and DriverLayout place it by.
+    static Layout Adriatic(int id)
+    {
+        float r = Const("AdriaticDriverRadiusM"), scale = r / Tread, main = Const("AdriaticMainDriverZ"), pitch = RearrangedS282.DriverLayout.AdriaticExtraPitchM;
+        float carrying = Const("AdriaticCarryingRadiusM");
+        var L = new Layout { Id = id, Scale = scale, CylRear = CylNativeRear, CylFront = CylNativeRear + CylLength, ExpectCylRear = CylNativeRear, ExpectDriverDiameter = 1.7272f };
+        L.Drivers.Add(new Wheel(main + scale * (Native[1] - Native[2]) + pitch, r));
+        L.Drivers.Add(new Wheel(main, r));
+        L.Drivers.Add(new Wheel(main - scale * (Native[2] - Native[3]) - pitch, r));
+        L.Lead.Add(new Wheel(Const("AdriaticLeadZ"), carrying));
+        L.Trailing.Add(("only", new List<Wheel> { new Wheel(Const("AdriaticTrailingFrontZ"), carrying), new Wheel(Const("AdriaticTrailingRearZ"), carrying) }));
+        return L;
+    }
+
     // Bespoke layouts: positions logged by the game (3.0.7.5 Player.log, 18 Nov 2026).
     static Layout Logged(int id)
     {
@@ -553,8 +567,8 @@ internal static class FleetRules
             if (w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
             var last = w[w.Count - 1];
             // James 21 Nov 2026: the 4-8-4 Northern's cab front sits over the midpoint of its two trailing axles.
-            if (L.Id == 5 && w.Count == 2)
-            {   // James 21 Nov 2026: the 4-6-4 Hudson's cab front sits over its last trailing axle.
+            if ((L.Id == 5 || L.Id == 58) && w.Count == 2)
+            {   // James 21 Nov 2026: the 4-6-4 Hudson's cab front sits over its last trailing axle; the 2-6-4 follows it.
                 row["cabOverLastTrailingAxle"] = R3(cab - last.Z);
                 if (Math.Abs(cab - last.Z) > .05f) faults.Add($"cab front {R3(cab - last.Z)} m from the last trailing axle (needs it above the axle)");
             }
@@ -587,6 +601,14 @@ internal static class FleetRules
             row["rearDriverSetback"] = R3((d[1].Z - d[2].Z) - nativeRear);
             if (Math.Abs((d[0].Z - d[1].Z) - nativeFront) > .005f) faults.Add("the first two drivers moved from their native spacing");
             if (Math.Abs((d[1].Z - d[2].Z) - nativeRear - .50f) > .005f) faults.Add($"rear driver is {R3((d[1].Z - d[2].Z) - nativeRear)} m behind its native place (needs .50)");
+        }
+        if (L.Id == 58)
+        {   // Three equally spaced drivers, and matching carrying wheels with the lead axle midway between cylinders and pilot.
+            var d = L.Drivers.OrderByDescending(w => w.Z).ToArray();
+            row["coupledPitch"] = new JArray(R3(d[0].Z - d[1].Z), R3(d[1].Z - d[2].Z));
+            if (Math.Abs((d[0].Z - d[1].Z) - (d[1].Z - d[2].Z)) > .005f) faults.Add("the drivers are not equally spaced");
+            if (Math.Abs(L.Lead[0].Z - (L.CylFront.Value + PilotBeamRearZ) * .5f) > .005f) faults.Add("the lead axle is not midway between the cylinders and the pilot cross-member");
+            if (L.Trailing[0].Wheels.Any(w => w.R != L.Lead[0].R)) faults.Add("the lead and trailing wheels differ in size");
         }
         // James, 23 Nov 2026: the front driver's tyre keeps at least the native S282's gap to the casing (8.803 - (8.0019 + .7121)).
         if (TyreGapIds.Contains(L.Id) && L.Drivers.Count > 0 && L.CylRear is float crG)
@@ -898,7 +920,9 @@ internal static class FleetRules
         {
             bool bespoke = WheelArrangement.IsArticulatedId(id) || id == 36 || id == 39;
             rows.Add(id == (int)WheelArrangementType.s686 ? Inspection(id) : id == (int)WheelArrangementType.s422 ? StirlingBogie(id)
-                : Evaluate(bespoke ? Logged(id) : Conventional(id)));
+                // 56 is the 6-8-6's chassis under the Turbine; its own placement is runtime-checked.
+                : Evaluate(id == (int)WheelArrangementType.s686Turbine ? new Layout { Id = id, Source = "unmodelled" }
+                : id == (int)WheelArrangementType.s264 ? Adriatic(id) : bespoke ? Logged(id) : Conventional(id)));
         }
         return rows;
     }

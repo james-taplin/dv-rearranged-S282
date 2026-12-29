@@ -66,7 +66,7 @@ namespace RearrangedS282
         // casings' front face in the drive parent's frame (car metres).
         internal static ThreeCylinderInsideMotion Bind(Transform rightDrive, Transform rightCrankWheel, Transform leftCrankWheel,
             MeshRenderer rodMaterial, MeshRenderer casingMaterial, Action<IEnumerable<Renderer>> retirement,
-            Transform rightValveRod = null, Transform leftValveRod = null, float casingFrontZ = float.NaN)
+            Transform rightValveRod = null, Transform leftValveRod = null, float casingFrontZ = float.NaN, float driveShift = 0f)
         {
             if (rightDrive == null || rightDrive.parent == null || rightCrankWheel == null || leftCrankWheel == null ||
                 rodMaterial == null || rodMaterial.sharedMaterial == null)
@@ -77,7 +77,7 @@ namespace RearrangedS282
             var owner = root.AddComponent<ThreeCylinderInsideMotion>();
             owner.enabled = false;
             owner.drive = rightDrive; owner.rightWheel = rightCrankWheel; owner.leftWheel = leftCrankWheel; owner.retire = retirement;
-            owner.rodSource = rodMaterial;
+            owner.rodSource = rodMaterial; owner.driveShift = driveShift;
             var car = rightDrive.GetComponentInParent<TrainCar>();
             owner.carFrame = car != null ? car.transform : null;
             owner.casingSource = casingMaterial != null && casingMaterial.sharedMaterial != null ? casingMaterial : null;
@@ -103,7 +103,9 @@ namespace RearrangedS282
             catch { owner.Dispose(); throw; }
         }
 
-        private Matrix4x4 DriveToRoot() => transform.worldToLocalMatrix * drive.localToWorldMatrix;
+        // The crank axle is native driver 2 unless the layout moves the whole inside motion along the drive.
+        private float driveShift;
+        private Matrix4x4 DriveToRoot() => transform.worldToLocalMatrix * drive.localToWorldMatrix * Matrix4x4.Translate(Vector3.forward * driveShift);
         private float S(float native) => native * scale;
         private float SX(float native) => native * scaleX;
 
@@ -152,7 +154,7 @@ namespace RearrangedS282
             // James, 2 Dec 2026: the gear moves forward until the inside spindle has the stock length;
             // the outside extensions lengthen back to their glands; the knuckle drops the spindle's
             // joint onto the inside cylinder's axis line, so the spindle lies at the cylinder's angle.
-            gearAdvance = GearAdvance(drive, transform, casingFrontZ);
+            gearAdvance = GearAdvance(drive, transform, casingFrontZ, driveShift);
             {
                 var mm = DriveToRoot(); var coverC = InsideCoverCentre(mm);
                 var axisV = mm.MultiplyVector(new Vector3(0f, L.Axis.Y, L.Axis.Z)).normalized;
@@ -257,9 +259,9 @@ namespace RearrangedS282
 
         // How far the conjugated gear moves forward of the outside casings (casingFrontZ, in frame's
         // coordinates) for the inside spindle's stock length; shared with the front steps and plates.
-        internal static float GearAdvance(Transform drive, Transform frame, float casingFrontZ)
+        internal static float GearAdvance(Transform drive, Transform frame, float casingFrontZ, float driveShift = 0f)
         {
-            var m = frame.worldToLocalMatrix * drive.localToWorldMatrix;
+            var m = frame.worldToLocalMatrix * drive.localToWorldMatrix * Matrix4x4.Translate(Vector3.forward * driveShift);
             var axis = m.MultiplyVector(new Vector3(0f, L.Axis.Y, L.Axis.Z)).normalized;
             var joint = L.AxisPoint(L.CylinderFrontS - L.CoverThickness);
             var cover = m.MultiplyPoint3x4(new Vector3(0f, joint.Y, joint.Z)) + axis * P.DomeFront;

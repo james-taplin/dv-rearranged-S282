@@ -52,6 +52,7 @@ namespace UnityEngine
         internal N.Matrix4x4 n;
         public static Matrix4x4 identity=>new(){n=N.Matrix4x4.Identity};
         public static Matrix4x4 TRS(Vector3 p,Quaternion q,Vector3 s)=>new(){n=N.Matrix4x4.CreateScale(s.Native)*N.Matrix4x4.CreateFromQuaternion(q.Native)*N.Matrix4x4.CreateTranslation(p.Native)};
+        public static Matrix4x4 Translate(Vector3 v)=>new(){n=N.Matrix4x4.CreateTranslation(v.Native)};
         public static Matrix4x4 operator *(Matrix4x4 a,Matrix4x4 b)=>new(){n=b.n*a.n};
         public Vector3 MultiplyPoint3x4(Vector3 value)=>Vector3.From(N.Vector3.Transform(value.Native,n));
         public Vector3 MultiplyVector(Vector3 value)=>Vector3.From(N.Vector3.TransformNormal(value.Native,n));
@@ -111,7 +112,7 @@ namespace UnityEngine
 namespace RearrangedS282
 {
     using UnityEngine;
-    internal sealed class DriveRetarget { internal Matrix4x4 CylinderFrameInDrive = Matrix4x4.identity; }
+    internal sealed class DriveRetarget { internal static float LinkShiftOf(Transform drive)=>0f; internal Matrix4x4 CylinderFrameInDrive = Matrix4x4.identity; }
     internal partial class WheelRearranger
     {
         private void ShortenCrossheadGuides() { }

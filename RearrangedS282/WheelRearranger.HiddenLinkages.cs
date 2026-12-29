@@ -49,7 +49,7 @@ namespace RearrangedS282
                 // James, 22 Nov 2026: the 0-x-x running-gear advance (.5 m forward) and the 4-10-x setback
                 // (1.2 m back) carried the lubricator crank and reach rod away from the box and cab.
                 case 6: case 7: case 8: case 18: case 19: case 20: case 24: case 25: case 26:
-                case 34: case 35: case 39: case 44: case 48: case 49: case (int)WheelArrangementType.s462Alternate: case (int)WheelArrangementType.s686:
+                case 34: case 35: case 39: case 44: case 48: case 49: case (int)WheelArrangementType.s264: case (int)WheelArrangementType.s462Alternate: case (int)WheelArrangementType.s686:
                 case 37: case 41: case 42: case 43: case 45: case 46: case 50: case (int)WheelArrangementType.s0660: case (int)WheelArrangementType.s2882Simple:
                     return true;
                 default: return WheelArrangement.IsFatFellow(id);
@@ -90,6 +90,8 @@ namespace RearrangedS282
                     -6.07456827f, transform, MeshFinder.Instance.ReadableRetargetMesh);
                 DriveRetarget.AddFixedEndpoint(drive, transform, frame, ReachPath + "/s282_mech_cutoff_rod_LOD1",
                     -5.74456787f, transform, MeshFinder.Instance.ReadableRetargetMesh);
+                DriveRetarget.CarryNearPin(drive, ReachPath);
+                DriveRetarget.CarryNearPin(drive, ReachPath + "/s282_mech_cutoff_rod_LOD1");
                 // Articulated layouts keep the rod in place: their reverser link starts on the native pin.
                 if (full && !articulated) SlideReachRodClear(drive, frame);
             }
@@ -105,6 +107,8 @@ namespace RearrangedS282
                 1.9299124f, transform, MeshFinder.Instance.ReadableRetargetMesh);
             DriveRetarget.AddFixedEndpoint(driveR, lubricator, nativeLinkageOilerFrame, LubricatorRodPath + "/s282_mech_lubricator_rod_LOD1",
                 new Vector3(.001080511f, -.000262856f, 1.92260874f), transform, MeshFinder.Instance.ReadableRetargetMesh);
+            DriveRetarget.CarryNearPin(driveR, LubricatorRodPath);
+            DriveRetarget.CarryNearPin(driveR, LubricatorRodPath + "/s282_mech_lubricator_rod_LOD1");
             DriveRetarget.AddAnchoredPart(driveR, lubricator, nativeLinkageOilerFrame, "LubricatorParts",
                 transform, MeshFinder.Instance.ReadableRetargetMesh);
             // The old fixed mid-shaft guide does not meet the changed straight
@@ -138,7 +142,7 @@ namespace RearrangedS282
             // The arm swings the pin through the cutoff range (native rod ends span y 1.866-1.937 m); test
             // the top of that swing so the result does not depend on the pose at bind time.
             var pin = new Vector3(rod.localPosition.x, NativeReachPinTopY, rod.localPosition.z);
-            var front = (transform.worldToLocalMatrix * drive.localToWorldMatrix).MultiplyPoint3x4(pin);
+            var front = (transform.worldToLocalMatrix * drive.localToWorldMatrix).MultiplyPoint3x4(pin + Vector3.forward * DriveRetarget.LinkShiftOf(drive));
             var rear = cabFrame.MultiplyPoint3x4(pin + new Vector3(0f, 0f, ReachRodFarPin));
             float outboard = ReachRodClearance(front, rear);
             if (outboard <= 0f) return;

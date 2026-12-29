@@ -67,6 +67,7 @@ namespace RearrangedS282
 		s2882Simple = 55,
 		s686Turbine = 56,
 		s4884FatFellow = 57,
+		s264 = 58,
 		/*s2680,
 		s4664*/
 	}
@@ -90,7 +91,7 @@ namespace RearrangedS282
 			id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s482Big || IsScotchGliderVariant(id) || id == (int)WheelArrangementType.s686 ||
 			id == (int)WheelArrangementType.s422
 #if B99_TURBINE_TRIAL
-			|| id == (int)WheelArrangementType.s686Turbine
+			|| id == (int)WheelArrangementType.s686Turbine || id == (int)WheelArrangementType.s264
 #endif
 			;
 		// The 2-2-2 Super Single and its 4-2-2 bogie variant (James, 26 Nov 2026) share the single
@@ -115,7 +116,7 @@ namespace RearrangedS282
 #endif
 		public static bool IsSupportedId(int id) => IsConventionalId(id) || IsArticulatedId(id) || id == (int)WheelArrangementType.s404;
 #if B99_TURBINE_TRIAL
-		public const int SupportedCount = 58;
+		public const int SupportedCount = 59;
 #else
 		public const int SupportedCount = 56;
 #endif
@@ -219,6 +220,7 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
 			"6-8-6 S2 Turbine Conversion",
 			"4-8-8-4 Fat Fellow",
+			"2-6-4 Adriatic",
 #endif
 			/*"2-6-8-0",
 			"4-6-6-4 Challenger"*/
@@ -285,6 +287,7 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
 			12,//"6-8-6 S2 Turbine Conversion",
 			8,//"4-8-8-4 Fat Fellow",
+			6,//"2-6-4 Adriatic",
 #endif
 		};
 	}

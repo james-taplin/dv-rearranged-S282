@@ -12,6 +12,8 @@ namespace RearrangedS282
         {
             firstRearAxle.gameObject.SetActive(false);secondRearAxle.gameObject.SetActive(false);
             thirdRearAxle.gameObject.SetActive(false);secondRearAxleSupport.gameObject.SetActive(false);
+            // The Little Boy's and the 2-6-4 Adriatic's own two-axle frame goes with its wheels.
+            if(rearTruck!=null)rearTruck.Frame.gameObject.SetActive(false);
         }
         internal int[] EffectiveLocomotiveWheels(int id) => TruckOptions.Wheels(id,ArrangementSettings?.RemoveTrailingTruck(id)==true);
         private void ApplyStockTrailingTruckRemoval()

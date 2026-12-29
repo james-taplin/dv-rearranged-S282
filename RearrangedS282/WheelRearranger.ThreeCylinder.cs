@@ -68,6 +68,12 @@ namespace RearrangedS282
         private ThreeCylinderInsideMotion threeCylinderMotion;
         internal bool ThreeCylinderActive => threeCylinderEngine?.Active == true;
 
+        // Drive-local z from the native crank axle (driver 2) to the axle the inside rod turns.
+        // The Adriatic's hidden native driver 1 leaves driver 2 leading, so its inside crank
+        // moves back to the main (third native) axle.
+        private float InsideMotionShift(int id) => id == (int)WheelArrangementType.s264
+            ? thirdRightDriveWheel.localPosition.z - secondRightDriveWheel.localPosition.z : 0f;
+
         internal static bool ThreeCylinderEligible(int id) => ThreeCylinderPolicy.Supports(id);
         // Set only during the structural harness's own returns to native stock.
         private bool structuralNativeStock;
@@ -120,13 +126,13 @@ namespace RearrangedS282
         private void CutFrameBox(int id)
         {
             var gland = ThreeCylinderInsideLayout.AxisPoint(ThreeCylinderInsideLayout.CrossheadFrontS + ThreeCylinderInsideLayout.CrossheadHalfLength);
-            float cutZ = loco.transform.InverseTransformPoint(driveR.TransformPoint(new Vector3(0f, gland.Y, gland.Z))).z;
+            float cutZ = loco.transform.InverseTransformPoint(driveR.TransformPoint(new Vector3(0f, gland.Y, gland.Z + InsideMotionShift(id)))).z;
             // Plates stop ahead of the equal lever's swing and short of the native air pump.
             // threeCylinderCasingFrontZ is in MovingParts_LOD0's frame (ApplyCylinderCasings).
             var moving = transform.Find("LocoS282A_Body/MovingParts_LOD0") ?? driveR.parent;
             float casingFront = loco.transform.InverseTransformPoint(moving.TransformPoint(new Vector3(0f, 0f, threeCylinderCasingFrontZ))).z;
             // The conjugated gear stands this far further forward (ThreeCylinderInsideMotion.GearAdvance).
-            float gearFront = casingFront + ThreeCylinderInsideMotion.GearAdvance(driveR, loco.transform, casingFront);
+            float gearFront = casingFront + ThreeCylinderInsideMotion.GearAdvance(driveR, loco.transform, casingFront, InsideMotionShift(id));
             float leverZ = gearFront + ThreeCylinderValveGear.EqualLeverAhead - ThreeCylinderValveGear.LeverHalfDepth - ThreeCylinderValveGear.LeverEndRadius - .02f;
             float plateFront = Mathf.Min(leverZ, ThreeCylinderBodyCut.AirPumpRearZ - .03f);
             threeCylinderBodyCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plateFront);
@@ -340,7 +346,7 @@ namespace RearrangedS282
             if (rodMaterial == null || rodMaterial.sharedMaterial == null) rodMaterial = mainRod?.GetComponent<MeshRenderer>();
             threeCylinderMotion = ThreeCylinderInsideMotion.Bind(driveR, secondRightDriveWheel, secondLeftDriveWheel, rodMaterial,
                 ThreeCylinderCasingRenderer(), renderers => explosionMaterials?.Forget(renderers),
-                driveR.Find("s282_mech_cylinder_rod"), driveL.Find("s282_mech_cylinder_rod"), threeCylinderCasingFrontZ);
+                driveR.Find("s282_mech_cylinder_rod"), driveL.Find("s282_mech_cylinder_rod"), threeCylinderCasingFrontZ, InsideMotionShift(id));
             HideFrontBoilerSupport();
             CutFrameBox(id);
 

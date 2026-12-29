@@ -291,7 +291,9 @@ namespace RearrangedS282
                                 RestoreStockCylinderFittings();
                             }
                             if (prairie) ApplyPrairieTrailingTruck();
+                            ApplyAdriaticGeometry(id);
                             ApplyDriverLayout(id);
+                            SeatAdriaticDriverFittings(id);
                             ApplyConnectingRodSpacing(id, CentreFourCoupledCylinders(id));
                             ApplyNativeCylinders(id);
                             ApplyTwelveSmallCylinderAdvance(id);
@@ -300,7 +302,7 @@ namespace RearrangedS282
                                     ArrangementSettings.show6CoupledValveGear, nativeCylinderHardware: true);
                             else if (UsesReservoirClearance(id))
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show282BigValveGear);
-                            else if (id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || WheelArrangement.IsScotchGliderVariant(id))
+                            else if (id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s264 || WheelArrangement.IsScotchGliderVariant(id))
                                 ApplyPacificHudsonValveGear(ArrangementSettings.polishedPacificHudsonValveGear);
                             else if (id == (int)WheelArrangementType.s440 || id == (int)WheelArrangementType.s442 ||
                                 id == (int)WheelArrangementType.s444 || id == (int)WheelArrangementType.s240)

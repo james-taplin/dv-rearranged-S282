@@ -71,7 +71,7 @@ public static partial class BodyRecipeProbe
     // overtaken by production (fleet rules, Erie drivers, Fat Fellow, x-12-2 setback). The deltas are approved
     // against evidence/structural-matrix-tests/FleetRules.cs by Validate.StructuralMatrix.ps1; here the physics
     // cases take the production delta and check boiler, definition and anchor follow it. Same ids as before.
-    const int FleetCount=56; // ids 0..55 (55: 2-8-8-2 Simple Simon)
+    const int FleetCount=59; // ids 0..58 (58: 2-6-4 Adriatic)
     static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
@@ -83,10 +83,10 @@ public static partial class BodyRecipeProbe
         foreach(int id in Enumerable.Range(0,FleetCount))
         {
             Mark("physics "+id);
-            float delta=(float)Call("BodyPhysicsProfile","Delta",id),pilot=0f; // 22 Nov 2026: every 0-x-x keeps the stock pilot
+            float delta=(float)Call("BodyPhysicsProfile","Delta",id),pilot=id==57?2.55f:0f; // 22 Nov 2026: every 0-x-x keeps the stock pilot; the Fat Fellow carries it forward
             Near((float)Call("BodyPhysicsProfile","PilotOffset",id),pilot,"Existing pilot offset "+id);
             var car=Rig(template);var boiler=AddSimulation(car);var definition=car.GetComponent<BoilerDefinition>();
-            float diameter=id==36||id==54?1.3f:1.7f; // 54: 4-2-2 Stirling Single, the Super Single boiler
+            float diameter=id==36||id==54?1.3f:id==57?1.85f:1.7f; // 57: the wide boiler; 54: 4-2-2 Stirling Single, the Super Single boiler
             float expected=Mathf.PI*diameter*diameter*.25f*(8.8f+delta)*.85f*1000f;
             boiler.SetSaveStateData(new JObject{["pressure"]=8f,["waterLevelNormalized"]=.72f});
             var before=(WaterPressureVessel)Get(boiler,"vessel");float mass=before.mass,energy=before.enthalpy;
@@ -123,7 +123,7 @@ public static partial class BodyRecipeProbe
                 var presentation=Call("BodyLengthPresentation","Begin",car,layout);
                 Call(T("BodyLengthPresentation"),"Finish",presentation,car,layout);
                 Call("BodyLengthRestoration","CompletePresentation",car,id);
-                Near(car.InterCouplerDistance,13.56f+delta+pilot,"Fleet physical anchor distance "+id);
+                Near(car.InterCouplerDistance,13.56f+delta+pilot-(float)Call("BodyPhysicsProfile","BodyAdvance",id),"Fleet physical anchor distance "+id); // a body carried forward leaves its rear end that much further forward
                 Near(car.FrontCouplerAnchor.localPosition.z,12.225f+pilot,"Fleet pilot retained "+id);
                 Call("BodyLengthPresentation","Suspend",car);Call(T("BodyLengthRestoration"),"RestoreStock",physical);
                 Near(car.InterCouplerDistance,13.56f,"Fleet stock dimensions restore "+id);

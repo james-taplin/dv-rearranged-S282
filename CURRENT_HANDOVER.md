@@ -1,3 +1,24 @@
+## 29 December 2026 - 3.3.4 open: 2-6-4 Adriatic (ID58), two or three cylinders (committed; built; not pushed or published)
+
+James: a 2-6-4 that looks balanced and well stanced, with suitably sized drivers, possibly spoked lead wheels, and the existing three-cylinder option. Two radio entries were asked for: this tender engine, and a later "2-6-4T" tank engine (not started; next free ID is 59).
+
+- Proportions follow the BR Standard 4 and LMS Fairburn 2-6-4Ts (5 ft 8 in / 5 ft 9 in drivers, 15 ft 4 in coupled wheelbase, 3 ft / 3 ft 3.5 in carrying wheels). Both are tank engines; the Duke of Gloucester is a 4-6-2.
+- Car z: drivers 7.850 / 5.600 / 3.350 (radius .8636, 2.25 m apart), main rod on the middle axle, cylinders at the native place, lead axle 10.725 midway between cylinders and pilot, trailing axles 1.66 / -.09 in the Little Boy's two-axle frame. Body delta 1.05, cab front over the rear trailing axle. Carrying wheels are the native spoked trailing wheel at radius .423. Reservoirs sit on the running board.
+- WheelRearranger.Adriatic.cs holds the layout. DriveRetarget.BindSplitLink is new: with the main axle this far back the expansion link needs its own shift (.55 m ahead of the cylinder side), and the lifting gear, reach rod and lubricator rod follow it (CarryNearPin).
+- Three cylinders: the inside crank is on the middle axle (InsideMotionShift); the inside rod passes 58 mm and the slidebar 74 mm over the leading axle. Off by default, like the others.
+- Takes the powered tender and all tender options. Random spawn defaults off. The bogie frame option is not offered because the truck already has that frame.
+- RemoveSelectedTrailingTruck now hides a two-axle truck frame too. The Little Boy left its frame behind.
+
+Checks (core 2C0E0B61, bridge 7261A5B5, build/adriatic/bin, 0 warnings):
+
+- New evidence/arrangement-fit (Run.ArrangementFit.ps1): runs the production conversion on the native meshes in a private Unity player, poses all 15 native animation keys and exports the drawn result. 58 with two and three cylinders and the 4-6-2 as control pass; renders reviewed. It caught carrying wheels drawn twice and a lubricator rod .45 m too long, both fixed. Animator quartering, live physics, bogies and couplers are stand-ins there.
+- 23 offline suites, the reverser-link fixture, AirLines, BodyRestore 2,276, BodyDimensions 221, MultiplayerPhysical 103, LocoOwnershipLifecycle 1,149, BodyRecipes default 926,831, -PhysicsOnly 14,889, -TenderOnly 5,337, -ContactFramesOnly 5,562, -LongMapOnly (114 of 114 restored) and Stirling native fit pass.
+- StructuralMatrix, RadioSettings, RandomLifecycle and CatalogueContinuity now compile as the shipped build (B99_TURBINE_TRIAL), so IDs 56-58 are covered. FleetRules models 58: tyre to casing .090, trailing gap .403.
+- BodyRecipes physics now covers IDs 56-58. -TransitionsOnly (6,308) and -LegacyWalkableOnly (45,026) pass and cover 58, but skip the Fat Fellow (57), where they already failed on 3.3.3. In -LegacyWalkableOnly the probe ignored its forward body (2.03 m). In -TransitionsOnly production refuses with "Unexpected rear-coupling change during conversion"; not investigated, so 57 converted while coupled is unproven offline.
+- Stale fixtures repaired: ThreeCylinder (missing ArticulatedFrameClipper) and FleetFeatures' truck stub.
+- Failing before this work and not touched: PrairieMotion, PrairieCylinders, ScotchDispatch, ExpressMountain, RendererLifetime, LittleBoy (missing stubs). evidence/hidden-linkages/validate.ps1 and LittleBoyLinkages reject the installed structural report (ID37's drive is .119 degrees off straight in it), so those checks need a fresh report. PreliminaryPhysics is retired.
+- Nothing has been seen in game. To check there: 2-6-4 with two and three cylinders at speed and in both directions, tight curves (lead wheel against pilot, truck against ashpan), reverser and lubricator rods, powered tender, trailing truck removed, save and reload, return to stock, and a structural run (110 running-gear cases).
+
 ## 28 December 2026 - 3.3.4 open: saves on very large maps, and a failed loco no longer costs the save (committed; built; not packaged, installed, pushed or published)
 
 3.3.4 stays open for more commits (James). README, repository.json and release-copy still describe 3.3.3 and are updated when it is packaged.

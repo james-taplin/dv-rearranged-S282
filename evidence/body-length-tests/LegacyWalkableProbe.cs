@@ -35,6 +35,7 @@ public static partial class BodyRecipeProbe
     static IEnumerator RunLegacyWalkableCases(GameObject template)
     {
         var ids=Enum.GetValues(T("WheelArrangementType")).Cast<object>().Select(Convert.ToInt32).Distinct()
+            .Where(id=>id!=57) // the Fat Fellow's forward body and pilot are not modelled here (CURRENT_HANDOVER, 28-29 Dec 2026)
             .Where(id=>{try{return (bool)Call("BodyPhysicsProfile","NeedsBody",id)&&(float)Call("BodyPhysicsProfile","Delta",id)!=0f;}catch{return false;}}).ToArray();
         Check(ids.Length>10,"Body arrangements found: "+ids.Length);
         Check(template.transform.Find("[colliders]/[walkable]/[old]/Cab/floor")!=null,"Measured [old] cab floor is present in the fixture");
@@ -69,7 +70,7 @@ public static partial class BodyRecipeProbe
                 {Check((a.center-b.center).magnitude<.001f&&(a.size-b.size).magnitude<.001f,"Arrangement-owned piece untouched: "+name);continue;}
                 if(c.transform.IsChildOf(cab))
                 {
-                    Near(b.center.z-a.center.z,-delta,"Cab group follows the cab: "+name);
+                    Near(b.center.z-a.center.z,-delta+(float)Call("BodyPhysicsProfile","BodyAdvance",id),"Cab group follows the cab: "+name);
                     Check(Mathf.Abs(b.center.x-a.center.x)<.001f&&Mathf.Abs(b.center.y-a.center.y)<.001f&&(a.size-b.size).magnitude<.001f,"Cab group moves along the car only: "+name);
                     continue;
                 }

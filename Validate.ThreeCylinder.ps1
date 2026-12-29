@@ -11,6 +11,13 @@ $managed='B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/Manag
 $publicized=Get-ChildItem "$root/RearrangedS282/obj/Release/net48/PublicizedAssemblies" -Recurse -Filter DV.Simulation.dll|Select-Object -First 1 -ExpandProperty FullName
 if(-not $publicized){throw 'Build Stage 3 first: the publicized DV.Simulation.dll is missing.'}
 $compile=@('ThreeCylinderEngine.cs','ThreeCylinderAudio.cs','ThreeCylinderInsideLayout.cs','ThreeCylinderValveGear.cs','ThreeCylinderCasingShape.cs','ThreeCylinderParts.cs','ThreeCylinderBodyCut.cs','S282Atlas.cs','CylinderCasingShape.cs','TractiveEffortModel.cs')|ForEach-Object {'<Compile Include="'+$root+'/RearrangedS282/'+$_+'"/>'}
+# ThreeCylinderBodyCut seats its bearing on the production frame clipper's plate (as Validate.BodyLength.ps1 extracts it).
+$articulated=Get-Content -LiteralPath "$root/RearrangedS282/WheelRearranger.Articulated.cs" -Raw
+$start=$articulated.IndexOf('    internal static class ArticulatedFrameClipper',[StringComparison]::Ordinal)
+$end=$articulated.LastIndexOf("`n}",[StringComparison]::Ordinal)
+if($start -lt 0 -or $end -le $start){throw 'Production frame clipper not found'}
+Set-Content -LiteralPath "$out/ActualFrameClipper.cs" -Encoding utf8 -Value ("using System;`nusing System.Collections.Generic;`nusing UnityEngine;`nusing Object = UnityEngine.Object;`nnamespace RearrangedS282 {`n"+$articulated.Substring($start,$end-$start)+"`n}`n")
+$compile+='<Compile Include="'+$out+'/ActualFrameClipper.cs"/>'
 @"
 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DefineConstants>B99_ALL_STANDARD</DefineConstants><NuGetAudit>false</NuGetAudit><RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources><NoWarn>SYSLIB0050</NoWarn></PropertyGroup><ItemGroup>
 $($compile -join "`n")

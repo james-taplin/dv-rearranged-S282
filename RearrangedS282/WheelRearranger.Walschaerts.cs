@@ -103,8 +103,10 @@ namespace RearrangedS282
             // parts, including when optional valve gear is hidden. Read the
             // retarget's cylinder-side frame after any driver-spacing adjustment.
             var cylinderFrame = CylinderDriveFrame(driveR);
+            // The lifting-arm support carries the expansion link, wherever that is drawn.
+            var linkFrame = driveR.localToWorldMatrix * Matrix4x4.Translate(Vector3.forward * DriveRetarget.LinkShiftOf(driveR));
             foreach (var part in pacificHudsonParts)
-                part.Apply(part.DriverSide && !supportFollowsCylinder ? driveR.localToWorldMatrix : cylinderFrame);
+                part.Apply(part.DriverSide && !supportFollowsCylinder ? linkFrame : cylinderFrame);
             if (!keepPipeMeshes)
                 foreach (var pipe in pacificHudsonPipes) pipe.Apply(cylinderFrame);
             // The clips bind crosshead scale as an authored constant. Restore it

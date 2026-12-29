@@ -12,7 +12,8 @@ namespace RearrangedS282
         // axles tight on them. Draw the cylinder side (cylinders, guides, crossheads, valve gear) back at the
         // native position and shorten the main and radius rods to suit; the drivers do not move.
         internal static bool UsesNativeCylinders(int id) => id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 ||
-            id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch || id == (int)WheelArrangementType.s462Alternate;
+            id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s462Scotch || id == (int)WheelArrangementType.s462Alternate ||
+            id == (int)WheelArrangementType.s264;
 
         // Hudson only: the main rod's wheel end moves back to the rearmost (last driven) axle.
         internal static bool MainRodOnLastAxle(int id) => id == (int)WheelArrangementType.s464;
@@ -129,7 +130,9 @@ namespace RearrangedS282
             foreach (var drive in new[] { driveL, driveR })
             {
                 float scale = drive.TransformVector(Vector3.forward).magnitude;
-                DriveRetarget.Bind(drive, shift / scale, DriveRetarget.NativeWalschaertsRole, transform);
+                if (id == (int)WheelArrangementType.s264)
+                    DriveRetarget.BindSplitLink(drive, shift / scale, (shift + AdriaticLinkForwardM) / scale, transform, MeshFinder.Instance.ReadableRetargetMesh);
+                else DriveRetarget.Bind(drive, shift / scale, DriveRetarget.NativeWalschaertsRole, transform);
                 Move4144CrossheadCup(drive, transform.TransformVector(Vector3.forward * shift));
             }
             Main.Logger.Log("Native cylinders: " + WheelArrangement.WheelArrangementNames[id] + "; cylinder side " + shift.ToString("F3") +

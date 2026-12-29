@@ -45,7 +45,7 @@ public static partial class BodyRecipeProbe
     {
         var random=new System.Random(28);float Jitter(double scale)=>(float)((random.NextDouble()*2-1)*scale);
         var problems=new List<string>();var bands=new JArray();
-        var recipes=Enumerable.Range(0,58).Select(id=>new{id,recipe=Call("BodyLengthRecipe","Native",id)}).Where(r=>r.recipe!=null).ToArray();
+        var recipes=Enumerable.Range(0,59).Select(id=>new{id,recipe=Call("BodyLengthRecipe","Native",id)}).Where(r=>r.recipe!=null).ToArray();
         Check(recipes.Length>40,"Body recipes registered: "+recipes.Length);
         // 1. The dimension transaction alone, over many poses.
         var car=Rig(template);var rear=car.transform.Find("[coupler rear]");var stockRear=rear.localPosition;

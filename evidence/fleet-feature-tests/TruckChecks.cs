@@ -53,6 +53,7 @@ namespace RearrangedS282
         private object stockGeometry=new();internal WheelArrangementType currentWA=WheelArrangementType.s282;internal bool PoweredTenderSelected;
         private readonly Settings ArrangementSettings=new();private readonly B99PhysicsState stage2Physics=new();private TrainCar loco;
         private UnityEngine.Transform firstRearAxle,secondRearAxle,thirdRearAxle,secondRearAxleSupport;private float preliminaryDriverShare;
+        private sealed class CarryingTruck{internal UnityEngine.Transform Frame;}private CarryingTruck rearTruck;
         static UnityEngine.Transform Child(UnityEngine.Transform parent,string name,bool active=true){var t=new UnityEngine.GameObject(name).transform;t.gameObject.SetActive(active);parent.Add(t);return t;}
         internal void CheckPhysicalTruck(Action<bool,string> check,BodyMassPhysics mass=null)
         {

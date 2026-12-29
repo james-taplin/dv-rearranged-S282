@@ -81,7 +81,7 @@ public static partial class BodyRecipeProbe
         var cases = JObject.Parse(File.ReadAllText(lab))["cases"].ToDictionary(c => (int)c["id"]);
         var results = new JArray();
         var type = T("WheelRearranger");
-        foreach (int id in Enumerable.Range(0, 58).Where(i => (bool)Call("WheelArrangement", "IsArticulatedId", i)))
+        foreach (int id in Enumerable.Range(0, 59).Where(i => (bool)Call("WheelArrangement", "IsArticulatedId", i)))
         {
             Mark("Pilot " + id);
             var car = Rig(template);

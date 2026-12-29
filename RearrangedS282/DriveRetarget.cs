@@ -53,6 +53,7 @@ namespace RearrangedS282
             internal bool MeshPoseSet;
             internal Matrix4x4 LastAnchorPose;
             internal float LastSpan;
+            internal bool CarriesNearPin;       // fixed-endpoint rod whose near pin moves with the expansion link (LinkShift)
             internal float Outboard;            // drive-local +x slide of a fixed-endpoint rod (reach rod clear of a raised boiler side)
         }
 
@@ -61,6 +62,7 @@ namespace RearrangedS282
             = new List<(LODGroup, LOD[], Vector3, float)>();
         private Transform drive;
         private float shift, mainRodPivotShift, crossheadShift;
+        private float? linkShift;
         private Matrix4x4? cylinderFrameInDrive;
         private bool precisionRods;
         private Func<Mesh, Mesh> readableSource;
@@ -112,6 +114,25 @@ namespace RearrangedS282
         internal static DriveRetarget BindNativePrecision(Transform drive, float shift, Transform lodSearchRoot,
             Func<Mesh, Mesh> readableSource = null)
             => BindCore(drive, shift, NativeWalschaertsRole, lodSearchRoot, true, readableSource);
+
+        // Drivers far enough back that the expansion link needs its own place between the return
+        // crank and the cylinders: the link, its lifting gear and the near ends of the rods hung on
+        // it move by linkShift, the cylinder side by shift (both drive-local metres along +z).
+        internal static DriveRetarget BindSplitLink(Transform drive, float shift, float linkShift, Transform lodSearchRoot,
+            Func<Mesh, Mesh> readableSource)
+            => BindCore(drive, shift, SplitLinkWalschaertsRole, lodSearchRoot, true, readableSource, 0f, null, null, linkShift);
+
+        internal static float LinkShiftOf(Transform drive) => drive.GetComponent<DriveRetarget>()?.linkShift ?? 0f;
+
+        // A fixed-endpoint rod hung on the expansion link's lifting gear starts where that gear is drawn.
+        internal static void CarryNearPin(Transform drive, string path)
+        {
+            var owner = drive.GetComponent<DriveRetarget>();
+            var part = drive.Find(path);
+            if (owner == null || !owner.linkShift.HasValue || part == null) return;
+            foreach (var e in owner.entries.Where(e => e.Source == part && e.FixedEndpoint)) e.CarriesNearPin = true;
+            owner.LateUpdate();
+        }
 
         // Keep the cylinder-side animation in its previous frame while the
         // driver-side parts use the enlarged drive. The rods link those frames.
@@ -202,13 +223,13 @@ namespace RearrangedS282
 
         private static DriveRetarget BindCore(Transform drive, float shift, Func<string, Role?> classify,
             Transform lodSearchRoot, bool precisionRods, Func<Mesh, Mesh> readableSource, float mainRodPivotShift = 0f,
-            Matrix4x4? cylinderFrameInDrive = null, float? crossheadShift = null)
+            Matrix4x4? cylinderFrameInDrive = null, float? crossheadShift = null, float? linkShift = null)
         {
             Unbind(drive);
             if (!cylinderFrameInDrive.HasValue && Mathf.Abs(shift) < 1e-4f) return null;
             var retarget = drive.gameObject.AddComponent<DriveRetarget>();
             retarget.drive = drive; retarget.shift = shift; retarget.crossheadShift = crossheadShift ?? shift;
-            retarget.cylinderFrameInDrive = cylinderFrameInDrive;
+            retarget.cylinderFrameInDrive = cylinderFrameInDrive; retarget.linkShift = linkShift;
             retarget.precisionRods = precisionRods; retarget.readableSource = readableSource; retarget.mainRodPivotShift = mainRodPivotShift;
             try
             {
@@ -261,6 +282,11 @@ namespace RearrangedS282
             string relative = RelativePath(drive, renderer.transform);
             entry.Along = relative == "s282_mech_push_rod" || relative.StartsWith("s282_mech_push_rod/", StringComparison.Ordinal) ||
                 relative == "s282_mech_wheels_connect/s282_mech_push_rod_to_connect" ? crossheadShift : shift;
+            if (linkShift.HasValue)
+            {
+                if (relative == RadiusRodPath) entry.PivotShift = linkShift.Value;
+                else if (relative == EccentricRodPath || IsLinkPart(relative)) entry.Along = linkShift.Value;
+            }
             var mesh = entry.OriginalMesh;
             if (role == Role.Stretch)
             {
@@ -428,6 +454,7 @@ namespace RearrangedS282
                             : anchoredInSource.MultiplyPoint3x4(e.FarPin);
                         // Keep the native cab pin and measure from the moving rear arm.
                         var origin = e.NearTarget != null ? e.Source.InverseTransformPoint(e.NearTarget.position) : Vector3.zero;
+                        if (e.CarriesNearPin) origin += e.Source.InverseTransformVector(drive.TransformVector(0f, 0f, linkShift ?? 0f));
                         targetPin -= origin;
                         float span = targetPin.magnitude;
                         e.PresentedPins[1] = span;
@@ -435,7 +462,7 @@ namespace RearrangedS282
                         if (meshChanged) RodRemesher.RemeshInto(e.NativeVertices, e.NativePins, e.PresentedPins, e.WorkVertices, e.BossWidth);
                         e.LastSpan = span;
                         // Both ends slide by the same outboard amount, so the span and its aim are unchanged.
-                        e.Proxy.localPosition = e.Outboard != 0f ? e.Source.InverseTransformVector(drive.TransformVector(e.Outboard, 0f, 0f)) : origin;
+                        e.Proxy.localPosition = e.Outboard != 0f ? e.Source.InverseTransformVector(drive.TransformVector(e.Outboard, 0f, 0f)) + (e.CarriesNearPin ? origin : Vector3.zero) : origin;
                         // Apply the native basis first, keeping its roll when the
                         // span swings under cutoff or articulated front-engine yaw.
                         e.Proxy.localRotation = Quaternion.FromToRotation(e.FarPin.normalized, targetPin.normalized) * e.PinBasis;
@@ -592,12 +619,20 @@ namespace RearrangedS282
             // radius rod's far pivot. Keep that assembly in its native frame
             // and shorten the eccentric rod from the return crank instead.
             if (path == EccentricRodPath) return Role.Stretch;
-            if (path == "s282_mech_cutoff_boomerang_high" ||
-                path.StartsWith("s282_mech_cutoff_boomerang_high/", StringComparison.Ordinal) ||
-                path == "s282_mech_cutoff_rail" || path.StartsWith("s282_mech_cutoff_rail/", StringComparison.Ordinal))
-                return Role.Shift;
+            if (IsLinkPart(path)) return Role.Shift;
             return NativeWalschaertsRole(path);
         }
+
+        private const string RadiusRodPath = "s282_mech_cutoff_boomerang_high/s282_mech_cutoff_rail_connection/s282_mech_cutoff_to_cylinder_rod";
+        private static bool IsLinkPart(string path) => path == "s282_mech_cutoff_boomerang_high" ||
+            path.StartsWith("s282_mech_cutoff_boomerang_high/", StringComparison.Ordinal) ||
+            path == "s282_mech_cutoff_rail" || path.StartsWith("s282_mech_cutoff_rail/", StringComparison.Ordinal);
+
+        // As the stock-guide set, but the radius rod spans from the moved link to the cylinder side.
+        // The lubricator rod ends on the oiler, so AddFixedEndpoint and CarryNearPin place it instead.
+        internal static Role? SplitLinkWalschaertsRole(string path) =>
+            path.StartsWith("s282_mech_cutoff_rail/s282_mech_lubricator_rod", StringComparison.Ordinal) ? null :
+            path == RadiusRodPath ? Role.Stretch : StockGuideWalschaertsRole(path);
 
         // Franklin single-driver engine (triplex): the cylinder block with its
         // front shaft and joints, the front shaft mount and the crosshead sit with

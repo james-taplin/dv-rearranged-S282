@@ -9,7 +9,7 @@ internal static class Program {
   ["unusedEccentric"]=new JObject{["boneActive"]=true,["mesh"]=true,["detailHidden"]=true,["coarseHidden"]=true,["connectingRodHidden"]=true},
   ["driverPins"]=new JArray((id==38||id==40?new[]{2}:new[]{1,2}).Select(w=>new JObject{["wheel"]=w,["enabled"]=true,["mesh"]=true,["detailLod"]=true}))};
  static JObject Good(int id,bool tender){bool a=WheelArrangement.IsArticulatedId(id),t=WheelArrangement.LocomotiveWheels(id).Length==5;return new JObject{
-  ["arrangementId"]=id,["frontFramePieces"]=a?2:0,["middleFramePieces"]=t?2:0,["rearFramePieces"]=a&&id!=47&&id!=46?2:0,
+  ["arrangementId"]=id,["frontFramePieces"]=a?2:0,["middleFramePieces"]=t?2:0,["rearFramePieces"]=!a?0:id==47||id==46?1:2,
   ["activeLocomotiveEngines"]=t?3:a?2:1,["tenderSelected"]=tender,["hasSupportedTender"]=true,
   ["effectiveSettings"]=new JObject{["show4CoupledValveGear"]=false},
   ["animationOwnership"]=new JObject{["locomotive"]=new JArray(Enumerable.Range(0,id==33?0:2*(t?3:a?2:1)).Select(i=>new JObject{["passed"]=true,["phaseOwned"]=a})),["tender"]=new JArray(Enumerable.Range(0,tender?2:0).Select(i=>new JObject{["passed"]=true}))},
@@ -132,7 +132,7 @@ internal static class Program {
   }
   Check("[Rearranged front frame 37] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Little Boy discovers its reused Mallet frame");
   Check(!"[Rearranged front frame 50] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Unrelated frame cache cannot hide the shared-geometry contract");
-  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==106,"106 matrix cases");Check(matrix.Count(c=>!c.Tender)==56,"All56 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==50,"All50 supported powered cases (3.1.1 adds the 4-0-4; the 4-2-2, like the 2-2-2, has none)");Check(matrix.Distinct().Count()==106,"No duplicate modes");
+  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==110,"110 matrix cases");Check(matrix.Count(c=>!c.Tender)==59,"All59 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==51,"All51 supported powered cases (3.1.1 adds the 4-0-4, 3.3.4 the 2-6-4; the 4-2-2, like the 2-2-2, has none)");Check(matrix.Distinct().Count()==110,"No duplicate modes");
   foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount)){Check(matrix.Count(c=>c.Id==id&&!c.Tender)==1,"Every arrangement tested ordinary");Check(matrix.Count(c=>c.Id==id&&c.Tender)==(PoweredTenderPolicy.Supports(id)?1:0),"Powered exclusions match runtime policy");}
   foreach(var c in matrix){
    Check(Accept(c.Id,c.Tender,Good(c.Id,c.Tender)),"Valid matrix presentation accepted");
@@ -197,7 +197,7 @@ internal static class Program {
    // 561 mm behind the bar end since 1d218ef, so it has no rear slice either.
    foreach(bool powered in new[]{false,true}){
     var tenStock=Good(46,powered);tenStock["bodyFrameStretchM"]=0f;
-    Check(Accept(46,powered,tenStock)&&(int)tenStock["rearFramePieces"]==0,"Stock-length 2-10-10-2 accepts no rear bar slice");
+    Check(Accept(46,powered,tenStock)&&(int)tenStock["rearFramePieces"]==1,"Stock-length 2-10-10-2 accepts only the girder's left-rail fork as its rear piece");
     tenStock["rearFramePieces"]=2;Check(!Accept(46,powered,tenStock),"Stock-length 2-10-10-2 cannot gain a rear bar slice");
     var tenLong=Good(46,powered);tenLong["bodyFrameStretchM"]=BodyPhysicsProfile.Delta(46);tenLong["rearFramePieces"]=2;
     Check(Accept(46,powered,tenLong),"Lengthened 2-10-10-2 requires its rear bar slice");

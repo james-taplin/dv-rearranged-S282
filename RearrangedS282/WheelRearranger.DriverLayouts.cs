@@ -124,6 +124,7 @@ namespace RearrangedS282
                 case WheelArrangementType.s460: return .50f;
                 case WheelArrangementType.s240: return .20f;
                 case WheelArrangementType.s262: return .22f;
+                case WheelArrangementType.s264: return DriverLayout.AdriaticExtraPitchM;
                 case WheelArrangementType.s440: return 0f;
                 // Keep the legacy centres while the native clip resets wheel 2.
                 case WheelArrangementType.s442:

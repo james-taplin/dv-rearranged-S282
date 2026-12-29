@@ -219,6 +219,7 @@ namespace RearrangedS282
             else if (currentWA == WheelArrangementType.s484) SpinLeadingWheels(NorthernLeadRollingRadiusM);
             else if (IsHighSpeed((int)currentWA)) SpinLeadingWheels(HighSpeedLeadRollingRadiusM);
             else if (UsesSmallerSixCoupledLeadWheels((int)currentWA)) SpinLeadingWheels(SixCoupledLeadRollingRadiusM);
+            else if (currentWA == WheelArrangementType.s264) SpinAdriaticCarryingWheels();
         }
 
         private void SpinLeadingWheels(float radius)

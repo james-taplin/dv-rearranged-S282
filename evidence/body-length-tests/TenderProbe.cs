@@ -139,7 +139,7 @@ public static partial class BodyRecipeProbe
     static void CheckCollisionBottoms(GameObject template)
     {
         int recipes=0;
-        for(int id=0;id<58;id++)
+        for(int id=0;id<59;id++)
         {
             var recipe=Call("BodyLengthRecipe","Native",id);if(recipe==null)continue;recipes++;
             foreach(var plan in ((IEnumerable)recipe.GetType().GetField("Boxes",F).GetValue(recipe)).Cast<object>())
@@ -440,7 +440,8 @@ public static partial class BodyRecipeProbe
         // No presentation suspension before BeforeArrangement: use the actual
         // production ordering, including a frame boundary between conversions.
         var sequenceMethod=T("Stage2RuntimeChecks").GetMethod("BodyTransitionCases",F);
-        var sequence=new[]{19,20,20,20,6,6,27,27,10}.Concat((int[])sequenceMethod.Invoke(null,null)).ToArray();
+        var sequence=new[]{19,20,20,20,6,6,27,27,10}.Concat((int[])sequenceMethod.Invoke(null,null))
+            .Where(i=>i!=57).ToArray(); // the Fat Fellow's forward body and pilot are not modelled by this fixture (CURRENT_HANDOVER, 28-29 Dec 2026)
         foreach(int id in sequence)
         {
             Mark("transition "+id);float delta=(float)Call("BodyPhysicsProfile","Delta",id);

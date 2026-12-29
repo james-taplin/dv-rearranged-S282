@@ -21,12 +21,16 @@ namespace RearrangedS282
     // James, 3 Dec 2026 (3.1.2): the 0-8-x are no longer offered. Every layout without a leading
     // truck now gets the forward steps, longer running board and no front grab rails instead
     // (WheelRearranger.ApplyNoLeadingTruckFront).
+    // James, 28 Dec 2026: the 2-6-4 Adriatic is offered. Its main rod drives the middle of three
+    // equally spaced axles, so the inside crank sits on that axle too and the inside rod passes
+    // over the leading one (WheelRearranger.InsideMotionShift).
     internal static class ThreeCylinderPolicy
     {
         internal static bool Supports(int id) =>
             id >= (int)WheelArrangementType.s280 && id <= (int)WheelArrangementType.s484 ||
             id == (int)WheelArrangementType.s2100 || id == (int)WheelArrangementType.s2102 || id == (int)WheelArrangementType.s2104 ||
-            id == (int)WheelArrangementType.s2120 || id == (int)WheelArrangementType.s2122;
+            id == (int)WheelArrangementType.s2120 || id == (int)WheelArrangementType.s2122 ||
+            id == (int)WheelArrangementType.s264;
     }
 }
 #endif

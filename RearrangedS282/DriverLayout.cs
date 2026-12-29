@@ -13,6 +13,9 @@ namespace RearrangedS282
         // James, 23 Nov 2026: the 4-6-0 Ten-Wheeler's rear driver sits this far behind its native place; the other two stay.
         internal const float TenWheelerRearSetbackM = .50f;
         internal const int TenWheelerId = 3;
+        // The 2-6-4 Adriatic's three drivers stand 2.25 m apart, as on the British 2-6-4s.
+        internal const int AdriaticId = 58;
+        internal const float AdriaticExtraPitchM = .366f;
         internal const int MainDriverNumber = 3;
         private readonly IReadOnlyList<int> drivers;
 
@@ -20,8 +23,8 @@ namespace RearrangedS282
         internal float ExtraCoupledPitchM { get; }
         internal IReadOnlyList<int> Drivers => drivers;
         internal bool ThreeDrivers => IsThreeDriverId(ArrangementId);
-        internal static bool Supports(int id) => id == 34 || id == 35 || id == 0 || id == 1 || id == 2 || id == 44 || id == TenWheelerId;
-        internal static bool IsThreeDriverId(int id) => id == 34 || id == 44 || id == TenWheelerId;
+        internal static bool Supports(int id) => id == 34 || id == 35 || id == 0 || id == 1 || id == 2 || id == 44 || id == TenWheelerId || id == AdriaticId;
+        internal static bool IsThreeDriverId(int id) => id == 34 || id == 44 || id == TenWheelerId || id == AdriaticId;
 
         private DriverLayout(int id, float pitch)
         {
@@ -39,7 +42,7 @@ namespace RearrangedS282
         internal static float ClampExtraPitch(float requestedPitchM, int id = -1)
         {
             if (float.IsNaN(requestedPitchM) || float.IsInfinity(requestedPitchM)) requestedPitchM = DefaultExtraPitchM;
-            return Math.Max(0f, Math.Min(id == TenWheelerId ? TenWheelerRearSetbackM : id == 44 ? MaximumPrairieExtraPitchM : MaximumExtraPitchM,
+            return Math.Max(0f, Math.Min(id == TenWheelerId ? TenWheelerRearSetbackM : id == AdriaticId ? AdriaticExtraPitchM : id == 44 ? MaximumPrairieExtraPitchM : MaximumExtraPitchM,
                 (float)Math.Round(requestedPitchM * 100d, MidpointRounding.AwayFromZero) / 100f));
         }
 

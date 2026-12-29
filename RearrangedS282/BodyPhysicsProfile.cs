@@ -61,6 +61,7 @@ namespace RearrangedS282
 #if B99_TURBINE_TRIAL
             2.40f, // 56: 6-8-6 Turbine
             FatFellowBodyDeltaM, // 57: cab face centred over the rear carrying truck
+            1.05f, // 58: 2-6-4 Adriatic, cab front over the rear trailing axle
 #endif
         };
         internal static float Delta(int id)

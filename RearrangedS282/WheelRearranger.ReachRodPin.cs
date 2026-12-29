@@ -37,6 +37,7 @@ namespace RearrangedS282
             reachPinObjects.Add(go);
             go.layer = rod.gameObject.layer;
             go.transform.SetParent(rod, false);
+            go.transform.position += drive.TransformVector(Vector3.forward * DriveRetarget.LinkShiftOf(drive));
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = source.sharedMaterials;
