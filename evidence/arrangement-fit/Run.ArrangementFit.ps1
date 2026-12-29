@@ -1,10 +1,12 @@
 param([Parameter(Mandatory=$true)][string]$Core, [Parameter(Mandatory=$true)][string]$Mod, [int]$Arrangement=58,
-    [switch]$ThreeCylinder, [int]$CrankFrame=0, [string]$Clip='Low', [string]$Label='adriatic')
+    [switch]$ThreeCylinder, [int]$CrankFrame=0, [string]$Clip='Low', [string]$Label='adriatic',
+    [string]$Lms='build/body-length-physical-0.3.0/lms')
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $out=Join-Path $repo "build/arrangement-fit/$Label"
 $managed='B:/SteamLibrary/steamapps/common/Derail Valley/DerailValley_Data/Managed'
-$lms=Join-Path $repo 'build/body-length-physical-0.3.0/lms'
+# Two runs at once need a copy of this folder each.
+$lms=Join-Path $repo $Lms
 $bin=Join-Path $out 'probe/bin';New-Item -ItemType Directory -Force -Path $bin | Out-Null
 $shared=@('PhysicsProbe','RecipeProbe','TenderProbe','CruzProbe','InspectNative','ContactFrameProbe','LegacyWalkableProbe','PilotProbe','LongMapProbe')|
     ForEach-Object {Join-Path $repo "evidence/body-length-tests/$_.cs"}|Where-Object {Test-Path -LiteralPath $_}

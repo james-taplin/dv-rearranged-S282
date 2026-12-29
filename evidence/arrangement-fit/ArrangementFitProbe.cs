@@ -158,9 +158,9 @@ public static partial class BodyRecipeProbe
         {var r=new Ray(car.interior.TransformPoint(from),car.interior.TransformDirection(along));return tanks.Raycast(r,out var hit,9f)?hit.distance:-1f;}
         foreach(float s in new[]{-1f,1f})
         {
-            foreach(var p in new[]{(1.3f,1f),(2f,1f),(2f,3f),(1.5f,4.2f),(2.5f,6.8f)})
+            foreach(var p in new[]{(1.3f,1f),(2f,1f),(2f,3f),(1.5f,4.2f),(2.5f,6.8f),(1.85f,5.1f),(1.9f,6.6f),(1.87f,6.87f)})
                 Check(Math.Abs(Ray(new Vector3(s*5f,p.Item1,p.Item2),Vector3.left*s)-(5f-1.49f))<.002f,"tank side is solid at "+p);
-            foreach(var p in new[]{(1.5f,3f),(1.5f,5.5f),(1.9f,6.6f)})
+            foreach(var p in new[]{(1.5f,3f),(1.5f,5.5f),(1.75f,5.1f),(1.84f,6.6f)})
                 Check(Ray(new Vector3(s*5f,p.Item1,p.Item2),Vector3.left*s)<0f,"running gear stays open at "+p);
             Check(Math.Abs(Ray(new Vector3(s*1.3f,5f,.775f),Vector3.down)-(5f-2.81f))<.002f&&Math.Abs(Ray(new Vector3(s*1.3f,5f,6.88f),Vector3.down)-(5f-2.68f))<.002f,"tank top follows the slope");
         }
@@ -594,6 +594,50 @@ public static partial class BodyRecipeProbe
         }
     }
 
+    // A whole turn of the wheels at every cutoff position: nothing that moves may enter the side tanks.
+    static JArray TankMotion(TrainCar car, JObject animation)
+    {
+        const float margin=.01f;var shape=T("TankShape");
+        var bottom=(Vector2[])shape.GetField("Bottom",F).GetValue(null);var top=(Vector2[])shape.GetField("Top",F).GetValue(null);
+        float Line(Vector2[] line,float z)=>(float)shape.GetMethod("Height",F).Invoke(null,new object[]{line,z});
+        var floor=Enumerable.Range(0,700).Select(i=>Line(bottom,.542f+i*.01f)).ToArray();var roof=Enumerable.Range(0,700).Select(i=>Line(top,.542f+i*.01f)).ToArray();
+        // How far inside a tank (car metres, height only) a point is; below zero is clear.
+        float Depth(Vector3 p)
+        {
+            float x=Mathf.Abs(p.x);if(x<.975f-margin||x>1.49f+margin||p.z<.542f-margin||p.z>6.89f+margin)return -9f;
+            int i=Mathf.Clamp((int)((p.z-.542f)/.01f),0,634);float low=floor[i];
+            if(x<1.22f-margin)low=p.z>5.27f+margin?2.40f:Mathf.Min(p.z>2.5f&&p.z<5.032f?1.764f:low,1.856f);
+            return Mathf.Min(p.y-low,roof[i]-p.y);
+        }
+        var moving=car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.GetComponent<Renderer>()?.enabled==true&&f.sharedMesh!=null&&f.sharedMesh.isReadable&&
+            f.gameObject.activeInHierarchy&&!f.name.Contains("LOD1")&&f.GetComponentsInParent<Transform>(true).Any(t=>t.name.StartsWith("MovingParts_LOD0")||t.name.StartsWith("bogie",StringComparison.OrdinalIgnoreCase)))
+            .Select(f=>(f,f.sharedMesh.vertices,f.sharedMesh.triangles)).Where(f=>f.Item3.Length>0).ToArray();
+        Check(moving.Length>20,"moving parts are drawn: "+moving.Length);
+        var worst=new Dictionary<string,(float,string)>();
+        foreach(string clip in animation["clips"].Select(c=>((string)c["name"]).Replace("LocoS282A_Drivetrain","")))
+        for(int frame=0;frame<15;frame++)
+        {
+            Pose(car,animation,clip,frame);
+            foreach(var (part,points,faces) in moving)
+            {
+                var to=car.transform.worldToLocalMatrix*part.transform.localToWorldMatrix;var v=points.Select(p=>to.MultiplyPoint3x4(p)).ToArray();
+                float deepest=-9f;Vector3 at=default;
+                void Try(Vector3 p){float d=Depth(p);if(d>deepest){deepest=d;at=p;}}
+                for(int i=0;i<faces.Length;i+=3)
+                {
+                    Vector3 a=v[faces[i]],b=v[faces[i+1]],c=v[faces[i+2]];
+                    if(Mathf.Max(a.y,Mathf.Max(b.y,c.y))<1.2f||Mathf.Max(Mathf.Abs(a.x),Mathf.Max(Mathf.Abs(b.x),Mathf.Abs(c.x)))<.96f)continue;
+                    Try(a);Try(b);Try(c);
+                    foreach(var (p,q) in new[]{(a,b),(b,c),(c,a)})for(float step=.02f/Mathf.Max(.02f,(q-p).magnitude),k=step;k<1f;k+=step)Try(Vector3.Lerp(p,q,k));
+                }
+                if(deepest>-9f&&(!worst.TryGetValue(part.name,out var old)||deepest>old.Item1))worst[part.name]=(deepest,clip+" "+frame+" "+at.ToString("F3"));
+            }
+        }
+        foreach(var w in worst)Check(w.Value.Item1<-margin,"moving part clears the tanks: "+w.Key+" "+w.Value);
+        Check(worst.Count>0,"something moves beneath the tanks");
+        return new JArray(worst.OrderByDescending(w=>w.Value.Item1).Select(w=>w.Key+": "+(-1000f*w.Value.Item1).ToString("F0")+" mm at "+w.Value.Item2));
+    }
+
     static object Do(object runner, string name, params object[] args)
     {
         Mark(name); return Call(T("WheelRearranger"), name, runner, args);
@@ -726,8 +770,10 @@ public static partial class BodyRecipeProbe
         }
         if(id==59)TankFit(car,runner,(string)config["tankDonor"]);
         if(id==59){Mark("tank controls");var controls=TankControls(car);while(controls.MoveNext())yield return controls.Current;}
+        JArray motion=null;
+        if(id==59){Mark("tank motion");var turn=JObject.Parse(File.ReadAllText((string)config["animation"]));motion=TankMotion(car,turn);Pose(car,turn,(string)config["clip"],Math.Max(frame,0));}
         ExportFit(car, Path.Combine(Path.GetDirectoryName(output), "native-fit.json"));
-        File.WriteAllText(output, new JObject { ["passed"] = true, ["arrangement"] = id, ["threeCylinder"] = three, ["checks"] = checks, ["crankFrame"] = frame,
+        File.WriteAllText(output, new JObject { ["passed"] = true, ["tankMotion"] = motion, ["arrangement"] = id, ["threeCylinder"] = three, ["checks"] = checks, ["crankFrame"] = frame,
             ["driverRadius"] = (float)Get(car.SimController.drivingForce, "wheelRadius"),
             ["scope"] = "Production geometry methods on the exact native mesh hierarchy; inert simulation. Not gameplay.", ["parts"] = Parts(car) }.ToString());
     }

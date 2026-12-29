@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace RearrangedS282
 {
-    // James's side-tank outline (29 Dec 2026), measured from the marked-up picture in car metres: z along the
-    // locomotive, y above the rail. The outer leg follows it in full; the inner half stops above the lifting-arm
+    // James's side-tank outline (29 Dec 2026), measured from his marked-up pictures in car metres: z along the
+    // locomotive, y above the rail. The second picture took the two steps out of the front underside. The outer leg follows it in full; the inner half stops above the lifting-arm
     // brackets and reversing levers at the front and stays outside the coupling rods between the drivers.
     internal static class TankShape
     {
@@ -16,7 +16,7 @@ namespace RearrangedS282
         {
             new Vector2(Rear, 1.245f), new Vector2(1.797f, 1.245f), new Vector2(2.50f, Rods), new Vector2(3.65f, Rods),
             new Vector2(3.89f, 1.378f), new Vector2(4.42f, 1.378f), new Vector2(4.61f, Rods), new Vector2(5.032f, Rods),
-            new Vector2(5.032f, 1.856f), new Vector2(6.337f, 1.856f), new Vector2(6.337f, 2.067f), new Vector2(Front, 2.067f)
+            new Vector2(6.337f, 1.856f), new Vector2(Front, 1.856f)
         };
         internal static readonly Vector2[] Top = { new Vector2(Rear, 2.59f), new Vector2(.775f, 2.81f), new Vector2(Front, 2.68f) };
         // Sheet joints; the rearmost is the one James drew, where the deep rear well ends.
@@ -92,7 +92,7 @@ namespace RearrangedS282
         internal static void Body(Sheet sheet, float s)
         {
             Prism(sheet, s, Leg, Outside, Bottom, Top, Seams);
-            var deep = Bottom.Take(3).Concat(new[] { new Vector2(5.032f, Rods), new Vector2(5.032f, 1.856f), new Vector2(InnerEnd, 1.856f) }).ToArray();
+            var deep = Bottom.Take(3).Concat(new[] { new Vector2(5.032f, Rods), new Vector2(InnerEnd, Height(Bottom, InnerEnd)) }).ToArray();
             Prism(sheet, s, Inside, Leg, deep, Top, Seams);
             Prism(sheet, s, Inside, Leg, new[] { new Vector2(InnerEnd, InnerFloor), new Vector2(Front, InnerFloor) }, Top);
         }
