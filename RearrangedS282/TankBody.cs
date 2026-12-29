@@ -30,6 +30,7 @@ namespace RearrangedS282
             var native=body.Find("Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body");
             var cab=native.GetComponent<Renderer>().sharedMaterial;
             kit.Build(loco,donor,external,cab);
+            kit.Boards(loco,inspectionRestore);
             kit.FollowPaint(native.GetComponent<Renderer>());
             inspectionOwned.Add(TankBody.Contacts(loco));
             foreach(var filter in body.GetComponentsInChildren<MeshFilter>(true))
@@ -152,26 +153,30 @@ namespace RearrangedS282
                 P(1.18f,1.535f,1.255f,2.465f,-4.15f,-2.33f,Finish.Tank);
                 foreach(float y in new[]{1.225f,2.46f})P(1.17f,1.55f,y,y+.045f,-4.165f,-2.325f);
                 foreach(float z in new[]{-4.13f,-2.405f})P(1.534f,1.548f,1.265f,2.46f,z,z+.043f);
-
-                // Shoulder over the reach rods, deep outer leg past the running board.
-                P(.795f,.96f,2.59f,3.14f,-.07f,5.81f,Finish.Tank);
-                P(.96f,1.31f,2.335f,3.14f,-.07f,5.81f,Finish.Tank);
-                P(.78f,1.54f,3.14f,3.18f,-.085f,5.825f);
-                P(1.303f,1.54f,1.935f,1.98f,-.085f,5.825f);
-                for(int i=0;i<3;i++)
-                {
-                    float z=-.07f+i*1.96f;
-                    P(1.31f,1.522f,1.98f,3.14f,z,z+1.96f,Finish.Tank);
-                }
-                for(int i=0;i<4;i++)
-                {
-                    float z=-.065f+i*1.94f;
-                    P(1.521f,1.537f,1.98f,3.14f,z,z+.045f);
-                    P(.96f,1.18f,2.215f,2.34f,z-.015f,z+.085f);
-                }
             }
             var sheet=Merge("264T platework",Vector3.zero);
             Part(sheet.name,sheet,shell);
+            SideTanks();
+        }
+        // TankShape works in car metres; this kit's root stands .75 m ahead of the car's origin.
+        internal static readonly Vector3 ToRoot=Vector3.back*.75f;
+        private void SideTanks()
+        {
+            var plate=new TankShape.Sheet(SideUV);
+            var edging=new TankShape.Sheet((p,n,centre)=>S282Atlas.Plate.min+Vector2.Scale(S282Atlas.Plate.size,
+                new Vector2(Mathf.Repeat(p.z*.31f+p.x*.17f,1f),Mathf.Repeat(p.y*.37f,1f))));
+            foreach(float s in new[]{-1f,1f}){TankShape.Body(plate,s);TankShape.Edging(edging,s);}
+            foreach(var pair in new[]{(plate,"264T side tanks"),(edging,"264T tank edging")})
+                Part(pair.Item2,Own(pair.Item1.Mesh(pair.Item2)),shell).transform.localPosition=ToRoot;
+        }
+        // One riveted sheet between each pair of joints, its rivet rows on the joints and the top edge.
+        private static Vector2 SideUV(Vector3 p,Vector3 n,Vector3 centre)
+        {
+            float across=Mathf.InverseLerp(TankShape.Inside,TankShape.Outside,Mathf.Abs(p.x)),high=Mathf.InverseLerp(1.245f,2.81f,p.y);
+            if(Mathf.Abs(n.z)>.5f)return SheetUV(across,high);
+            float from=TankShape.Rear,to=TankShape.Front;
+            foreach(float z in TankShape.Seams)if(z<centre.z)from=z;else{to=z;break;}
+            return SheetUV(Mathf.InverseLerp(from,to,p.z),Mathf.Abs(n.y)>.5f?across:high);
         }
         private Mesh Merge(string label,Vector3 origin)
         {
@@ -275,6 +280,9 @@ namespace RearrangedS282
                 // S060 footboards and brackets project beyond the bunker side sheet.
                 bool Step(Vector3 p)=>Mathf.Abs(p.x)>1.29f && p.y>1.48f && p.y<2.16f;
                 if(Step(v[t[i]])||Step(v[t[i+1]])||Step(v[t[i+2]]))continue;
+                // The S060's rear-window uprights stand on the cut; stretched, they read as a stray frame.
+                bool Upright(Vector3 p)=>Mathf.Abs(p.x)>.70f && Mathf.Abs(p.x)<.78f && p.y>2.59f && p.y<3.34f && p.z>-3.652f && p.z< -3.612f;
+                if(Upright(v[t[i]])&&Upright(v[t[i+1]])&&Upright(v[t[i+2]]))continue;
                 int start=points.Count;
                 for(int k=0;k<3;k++)
                 {
@@ -331,9 +339,11 @@ namespace RearrangedS282
                 var lid=Part("Water hatch "+side,mesh,shell).transform;
                 lid.localScale=hatch.localScale;
                 float sign=side=="L"?-1:1;
-                lid.localPosition=new Vector3(sign*1.005f,3.189f,4.992f);
-                lid.localRotation=hatch.parent.localRotation*hatch.localRotation;
-                Target(external,"WaterRefillTarget"+side,new Vector3(sign*1.17f,3.23f,4.992f),new Vector3(.5f,.13f,.8f));
+                const float filler=4.992f;
+                float top=TankShape.Height(TankShape.Top,filler+.75f)+.014f;
+                lid.localPosition=new Vector3(sign*1.035f,top+.009f,filler);
+                lid.localRotation=Quaternion.Euler(1.2f,0,0)*hatch.parent.localRotation*hatch.localRotation;
+                Target(external,"WaterRefillTarget"+side,new Vector3(sign*1.2f,top+.05f,filler),new Vector3(.5f,.13f,.8f));
             }
             Target(external,"CoalRefillTarget",new Vector3(0,3.56f,-3.24f),new Vector3(2.35f,.22f,1.78f));
             var a=Copy(Find(external,"LocoS060_coal1"));
@@ -392,10 +402,59 @@ namespace RearrangedS282
                 Box(s*.51f,s*1.405f,1.79f,2.32f,-2.7f,-2.28f);
                 Box(s*1.03f,s*1.445f,2.47f,3.36f,-2.33f,-2.25f);
                 Box(s*1.17f,s*1.55f,1.225f,2.505f,-4.165f,-2.325f);
-                Box(s*.795f,s*1.31f,2.335f,3.18f,-.085f,5.825f);
-                Box(s*1.303f,s*1.54f,1.935f,3.18f,-.085f,5.825f);
             }
+            var sides=new TankShape.Sheet((p,n,centre)=>Vector2.zero);
+            TankShape.Body(sides,-1f);TankShape.Body(sides,1f);
+            var tanks=new GameObject("Side tanks"){layer=root.layer,tag=root.tag};
+            tanks.transform.SetParent(root.transform,false);
+            tanks.transform.localPosition=ToRoot;
+            var solid=sides.Mesh("264T side tank contact");
+            tanks.AddComponent<MeshCollider>().sharedMesh=solid;
+            tanks.AddComponent<OwnedMesh>().Mesh=solid;
             return root;
+        }
+        private sealed class OwnedMesh : MonoBehaviour
+        {
+            internal Mesh Mesh;
+            private void OnDestroy(){if(Mesh)Destroy(Mesh);}
+        }
+        // The tanks stand where the running boards were. Only the short length ahead of them stays: it carries
+        // the air tanks, the lubricator and the front steps.
+        internal void Boards(TrainCar train,List<Action> restore)
+        {
+            foreach(int lod in new[]{0,1})
+            {
+                var level=train.transform.Find("LocoS282A_Body/Static_LOD"+lod);
+                if(!level)continue;
+                foreach(var filter in level.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="s282a_running_boards"&&f.sharedMesh).ToArray())
+                {
+                    var renderer=filter.GetComponent<Renderer>();
+                    bool shown=renderer.enabled;
+                    restore.Add(()=>{if(renderer)renderer.enabled=shown;});
+                    renderer.enabled=false;
+                    if(lod!=0)continue;
+                    var mesh=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(filter.sharedMesh)));
+                    mesh.name="264T front footplate";
+                    TankShape.Ahead(mesh,train.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix,TankShape.Front,p=>true);
+                    var front=Part(mesh.name,mesh,renderer.sharedMaterial).transform;
+                    front.position=filter.transform.position;front.rotation=filter.transform.rotation;
+                    front.localScale=filter.transform.lossyScale;
+                }
+            }
+            foreach(string path in new[]{"[colliders]/[walkable]/MeshCollider","[colliders]/[items]/MeshCollider"})
+            {
+                var contact=BodyLengthLayout.Resolve(train.transform,path)?.GetComponent<MeshCollider>();
+                if(!contact||!contact.sharedMesh)continue;
+                var frame=train.interior && contact.transform.IsChildOf(train.interior)?train.interior:train.transform;
+                var toCar=frame.worldToLocalMatrix*contact.transform.localToWorldMatrix;
+                if(ContactOverlay.Set(contact,source=>
+                {
+                    if(!source.isReadable)return null;
+                    var copy=Instantiate(source);
+                    TankShape.Ahead(copy,toCar,TankShape.Front,TankShape.Board);
+                    return copy;
+                },true))restore.Add(()=>ContactOverlay.Clear(contact));
+            }
         }
         private void LateUpdate()
         {

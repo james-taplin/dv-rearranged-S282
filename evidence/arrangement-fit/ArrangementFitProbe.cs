@@ -151,12 +151,46 @@ public static partial class BodyRecipeProbe
         float Player(float x,float z)=>new[]{1.7f,2.1f,2.5f,2.9f}.Min(y=>Gap(x,y,z));
         Check(Gap(0f,1.5f,-1.7f)==0f&&Gap(0f,2.9f,-1.7f)==0f&&Gap(1f,2f,-1.7f)==0f&&Gap(-1f,2f,-1.7f)==0f,"the cab back is solid");
         Check(Gap(0f,2f,-3f)==0f&&Gap(1.3f,2f,-3f)==0f&&Gap(1f,3f,-3f)==0f,"the bunker is solid");
-        Check(new[]{-1.45f,1.45f}.All(x=>Gap(x,2.5f,.8f)==0f&&Gap(x,2.5f,6.4f)==0f&&Gap(x,1.5f,-3f)==0f),"side tanks and rear panniers are solid");
+        Check(new[]{-1.45f,1.45f}.All(x=>Gap(x,1.5f,-3f)==0f),"rear panniers are solid");
+        // James's red outline: the outer face, the sloping top, the deep rear well and the drop between the drivers.
+        var tanks=root.Find("Side tanks").GetComponent<MeshCollider>();
+        float Ray(Vector3 from,Vector3 along)
+        {var r=new Ray(car.interior.TransformPoint(from),car.interior.TransformDirection(along));return tanks.Raycast(r,out var hit,9f)?hit.distance:-1f;}
+        foreach(float s in new[]{-1f,1f})
+        {
+            foreach(var p in new[]{(1.3f,1f),(2f,1f),(2f,3f),(1.5f,4.2f),(2.5f,6.8f)})
+                Check(Math.Abs(Ray(new Vector3(s*5f,p.Item1,p.Item2),Vector3.left*s)-(5f-1.49f))<.002f,"tank side is solid at "+p);
+            foreach(var p in new[]{(1.5f,3f),(1.5f,5.5f),(1.9f,6.6f)})
+                Check(Ray(new Vector3(s*5f,p.Item1,p.Item2),Vector3.left*s)<0f,"running gear stays open at "+p);
+            Check(Math.Abs(Ray(new Vector3(s*1.3f,5f,.775f),Vector3.down)-(5f-2.81f))<.002f&&Math.Abs(Ray(new Vector3(s*1.3f,5f,6.88f),Vector3.down)-(5f-2.68f))<.002f,"tank top follows the slope");
+        }
+        // No running board is left beside the tanks, drawn or walkable; the length ahead of them stays.
+        foreach(int lod in new[]{0,1})
+            Check(car.transform.Find("LocoS282A_Body/Static_LOD"+lod).GetComponentsInChildren<Renderer>(true).Where(r=>r.name=="s282a_running_boards").All(r=>!r.enabled),"full running boards are gone, LOD"+lod);
+        var front=car.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name=="264T front footplate");
+        var ends=front.sharedMesh.triangles.Select(i=>car.transform.InverseTransformPoint(front.transform.TransformPoint(front.sharedMesh.vertices[i])).z).ToArray();
+        Check(ends.Min()>6.88f&&ends.Max()>10.3f,"front footplate starts at the tanks");
+        foreach(string group in new[]{"[walkable]","[items]"})
+        {
+            var c=BodyContact(car,group);
+            if(c==null)continue;
+            // DV only wakes these groups near the player.
+            var asleep=new List<GameObject>();
+            for(var t=c.transform;t!=null&&!c.gameObject.activeInHierarchy;t=t.parent)if(!t.gameObject.activeSelf){t.gameObject.SetActive(true);asleep.Add(t.gameObject);}
+            Physics.SyncTransforms();
+            float Down(float z){var r=new Ray(car.interior.TransformPoint(new Vector3(1.1f,2.24f,z)),Vector3.down);return c.Raycast(r,out var hit,.12f)?hit.distance:-1f;}
+            var found=new[]{1f,3f,5f,6.8f,7f,9f,10.2f}.Select(Down).ToArray();
+            string state=" active "+c.gameObject.activeInHierarchy+" "+c.bounds;
+            foreach(var o in asleep)o.SetActive(false);
+            Check(found.Take(4).All(d=>d<0f)&&found.Skip(4).All(d=>d>=0f),group+" running board contact ends at the tanks: "+string.Join(", ",found)+state);
+        }
         Check(Gap(0f,2.05f,-1.7f)>.2f&&Gap(.4f,2.05f,-1.6f)>.08f,"the coal opening stays open");
         // Player radius about .3 m: driver and fireman positions, and both doorways above the cab ladders.
         Check(Player(0f,-1.1f)>.3f&&Player(.9f,-.9f)>.3f&&Player(-.9f,-.9f)>.3f,"standing room in the cab");
         Check(Player(1.45f,-1.15f)>.3f&&Player(-1.45f,-1.15f)>.3f,"both cab doorways stay open");
     }
+    static MeshCollider BodyContact(TrainCar car,string group)=>
+        ((Transform)Call("BodyLengthLayout","Resolve",car.transform,"[colliders]/"+group+"/MeshCollider"))?.GetComponent<MeshCollider>();
     static void TankTender(TrainCar car,SimController sim,Dictionary<string,Port> ports,object stores)
     {
         const string water="tenderWater.AMOUNT",level="tenderWater.NORMALIZED",draw="tenderWater.CONSUME_EXT_IN";
