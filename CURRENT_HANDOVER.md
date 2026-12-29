@@ -1,4 +1,4 @@
-## 29 December 2026 - 3.3.4 dev: 2-6-4T supplies, fees, collision, handbrake and cab doors (committed locally on 264t-tank-engine; built; not installed, pushed, packaged or published)
+## 29 December 2026 - 3.3.4 dev: 2-6-4T supplies, fees, collision, handbrake and cab doors (committed locally on 264t-tank-engine; built; installed; tester ZIP only; not pushed or published)
 
 James asked for all the points of the release review to be fixed, "give it the s060 handbrake", the large-map fix to be in, and cab doors that "animate with full native grabbing, scrolling and highlighting".
 
@@ -19,7 +19,8 @@ Checks (core AA3C0BBE, bridge 7E970229, build/rc/bin, Stage 3, 0 warnings):
 - Failing before this work and not rerun: the ten suites listed in the review-fix entry below. ScotchRods and ScotchLinkages need private inputs this worktree lacks.
 - Cab renders reviewed (build/tank/doors). A stray native effect quad crosses the cab in them; it is not part of the bodywork.
 - Not covered: anything in game, VR grabbing, multiplayer (ID59 stays single player only), and paying a fee at a real office.
-- Installed files are unchanged: core D277DE28 and bridge 4DA3D0AF. The release ZIP predates ID59.
+- Installed at James's request on 29 December 2026 with the game closed: core AA3C0BBE and bridge 7E970229; no other file changed. The complete previous install (core D277DE28) is in build/tank/install-backup-20261229-d277de28.
+- Tester ZIP 69E2734A: rearranged-s282-multiplayer/release/3.3.4-test, 37 entries, no readmes, licence files kept (build/rc/tester.py). Not the release package; the 3.3.4 release ZIP still predates ID59.
 
 ## 29 December 2026 - 3.3.4 dev: one Multiplayer lookup (committed locally on 264t-tank-engine; not built for release, installed, pushed, packaged or published)
 
