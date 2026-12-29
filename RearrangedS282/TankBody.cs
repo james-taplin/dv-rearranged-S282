@@ -229,7 +229,9 @@ namespace RearrangedS282
                 v[i]=inv.MultiplyPoint3x4(p);
             }
             m.vertices=v;
-            if(!roof)Filter(m,(a,b,c)=>!remove[a]&&!remove[b]&&!remove[c]);
+            // The openings of the S060's front windows (TankWindow), which the vehicle's own prefab carries.
+            if(roof)return Own(TankWindow.Cut(m,Matrix4x4.Translate(Vector3.forward*.75f)*matrix,TankWindow.Outer,false));
+            Filter(m,(a,b,c)=>!remove[a]&&!remove[b]&&!remove[c]);
             m.RecalculateBounds();
             return m;
         }

@@ -35,6 +35,10 @@ namespace Doorstop
             ready = (scene, mode) =>
             {
                 SceneManager.sceneLoaded -= ready;
+                // A test run must never report to the game's own crash or statistics services.
+                UnityEngine.CrashReportHandler.CrashReportHandler.enableCaptureExceptions = false;
+                UnityEngine.Analytics.PerformanceReporting.enabled = false;
+                UnityEngine.Analytics.Analytics.enabled = false;
                 var host = new GameObject("shell");
                 UnityEngine.Object.DontDestroyOnLoad(host);
                 host.AddComponent<ShellRunner>();
