@@ -34,7 +34,8 @@ namespace UnityModManagerNet
     {
         public class ModEntry{public bool Active;}
         public static ModEntry CurrentMod;
-        public static ModEntry FindMod(string id)=>CurrentMod;
+        public static int Lookups;
+        public static ModEntry FindMod(string id){Lookups++;return CurrentMod;}
         public class ModSettings{public virtual void Save(ModEntry entry){}public static void Save<T>(T value,ModEntry entry){}}
     }
 }

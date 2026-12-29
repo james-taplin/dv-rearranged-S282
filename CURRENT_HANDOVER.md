@@ -1,3 +1,12 @@
+## 29 December 2026 - 3.3.4 dev: one Multiplayer lookup (committed locally on 264t-tank-engine; not built for release, installed, pushed, packaged or published)
+
+With DV Multiplayer absent or switched off, MultiplayerSync.TryLoadBridge searched UMM's whole mod list on every frame. Found by reading Acegi's Derail Valley Performance 0.1.1, which patches the same call. It now searches once at startup, keeps the entry and reads only its Active flag. UMM fills the list before loading any mod and never adds to it. S060 has the same fix (ef716c7a).
+
+- The installed core D277DE28 and the release ZIP still have the per-frame search. rearranged-s282-multiplayer (3.2.1-dev) has it too, until this branch is merged there.
+- Keep the single FindMod("Multiplayer") call inside TryLoadBridge. That mod expects exactly one there and otherwise drops its S282 and S060 patches.
+- Checks: Multiplayer 219 and 231, including one search across 600 ticks; that check fails on the old code. The Stage 3 core compiles with no warnings.
+- Not covered: anything in game, the two mods running together, and the frame-time saving, which is unmeasured.
+
 ## 29 December 2026 - 3.3.4 dev: 2-6-4T review fixes (committed locally on 264t-tank-engine; built; installed; not pushed, packaged or published)
 
 James asked for a check of 2ce0bfde, then for its problems to be fixed.

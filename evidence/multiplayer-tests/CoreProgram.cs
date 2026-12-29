@@ -62,15 +62,24 @@ static class Program
         Check(MultiplayerSync.IsConfirmedClient,"Rejected client is still a confirmed client for saved-world loading");
         MultiplayerSync.EndSession();Check(!MultiplayerSync.IsClient&&MultiplayerSync.IsSimulationAuthority,"Disconnect restores offline authority");
     }
+    // UMM's mod list is fixed for a game run, so a different list means a restart.
+    static void Restart(UnityModManagerNet.UnityModManager.ModEntry multiplayer)
+    {
+        Reset();UnityModManagerNet.UnityModManager.CurrentMod=multiplayer;UnityModManagerNet.UnityModManager.Lookups=0;
+        foreach(var name in new[]{"multiplayerSearched","multiplayerMod"})typeof(MultiplayerSync).GetField(name,System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static).SetValue(null,name=="multiplayerMod"?null:(object)false);
+        MultiplayerSync.Initialize();
+    }
     static void AbsentAndDisabledFallback()
     {
         cases++;Reset();string previousPath=Core.ModPath;Core.ModPath=Path.Combine(Path.GetTempPath(),"s282-missing-"+Guid.NewGuid().ToString("N"));int errors=Core.Logger.Rows.Count;int singletonReads=CarSpawner.InstanceReads;
         MultiplayerSync.Initialize();Tick();Check(!MultiplayerSync.InSession&&!MultiplayerSync.IsClient&&MultiplayerSync.IsSimulationAuthority,"Absent Multiplayer leaves the core offline even without adapter DLL");
         MultiplayerSync.Draw();Check(GUILayout.Labels.Count==0&&MultiplayerSync.Status==null,"Absent Multiplayer produces no network UI or status noise");
         Check(CarSpawner.InstanceReads==singletonReads,"Absent Multiplayer initialization does not query a native world singleton from the main menu");
-        UnityModManagerNet.UnityModManager.CurrentMod=new UnityModManagerNet.UnityModManager.ModEntry{Active=false};MultiplayerSync.Initialize();Tick();
+        for(int i=0;i<600;i++)MultiplayerSync.Tick();Check(UnityModManagerNet.UnityModManager.Lookups==1,"Absent Multiplayer is searched for once, not every frame: "+UnityModManagerNet.UnityModManager.Lookups);
+        var multiplayer=new UnityModManagerNet.UnityModManager.ModEntry{Active=false};Restart(multiplayer);Tick();
         Check(!MultiplayerSync.InSession&&Core.Logger.Rows.Count==errors,"Disabled Multiplayer never attempts to load the absent adapter or logs dependency errors");
-        var car=Car();Check(MultiplayerSync.RequestChange(car,19,out _)&&Wheels(car).Attempts==1,"Ordinary local radio path remains usable with Multiplayer disabled");Core.ModPath=previousPath;
+        var car=Car();Check(MultiplayerSync.RequestChange(car,19,out _)&&Wheels(car).Attempts==1,"Ordinary local radio path remains usable with Multiplayer disabled");
+        Restart(null);Core.ModPath=previousPath;
     }
     static void HostPolicyAndProfiles()
     {
@@ -271,7 +280,7 @@ static class Program
     static void OptionalFailureRecoveryAndTargets()
     {
         cases++;Reset();string path=Core.ModPath;Core.ModPath=Path.Combine(Path.GetTempPath(),"s282-no-adapter-"+Guid.NewGuid().ToString("N"));
-        UnityModManagerNet.UnityModManager.CurrentMod=new UnityModManagerNet.UnityModManager.ModEntry{Active=true};MultiplayerSync.Initialize();Check(MultiplayerSync.IsClient&&!MultiplayerSync.IsSimulationAuthority,"Failed optional startup locks uncertain multiplayer integration");
+        Restart(new UnityModManagerNet.UnityModManager.ModEntry{Active=true});Check(MultiplayerSync.IsClient&&!MultiplayerSync.IsSimulationAuthority,"Failed optional startup locks uncertain multiplayer integration");
         Check(!MultiplayerSync.IsConfirmedClient,"Uncertain startup lock does not refuse single-player saved worlds");
         for(int attempt=0;attempt<15;attempt++){Time.unscaledTime+=2;Tick();}
         Check(MultiplayerSync.Status.Contains("RearrangedS282.Multiplayer.dll")&&!MultiplayerSync.Status.Contains("complete matching test package"),"Exhausted missing-adapter retries identify the missing DLL rather than imply a peer mismatch");
@@ -283,7 +292,8 @@ static class Program
         Check(Reason(new Exception(new string('a',400)+"\nend")).Length<250&&!Reason(new Exception("a\nb")).Contains("\n"),"Startup UI bounds and flattens exception text while full exceptions remain logged");
         UnityModManagerNet.UnityModManager.CurrentMod.Active=false;Tick();MultiplayerSync.Draw();Check(!MultiplayerSync.InSession&&MultiplayerSync.IsSimulationAuthority&&MultiplayerSync.Status==null&&GUILayout.Labels.Count==0,"Disabling failed optional integration restores silent single player");
         UnityModManagerNet.UnityModManager.CurrentMod.Active=true;MultiplayerSync.Initialize();Check(MultiplayerSync.IsClient,"Reenabling can retry an earlier failed optional startup");
-        UnityModManagerNet.UnityModManager.CurrentMod=null;Tick();Core.ModPath=path;
+        Check(UnityModManagerNet.UnityModManager.Lookups==1,"Switching Multiplayer off and on needs no further search: "+UnityModManagerNet.UnityModManager.Lookups);
+        Restart(null);Core.ModPath=path;
         var unique=Car();unique.uniqueCar=true;var foreign=Car();foreign.NormalLivery=false;
         Check(!MultiplayerSync.RequestChange(unique,19,out _)&&!MultiplayerSync.RequestChange(foreign,19,out _)&&Wheels(unique).Attempts==0&&Wheels(foreign).Attempts==0,"Core rejects unique/foreign heavy steam through native target policy");
     }

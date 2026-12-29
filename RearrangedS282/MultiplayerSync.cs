@@ -29,6 +29,8 @@ namespace RearrangedS282
         private enum Role { Offline, Host, Client, Blocked }
         private static Role role;
         private static bool accepted, canChange, bridgeLoaded, bridgeStartupBlocked;
+        private static bool multiplayerSearched;
+        private static UnityModManager.ModEntry multiplayerMod;
         private static int bridgeAttempts;
         private static float nextTick, nextBridgeAttempt;
         private static string buildIdentity;
@@ -111,8 +113,15 @@ namespace RearrangedS282
         private static void TryLoadBridge()
         {
             if (bridgeLoaded) return;
-            var mod = UnityModManager.FindMod("Multiplayer");
-            if (mod == null || !mod.Active)
+            // UMM completes its mod list before loading any mod and never adds to
+            // it later, so search once. Only Active can change while running.
+            if (!multiplayerSearched)
+            {
+                multiplayerMod = UnityModManager.FindMod("Multiplayer");
+                multiplayerSearched = true;
+            }
+            if (multiplayerMod == null) return;
+            if (!multiplayerMod.Active)
             {
                 // Failed optional startup must not leave ordinary single player
                 // locked after Multiplayer is disabled. A loaded adapter handles
