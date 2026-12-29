@@ -30,6 +30,80 @@ public static class StirlingNativeProbe { }
 
 public static partial class BodyRecipeProbe
 {
+    static void TankFit(TrainCar car,object runner,string donorPath)
+    {
+        var donor=new GameObject("S060 donor").transform;
+        donor.gameObject.SetActive(false);
+        using(var r=new BinaryReader(File.OpenRead(donorPath)))
+        while(r.BaseStream.Position<r.BaseStream.Length)
+        {
+            var path=r.ReadString();var parent=donor;
+            foreach(string name in path.Split('/'))parent=parent.Find(name)??Child(parent,name);
+            int mat=r.ReadInt32(),count=r.ReadInt32(),indices=r.ReadInt32();
+            var matrix=Matrix4x4.identity;
+            for(int row=0;row<3;row++)for(int col=0;col<4;col++)matrix[row,col]=r.ReadSingle();
+            parent.localPosition=matrix.GetColumn(3);parent.localRotation=matrix.rotation;parent.localScale=matrix.lossyScale;
+            var v=new Vector3[count];var n=new Vector3[count];var uv=new Vector2[count];var t=new int[indices];
+            Vector3 V()=>new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+            for(int j=0;j<count;j++){v[j]=V();n[j]=V();uv[j]=new Vector2(r.ReadSingle(),r.ReadSingle());}
+            for(int j=0;j<indices;j++)t[j]=r.ReadInt32();
+            var mesh=new Mesh{name=parent.name,vertices=v,normals=n,uv=uv,triangles=t};
+            parent.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            parent.gameObject.AddComponent<MeshRenderer>().sharedMaterial=FitMaterial(mat.ToString());
+        }
+        foreach(string name in new[]{"WaterRefillTargetL","WaterRefillTargetR","CoalRefillTarget","coal pile trigger"})
+        {
+            var obj=Child(donor,name).gameObject;
+            obj.AddComponent<BoxCollider>().isTrigger=true;
+            if(name=="coal pile trigger")obj.AddComponent<ShovelCoalPile>();
+            else obj.AddComponent<LocoResourceReceiver>();
+        }
+        Do(runner,"FitTankBody",donor,donor);
+        Check(Math.Abs(car.RearCouplerAnchor.localPosition.z+3.82f)<.001f,"264T rear anchor");
+        Check(car.GetComponentsInChildren<LocoResourceReceiver>(true).Length>=3,"264T refill targets");
+        var sim=car.SimController;
+        var ports=new Dictionary<string,Port>();
+        var consumers=new List<BroadcastPortValueConsumer>();
+        foreach(var id in new[]{"tenderWater.AMOUNT","tenderWater.NORMALIZED","tenderWater.CAPACITY","tenderCoal.NORMALIZED","tenderCoal.CAPACITY","tenderWater.CONSUME_EXT_IN"})
+        {
+            var pair=id.Split('.');
+            var def=new PortDefinition(PortType.EXTERNAL_IN,id.StartsWith("tenderCoal")?PortValueType.COAL:PortValueType.WATER,pair[1]);
+            ports.Add(id,new Port(pair[0],def));
+            if(!id.EndsWith("CONSUME_EXT_IN"))
+            {
+                var c=car.gameObject.AddComponent<BroadcastPortValueConsumer>();
+                c.consumerPortId=id;consumers.Add(c);
+            }
+        }
+        Set(sim.simFlow,"fullPortIdToPort",new System.Collections.ObjectModel.ReadOnlyDictionary<string,Port>(ports));
+        sim.broadcastPortController=car.gameObject.AddComponent<BroadcastPortController>();
+        sim.broadcastPortController.consumers=consumers.ToArray();
+        foreach(var c in consumers)c.Init(car,sim.simFlow);
+        sim.resourceContainerController=new ResourceContainerController(sim.simFlow,new ResourceMassPortReader[0]);
+        var stores=car.GetComponent(T("TankSupplies"));
+        void Invoke(string name,object arg)=>T("TankSupplies").GetMethod(name,F).Invoke(stores,new[]{arg});
+        Invoke("Load",new JObject{["water"]=8500f,["coal"]=3100f});
+        Invoke("Activate",null);
+        var bins=sim.resourceContainerController.resourceContainers;
+        Check(bins.Count==2&&sim.coalPile!=null,"two native containers and a shovel controller");
+        var water=bins.Single(c=>c.resourceType==LocoSim.Resources.ResourceContainerType.WATER);
+        var coal=bins.Single(c=>c.resourceType==LocoSim.Resources.ResourceContainerType.COAL);
+        ports["tenderWater.CONSUME_EXT_IN"].Value=5;
+        ports["tenderWater.CONSUME_EXT_IN"].Value=5;
+        Check(ports["tenderWater.AMOUNT"].Value==8490,"consecutive boiler withdrawals");
+        coal.consumeExtIn.ExternalValueUpdate(10);
+        Check(Math.Abs(ports["tenderCoal.NORMALIZED"].Value-3090f/3500f)<.0001f,"coal meter");
+        coal.refillExtIn.ExternalValueUpdate(500);
+        water.refillExtIn.ExternalValueUpdate(4000);
+        var saved=new JObject();Invoke("Save",saved);
+        Invoke("Load",saved["tankSupplies"]);
+        Check(bins.Count==0&&sim.coalPile==null,"clean tank removal");
+        Invoke("Activate",null);
+        Check(ports["tenderWater.AMOUNT"].Value==12000 && ports["tenderCoal.NORMALIZED"].Value==1,"onboard save and refill");
+        T("TankBody").GetMethod("LateUpdate",F).Invoke(car.GetComponentInChildren(T("TankBody"),true),null);
+        Check(car.GetComponentInChildren<ShovelCoalPile>()!=null,"shovel trigger active");
+    }
+
     static Mesh truckMesh;
     static bool TruckFrame(object __instance, Transform bogie, float halfWheelbase, float radius, float centreZ, ref Transform __result)
     {
@@ -280,6 +354,7 @@ public static partial class BodyRecipeProbe
             // All fifteen positions must solve; the last one is drawn.
             for (int i = 1; i <= 15; i++) { Mark("Pose " + (frame + i) % 15); Pose(car, animation, (string)config["clip"], (frame + i) % 15); }
         }
+        if(id==59)TankFit(car,runner,(string)config["tankDonor"]);
         ExportFit(car, Path.Combine(Path.GetDirectoryName(output), "native-fit.json"));
         File.WriteAllText(output, new JObject { ["passed"] = true, ["arrangement"] = id, ["threeCylinder"] = three, ["checks"] = checks, ["crankFrame"] = frame,
             ["driverRadius"] = (float)Get(car.SimController.drivingForce, "wheelRadius"),

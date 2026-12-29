@@ -1,0 +1,174 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DV;
+using DV.PitStops;
+using DV.Simulation.Controllers;
+using HarmonyLib;
+using LocoSim.Definitions;
+using LocoSim.Implementations;
+using LocoSim.Resources;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace RearrangedS282
+{
+    // Per-car supplies. Attach only after the native tender broadcast has disconnected.
+    // Keep remaining stores with this identity across radio reapplications and pooling.
+    internal sealed class TankSupplies : MonoBehaviour
+    {
+        internal const int Id = (int)WheelArrangementType.s264T;
+        internal const string Key = "tankSupplies";
+        internal const float WaterCapacity = 12000f, CoalCapacity = 3500f;
+        private TrainCar car;
+        private string guid;
+        private ResourceContainer water, coal;
+        private CoalPileSimController pile;
+        private Port takeWater;
+        private bool active;
+        private readonly List<BroadcastPortValueConsumer> links = new List<BroadcastPortValueConsumer>();
+        internal float Fraction => coal?.normalizedReadOutPort.Value ?? 0;
+
+        // SteamTenderAutoCoupleMechanism normally starts a new tender scan on every
+        // uncouple and rerail. Suppress that scan on this vehicle only.
+        [HarmonyPatch(typeof(SteamTenderAutoCoupleMechanism),"StartAutoCoupleCoroIfConditionsFulfilled")]
+        internal static class AutoCouple
+        {
+            static bool Prefix(SteamTenderAutoCoupleMechanism __instance) =>
+                __instance.GetComponent<BodyLengthRestoration>()?.Arrangement != Id;
+        }
+
+        internal static TankSupplies For(TrainCar train)
+        {
+            var owner=train.GetComponent<TankSupplies>() ?? train.gameObject.AddComponent<TankSupplies>();
+            if(owner.guid!=train.CarGUID)
+            {
+                owner.ResetCar();
+                owner.car=train;
+                owner.guid=train.CarGUID;
+            }
+            return owner;
+        }
+
+        private static ResourceContainer Container(string id,ResourceContainerType type,PortValueType value,float capacity,float amount)
+        {
+            PortDefinition Input(string key)=>new PortDefinition(PortType.EXTERNAL_IN,value,key);
+            PortDefinition Output(string key)=>new PortDefinition(PortType.READONLY_OUT,value,key);
+            return new ResourceContainer(id,type,Mathf.Clamp(amount,0,capacity),capacity,
+                Input("REFILL_EXT_IN"),Input("CONSUME_EXT_IN"),Output("AMOUNT"),
+                new PortDefinition(PortType.READONLY_OUT,value,"NORMALIZED"),Output("CAPACITY"));
+        }
+        private void Create(float w,float c)
+        {
+            water=Container("tankWater",ResourceContainerType.WATER,PortValueType.WATER,WaterCapacity,w);
+            coal=Container("tankCoal",ResourceContainerType.COAL,PortValueType.COAL,CoalCapacity,c);
+        }
+        internal void Load(JObject data)
+        {
+            ResetCar();
+            if(data!=null)Create((float?)data["water"]??0f,(float?)data["coal"]??0f);
+        }
+        internal void Save(JObject data)
+        {
+            if(car!=null && car.CarGUID==guid && water!=null)
+                data[Key]=new JObject {["water"]=water.amountReadOut.Value,["coal"]=coal.amountReadOut.Value};
+        }
+        private static ResourceContainer Resource(TrainCar t,ResourceContainerType type) =>
+            t?.SimController?.resourceContainerController?.GetResourceContainer(type)
+            ?? throw new InvalidOperationException("Missing tender supply: "+type);
+        internal void Check(TrainCar source)
+        {
+            if(active)return;
+            if(source!=null)
+            {
+                if(!source.brakeSystem.hasHandbrake || PlayerManager.Car==source)
+                    throw new InvalidOperationException("Step off the tender. A working tender handbrake is required.");
+                Resource(source,ResourceContainerType.WATER);
+                Resource(source,ResourceContainerType.COAL);
+            }
+            var sim=car.SimController;
+            if(sim.resourceContainerController==null || sim.broadcastPortController==null ||
+                !sim.simFlow.TryGetPort("tenderWater.CONSUME_EXT_IN",out takeWater))
+                throw new InvalidOperationException("Native S282 tender ports unavailable.");
+            links.Clear();
+            foreach(string id in new[]{"tenderWater.AMOUNT","tenderWater.NORMALIZED","tenderWater.CAPACITY","tenderCoal.NORMALIZED","tenderCoal.CAPACITY"})
+                links.Add(sim.broadcastPortController.consumers.Single(c=>c.consumerPortId==id));
+        }
+
+        internal void Activate(TrainCar source)
+        {
+            if(active)return;
+            Check(source);
+            if(water==null)Create(0,0);
+            var sim=car.SimController;
+            var containers=sim.resourceContainerController.resourceContainers;
+            if(pile==null)pile=gameObject.AddComponent<CoalPileSimController>();
+            pile.coalChunkMass=source?.SimController?.coalPile?.coalChunkMass ?? 5f;
+            pile.coalAvailablePort=coal.amountReadOut;
+            pile.coalCapacityPort=coal.capacityReadOutPort;
+            pile.coalConsumePort=coal.consumeExtIn;
+            if(source!=null)
+            {
+                source.brakeSystem.SetHandbrakePosition(1f);
+                car.rearCoupler.Uncouple(playAudio:false);
+                if(car.rearCoupler.IsCoupled())throw new InvalidOperationException("Tender did not uncouple.");
+            }
+            active=true;
+            sim.coalPile=pile;
+            containers.Add(water);
+            containers.Add(coal);
+            var outputs=new[]{water.amountReadOut,water.normalizedReadOutPort,water.capacityReadOutPort,
+                coal.normalizedReadOutPort,coal.capacityReadOutPort};
+            for(int i=0;i<links.Count;i++)links[i].Connect(outputs[i]);
+            takeWater.ValueUpdatedInternally+=Consume;
+            if(source!=null)
+            {
+                foreach(var tank in new[]{water,coal})
+                {
+                    var from=Resource(source,tank.resourceType);
+                    float amount=Mathf.Min(tank.capacity-tank.amountReadOut.Value,from.amountReadOut.Value);
+                    from.consumeExtIn.ExternalValueUpdate(amount);
+                    tank.refillExtIn.ExternalValueUpdate(amount);
+                }
+                source.massController.UpdateTrainCarMass();
+            }
+            Refresh();
+        }
+        private void Consume(float amount)
+        {
+            if(amount==0f)return;
+            water.consumeExtIn.ExternalValueUpdate(amount);
+            takeWater.Value=0;
+        }
+        private void Refresh()
+        {
+            var pit=car.GetComponent<SimulatedCarPitStopParameters>();
+            if(pit!=null)pit.Initialize(car.SimController.resourceContainerController.resourceContainers,
+                                       car.GetComponent<DV.Damage.DamageController>());
+            car.massController?.UpdateTrainCarMass();
+        }
+        internal void Suspend()
+        {
+            if(!active)return;
+            active=false;
+            takeWater.ValueUpdatedInternally-=Consume;
+            foreach(var link in links)if(link!=null)link.Disconnect();
+            links.Clear();
+            if(car==null || car.SimController==null)return;
+            var sim=car.SimController;
+            if(sim.coalPile==pile)sim.coalPile=null;
+            sim.resourceContainerController.resourceContainers.Remove(water);
+            sim.resourceContainerController.resourceContainers.Remove(coal);
+            Refresh();
+        }
+        internal void ResetCar()
+        {
+            Suspend();
+            water=coal=null;
+            if(pile!=null)Destroy(pile);
+            pile=null;
+        }
+    }
+}
+#endif

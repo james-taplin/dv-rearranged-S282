@@ -26,6 +26,7 @@ namespace RearrangedS282
         internal static void RegisterPatches(Harmony harmony)
         {
             LocoOwnershipCompatibility.Register(harmony);
+            harmony.CreateClassProcessor(typeof(TankSupplies.AutoCouple)).Patch();
             BodyLengthLoad.Register(harmony);
             BodyLengthNativePlacement.Register(harmony);
             BodyLengthCab.Register(harmony);
@@ -244,6 +245,7 @@ namespace RearrangedS282
                 if (!S282Target.IsCanonical(__instance) && __instance.GetComponent<ConventionalSpawn>() == null &&
                     __instance.GetComponent<WheelRearranger>() == null && __instance.GetComponent<BodyLengthRestoration>() == null) return true;
                 MultiplayerSync.Forget(__instance);
+                __instance.GetComponent<TankSupplies>()?.ResetCar();
                 var owner = __instance.GetComponent<ConventionalSpawn>();
                 if (owner != null)
                 {
@@ -298,6 +300,7 @@ namespace RearrangedS282
                     { data.Remove(BodyLengthRecipe.SaveMember); data.Remove(BodyBoilerPhysics.SaveMember); data.Remove(BodyMassPhysics.SaveMember); }
                     Main.Logger.LogException("Saving " + candidate.ID + " without its physical body, boiler and mass profile; it reloads at the legacy body length", ex);
                 }
+                if(saved is JObject payload) candidate.GetComponent<TankSupplies>()?.Save(payload);
                 __result[ConventionalArrangementState.SaveKey] = saved;
             }
         }
@@ -318,6 +321,8 @@ namespace RearrangedS282
                 var owner = For(spawnedCar);
                 if (owner == null) return;
                 owner.CancelPending();
+                var stores=simCarState?[ConventionalArrangementState.SaveKey]?[TankSupplies.Key] as JObject;
+                if(stores!=null)TankSupplies.For(spawnedCar).Load(stores);
                 if (!owner.state.LoadPayload(simCarState?[ConventionalArrangementState.SaveKey]))
                     Main.Logger.Warning($"{owner.car.ID}: unsupported arrangement save data retained; stock running gear will be used until a radio selection replaces it.");
                 owner.state.SelectInitial(Main.settings, Random, false);

@@ -102,6 +102,8 @@ namespace RearrangedS282
             {LastConventionalError="Independent engine force/slip state is still settling.";return false;}
             loco = GetComponent<TrainCar>();
 #if B99_TURBINE_TRIAL
+            if (id==TankSupplies.Id && (MultiplayerSync.InSession || (!requestBodyLength && BodyLayout?.Arrangement!=id)))
+            {LastConventionalError="Use the single-player radio to convert a stopped S282 with its tender.";return false;}
             if (id == (int)WheelArrangementType.s686Turbine &&
                 (MultiplayerSync.InSession || (!requestBodyLength && BodyLayout?.Arrangement != id)))
             {
@@ -302,7 +304,7 @@ namespace RearrangedS282
                                     ArrangementSettings.show6CoupledValveGear, nativeCylinderHardware: true);
                             else if (UsesReservoirClearance(id))
                                 ApplyPacificHudsonValveGear(ArrangementSettings.show282BigValveGear);
-                            else if (id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || id == (int)WheelArrangementType.s264 || WheelArrangement.IsScotchGliderVariant(id))
+                            else if (id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || (id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T) || WheelArrangement.IsScotchGliderVariant(id))
                                 ApplyPacificHudsonValveGear(ArrangementSettings.polishedPacificHudsonValveGear);
                             else if (id == (int)WheelArrangementType.s440 || id == (int)WheelArrangementType.s442 ||
                                 id == (int)WheelArrangementType.s444 || id == (int)WheelArrangementType.s240)
@@ -399,6 +401,11 @@ namespace RearrangedS282
                 RefreshBigEndOiling(loco.loadedExternalInteractables);
                 ArticulatedEffects.Refresh(loco, WheelArrangement.IsArticulatedId(id) || poweredTenderSelected);
                 ApplyThreeCylinder(id, quarteringCycle);
+                if(id==TankSupplies.Id)
+                {
+                    if(!requestBodyLength)TankSupplies.For(loco).Activate(null);
+                    FitTankEngine();
+                }
                 // Includes inactive conventional LODs and lazily created rear
                 // engines. Exclude other integrations' separately owned effects.
                 // Any proxy registered below must unregister before its owner

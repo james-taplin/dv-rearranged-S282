@@ -62,6 +62,7 @@ namespace RearrangedS282
             2.40f, // 56: 6-8-6 Turbine
             FatFellowBodyDeltaM, // 57: cab face centred over the rear carrying truck
             1.05f, // 58: 2-6-4 Adriatic, cab front over the rear trailing axle
+            .30f, // 59: tank barrel only. Bunker has a separate rear anchor.
 #endif
         };
         internal static float Delta(int id)

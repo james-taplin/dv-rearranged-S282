@@ -1378,7 +1378,7 @@ namespace RearrangedS282
 					break;
 				case WheelArrangementType.s260:
 				case WheelArrangementType.s262:
-				case WheelArrangementType.s264:
+				case WheelArrangementType.s264T: case WheelArrangementType.s264:
 				case WheelArrangementType.s240:
 				case WheelArrangementType.s222:
 				case WheelArrangementType.s280:
@@ -1443,7 +1443,7 @@ namespace RearrangedS282
 					break;
 				case WheelArrangementType.s260:
 				case WheelArrangementType.s262:
-				case WheelArrangementType.s264:
+				case WheelArrangementType.s264T: case WheelArrangementType.s264:
 				case WheelArrangementType.s460:
 				case WheelArrangementType.s462:
 				case WheelArrangementType.s462Alternate:
@@ -1604,7 +1604,7 @@ namespace RearrangedS282
 				case WheelArrangementType.s284Big:
 					ShowFourTrailingWheelsForBig8Coupled();
 					break;
-				case WheelArrangementType.s264:
+				case WheelArrangementType.s264T: case WheelArrangementType.s264:
 				case WheelArrangementType.s464:
 				case WheelArrangementType.s484:
 				case WheelArrangementType.s0104:

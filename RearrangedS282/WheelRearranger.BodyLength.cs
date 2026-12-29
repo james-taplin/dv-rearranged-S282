@@ -26,6 +26,7 @@ namespace RearrangedS282
             int previous=(int)currentWA;
             bool previousPoweredTender=PoweredTenderSelected;
             bool switched=false;
+            bool independent=false;
             bool hadBody=GetComponent<BodyLengthRestoration>()?.Committed==true;
             bool hadMass=GetComponent<BodyMassPhysics>()?.Enabled==true;
             var controls=CabControlTrace.Take(GetComponent<TrainCar>());
@@ -44,8 +45,16 @@ namespace RearrangedS282
                 physics=BodyBoilerPhysics.Prepare(car,id);
                 var recipe=BodyLengthLayout.ForManual(id);
                 float delta=recipe?.DeltaM??0f;
-                tender=BodyLengthTender.Begin(car,delta);
-                if(selectTender)
+                bool tank=id==TankSupplies.Id;
+                bool wasTank=previous==TankSupplies.Id || BodyLayout?.Arrangement==TankSupplies.Id;
+                if((tank||wasTank)&&MultiplayerSync.InSession)
+                    throw new InvalidOperationException("The tank engine requires single player.");
+                independent=wasTank && BodyLengthDimensions.IsUncoupled(car);
+                if(wasTank&&!independent)throw new InvalidOperationException("Detach both ends and hoses before changing a tank engine.");
+                if(!independent)tender=BodyLengthTender.Begin(car,delta);
+                var source=tank&&!wasTank?car.rearCoupler.coupledTo.train:null;
+                if(tank)TankSupplies.For(car).Check(source);
+                if(selectTender&&!tank&&!independent)
                 {
                     var choice=Main.settings?.TenderFor(id)??Settings.TenderChoice.Regular;
 #if B99_DIAGNOSTICS || B99_STRUCTURAL_DIAGNOSTICS
@@ -58,11 +67,13 @@ namespace RearrangedS282
                 switched=TrySwitchStage2(id);
                 if(!switched)throw new InvalidOperationException(string.IsNullOrWhiteSpace(LastConventionalError)?"Arrangement "+id+" could not be applied; inspect the preceding conversion exception.":LastConventionalError);
                 physics?.Apply();
-                tender.Commit();
+                tender?.Commit();
                 replacement?.Apply();
                 MultiplayerSync.OnApplied(car,id);
                 MultiplayerSync.PhysicalCommitted(car);
                 replacement?.Complete();
+                if(tank)TankSupplies.For(car).Activate(source);
+                else if(wasTank)car.GetComponent<TankSupplies>()?.Suspend();
                 return true;
             }
             catch(Exception ex)
@@ -75,7 +86,7 @@ namespace RearrangedS282
                 Rollback(()=>physics?.Rollback());Rollback(()=>tender?.Rollback());
                 Rollback(()=>replacement?.RestoreConnection(tender));
                 Rollback(()=>GetComponent<BodyMassPhysics>()?.SetEnabled(hadMass));
-                if(tender!=null&&((int)currentWA!=previous||(GetComponent<BodyLengthRestoration>()?.Committed==true)!=hadBody||
+                if((tender!=null||independent)&&((int)currentWA!=previous||(GetComponent<BodyLengthRestoration>()?.Committed==true)!=hadBody||
                     switched&&replacement!=null))
                 {
                     requestBodyLength=hadBody;

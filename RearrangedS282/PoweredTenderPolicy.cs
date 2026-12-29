@@ -10,7 +10,7 @@ namespace RearrangedS282
         internal static bool Supports(int id) => WheelArrangement.IsSupportedId(id) &&
             !WheelArrangement.IsSingleDriver(id) && id != (int)WheelArrangementType.s22222 && id != (int)WheelArrangementType.s02220 && id != (int)WheelArrangementType.s24440 &&
             id != (int)WheelArrangementType.s4664LittleBoy && id != (int)WheelArrangementType.s686Turbine &&
-            !WheelArrangement.IsFatFellow(id);
+            !WheelArrangement.IsFatFellow(id) && id != (int)WheelArrangementType.s264T;
         internal static float RpmRatio(float hostRadius, float tenderRadius)
         {
             if (!(hostRadius > 0f) || !(tenderRadius > 0f) || float.IsInfinity(hostRadius) || float.IsInfinity(tenderRadius))

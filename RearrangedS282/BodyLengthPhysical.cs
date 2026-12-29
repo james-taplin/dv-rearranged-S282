@@ -158,8 +158,8 @@ namespace RearrangedS282
                 if(label!=null)mounts.Add((t,target,label)); // coupler mounts only; other parts stay strict
             }
             var rearVisual=car.rearCoupler?.visualCoupler;
-            if(rearVisual?.chain!=null)Move(rearVisual.chain,layout.RearShift,"rear chain");
-            if(rearVisual?.hoses!=null)Move(rearVisual.hoses,layout.RearShift,"rear hoses");
+            if(rearVisual?.chain!=null)Move(rearVisual.chain,layout.CouplingShift,"rear chain");
+            if(rearVisual?.hoses!=null)Move(rearVisual.hoses,layout.CouplingShift,"rear hoses");
             var frontVisual=car.frontCoupler?.visualCoupler;
             if(frontVisual?.chain!=null)Move(frontVisual.chain,layout.PilotOffset,"front chain");
             if(frontVisual?.hoses!=null)Move(frontVisual.hoses,layout.PilotOffset,"front hoses");

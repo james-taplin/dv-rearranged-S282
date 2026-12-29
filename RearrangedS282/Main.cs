@@ -283,6 +283,7 @@ namespace RearrangedS282
             for (int id = 0; id < WheelArrangement.SupportedCount; id++)
             {
                 if (!WheelArrangement.IsSupportedId(id)) continue;
+                if (id == (int)WheelArrangementType.s264T) continue;
                 var previous = settings.TenderFor(id);
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(WheelArrangement.WheelArrangementNames[id], GUILayout.MinWidth(260));

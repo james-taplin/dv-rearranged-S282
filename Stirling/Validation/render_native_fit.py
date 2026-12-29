@@ -19,6 +19,7 @@ p.add_argument('--materials',required=True,type=Path)
 p.add_argument('--output',required=True,type=Path)
 p.add_argument('--body-material',choices=('380','370'),default='380')
 p.add_argument('--views',default='side,three_quarter,detail')
+p.add_argument('--caption',default='Production mesh output | Native albedo | Offline Blender lighting, not gameplay')
 p.add_argument('--label',default='Actual native 222 / Stirling fit')
 p.add_argument('--samples',type=int,default=20)
 p.add_argument('--width',type=int,default=1800)
@@ -167,7 +168,7 @@ def overlay(text,name):
     o=bpy.data.objects.new(name,font);bpy.context.collection.objects.link(o);o.parent=camera;o.data.materials.append(labelmat);return o
 label=args.label+('\nFixture-only fallback: two missing pilot bindings shown with native 380' if fixture_fallbacks else '')
 heading=overlay(label,'Evidence heading')
-footer=overlay('Production mesh output | Native albedo | Offline Blender lighting, not gameplay','Evidence scope')
+footer=overlay(args.caption,'Evidence scope')
 def panel(name):
     mesh=bpy.data.meshes.new(name);mesh.from_pydata([(-.5,-.5,0),(.5,-.5,0),(.5,.5,0),(-.5,.5,0)],[],[(0,1,2,3)])
     obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj);obj.parent=camera;obj.data.materials.append(panelmat);return obj
@@ -191,6 +192,10 @@ scale=max((zhi-zlo)*1.10,(yhi-ylo)*scene.render.resolution_x/scene.render.resolu
 for view in args.views.split(','):
     if view=='side':render(view,(16,yc,zc),(0,yc,zc),scale)
     elif view=='three_quarter':render(view,(13,yc+6,zc+11),(0,yc,zc),scale*1.02)
+    elif view in ('front','rear'):render(view,(0,yc,zc+(20 if view=='front' else -20)),(0,yc,zc),(yhi-ylo)*2.16)
+    elif view=='rear_quarter':render(view,(-13,yc+6,zc-13),(0,yc,zc),scale)
+    elif view=='nose':render(view,(16,2.0,8.7),(0,2.0,8.7),8.45)
+    elif view=='cab_detail':render(view,(12,3.15,-4.6),(0,2,-2.1),7.9)
     elif view=='detail':render(view,(10,4.2,8.0),(0,2.1,5.52603173),5.0)
     # Front cylinder / running-board / smokebox junction (James, 23 Nov 2026 polish).
     elif view=='front_detail':render(view,(7.5,3.6,14.5),(.9,1.8,9.4),4.2)

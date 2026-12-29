@@ -27,22 +27,23 @@ namespace RearrangedS282
 
         private void ApplyAdriaticGeometry(int id)
         {
-            if (id != (int)WheelArrangementType.s264) return;
+            if (id != (int)WheelArrangementType.s264 && id != (int)WheelArrangementType.s264T) return;
             float scale = AdriaticDriverRadiusM / ScotchNativeTreadRadiusM;
-            float z = AdriaticMainDriverZ - scale * thirdRightDriveWheel.localPosition.z;
+            bool tank = id == (int)WheelArrangementType.s264T;
+            float z = (tank ? 5.25f : AdriaticMainDriverZ) - scale * thirdRightDriveWheel.localPosition.z;
             ScaleSixCoupledDrive(scale, z - driveR.localPosition.z);
             setWheelRadius(AdriaticDriverRadiusM);
             // Native air plumbing, with the reservoirs on the running board clear of the drivers.
             RestoreStockCylinderFittings();
             RaiseReservoirsOntoBoard();
-            ApplyAdriaticCarryingWheels();
+            ApplyAdriaticCarryingWheels(tank);
         }
 
         // ApplyDriverLayout moves these parts from their native-size places. Put each on the
         // enlarged drive at its own displayed driver instead.
         private void SeatAdriaticDriverFittings(int id)
         {
-            if (id != (int)WheelArrangementType.s264) return;
+            if (id != (int)WheelArrangementType.s264 && id != (int)WheelArrangementType.s264T) return;
             var axis = transform.TransformVector(Vector3.forward);
             foreach (var part in prairieDriverFittings)
             {
@@ -53,11 +54,11 @@ namespace RearrangedS282
             }
         }
 
-        private void ApplyAdriaticCarryingWheels()
+        private void ApplyAdriaticCarryingWheels(bool tank)
         {
             DressSpokedCarryingAxle(firstFrontAxle, AdriaticLeadZ);
-            DressSpokedCarryingAxle(secondRearAxle, AdriaticTrailingFrontZ);
-            DressSpokedCarryingAxle(thirdRearAxle, AdriaticTrailingRearZ);
+            DressSpokedCarryingAxle(secondRearAxle, tank ? 1.20f : AdriaticTrailingFrontZ);
+            DressSpokedCarryingAxle(thirdRearAxle, tank ? -1.50f : AdriaticTrailingRearZ);
             // Spun at their own radius in UpdateMethod; GeometryState restores the native arrays.
             foreach (var rotater in transform.Find("[wheel rotation]").GetComponents<WheelRotationViaCode>())
                 rotater.transformsToRotate = rotater.transformsToRotate

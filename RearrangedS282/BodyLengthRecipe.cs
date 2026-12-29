@@ -68,7 +68,12 @@ namespace RearrangedS282
                     if(box==null)throw new InvalidOperationException("Measured native collision box is missing: "+path);
                     var center=box.center;var size=box.size;
                     var local=box.transform.worldToLocalMatrix*root.localToWorldMatrix;
-                    if(name=="cabin")center+=local.MultiplyVector(Vector3.forward*layout.RearShift);
+                    if(name=="cabin")
+                    {
+                        float extension=layout.RearShift-layout.CouplingShift;
+                        center+=local.MultiplyVector(Vector3.forward*(layout.RearShift-extension*.5f));
+                        size.z+=extension;
+                    }
                     if(name=="body")
                     {
                         var shift=local.MultiplyVector(Vector3.forward*delta);
@@ -85,7 +90,7 @@ namespace RearrangedS282
                     }
                     boxes.Add(new BodyLengthBox(path,box.center,box.size,center,size));
                 }
-                var recipe=new BodyLengthRecipe("s282-b99-rear-"+id,id,1,template,-layout.RearShift,front.localPosition,rear.localPosition,
+                var recipe=new BodyLengthRecipe("s282-b99-rear-"+id,id,1,template,-layout.CouplingShift,front.localPosition,rear.localPosition,
                     boxes.ToArray(),car=>BodyLengthPresentation.RequireComplete(car,id));
                 recipe.Layout=layout;measured.Add(recipe);
             }

@@ -122,7 +122,7 @@ namespace RearrangedS282
                 Main.Logger?.Log("Tender conversion refused for "+loco.ID+". Coupling joints: "+settings);
                 throw new InvalidOperationException("The locomotive–tender connection must have an intact joint that limits movement along the coupling. ("+settings+")");
             }
-            float current=-(loco.GetComponent<BodyLengthRestoration>()?.Layout?.RearShift??0f);
+            float current=-(loco.GetComponent<BodyLengthRestoration>()?.Layout?.CouplingShift??0f);
             PrepareFor(current-targetDelta,"move to the new body"); // Rear anchor/tender shift, not length delta.
             PrepareFor(current,"return to stock if the change fails"); // Existing conversion failure policy restores stock.
             PrepareFor(0f,"stay put");
@@ -251,7 +251,7 @@ namespace RearrangedS282
         }
         internal (Vector3 Position, Quaternion Rotation, float Shift) PlannedTenderPose(float targetDelta)
         {
-            float shift=-(loco.GetComponent<BodyLengthRestoration>()?.Layout?.RearShift??0f)-targetDelta;
+            float shift=-(loco.GetComponent<BodyLengthRestoration>()?.Layout?.CouplingShift??0f)-targetDelta;
             var plan=plans[shift];
             return (plan.Position,plan.Rotation,plan.Shift);
         }

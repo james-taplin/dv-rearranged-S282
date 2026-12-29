@@ -68,6 +68,7 @@ namespace RearrangedS282
 		s686Turbine = 56,
 		s4884FatFellow = 57,
 		s264 = 58,
+		s264T = 59,
 		/*s2680,
 		s4664*/
 	}
@@ -91,7 +92,7 @@ namespace RearrangedS282
 			id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s482Big || IsScotchGliderVariant(id) || id == (int)WheelArrangementType.s686 ||
 			id == (int)WheelArrangementType.s422
 #if B99_TURBINE_TRIAL
-			|| id == (int)WheelArrangementType.s686Turbine || id == (int)WheelArrangementType.s264
+			|| id == (int)WheelArrangementType.s686Turbine || (id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T)
 #endif
 			;
 		// The 2-2-2 Super Single and its 4-2-2 bogie variant (James, 26 Nov 2026) share the single
@@ -116,7 +117,7 @@ namespace RearrangedS282
 #endif
 		public static bool IsSupportedId(int id) => IsConventionalId(id) || IsArticulatedId(id) || id == (int)WheelArrangementType.s404;
 #if B99_TURBINE_TRIAL
-		public const int SupportedCount = 59;
+		public const int SupportedCount = 60;
 #else
 		public const int SupportedCount = 56;
 #endif
@@ -124,7 +125,7 @@ namespace RearrangedS282
 		// Wheels physically on the locomotive car. The 2-8-8-8-2's third engine
 		// and trailing truck ride under the tender, a separate car.
 		public static int[] LocomotiveWheels(int id) =>
-			(id == (int)WheelArrangementType.s28882 ? "2-8-8-0" : WheelArrangementNames[id].Split(' ')[0])
+			(id == (int)WheelArrangementType.s28882 ? "2-8-8-0" : id == (int)WheelArrangementType.s264T ? "2-6-4" : WheelArrangementNames[id].Split(' ')[0])
 			.Split('-').Select(int.Parse).ToArray();
 
 		public static int NormalizeSavedId(int id) => IsStandardId(id) ? id : (int)WheelArrangementType.s282;
@@ -221,6 +222,7 @@ namespace RearrangedS282
 			"6-8-6 S2 Turbine Conversion",
 			"4-8-8-4 Fat Fellow",
 			"2-6-4 Adriatic",
+			"2-6-4T Tank Engine",
 #endif
 			/*"2-6-8-0",
 			"4-6-6-4 Challenger"*/
@@ -288,6 +290,7 @@ namespace RearrangedS282
 			12,//"6-8-6 S2 Turbine Conversion",
 			8,//"4-8-8-4 Fat Fellow",
 			6,//"2-6-4 Adriatic",
+			6,//"2-6-4T Tank Engine",
 #endif
 		};
 	}

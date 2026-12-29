@@ -23,8 +23,8 @@ namespace RearrangedS282
         internal float ExtraCoupledPitchM { get; }
         internal IReadOnlyList<int> Drivers => drivers;
         internal bool ThreeDrivers => IsThreeDriverId(ArrangementId);
-        internal static bool Supports(int id) => id == 34 || id == 35 || id == 0 || id == 1 || id == 2 || id == 44 || id == TenWheelerId || id == AdriaticId;
-        internal static bool IsThreeDriverId(int id) => id == 34 || id == 44 || id == TenWheelerId || id == AdriaticId;
+        internal static bool Supports(int id) => id == 34 || id == 35 || id == 0 || id == 1 || id == 2 || id == 44 || id == TenWheelerId || (id == AdriaticId || id == 59);
+        internal static bool IsThreeDriverId(int id) => id == 34 || id == 44 || id == TenWheelerId || (id == AdriaticId || id == 59);
 
         private DriverLayout(int id, float pitch)
         {
@@ -42,7 +42,7 @@ namespace RearrangedS282
         internal static float ClampExtraPitch(float requestedPitchM, int id = -1)
         {
             if (float.IsNaN(requestedPitchM) || float.IsInfinity(requestedPitchM)) requestedPitchM = DefaultExtraPitchM;
-            return Math.Max(0f, Math.Min(id == TenWheelerId ? TenWheelerRearSetbackM : id == AdriaticId ? AdriaticExtraPitchM : id == 44 ? MaximumPrairieExtraPitchM : MaximumExtraPitchM,
+            return Math.Max(0f, Math.Min(id == TenWheelerId ? TenWheelerRearSetbackM : (id == AdriaticId || id == 59) ? AdriaticExtraPitchM : id == 44 ? MaximumPrairieExtraPitchM : MaximumExtraPitchM,
                 (float)Math.Round(requestedPitchM * 100d, MidpointRounding.AwayFromZero) / 100f));
         }
 

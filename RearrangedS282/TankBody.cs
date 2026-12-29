@@ -1,0 +1,342 @@
+#if B99_ALL_STANDARD
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DV;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+namespace RearrangedS282
+{
+    internal partial class WheelRearranger
+    {
+        private void FitTankEngine()
+        {
+            if(!Globals.G.Types.TryGetLivery("LocoS060",out var donor) || !donor.prefab || !donor.externalInteractablesPrefab)
+                throw new InvalidOperationException("Native S060 body and refill targets required.");
+            FitTankBody(donor.prefab.transform,donor.externalInteractablesPrefab.transform);
+        }
+
+        // The study used the old cab as datum. Production anchors the pilot instead.
+        private void FitTankBody(Transform donor,Transform external)
+        {
+            var root=new GameObject("[Rearranged 264T]");
+            inspectionOwned.Add(root);
+            root.transform.SetParent(transform,false);
+            root.transform.localPosition=Vector3.forward*.75f;
+            var kit=root.AddComponent<TankBody>();
+            var body=transform.Find("LocoS282A_Body");
+            var native=body.Find("Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body");
+            var cab=native.GetComponent<Renderer>().sharedMaterial;
+            kit.Build(loco,donor,external,cab);
+            foreach(var filter in body.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if(filter.sharedMesh==null)continue;
+                string n=filter.name;
+                bool shell=n=="s282a_body" || n=="s282a_body_LOD1";
+                bool roof=n=="s282a_cab" || n=="s282a_cab_LOD1";
+                if(n.StartsWith("s282a_trailing_suspension_",StringComparison.Ordinal))
+                {
+                    var t=filter.transform;var original=t.localPosition;
+                    t.position-=transform.forward*1.10f;
+                    inspectionRestore.Add(()=>{if(t)t.localPosition=original;});
+                }
+                if(!shell&&!roof)continue;
+                var old=filter.sharedMesh;
+                var matrix=root.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+                filter.sharedMesh=kit.Adapt(old,matrix,roof);
+                inspectionRestore.Add(()=>{if(filter)filter.sharedMesh=old;});
+            }
+            foreach(var obj in inspectionOwned.Where(o=>o && o.name=="[Rearranged Easy Rider bogie frame]"))
+            {
+                var frame=obj.GetComponent<MeshFilter>();
+                if(!frame)continue;
+                kit.TrimTruck(frame);
+            }
+        }
+    }
+
+    internal sealed class TankBody : MonoBehaviour
+    {
+        private readonly List<Mesh> owned=new List<Mesh>();
+
+        private TankSupplies stores;
+        private Transform upper, lower;
+        private GameObject shovel;
+        private float displayed=-1;
+        private readonly List<CombineInstance> panels=new List<CombineInstance>();
+        private Mesh cube;
+        private Material shell;
+        private enum Finish { Steel, Tank, Cab, Handle }
+        private Mesh Own(Mesh m){owned.Add(m);return m;}
+        private void OnDestroy()
+        {
+            foreach(var mesh in owned)if(mesh)Destroy(mesh);
+
+        }
+        private GameObject Part(string label,Mesh mesh,Material mat)
+        {
+            var obj=new GameObject(label);
+            obj.transform.SetParent(transform,false);
+            obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+            obj.AddComponent<MeshRenderer>().sharedMaterial=mat;
+            return obj;
+        }
+        private Transform Copy(MeshFilter donor)
+        {
+            var t=Part(donor.name,donor.sharedMesh,donor.GetComponent<MeshRenderer>().sharedMaterial).transform;
+            t.localPosition=donor.transform.localPosition;
+            t.localRotation=donor.transform.localRotation;
+            t.localScale=donor.transform.localScale;
+            return t;
+        }
+        private static MeshFilter Find(Transform root,string name) =>
+            root.GetComponentsInChildren<MeshFilter>(true).First(f=>f.name==name&&f.sharedMesh);
+        // Riveted sheet at the left of the B99 S282 body atlas.
+        private static Vector2 SheetUV(float u,float w)=>new Vector2(.007f+.147f*u,.391f+.084f*w);
+        private void Box(Finish finish,float x0,float x1,float y0,float y1,float z0,float z1)
+        {
+            Vector3 a=new Vector3(Mathf.Min(x0,x1),y0,z0),b=new Vector3(Mathf.Max(x0,x1),y1,z1);
+            var m=Own(Instantiate(cube));
+            var uv=m.uv;var v=m.vertices;var n=m.normals;
+            for(int i=0;i<v.Length;i++)
+            {
+                float u=(Mathf.Abs(n[i].z)>.5f?v[i].x:v[i].z)+.5f;
+                float w=(Mathf.Abs(n[i].y)>.5f?v[i].x:v[i].y)+.5f;
+                switch(finish)
+                {
+                    case Finish.Tank: uv[i]=SheetUV(u,w);break;
+                    case Finish.Cab: uv[i]=new Vector2(.901f-.067f*(Mathf.Lerp(y0,y1,w)-1.26f),.271f+.029f*u);break;
+                    case Finish.Handle: uv[i]=new Vector2(.612f+.014f*u,.943f+.01f*w);break;
+                    default: uv[i]=S282Atlas.Plate.min+Vector2.Scale(S282Atlas.Plate.size,new Vector2(u,w));break;
+                }
+            }
+            m.uv=uv;
+            panels.Add(new CombineInstance {mesh=m,transform=Matrix4x4.TRS((a+b)*.5f,Quaternion.identity,b-a)});
+        }
+        private void Plates()
+        {
+            var primitive=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            primitive.SetActive(false);
+            cube=primitive.GetComponent<MeshFilter>().sharedMesh;
+            Destroy(primitive);
+            Box(Finish.Steel,-1.4f,1.4f,1.17f,1.265f,-3.97f,-2.06f);
+            // Opening to the shovel target on the cab side of the coal board.
+            Box(Finish.Steel,-1.405f,1.405f,1.26f,1.79f,-2.33f,-2.28f);
+            Box(Finish.Steel,-1.405f,1.405f,2.32f,2.47f,-2.33f,-2.28f);
+            Box(Finish.Steel,-1.22f,1.22f,2.46f,3.56f,-2.33f,-2.28f);
+            Box(Finish.Steel,-.93f,.93f,.245f,.345f,-1.48f,-1.32f);
+            foreach(float s in new[]{-1f,1f})
+            {
+                void P(float x,float xx,float y,float yy,float z,float zz,Finish m=Finish.Steel)=>
+                    Box(m,s*x,s*xx,y,yy,z,zz);
+                P(.51f,1.405f,1.79f,2.32f,-2.33f,-2.28f);
+                P(1.421f,1.463f,1.26f,3.354f,-2.275f,-1.618f,Finish.Cab);
+                foreach(float z in new[]{-2.305f,-1.655f})P(1.41f,1.497f,1.25f,3.36f,z,z+.055f);
+                P(1.3f,1.498f,1.174f,1.281f,-2.32f,-1.61f);
+                P(1.4f,1.497f,3.27f,3.36f,-2.31f,-1.61f);
+                P(1.46f,1.478f,2.304f,2.337f,-2.25f,-1.655f);
+                foreach(float y in new[]{1.47f,2.93f})P(1.463f,1.494f,y,y+.065f,-2.27f,-2.165f);
+                P(1.46f,1.49f,2.09f,2.21f,-1.773f,-1.712f);
+                P(1.485f,1.531f,2.153f,2.18f,-1.884f,-1.734f,Finish.Handle);
+                P(1.03f,1.445f,1.255f,3.36f,-2.324f,-2.25f);
+                P(.92f,1.035f,.895f,1.2f,-2.002f,-.46f);
+                P(1.12f,1.33f,.945f,1.19f,-3.96f,-2.02f);
+                P(.38f,.47f,.86f,1.18f,-3.97f,-2.06f);
+                P(0,.46f,3.54f,3.73f,-2.29f,-2.22f);
+                P(.46f,.835f,3.54f,3.65f,-2.29f,-2.22f);
+                P(.835f,1.03f,3.54f,3.585f,-2.29f,-2.22f);
+                // Rear panniers stop at the door jamb, below the rear sight line.
+                P(1.18f,1.535f,1.255f,2.465f,-4.15f,-2.33f,Finish.Tank);
+                foreach(float y in new[]{1.225f,2.46f})P(1.17f,1.55f,y,y+.045f,-4.165f,-2.325f);
+                foreach(float z in new[]{-4.13f,-2.405f})P(1.534f,1.548f,1.265f,2.46f,z,z+.043f);
+
+                // Shoulder over the reach rods, deep outer leg past the running board.
+                P(.795f,.96f,2.59f,3.14f,-.07f,5.81f,Finish.Tank);
+                P(.96f,1.31f,2.335f,3.14f,-.07f,5.81f,Finish.Tank);
+                P(.78f,1.54f,3.14f,3.18f,-.085f,5.825f);
+                P(1.303f,1.54f,1.935f,1.98f,-.085f,5.825f);
+                for(int i=0;i<3;i++)
+                {
+                    float z=-.07f+i*1.96f;
+                    P(1.31f,1.522f,1.98f,3.14f,z,z+1.96f,Finish.Tank);
+                }
+                for(int i=0;i<4;i++)
+                {
+                    float z=-.065f+i*1.94f;
+                    P(1.521f,1.537f,1.98f,3.14f,z,z+.045f);
+                    P(.96f,1.18f,2.215f,2.34f,z-.015f,z+.085f);
+                }
+            }
+            var sheet=Own(new Mesh{name="264T platework"});
+            sheet.CombineMeshes(panels.ToArray());
+            sheet.RecalculateTangents();
+            Part(sheet.name,sheet,shell);
+            foreach(var panel in panels){owned.Remove(panel.mesh);Destroy(panel.mesh);}
+            panels.Clear();
+        }
+        internal Mesh Adapt(Mesh source,Matrix4x4 matrix,bool roof)
+        {
+            var m=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(source)));
+            var inv=matrix.inverse;var v=m.vertices;
+            var remove=new bool[v.Length];
+            for(int i=0;i<v.Length;i++)
+            {
+                var p=matrix.MultiplyPoint3x4(v[i]);
+                if(roof)
+                {
+                    if(p.z< -2 && p.y>3.32f)p.z-=.18f;
+                }
+                else
+                {
+                    remove[i]=p.z< -2.12f;
+                    if(p.z>=-2.056f && p.z<=-2 && p.y<1.2f && Mathf.Abs(p.x)<1.15f)
+                        p.y=.94f+(p.y-.40f)*.3f;
+                    if(Mathf.Abs(p.x)<.48f && p.z>-.6f && p.z<1.25f && p.y<.8f)
+                        p.y=.64f+(p.y-.15f)*.24f;
+                }
+                v[i]=inv.MultiplyPoint3x4(p);
+            }
+            m.vertices=v;
+            if(!roof)Filter(m,(a,b,c)=>!remove[a]&&!remove[b]&&!remove[c]);
+            m.RecalculateBounds();
+            return m;
+        }
+        private static void Filter(Mesh m,Func<int,int,int,bool> keep)
+        {
+            for(int s=0;s<m.subMeshCount;s++)
+            {
+                var t=m.GetTriangles(s);var result=new List<int>();
+                for(int i=0;i<t.Length;i+=3)
+                    if(keep(t[i],t[i+1],t[i+2]))
+                    {result.Add(t[i]);result.Add(t[i+1]);result.Add(t[i+2]);}
+                m.SetTriangles(result,s);
+            }
+        }
+        internal void TrimTruck(MeshFilter frame)
+        {
+            var m=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(frame.sharedMesh)));
+            var v=m.vertices;var scale=frame.transform.localScale;
+            // Preserve the native end castings and axle boxes as the wheelbase grows.
+            for(int i=0;i<v.Length;i++)
+            {
+                float z=v[i].z*.875f/.995f;
+                v[i].z=(z+.95f*(Mathf.Clamp01((z+.565f)/1.13f)-.5f))/scale.z;
+            }
+            m.vertices=v;
+            Filter(m,(a,b,c)=>Mathf.Min(v[a].x,v[b].x,v[c].x)*scale.x>.81f ||
+                              Mathf.Max(v[a].x,v[b].x,v[c].x)*scale.x<-.81f);
+            m.RecalculateBounds();frame.sharedMesh=m;
+        }
+        private Mesh Bunker(Mesh source)
+        {
+            var m=MeshFinder.Instance.ReadableBodyMesh(source);
+            var v=m.vertices;var t=m.triangles;
+            var points=new List<Vector3>();var coords=new List<Vector2>();var faces=new List<int>();
+            const float cut=-3.57f;
+            void Add(Vector3 p)
+            {
+                p.x*=1.1f;
+                float x=Mathf.Abs(p.x);
+                if(p.y>2.38f && x<1.4f)
+                    p.x=Mathf.Sign(p.x)*(x<=.79f?x*1.215f/.79f:Mathf.Lerp(1.215f,1.4f,(x-.79f)/.61f));
+                if(p.y>2.48f)p.y=2.48f+.89f*(p.y-2.48f);
+                p.z+=1.25f*Mathf.Clamp01((p.z+3.96f)/.39f);
+                points.Add(p);
+            }
+            for(int i=0;i<t.Length;i+=3)
+            {
+                // S060 footboards and brackets project beyond the bunker side sheet.
+                bool Step(Vector3 p)=>Mathf.Abs(p.x)>1.29f && p.y>1.48f && p.y<2.16f;
+                if(Step(v[t[i]])||Step(v[t[i+1]])||Step(v[t[i+2]]))continue;
+                int start=points.Count;
+                for(int k=0;k<3;k++)
+                {
+                    int a=t[i+k],b=t[i+(k+1)%3];
+                    if(v[a].z<=cut)Add(v[a]);
+                    if((v[a].z<=cut)==(v[b].z<=cut))continue;
+                    float f=(cut-v[a].z)/(v[b].z-v[a].z);
+                    Add(Vector3.Lerp(v[a],v[b],f));
+                }
+                if(points.Count-start<3){points.RemoveRange(start,points.Count-start);continue;}
+                var n=Vector3.Cross(points[start+1]-points[start],points[start+2]-points[start]);
+                for(int j=start;j<points.Count;j++)
+                {
+                    var p=points[j];
+                    float u=Mathf.Abs(n.x)>Mathf.Abs(n.z)?(p.z+4.25f)/2f:(p.x+1.5f)/3f;
+                    float w=Mathf.Abs(n.y)>Mathf.Max(Mathf.Abs(n.x),Mathf.Abs(n.z))?
+                        (p.x+1.5f)/3f:Mathf.InverseLerp(.5f,3.61f,p.y);
+                    coords.Add(SheetUV(Mathf.Clamp01(u),w));
+                }
+                for(int j=start+2;j<points.Count;j++){faces.Add(start);faces.Add(j-1);faces.Add(j);}
+            }
+            if(faces.Count==0)throw new InvalidOperationException("Empty S060 bunker cut.");
+            var result=Own(new Mesh{name="264T bunker",indexFormat=IndexFormat.UInt32});
+            result.SetVertices(points);result.SetUVs(0,coords);result.SetTriangles(faces,0);
+            result.RecalculateNormals();result.RecalculateTangents();result.RecalculateBounds();
+            return result;
+        }
+        private GameObject Target(Transform source,string label,Vector3 pos,Vector3 size)
+        {
+            var prefab=source.GetComponentsInChildren<BoxCollider>(true).First(c=>c.name==label);
+            var obj=Instantiate(prefab.gameObject,transform,false);
+            obj.transform.localPosition=pos;
+            var box=obj.GetComponent<BoxCollider>();box.center=Vector3.zero;box.size=size;
+            return obj;
+        }
+        internal void Build(TrainCar train,Transform donor,Transform external,Material shell)
+        {
+            stores=TankSupplies.For(train);
+            var src=Find(donor,"s060_body");
+            this.shell=shell;
+            Plates();
+            Part("264T bunker",Bunker(src.sharedMesh),shell);
+            var stems=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(Find(donor,"s060_buffer_stems").sharedMesh)));
+            var p=stems.vertices;
+            Filter(stems,(a,b,c)=>p[a].z<0&&p[b].z<0&&p[c].z<0);
+            Part("Rear buffer stems",stems,src.GetComponent<Renderer>().sharedMaterial);
+            foreach(string name in new[]{"Buffer_RL","Buffer_RR","HookPlate_R"})Copy(Find(donor,name));
+            foreach(string side in new[]{"L","R"})
+            {
+                var hatch=external.Find("Interactables/WaterHatch"+side+"/C_WaterHatch"+side+"/model");
+                var mesh=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(hatch.GetComponent<MeshFilter>().sharedMesh)));
+                mesh.uv=S282Atlas.Steel(mesh.vertices,Vector3.up);
+                mesh.RecalculateTangents();
+                var lid=Part("Water hatch "+side,mesh,shell).transform;
+                lid.localScale=hatch.localScale;
+                float sign=side=="L"?-1:1;
+                lid.localPosition=new Vector3(sign*1.005f,3.189f,4.992f);
+                lid.localRotation=hatch.parent.localRotation*hatch.localRotation;
+                Target(external,"WaterRefillTarget"+side,new Vector3(sign*1.17f,3.23f,4.992f),new Vector3(.5f,.13f,.8f));
+            }
+            Target(external,"CoalRefillTarget",new Vector3(0,3.56f,-3.24f),new Vector3(2.35f,.22f,1.78f));
+            var a=Copy(Find(external,"LocoS060_coal1"));
+            var b=Copy(Find(external,"LocoS060_coal5"));
+            upper=a;lower=b;
+            a.localScale=new Vector3(1.67f,.89f,2.84f);
+            b.localScale=new Vector3(1.1f,1,2.97f);
+            // OnEnable resolves SimController.coalPile. Keep the trigger inactive until
+            // the attached tender has been parked and the onboard controller is bound.
+            var gate=new GameObject("Coal chute");gate.transform.SetParent(transform,false);
+            gate.SetActive(false);
+            var srcTrigger=external.GetComponentsInChildren<ShovelCoalPile>(true).First();
+            var trigger=Instantiate(srcTrigger.gameObject,gate.transform,false);
+            trigger.transform.localPosition=new Vector3(0,1.94f,-2.31f);
+            shovel=gate;
+        }
+        private void LateUpdate()
+        {
+            if(!stores||!upper||!lower)return;
+            if(!shovel.activeSelf && stores.GetComponent<TrainCar>().SimController.coalPile!=null)shovel.SetActive(true);
+            float f=stores.Fraction;
+            if(Mathf.Abs(f-displayed)<.0001f)return;
+            displayed=f;
+            upper.gameObject.SetActive(f>.32f);
+            lower.gameObject.SetActive(f>0);
+            upper.localPosition=new Vector3(0,.273f-1.14f*(1-Mathf.InverseLerp(.32f,1,f)),7.73f);
+            lower.localPosition=new Vector3(0,-.39f*(1-Mathf.Clamp01(f/.32f)),8.145f);
+        }
+    }
+}
+#endif

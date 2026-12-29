@@ -35,7 +35,7 @@ namespace RearrangedS282
             if(mesh==null)throw new ArgumentNullException(nameof(mesh));
             if(mesh.isReadable)return mesh;
             string name=mesh.name.Replace(" Instance","").Replace("(Clone)","").Trim();
-            if(name!="s282_body_player_collider"&&name!="s282_body_item_collider"&&
+            if(name!="s060_hatch_water_tank"&&name!="s060_body"&&name!="s060_buffer_stems"&&name!="bogie2_LOD0"&&name!="s282_body_player_collider"&&name!="s282_body_item_collider"&&
                 name!="s282_locomotive_body_LOD2"&&name!="s282_locomotive_body_LOD3"&&
                 name!="s282_wheels_front_support"&&name!="s282_wheels_front_support_LOD1"&&
                 // Native unsplit Super Single fittings are GPU-only in game.

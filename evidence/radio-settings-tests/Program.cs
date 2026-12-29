@@ -57,11 +57,11 @@ static class Program
         if(cclState=="loader-only")
             DV.Globals.G.Types.CustomLiveries[BodyLengthTender.ShortLivery]=new();
         Check(loaded&&entry.OnGUI!=null,"actual Main.Load installs GUI callback");
-        Check(WheelArrangement.SupportedCount==59&&WheelArrangement.WheelArrangementNames.Length==59&&
+        Check(WheelArrangement.SupportedCount==60&&WheelArrangement.WheelArrangementNames.Length==60&&
             WheelArrangement.WheelArrangementNames[48]=="4-8-2 Express"&&
             WheelArrangement.WheelArrangementNames[49].StartsWith("4-6-2")&&WheelArrangement.WheelArrangementNames[50].StartsWith("4-6-6-4")&&
             WheelArrangement.WheelArrangementNames[51]=="4-6-2 Alternate"&&WheelArrangement.WheelArrangementNames[52]=="0-6-6-0"&&
-            WheelArrangement.WheelArrangementNames[53]=="6-8-6 Easy Rider"&&WheelArrangement.WheelArrangementNames[54]=="4-2-2 Stirling Single"&&WheelArrangement.WheelArrangementNames[55]=="2-8-8-2 Simple Simon"&&WheelArrangement.WheelArrangementNames[58]=="2-6-4 Adriatic",
+            WheelArrangement.WheelArrangementNames[53]=="6-8-6 Easy Rider"&&WheelArrangement.WheelArrangementNames[54]=="4-2-2 Stirling Single"&&WheelArrangement.WheelArrangementNames[55]=="2-8-8-2 Simple Simon"&&WheelArrangement.WheelArrangementNames[58]=="2-6-4 Adriatic"&&WheelArrangement.WheelArrangementNames[59]=="2-6-4T Tank Engine",
             "Catalogue preserves existing IDs and appends the 2-6-4 Adriatic");
         for(int id=0;id<WheelArrangement.SupportedCount;id++) {
             Check(WheelArrangement.IsSupportedId(id),"Saved catalogue ID remains supported: "+id);
@@ -78,7 +78,7 @@ static class Program
             Check(r.radio.SettingsTarget==r.b,"Eligible hover resumes after invalid hit");
         }
         Check(WheelArrangement.LocomotiveWheels(49).SequenceEqual(new[]{4,6,2})&&WheelArrangement.LocomotiveWheels(50).SequenceEqual(new[]{4,6,6,4}),"New catalogue wheel groups are 4-6-2 and 4-6-6-4");
-        foreach(var expected in new[]{(id:49,total:6,powered:3),(id:50,total:10,powered:6),(id:52,total:6,powered:6),(id:53,total:10,powered:4),(id:54,total:4,powered:1),(id:55,total:10,powered:8),(id:58,total:6,powered:3)}) {
+        foreach(var expected in new[]{(id:49,total:6,powered:3),(id:50,total:10,powered:6),(id:52,total:6,powered:6),(id:53,total:10,powered:4),(id:54,total:4,powered:1),(id:55,total:10,powered:8),(id:58,total:6,powered:3),(id:59,total:6,powered:3)}) {
             var wheels=WheelArrangement.LocomotiveWheels(expected.id);
             Check(wheels.Sum()/2==expected.total&&wheels.Skip(1).Take(wheels.Length-2).Sum()/2==expected.powered,"Physical and powered locomotive axle groups match requested wheel layout "+expected.id);
         }
@@ -128,7 +128,7 @@ static class Program
             Check(r.radio.display.Content.StartsWith("Select an S282"),"A later successful change clears the refusal text");
         }
         Check(CommsRadioS282Rearranger.ShortRefusal(null)=="see the log or UMM panel."&&CommsRadioS282Rearranger.ShortRefusal(new string('x',200)).Length==110,"Refusal text is bounded for the radio screen");
-        foreach(int id in new[]{49,50,51,52,53,54,55,58}) {
+        foreach(int id in new[]{49,50,51,52,53,54,55,58,59}) {
             cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",id-1);
             Check(r.radio.ButtonBCustomAction()&&Selected(r.radio)==id,"Radio reaches appended arrangement "+id);
             int records=ConventionalSpawn.Records.Count;r.radio.OnUse();
@@ -223,6 +223,11 @@ static class Program
             foreach (int id in Enumerable.Range(0, WheelArrangement.SupportedCount).Where(WheelArrangement.IsSupportedId))
             {
                 var options=GUILayout.TenderOptions.Where(x=>x.Row==WheelArrangement.WheelArrangementNames[id]).ToArray();
+                if(id==(int)WheelArrangementType.s264T)
+                {
+                    Check(options.Length==0 && ThreeCylinderPolicy.Supports(id),"264T has no tender selector and offers a third cylinder");
+                    continue;
+                }
                 Check(options.Any(x=>x.Option=="Short"&&x.Enabled==shortAvailable)&&options.Any(x=>x.Option=="Regular"&&x.Enabled)&&
                       options.Any(x=>x.Option=="Venti"&&x.Enabled==ventiAvailable),"Regular is enabled and Short/Venti follow their prefab availability for "+id);
                 Check(options.Any(x=>x.Option=="Powered tender"&&x.Enabled==PoweredTenderPolicy.Supports(id)),"Powered tender follows engine availability for "+id);

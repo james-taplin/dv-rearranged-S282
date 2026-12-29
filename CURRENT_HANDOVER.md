@@ -1,3 +1,17 @@
+## 29 December 2026 - 3.3.4 dev on 264t-tank-engine
+
+ID59 is now 2-6-4T Tank Engine on the Wheel Rearranger, with the per-layout three-cylinder option.
+ID58 remains the tender Adriatic. James approved the balanced stance. Single player only for ID59.
+Installed and SHA256-verified build/tank/pannier-fit/RearrangedS282.dll on 29 December 2026.
+F5A84DC05702B5197A358D5B790FABF99F6EFCBCB14DB5AF5A0AE51A1CA0CF94
+12,000 L water and 3,500 kg coal. Settings untouched. Awaiting James's gameplay testing.
+See evidence/tank-engine-trial/README.md and build/tank/final-views. Release ZIP predates ID59.
+
+Stop on clear track with regulator closed, stock tender attached and its rear clear. Step off tender.
+Conversion transfers available supplies up to capacity and parks the tender handbraked. Pull forward.
+Check firing, both water targets, coal refill, save/reload and both cylinder choices. Free both ends
+and hoses before changing away from ID59, then return to the tender manually.
+
 ## 29 December 2026 - 3.3.4 open: 2-6-4 Adriatic (ID58), two or three cylinders (committed; built; packaged; installed; not pushed or published)
 
 James: a 2-6-4 that looks balanced and well stanced, with suitably sized drivers, possibly spoked lead wheels, and the existing three-cylinder option. Two radio entries were asked for: this tender engine, and a later "2-6-4T" tank engine (not started; next free ID is 59).
