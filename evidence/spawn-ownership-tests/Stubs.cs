@@ -87,6 +87,15 @@ namespace RearrangedS282 {
         internal static readonly HashSet<TrainCar> Native=new();
         internal static bool IsNative(TrainCar c)=>Native.Contains(c);
         internal static void RestoreProfiles(TrainCar c,Newtonsoft.Json.Linq.JObject p){} }
+    internal sealed class TankSupplies : UnityEngine.Component {
+        internal const string Key="tankSupplies";
+        internal static class AutoCouple {}
+        internal Newtonsoft.Json.Linq.JObject Stored;
+        internal static TankSupplies For(TrainCar c)=>c.GetComponent<TankSupplies>()??c.gameObject.AddComponent<TankSupplies>();
+        internal void Load(Newtonsoft.Json.Linq.JObject data)=>Stored=data;
+        internal void Save(Newtonsoft.Json.Linq.JObject data){if(Stored!=null)data[Key]=Stored.DeepClone();}
+        internal void ResetCar()=>Stored=null;
+    }
     internal static class BodyPhysicsProfile { internal static int? LayoutWithBodyChange; internal static bool NeedsBody(int id)=>id==LayoutWithBodyChange; }
     internal static class BodyLengthTender {
         internal const string LongLivery="RearrangedS282_ExtendedTender", ShortLivery="RearrangedS282_ShortenedTender";

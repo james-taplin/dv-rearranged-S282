@@ -79,6 +79,17 @@ static class Program {
             var coroutine=pending.Started.Single().Routine;coroutine.MoveNext();coroutine.MoveNext();
             Check(fresh.GetComponent<WheelRearranger>().Applied==1&&(int)fresh.GetComponent<WheelRearranger>().currentWA==id&&State(pending).PendingId==null,"New saved arrangement applied on reload: "+id);
         }
+        // 2-6-4T: onboard supplies save, reload and leave with a pooled car; a loco reset to native never receives them.
+        {
+            var tank=Car();ConventionalSpawn.RecordApplied(tank,59);TankSupplies.For(tank).Load(new JObject{["water"]=8000f,["coal"]=2500f});
+            var saved=Save(tank);var held=saved[ConventionalArrangementState.SaveKey][TankSupplies.Key];
+            Check((int)saved[ConventionalArrangementState.SaveKey]["arrangement"]==59&&(float)held["water"]==8000f&&(float)held["coal"]==2500f,"Tank engine saves its water and coal");
+            var again=Car();Hook("LoadingCarState","Postfix",again,saved);
+            Check(JToken.DeepEquals(again.GetComponent<TankSupplies>().Stored,held)&&State(again.GetComponent<ConventionalSpawn>()).PendingId==59,"Tank engine reloads its water and coal");
+            var native=Car();BodyLengthLoad.Native.Add(native);Hook("LoadingCarState","Postfix",native,saved);BodyLengthLoad.Native.Clear();
+            Check(native.GetComponent<TankSupplies>()==null,"A tank engine reset to native takes no onboard supplies");
+            Hook("ReturningToPool","Prefix",again);Check(again.GetComponent<TankSupplies>().Stored==null,"Pooling clears the onboard supplies");
+        }
         var future=new JObject{["version"]=999,["arrangement"]=999,["extra"]="keep"};
         Hook("LoadingCarState","Postfix",normal,new JObject{[ConventionalArrangementState.SaveKey]=future});
         Check(JToken.DeepEquals(Save(normal)[ConventionalArrangementState.SaveKey],future),"Normal future payload preserved verbatim");

@@ -91,7 +91,8 @@ namespace RearrangedS282
                 {
                     requestBodyLength=hadBody;
                     restorePoweredTender=previousPoweredTender;
-                    Rollback(()=>{if(!TrySwitchStage2(previous))throw new InvalidOperationException("Original body/arrangement restoration failed: "+LastConventionalError);});
+                    Rollback(()=>{if(!TrySwitchStage2(previous))throw new InvalidOperationException("Original body/arrangement restoration failed: "+LastConventionalError);
+                        if(previous==TankSupplies.Id)TankSupplies.For(GetComponent<TrainCar>()).Activate(null);});
                 }
                 Exception failure=failures.Count==1?ex:new AggregateException("Body conversion and rollback failed; reload before further conversion.",failures);
                 if(failures.Count>1)conventionalFault=true;

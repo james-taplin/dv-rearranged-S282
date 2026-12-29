@@ -256,6 +256,15 @@ public static partial class BodyRestoreProbe
             CheckNative((string)profile["carGuid"],"mass "+failure);
             Check(world[(string)profile["carGuid"]].GetComponent(T("BodyMassPhysics"))==null,"Invalid mass profile is not enabled: "+failure);
         }
+        // The saved neighbour stands where the converted rear coupler was: 2.485 m back on the 2-6-4T, 2 m nearer on the 2-2-2.
+        foreach(var (id,expected) in new[]{(36,-2f),(59,2.485f)})
+        {
+            var car=Rig(Guid.NewGuid().ToString());
+            var args=new object[]{car,new JObject{["arrangement"]=id,["bodyLength"]=new JObject{["version"]=99}},null,null,null};
+            T("BodyLengthNativeReset").GetMethod("Apply",Flags).Invoke(null,args);
+            Check((bool)args[4],"Reset completes: "+id);Near((float)args[3],expected,"Reset reports the saved coupler offset: "+id);
+            UnityEngine.Object.Destroy(car.gameObject);
+        }
         var incompatible=Data(Guid.NewGuid().ToString(),36);resetToNative.Add((string)incompatible["carGuid"]);var template=(GameObject)Get(descriptors[36],"StockTemplate");
         var templateBox=template.transform.Find("[colliders]/[collision]").GetComponent<BoxCollider>();var oldCenter=templateBox.center;
         templateBox.center+=Vector3.up;

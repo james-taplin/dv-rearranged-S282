@@ -10,7 +10,7 @@ namespace RearrangedS282
     internal static class BodyLengthNativeReset
     {
         // Returns the saved arrangement's name. gap: how much further back than a native coupling the
-        // saved tender stands from the native rear coupler (the body's removed rear shift).
+        // saved tender or train stands from the native rear coupler (the body's removed coupler shift).
         internal static string Apply(TrainCar car,JObject arrangement,JObject sim,out float gap,out bool done)
         {
             int id=-1;
@@ -20,7 +20,7 @@ namespace RearrangedS282
             BodyLengthLayout layout=null;
             if(known&&BodyLengthRecipe.HasPayload(BodyLengthRecipe.Payload(arrangement)))
                 Try(car,"body layout",()=>layout=new BodyLengthLayout(id,BodyPhysicsProfile.Delta(id)));
-            gap=layout!=null?-layout.RearShift:0f;
+            gap=layout!=null?-layout.CouplingShift:0f;
             // Saved gadgets stand on the converted body: adopt that layout, then map them to stock.
             if(layout!=null)Try(car,"gadgets",()=>BodyLengthGadgets.Set(car,layout,true));
             var body=car.GetComponent<BodyLengthRestoration>();

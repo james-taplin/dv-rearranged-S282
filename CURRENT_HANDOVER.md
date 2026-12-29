@@ -1,3 +1,18 @@
+## 29 December 2026 - 3.3.4 dev: 2-6-4T review fixes (committed locally on 264t-tank-engine; built; not pushed, packaged, installed or published)
+
+James asked for a check of 2ce0bfde, then for its problems to be fixed. The installed DLL is still the F5A84DC0 build without these fixes.
+
+- Structural and tender-sweep buttons: InRun leaves out ID59, because it parks its tender and every suite needs one attached. A 2-6-4T is never picked as the test locomotive. Reports say it is not covered, so test it by hand.
+- Failed conversion: once stock is restored, TankSupplies.Suspend releases the onboard links, so the 2-8-2 can draw on a tender. The radio path rebinds them if it rolls back to the 2-6-4T.
+- Failed load: BodyLengthNativeReset reports CouplingShift (2.485 m on ID59), not RearShift (.30 m). The seating code measures the real gap, so this only corrects where it looks.
+- ApplyAdriaticGeometry's tank positions are named constants. The drawn result is identical to 2ce0bfde with two and three cylinders.
+- Fixtures updated for ID59: AdditionalArrangements, RandomLifecycle, SpawnOwnership, StructuralMatrix (FleetRules models it: tyre to casing .440, trailing gap .513), StructuralReadiness, DriverLayouts and ConnectingRods. All pass. 2ce0bfde had broken the first four, plus DriverLayouts and ConnectingRods where their private fixtures are present.
+- New checks: supplies save, reload, pooling and native reset (SpawnOwnership); release and rebind (arrangement-fit); reset coupler offset (BodyRestore); in-game test coverage (StructuralMatrix, StructuralReadiness).
+- BodyRecipes -TransitionsOnly also failed on ID59, but only in the fixture: it planned the tender move from the barrel length instead of the recipe's coupler move, which production uses. Corrected; 6,330 checks pass, including the 2-6-4T converted with its tender coupled. It still skips the Fat Fellow.
+- Build core D277DE28, bridge 4DA3D0AF (build/review/bin2, Stage 3, 3.3.4). BodyRecipes 926,831, -TenderOnly 5,337, BodyRestore 2,280, BodyDimensions 221, JointRestoration 130, MultiplayerPhysical 103, LocoOwnershipLifecycle 1,149, DynamoJoint, PhysicsGate, LmsStaticGeometry, and arrangement-fit for 59 (two and three cylinders) and 58 pass, as does every offline suite that passed on 2ce0bfde.
+- Failing here on the parent 75c6061b too, and not touched: BigEndOiling, BodyTransitionChecks, CylinderCasingIntegration, DuctPresentation, LittleBoy, PipeClearance, PrairieCylinders, PrairieMotion, ScotchGlider, StepClearance.
+- Not covered: the failed-load path as a whole, live tender transactions, curves, and anything in game.
+
 ## 29 December 2026 - 3.3.4 dev on 264t-tank-engine
 
 ID59 is now 2-6-4T Tank Engine on the Wheel Rearranger, with the per-layout three-cylinder option.

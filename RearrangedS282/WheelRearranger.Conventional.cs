@@ -449,6 +449,9 @@ namespace RearrangedS282
                     {
                         physical?.RestoreStock();
                         RestoreConventionalStock();
+                        // A stock 2-8-2 draws on its tender. The body path rebinds these if it returns to the tank engine.
+                        try { loco.GetComponent<TankSupplies>()?.Suspend(); }
+                        catch (Exception tank) { Main.Logger.LogException("Tank supply release failed", tank); }
                         try { PowerBoost.Set(loco, false); }
                         catch (Exception boost) { Main.Logger.LogException("Power boost restoration failed", boost); }
 #if B99_TURBINE_TRIAL

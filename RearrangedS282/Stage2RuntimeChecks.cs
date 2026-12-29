@@ -25,6 +25,7 @@ namespace RearrangedS282
         private static void WriteReport(JObject report)
         {
             LastReport=report;
+            report["notCovered"]="2-6-4T Tank Engine: it parks its tender, so test it by hand.";
             try
             {
                 System.IO.File.WriteAllText(System.IO.Path.Combine(Main.ModPath,ReportFileName),report.ToString());
@@ -171,6 +172,7 @@ namespace RearrangedS282
 
         private static bool HasTestTender(TrainCar car)
         {
+            if (car?.GetComponent<WheelRearranger>()?.currentWA == WheelArrangementType.s264T) return false;
             var tender = car?.rearCoupler?.coupledTo?.train;
             return tender != null && !tender.derailed && tender.carType == TrainCarType.Tender && CarTypes.IsTender(tender.carLivery);
         }
@@ -200,7 +202,9 @@ namespace RearrangedS282
         internal static bool ArticulatedOnly;
         // Offline validators extract StructuralCases/BodyTransitionCases as
         // written, so the restriction is applied where the runs consume them.
-        internal static bool InRun(int id) => !ArticulatedOnly || id == 10 || WheelArrangement.IsArticulatedId(id);
+        // The tank engine parks its tender, and every suite needs one attached after each change.
+        internal static bool InRun(int id) => id != (int)WheelArrangementType.s264T &&
+            (!ArticulatedOnly || id == 10 || WheelArrangement.IsArticulatedId(id));
         // Tender sweep only: its own button and report, separate from the full and articulated runs.
         internal static bool TenderSweepOnly;
         internal static string ReportFileName => TenderSweepOnly ? "stage2-runtime-checks-tenders.json" :

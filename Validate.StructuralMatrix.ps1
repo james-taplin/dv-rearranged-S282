@@ -6,6 +6,8 @@ $source=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'RearrangedS282/Stage2
 $a=$source.IndexOf('        internal static (int Id, bool Tender)[] StructuralCases()')
 $b=$source.IndexOf(';', $a)+1
 $cases=$source.Substring($a,$b-$a)
+$a=$source.IndexOf('        internal static bool InRun(int id)')
+$cases+="`ninternal static bool ArticulatedOnly;`n"+$source.Substring($a,$source.IndexOf(';', $a)+1-$a)
 $a=$source.IndexOf('        internal static void ValidatePresentation(')
 $b=$source.IndexOf('{',$a);$depth=0
 for($i=$b;$i -lt $source.Length;$i++){if($source[$i] -eq '{'){$depth++};if($source[$i] -eq '}'){$depth--;if($depth -eq 0){break}}}

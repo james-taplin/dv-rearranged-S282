@@ -20,6 +20,9 @@ namespace RearrangedS282
         internal const float AdriaticLeadZ = 10.725f;
         // .40 m from the rear driver's tread to the first trailing wheel's tread.
         internal const float AdriaticTrailingFrontZ = 1.66f, AdriaticTrailingRearZ = -.09f;
+        // 2-6-4T: the same drive .35 m further back, with its truck under the bunker.
+        internal const float TankMainDriverZ = 5.25f;
+        internal const float TankTrailingFrontZ = 1.20f, TankTrailingRearZ = -1.50f;
         // The expansion link stands this far ahead of the cylinder side's own shift, which
         // shares the shortened span between the eccentric and radius rods.
         internal const float AdriaticLinkForwardM = .55f;
@@ -30,7 +33,7 @@ namespace RearrangedS282
             if (id != (int)WheelArrangementType.s264 && id != (int)WheelArrangementType.s264T) return;
             float scale = AdriaticDriverRadiusM / ScotchNativeTreadRadiusM;
             bool tank = id == (int)WheelArrangementType.s264T;
-            float z = (tank ? 5.25f : AdriaticMainDriverZ) - scale * thirdRightDriveWheel.localPosition.z;
+            float z = (tank ? TankMainDriverZ : AdriaticMainDriverZ) - scale * thirdRightDriveWheel.localPosition.z;
             ScaleSixCoupledDrive(scale, z - driveR.localPosition.z);
             setWheelRadius(AdriaticDriverRadiusM);
             // Native air plumbing, with the reservoirs on the running board clear of the drivers.
@@ -57,8 +60,8 @@ namespace RearrangedS282
         private void ApplyAdriaticCarryingWheels(bool tank)
         {
             DressSpokedCarryingAxle(firstFrontAxle, AdriaticLeadZ);
-            DressSpokedCarryingAxle(secondRearAxle, tank ? 1.20f : AdriaticTrailingFrontZ);
-            DressSpokedCarryingAxle(thirdRearAxle, tank ? -1.50f : AdriaticTrailingRearZ);
+            DressSpokedCarryingAxle(secondRearAxle, tank ? TankTrailingFrontZ : AdriaticTrailingFrontZ);
+            DressSpokedCarryingAxle(thirdRearAxle, tank ? TankTrailingRearZ : AdriaticTrailingRearZ);
             // Spun at their own radius in UpdateMethod; GeometryState restores the native arrays.
             foreach (var rotater in transform.Find("[wheel rotation]").GetComponents<WheelRotationViaCode>())
                 rotater.transformsToRotate = rotater.transformsToRotate

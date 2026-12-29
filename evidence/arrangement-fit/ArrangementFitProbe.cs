@@ -100,6 +100,12 @@ public static partial class BodyRecipeProbe
         Check(bins.Count==0&&sim.coalPile==null,"clean tank removal");
         Invoke("Activate",null);
         Check(ports["tenderWater.AMOUNT"].Value==12000 && ports["tenderCoal.NORMALIZED"].Value==1,"onboard save and refill");
+        // A failed conversion returns to the 2-8-2: links and stores let go, amounts kept for a rollback.
+        T("TankSupplies").GetMethod("Suspend",F).Invoke(stores,null);
+        Check(bins.Count==0&&sim.coalPile==null&&ports["tenderWater.AMOUNT"].Value==0,"stock 2-8-2 no longer draws on the tanks");
+        ports["tenderWater.CONSUME_EXT_IN"].Value=5;ports["tenderWater.CONSUME_EXT_IN"].Value=0;
+        Invoke("Activate",null);
+        Check(ports["tenderWater.AMOUNT"].Value==12000&&sim.coalPile!=null,"rollback rebinds the same supplies");
         T("TankBody").GetMethod("LateUpdate",F).Invoke(car.GetComponentInChildren(T("TankBody"),true),null);
         Check(car.GetComponentInChildren<ShovelCoalPile>()!=null,"shovel trigger active");
     }

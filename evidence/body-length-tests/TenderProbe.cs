@@ -444,7 +444,8 @@ public static partial class BodyRecipeProbe
             .Where(i=>i!=57).ToArray(); // the Fat Fellow's forward body and pilot are not modelled by this fixture (CURRENT_HANDOVER, 28-29 Dec 2026)
         foreach(int id in sequence)
         {
-            Mark("transition "+id);float delta=(float)Call("BodyPhysicsProfile","Delta",id);
+            // As production: the rear coupler's own move, which on the 2-6-4T is not the barrel's.
+            Mark("transition "+id);var planned=Call("BodyLengthLayout","ForManual",id);float delta=planned==null?0f:(float)Get(planned,"DeltaM");
             using(var scope=(IDisposable)Call("BodyLengthTender","Begin",loco,delta))
             {
                 var physics=Call("BodyBoilerPhysics","Prepare",loco,id);

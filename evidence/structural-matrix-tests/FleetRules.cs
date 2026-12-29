@@ -32,7 +32,7 @@ internal static class FleetRules
     }
 
     internal const float NativeTyreGap = 8.803f - (8.0019f + .7121f);
-    static readonly int[] TyreGapIds = { 6, 7, 8, 18, 19, 20, 27, 34, 44, 41, 52, 58 };
+    static readonly int[] TyreGapIds = { 6, 7, 8, 18, 19, 20, 27, 34, 44, 41, 52, 58, 59 };
     internal const float PilotBeamRearZ = 11.23f; // lowest vertices of the LMS s282a_pilot_frame (z11.23..11.36, y < .3)
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
     static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
@@ -346,16 +346,18 @@ internal static class FleetRules
     }
 
     // 2-6-4 Adriatic (James, 28 Dec 2026), from the constants ApplyAdriaticGeometry and DriverLayout place it by.
+    // The 2-6-4T is the same drive further back, with a longer truck under its bunker.
     static Layout Adriatic(int id)
     {
-        float r = Const("AdriaticDriverRadiusM"), scale = r / Tread, main = Const("AdriaticMainDriverZ"), pitch = RearrangedS282.DriverLayout.AdriaticExtraPitchM;
+        bool tank = id == (int)WheelArrangementType.s264T;
+        float r = Const("AdriaticDriverRadiusM"), scale = r / Tread, main = Const(tank ? "TankMainDriverZ" : "AdriaticMainDriverZ"), pitch = RearrangedS282.DriverLayout.AdriaticExtraPitchM;
         float carrying = Const("AdriaticCarryingRadiusM");
         var L = new Layout { Id = id, Scale = scale, CylRear = CylNativeRear, CylFront = CylNativeRear + CylLength, ExpectCylRear = CylNativeRear, ExpectDriverDiameter = 1.7272f };
         L.Drivers.Add(new Wheel(main + scale * (Native[1] - Native[2]) + pitch, r));
         L.Drivers.Add(new Wheel(main, r));
         L.Drivers.Add(new Wheel(main - scale * (Native[2] - Native[3]) - pitch, r));
         L.Lead.Add(new Wheel(Const("AdriaticLeadZ"), carrying));
-        L.Trailing.Add(("only", new List<Wheel> { new Wheel(Const("AdriaticTrailingFrontZ"), carrying), new Wheel(Const("AdriaticTrailingRearZ"), carrying) }));
+        L.Trailing.Add(("only", new List<Wheel> { new Wheel(Const(tank ? "TankTrailingFrontZ" : "AdriaticTrailingFrontZ"), carrying), new Wheel(Const(tank ? "TankTrailingRearZ" : "AdriaticTrailingRearZ"), carrying) }));
         return L;
     }
 
@@ -602,7 +604,7 @@ internal static class FleetRules
             if (Math.Abs((d[0].Z - d[1].Z) - nativeFront) > .005f) faults.Add("the first two drivers moved from their native spacing");
             if (Math.Abs((d[1].Z - d[2].Z) - nativeRear - .50f) > .005f) faults.Add($"rear driver is {R3((d[1].Z - d[2].Z) - nativeRear)} m behind its native place (needs .50)");
         }
-        if (L.Id == 58)
+        if (L.Id == 58 || L.Id == 59)
         {   // Three equally spaced drivers, and matching carrying wheels with the lead axle midway between cylinders and pilot.
             var d = L.Drivers.OrderByDescending(w => w.Z).ToArray();
             row["coupledPitch"] = new JArray(R3(d[0].Z - d[1].Z), R3(d[1].Z - d[2].Z));
@@ -922,7 +924,7 @@ internal static class FleetRules
             rows.Add(id == (int)WheelArrangementType.s686 ? Inspection(id) : id == (int)WheelArrangementType.s422 ? StirlingBogie(id)
                 // 56 is the 6-8-6's chassis under the Turbine; its own placement is runtime-checked.
                 : Evaluate(id == (int)WheelArrangementType.s686Turbine ? new Layout { Id = id, Source = "unmodelled" }
-                : id == (int)WheelArrangementType.s264 ? Adriatic(id) : bespoke ? Logged(id) : Conventional(id)));
+                : id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T ? Adriatic(id) : bespoke ? Logged(id) : Conventional(id)));
         }
         return rows;
     }
