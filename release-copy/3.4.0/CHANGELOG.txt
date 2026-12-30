@@ -12,8 +12,9 @@ REARRANGED S282 B99 FORK 3.4.0
   tender. It has cab doors that open and shut by hand, front windows with
   wipers and a control lever, rear lamps, buffers and coupling, and its own
   handbrake wheel on the back wall of the cab. The tanks, bunker and cab back
-  are solid. It can take the three-cylinder conversion. Without Custom Car
-  Loader, a saved one loads as the standard 2-8-2.
+  are solid. It can take the three-cylinder conversion and any paint or Skin
+  Manager skin made for the S282. Without Custom Car Loader, a saved one
+  loads as the standard 2-8-2.
 - Fixed every car being deleted when resuming a save on very large custom
   maps. If one S282 cannot be restored, only that locomotive now returns to
   the standard 2-8-2 and tender; everything else loads normally.

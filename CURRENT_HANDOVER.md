@@ -1,3 +1,14 @@
+## 30 December 2026 - 3.4.0 held open: the 2-6-4T takes S282 paints and skins
+
+James asked that the 2-6-4T accept S282 skins, through the game's own repaint and Skin Manager, before the next test install.
+
+- Native paint cans already worked: the vehicle is a clone and wears the S282's own materials.
+- Skin Manager 4.4.1 did not. It files skins, material names and "themeable" by livery ID and reads them before TankVehicle.Prepare composes the prefab. With it installed the 2-6-4T was offered 0 of 6 S282 skins and only DVRT of the standard paints.
+- TankPaint.ShareSkins runs once after the composition. It gives the vehicle's ID the S282A's material data and skins, and follows AddSkin/RemoveSkin so packs switched or reloaded later stay in step. A skin made for RearrangedS282_TankEngine itself wins. Reflection only; Skin Manager stays optional and a failure is one log warning.
+- Known limit: after Skin Manager's reload-all button, a 2-6-4T already wearing that skin keeps the old textures until repainted or respawned.
+- Check: build/ccl264/skin.sh runs the real Skin Manager and six installed S282 packs on the composed vehicle in the private shell. 42 of 42: same list as the S282, same textures on all 24 shared materials for every skin and standard paint, native paints too. The arrangement fit still proves a repaint reaches tanks, bunker and doors. Not seen in game.
+- Stage 3 build build/3.4.0/paint, core 315E2028, bridge CF1D7032. Fit ID59 126 in each cylinder mode, ID58, and the same suites as the entry below pass.
+
 ## 30 December 2026 - 3.4.0 held open: window glass, cab door edges (committed locally, not installed)
 
 James's requests after 3.4.0 was installed: smearing on the square windows as on the Fell and Class 150, the gap above the cab doors, and pictures of the windows, wipers and lever. 3.4.0 stays open for more commits. The installed build is still d340e459's.

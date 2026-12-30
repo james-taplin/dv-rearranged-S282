@@ -32,10 +32,12 @@ namespace RearrangedS282
         private static readonly string[] OwnFields = { "id", "v1", "localizationKey", "liveries", "audioPrefab", "audioPoolSize" };
         private static GameObject holder;
         private static bool failed;
+        private static Harmony patches;
         private static readonly List<Object> made = new List<Object>();
 
         internal static void Register(Harmony harmony)
         {
+            patches = harmony;
             harmony.CreateClassProcessor(typeof(Spawning)).Patch();
             harmony.CreateClassProcessor(typeof(Pooling)).Patch();
         }
@@ -95,6 +97,7 @@ namespace RearrangedS282
                 Object.DontDestroyOnLoad(holder);
                 Compose(livery, native, donor);
                 Main.Logger.Log("2-6-4T vehicle prepared from the native S282 and S060.");
+                TankPaint.ShareSkins(patches);
             }
             catch (Exception error)
             {
