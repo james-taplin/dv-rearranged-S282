@@ -1,3 +1,8 @@
+## 30 December 2026 - tank licence correction, local only
+
+Native LocoS282A livery 297027 references GeneralLicenseType_SH282 (296943). Use SH282 in the CCL pack. S282 failed at import, although TankVehicle.Compose later copies native.requiredLicense. Career enforcement unverified.
+The local pack-sh282 export verifies the new key. Reusing the existing Unity project also serialized empty default brake curves instead of null. Use the corrected builder in a clean Creator project for distribution. Installed pack and tester 30498b0e still use S282.
+
 ## 29 December 2026 - 3.3.4 dev, optional 2-6-4T vehicle, local branch 264t-tank-engine
 
 James requested a bundled, radio-only CCL tank engine and a safe fallback for players who opt out of CCL. See TankVehicle/README.md for build and operating details. Earlier checkpoints eb18e103, 4c6e6f27 and 3cb50a34 cover the revised side tanks without running boards, tank fronts and native S060 window/wiper controls.

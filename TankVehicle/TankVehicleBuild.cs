@@ -46,7 +46,7 @@ public static class TankVehicleBuild
         var livery = AssetDatabase.LoadAssetAtPath<CustomCarVariant>($"{folder}/{Id}_livery.asset");
         var pack = AssetDatabase.LoadAssetAtPath<CustomCarPack>($"{folder}/{Id}_pack.asset");
         pack.Version = "1.0.0";
-        type.GeneralLicense = "S282";
+        type.GeneralLicense = "SH282";
         type.IsSteamLocomotive = true;
         livery.UnlockableAsWorkTrain = false;
         livery.LocoSpawnGroups = new LocoSpawnGroup[0];
