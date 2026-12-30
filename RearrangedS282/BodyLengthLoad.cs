@@ -102,10 +102,20 @@ namespace RearrangedS282
         internal sealed class SingleRestore : IDisposable
         {
             private readonly Batch batch,previous;
-            internal SingleRestore(JObject data)
+            internal SingleRestore(JObject data):this(data,null){}
+            // native: why this locomotive returns as a native 2-8-2 with its other saved state, or null.
+            internal SingleRestore(JObject data,string native)
             {
                 if(current!=null)throw new Aborted("Nested saved-car restoration is not supported.");
-                previous=current;batch=Preflight(new JObject { ["carsData"]=new JArray(data.DeepClone()) },false)??new Batch{Strict=true};current=batch;
+                previous=current;
+                if(native==null)batch=Preflight(new JObject { ["carsData"]=new JArray(data.DeepClone()) },false)??new Batch{Strict=true};
+                else
+                {
+                    batch=new Batch{Strict=true};string guid=(string)data["carGuid"];
+                    batch.Native[guid]=native;
+                    if(data["simCarState"] is JObject sim)batch.SimStates[guid]=(JObject)sim.DeepClone();
+                }
+                current=batch;
             }
             internal void Verify(){VerifyAll(batch);}
             public void Dispose(){current=previous;}
@@ -121,19 +131,21 @@ namespace RearrangedS282
             if(current==null||car==null||!S282Target.IsCanonical(car)||!current.MassExpected.TryGetValue(car.CarGUID,out var expected)||
                 !JToken.DeepEquals(expected,arrangement))throw new Aborted("Mass profile restoration requires its preflighted S282 identity and payload.");
         }
-        private static bool InWorldLoad(TrainCar car) => current!=null&&!current.Strict&&car!=null&&!string.IsNullOrEmpty(car.CarGUID);
-        internal static bool IsNative(TrainCar car) => InWorldLoad(car)&&current.Native.ContainsKey(car.CarGUID);
+        // In a world load, or one restoration that was asked to return the native 2-8-2.
+        private static bool MayReset(TrainCar car) => current!=null&&car!=null&&!string.IsNullOrEmpty(car.CarGUID)&&
+            (!current.Strict||current.Native.ContainsKey(car.CarGUID));
+        internal static bool IsNative(TrainCar car) => MayReset(car)&&current.Native.ContainsKey(car.CarGUID);
         // Boiler and mass selection, before native state is read into them.
         internal static void RestoreProfiles(TrainCar car,JObject arrangement)
         {
             // A saved tank without its registered CCL prefab was instantiated as a stock S282.
             // Use the world-load reset so coupling gaps and moved pivots are restored as well.
-            if(InWorldLoad(car) && S282Target.IsCanonical(car) && !TankVehicle.Is(car) &&
+            if(MayReset(car) && S282Target.IsCanonical(car) && !TankVehicle.Is(car) &&
                 arrangement?["arrangement"]?.Type==JTokenType.Integer && (long)arrangement["arrangement"]==TankSupplies.Id)
                 current.Native[car.CarGUID]="the 2-6-4T vehicle is unavailable";
             if(IsNative(car))return;
             try{BodyBoilerPhysics.RestoreBeforeNative(car,arrangement);BodyMassPhysics.RestoreSelection(car,arrangement);}
-            catch(Exception ex) when(InWorldLoad(car))
+            catch(Exception ex) when(MayReset(car))
             {current.Native[car.CarGUID]="its boiler or mass profile could not be restored: "+ex.Message;}
         }
         // Reset one saved locomotive to the native 2-8-2. False only if its fitted body could not be
@@ -156,7 +168,7 @@ namespace RearrangedS282
         }
         internal static bool RestoreEarly(TrainCar car,JObject arrangement)
         {
-            if(!InWorldLoad(car))return RestoreStrict(car,arrangement);
+            if(!MayReset(car))return RestoreStrict(car,arrangement);
             if(!current.Native.TryGetValue(car.CarGUID,out string reason))
             {
                 try{if(RestoreStrict(car,arrangement))return true;reason="its body could not be restored.";}

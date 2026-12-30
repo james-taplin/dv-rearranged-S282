@@ -32,12 +32,6 @@ namespace RearrangedS282
             foreach (var chain in mount.GetComponents<ChainCouplerInteraction>())
                 if (chain != null) Original(chain) = mount.localPosition;
         }
-
-        internal static Vector3? ResetPoint(Transform mount)
-        {
-            var fix = mount != null ? mount.GetComponent<ChainCouplerFixPositionBug>() : null;
-            return fix != null ? Initial(fix) : (Vector3?)null;
-        }
     }
 }
 #endif

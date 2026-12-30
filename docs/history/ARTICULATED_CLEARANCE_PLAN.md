@@ -41,7 +41,7 @@ James's 21:45–21:48 views of the 0-6-6-0 show an exposed outer cylinder and se
 
 Installed 3.2.2 core 51A8E3D9. Player.log gives pin z 5.52 and cylinder front z 11.08 m. BodyPhysicsProfile and WheelRearranger.BigMallet retain the December truckless changes (+500 mm cylinder, +250 mm drivers). The 50 mm step allowance explicitly permits platform overlap. WheelRearranger.EngineSteer fits both engines relative to the car. Keep that difference from the prototypes and preserve the existing shared pin, axle fit and separate carrying steering.
 
-Peak absolute front-engine centreline displacement relative to the car, in mm, calculated from the [earlier offline sweep](evidence/coal-curve-3.2.2/README.md). In build/3.2.2-coal/poses.json layout 52 take max abs(run[6] + z × sin(run[8] in degrees)) over both directions per track, then convert metres to mm.
+Peak absolute front-engine centreline displacement relative to the car, in mm, calculated from the [earlier offline sweep](../../evidence/coal-curve-3.2.2/README.md). In build/3.2.2-coal/poses.json layout 52 take max abs(run[6] + z × sin(run[8] in degrees)) over both directions per track, then convert metres to mm.
 
 | Track | Leading driver z 8.68 | Pump region z 10.155 | Cylinder front z 11.08 |
 | --- | ---: | ---: | ---: |
@@ -60,7 +60,7 @@ These are independent extrema from reconstructed planar poses. They exclude casi
 
 ## Checkpoint 1 · casing baseline
 
-[Offline witness script](Tools/NoseClearance0660.py) uses the native LOD0 car-space triangles, logged 484 mm step shift, source scale, rounded 11.08 m face and earlier reconstructed poses. Both casings cross the pilot frame even straight at y 0.972–1.039 m. At the two lateral extrema on each of Road 24 and CP A-03-L the inside casing also crosses the front boiler support and, on the pump side, the pump itself. No step or toolbox crossing found in these five samples. An initial fixed-bar assumption produced false positives, corrected by applying the existing engine pose. These are proper triangle crossings on reconstructed parts, not a full fitted export, minimum-distance proof or wheel test. Next isolate the wheel contact and distinguish deck from lower pilot bracing. No production change, build, installation or gameplay validation.
+[Offline witness script](../../Tools/NoseClearance0660.py) uses the native LOD0 car-space triangles, logged 484 mm step shift, source scale, rounded 11.08 m face and earlier reconstructed poses. Both casings cross the pilot frame even straight at y 0.972–1.039 m. At the two lateral extrema on each of Road 24 and CP A-03-L the inside casing also crosses the front boiler support and, on the pump side, the pump itself. No step or toolbox crossing found in these five samples. An initial fixed-bar assumption produced false positives, corrected by applying the existing engine pose. These are proper triangle crossings on reconstructed parts, not a full fitted export, minimum-distance proof or wheel test. Next isolate the wheel contact and distinguish deck from lower pilot bracing. No production change, build, installation or gameplay validation.
 
 ## Checkpoint 2 · offline geometry trial
 

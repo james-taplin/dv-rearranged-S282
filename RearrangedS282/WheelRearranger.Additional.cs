@@ -149,7 +149,7 @@ namespace RearrangedS282
                 return;
             }
 #endif
-            Main.Logger.Log("2-2-2 clearance prototype: " + GiantSingleDriverDiameter.ToString("F2") +
+            Main.Logger.Log("2-2-2 driver clearance: " + GiantSingleDriverDiameter.ToString("F2") +
                 " m tread diameter; renderer-only drivers, hidden unfinished rods, unchanged native body colliders.");
         }
 

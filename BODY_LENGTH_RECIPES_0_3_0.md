@@ -4,7 +4,7 @@ Current continuation: the reservoir blocker is resolved offline. Read [the reloc
 
 **Current status: BLOCKED, not accepted for installation.** The assembled raised
 cylinders intersect reservoirs on both short layouts. Read
-[the blocker and pending decision](BODY_LENGTH_BLOCKER_0_3_0.md). Native shape and
+[the blocker and pending decision](docs/history/BODY_LENGTH_BLOCKER_0_3_0.md). Native shape and
 transaction checks below do not establish assembled fitting clearance.
 
 Branch `0.3.0-dev`. Native measurements from installed B99 `resources.assets` and

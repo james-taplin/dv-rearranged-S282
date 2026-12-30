@@ -46,7 +46,6 @@ namespace RearrangedS282
         private float casingFrontZ = float.NaN;
         // Gear moved forward of the casings, and the knuckle's drop (ThreeCylinderValveGear.GearAdvance).
         private float gearAdvance, spindleDrop;
-        internal float GearAdvanceM => gearAdvance;
         private readonly ThreeCylinderValveGear.MidTracker rightMid = new ThreeCylinderValveGear.MidTracker(),
             leftMid = new ThreeCylinderValveGear.MidTracker();
         private Transform leftExtension, rightExtension, twoToOne, equalLever, link, fulcrumBracket, insideSpindle, insideKnuckle, leftGland, rightGland, insideGland;

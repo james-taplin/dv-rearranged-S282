@@ -21,7 +21,7 @@ for($i=$body;$i -lt $source.Length;$i++){
     if($source[$i] -eq '{'){$depth++}
     if($source[$i] -eq '}'){$depth--;if($depth -eq 0){break}}
 }
-$method=$source.Substring($start,$i-$start+1)
+$method=$source.Substring($start,$i-$start+1).Replace('((Component)__instance)','__instance')
 $method | Set-Content -LiteralPath (Join-Path $out 'ExtractedPrefix.txt') -Encoding utf8
 ('using DV.Damage;using DV.PitStops;using DV.ServicePenalty;using DV.Simulation.Cars;using DV.Utils;using LocoOwnership.OwnershipHandler;namespace LocoOwnership.Patches {internal static partial class OnLogicCarInitializedPatch {'+$method+'}}') | Set-Content -LiteralPath (Join-Path $out 'Actual.cs') -Encoding utf8
 @"

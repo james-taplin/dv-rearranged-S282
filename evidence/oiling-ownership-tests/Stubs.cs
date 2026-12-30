@@ -43,3 +43,5 @@ namespace RearrangedS282 {
     internal sealed class TestSettings { internal bool automaticCupOiling = false; }
     internal sealed class Log { internal readonly List<string> Warnings=new List<string>(); internal void Warning(string text) { Warnings.Add(text); } }
 }
+
+namespace RearrangedS282 { internal static class TankVehicle { internal static bool Is(TrainCar car) => false; } }

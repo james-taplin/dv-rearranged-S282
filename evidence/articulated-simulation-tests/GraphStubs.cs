@@ -51,3 +51,6 @@ namespace RearrangedS282 {internal static class MultiplayerSync {internal static
 
 namespace DV.ThingTypes { public sealed class TrainCarLivery {} public sealed class TypeRegistry {public readonly TrainCarLivery Normal=new();public bool TryGetLivery(string id,out TrainCarLivery livery){livery=id=="LocoS282A"?Normal:null;return livery!=null;}}}
 namespace DV {public sealed class Globals {public static Globals G=new();public DV.ThingTypes.TypeRegistry Types=new();}}
+
+namespace RearrangedS282 { internal static class TankVehicle { internal static bool Is(TrainCar car) => false; } }
+namespace RearrangedS282 { internal static class WheelArrangement { internal static bool IsFatFellow(int id) => id == 57; } }

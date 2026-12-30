@@ -203,7 +203,7 @@ namespace RearrangedS282
 			// still null? -> error
 			if (ClipCurves == null || ClipCurves.Count == 0)
 			{
-				Debug.LogError("Apparantly no clipCurves loaded!");
+				Debug.LogError("Apparently no clipCurves loaded!");
 				return null;
 			}
 

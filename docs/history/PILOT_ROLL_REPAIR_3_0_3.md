@@ -22,9 +22,9 @@ rollback marks the runner faulted instead of allowing more partial conversions.
 This prevents the demonstrated path; it does not repair an already wedged live
 object. Escape was not demonstrated to cause it.
 
-Implementation: [preparation and geometry restoration](RearrangedS282/WheelRearranger.Conventional.cs),
-[dimension guards](RearrangedS282/BodyLengthRestoration.cs),
-[native transition fixture](evidence/body-length-tests/TenderProbe.cs).
+Implementation: [preparation and geometry restoration](../../RearrangedS282/WheelRearranger.Conventional.cs),
+[dimension guards](../../RearrangedS282/BodyLengthRestoration.cs),
+[native transition fixture](../../evidence/body-length-tests/TenderProbe.cs).
 Negative-control evidence: `build/pilot-roll-3.0.3/pilot-negative`.
 
 ## Joint experiment: correction to the original hypothesis
@@ -38,21 +38,21 @@ after 60 cycles; untouched, connected-anchor-only and the production repair
 settled approximately level. These are fixture results, not a reproduction of
 the complete game's 18.448-degree tilt or its precise growth factor.
 
-[JointAnchorRestoration](RearrangedS282/JointAnchorRestoration.cs) writes anchors
+[JointAnchorRestoration](../../RearrangedS282/JointAnchorRestoration.cs) writes anchors
 and the auto-configuration flag only when needed. Geometry, cab and tender
 restores use it; cab/tender placement also avoids redundant flag writes. Changed
 anchors and automatic mode are still restored. Native joint limits, drives and
 body rotations are not overridden.
 
-Run [Validate.JointRestoration.ps1](Validate.JointRestoration.ps1) with
+Run [Validate.JointRestoration.ps1](../../Validate.JointRestoration.ps1) with
 `-ProductionCore build/pilot-roll-3.0.3/final-build/candidate/RearrangedS282.dll`.
 It checks the actual candidate helper, retains both negative controls and tests
 changed-anchor/automatic-mode restoration. Source:
-[Probe.cs](evidence/joint-rest-pose-tests/Probe.cs).
+[Probe.cs](../../evidence/joint-rest-pose-tests/Probe.cs).
 
 ## Structural reporting
 
-[Stage2RuntimeChecks](RearrangedS282/Stage2RuntimeChecks.cs) records suite selection
+[Stage2RuntimeChecks](../../RearrangedS282/Stage2RuntimeChecks.cs) records suite selection
 and a `bodySuite` execution/skip explanation. A fresh stock subject still runs
 the running-gear matrix first. Its boiler changes only in the subsequent body
 phase, which requires verified restoration. An already converted subject starts
@@ -64,7 +64,7 @@ Mechanical and attitude restoration have separate results; both are required.
 A failure to capture the final pre-restoration pose no longer prevents the
 restoration attempt. The body suite remains blocked after a rotation stop.
 
-[The managed control-flow fixture](evidence/structural-body-tests/Program.cs)
+[The managed control-flow fixture](../../evidence/structural-body-tests/Program.cs)
 uses the source-extracted body coroutine and phase/rotation helpers, with
 controlled conversion/readiness boundaries. It does not execute the entire
 running-gear matrix or establish gameplay acceptance.

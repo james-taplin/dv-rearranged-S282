@@ -280,9 +280,10 @@ static class Program
     static void OptionalFailureRecoveryAndTargets()
     {
         cases++;Reset();string path=Core.ModPath;Core.ModPath=Path.Combine(Path.GetTempPath(),"s282-no-adapter-"+Guid.NewGuid().ToString("N"));
-        Restart(new UnityModManagerNet.UnityModManager.ModEntry{Active=true});Check(MultiplayerSync.IsClient&&!MultiplayerSync.IsSimulationAuthority,"Failed optional startup locks uncertain multiplayer integration");
-        Check(!MultiplayerSync.IsConfirmedClient,"Uncertain startup lock does not refuse single-player saved worlds");
+        Restart(new UnityModManagerNet.UnityModManager.ModEntry{Active=true});SinglePlayerWorks("no session, first failure");
+        GUILayout.Labels.Clear();MultiplayerSync.Draw();Check(GUILayout.Labels.Count==1&&GUILayout.Labels[0].Contains("Single player is not affected"),"A failed adapter is reported in the settings without locking them");
         for(int attempt=0;attempt<15;attempt++){Time.unscaledTime+=2;Tick();}
+        SinglePlayerWorks("no session, retries exhausted");
         Check(MultiplayerSync.Status.Contains("RearrangedS282.Multiplayer.dll")&&!MultiplayerSync.Status.Contains("complete matching test package"),"Exhausted missing-adapter retries identify the missing DLL rather than imply a peer mismatch");
         var describe=typeof(MultiplayerSync).GetMethod("BridgeFailureReason",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
         string Reason(Exception error)=>(string)describe.Invoke(null,new object[]{error});
@@ -290,12 +291,47 @@ static class Program
         Check(Reason(new FileNotFoundException("dependency missing","MultiplayerAPI, Version=1.1.0.0")).Contains("MultiplayerAPI.dll is unavailable"),"Missing native API points to Multiplayer installation rather than a peer mismatch");
         Check(Reason(new TypeInitializationException("bridge",new MissingMethodException("Missing native signature"))).Contains("MissingMethodException: Missing native signature"),"API signature failures retain their concrete root cause");
         Check(Reason(new Exception(new string('a',400)+"\nend")).Length<250&&!Reason(new Exception("a\nb")).Contains("\n"),"Startup UI bounds and flattens exception text while full exceptions remain logged");
-        UnityModManagerNet.UnityModManager.CurrentMod.Active=false;Tick();MultiplayerSync.Draw();Check(!MultiplayerSync.InSession&&MultiplayerSync.IsSimulationAuthority&&MultiplayerSync.Status==null&&GUILayout.Labels.Count==0,"Disabling failed optional integration restores silent single player");
-        UnityModManagerNet.UnityModManager.CurrentMod.Active=true;MultiplayerSync.Initialize();Check(MultiplayerSync.IsClient,"Reenabling can retry an earlier failed optional startup");
+        UnityModManagerNet.UnityModManager.CurrentMod.Active=false;GUILayout.Labels.Clear();Tick();MultiplayerSync.Draw();Check(!MultiplayerSync.InSession&&MultiplayerSync.IsSimulationAuthority&&MultiplayerSync.Status==null&&GUILayout.Labels.Count==0,"Disabling failed optional integration restores silent single player");
+        UnityModManagerNet.UnityModManager.CurrentMod.Active=true;MultiplayerSync.Initialize();Check(MultiplayerSync.Status?.Contains("Retrying")==true,"Reenabling can retry an earlier failed optional startup");
+        SessionsWithoutBridge();
         Check(UnityModManagerNet.UnityModManager.Lookups==1,"Switching Multiplayer off and on needs no further search: "+UnityModManagerNet.UnityModManager.Lookups);
         Restart(null);Core.ModPath=path;
         var unique=Car();unique.uniqueCar=true;var foreign=Car();foreign.NormalLivery=false;
         Check(!MultiplayerSync.RequestChange(unique,19,out _)&&!MultiplayerSync.RequestChange(foreign,19,out _)&&Wheels(unique).Attempts==0&&Wheels(foreign).Attempts==0,"Core rejects unique/foreign heavy steam through native target policy");
+    }
+    static void SinglePlayerWorks(string when)
+    {
+        CarSpawner.Instance.AllCars.Clear();var car=Car();
+        Check(!MultiplayerSync.InSession&&!MultiplayerSync.IsClient&&MultiplayerSync.IsSimulationAuthority&&!MultiplayerSync.DeferAutomatic(car)&&!MultiplayerSync.IsConfirmedClient,"Without the adapter single player keeps simulation, saved choices and saves: "+when);
+        Check(MultiplayerSync.RequestChange(car,19,out _)&&Wheels(car).Attempts==1,"Without the adapter the single-player radio still works: "+when);
+        CarSpawner.Instance.AllCars.Clear();
+    }
+    public sealed class FakeApi{public bool IsSinglePlayer {get;set;}}
+    // DV Multiplayer 0.1.16's MPAPI.MultiplayerAPI members, under their real names, while the adapter is missing.
+    static void SessionsWithoutBridge()
+    {
+        var module=System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(new System.Reflection.AssemblyName("MultiplayerAPI"),System.Reflection.Emit.AssemblyBuilderAccess.Run).DefineDynamicModule("api");
+        var define=module.DefineType("MPAPI.MultiplayerAPI",System.Reflection.TypeAttributes.Public|System.Reflection.TypeAttributes.Abstract|System.Reflection.TypeAttributes.Sealed);
+        foreach(var (name,type) in new[]{("Server",typeof(object)),("Client",typeof(object)),("Instance",typeof(FakeApi))})
+        {
+            var field=define.DefineField("_"+name,type,System.Reflection.FieldAttributes.Public|System.Reflection.FieldAttributes.Static);
+            var get=define.DefineMethod("get_"+name,System.Reflection.MethodAttributes.Public|System.Reflection.MethodAttributes.Static|System.Reflection.MethodAttributes.SpecialName,type,Type.EmptyTypes);
+            var il=get.GetILGenerator();il.Emit(System.Reflection.Emit.OpCodes.Ldsfld,field);il.Emit(System.Reflection.Emit.OpCodes.Ret);
+            define.DefineProperty(name,System.Reflection.PropertyAttributes.None,type,Type.EmptyTypes).SetGetMethod(get);
+        }
+        var api=define.CreateType();void Set(string name,object value)=>api.GetField("_"+name).SetValue(null,value);
+        var instance=new FakeApi{IsSinglePlayer=true};Set("Instance",instance);
+        for(int attempt=0;attempt<16;attempt++){Time.unscaledTime+=2;Tick();}
+        SinglePlayerWorks("API present, main menu");
+        Set("Server",new object());Tick();SinglePlayerWorks("Multiplayer's own single-player server");
+        Set("Client",new object());Tick();SinglePlayerWorks("Multiplayer's own single-player server and client");
+        instance.IsSinglePlayer=false;Tick();var car=Car();
+        Check(MultiplayerSync.IsClient&&MultiplayerSync.IsSimulationAuthority&&!MultiplayerSync.IsConfirmedClient&&!MultiplayerSync.RequestChange(car,20,out _)&&MultiplayerSync.Status.Contains("locked in this online session"),"A host without the adapter keeps its engines running but cannot change arrangements");
+        Set("Server",null);Tick();
+        Check(MultiplayerSync.IsClient&&!MultiplayerSync.IsSimulationAuthority&&MultiplayerSync.DeferAutomatic(car)&&!MultiplayerSync.RequestChange(car,20,out _),"A guest without the adapter stays fully locked");
+        Set("Client",null);Tick();SinglePlayerWorks("after leaving the online session");
+        Set("Instance",null);Set("Server",new object());Tick();Check(MultiplayerSync.IsClient,"A server with no readable API instance is treated as online");
+        Set("Server",null);Tick();SinglePlayerWorks("after that server stopped");
     }
     static void EpochCompactionAndReordering()
     {

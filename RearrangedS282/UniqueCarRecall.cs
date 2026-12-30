@@ -47,7 +47,10 @@ namespace RearrangedS282
                 var state=new Recall {Cache=cache,Livery=livery,Record=record,Id=data.id,Guid=data.carGuid,Previous=recalling};
                 // Preflight precedes native consumption/Instantiate, including
                 // unknown recipe versions. No partial car exists on refusal.
-                state.Restore=new BodyLengthLoad.SingleRestore(record);
+                // Early 3.3.4 test builds could save a garage engine as the 2-6-4T, which it cannot be: it returns native.
+                var arrangement=record["simCarState"]?[ConventionalArrangementState.SaveKey]?["arrangement"];
+                bool tank=arrangement?.Type==JTokenType.Integer&&(long)arrangement==TankSupplies.Id;
+                state.Restore=new BodyLengthLoad.SingleRestore(record,tank?"a garage locomotive cannot be the 2-6-4T":null);
                 __state=state;recalling=state;
             }
             private static Exception Finalizer(CarSpawner __instance,TrainCar __result,Exception __exception,Recall __state)

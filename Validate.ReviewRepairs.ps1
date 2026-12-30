@@ -17,7 +17,7 @@ $baseline=Join-Path $PSScriptRoot 'evidence/review-repairs-tests/baseline'
 $oldStage=Get-Content (Join-Path $baseline 'RunBodySuite.txt') -Raw
 $oldCup=Get-Content (Join-Path $baseline 'BuildBigEndCupsLater.txt') -Raw
 $methods=@('private static void WriteReport(', 'private static void StartRun(', 'private static IEnumerator GuardRun(', 'internal static void Cancel(') | ForEach-Object {Extract $stage $_}
-$actual='using System;using System.Collections;using System.Collections.Generic;using System.Linq;using Newtonsoft.Json.Linq;using UnityEngine;namespace RearrangedS282 {internal static partial class Stage2RuntimeChecks {'+($methods -join "`n")+'}}'
+$actual='using System;using System.Collections;using System.Collections.Generic;using System.Linq;using Newtonsoft.Json.Linq;using UnityEngine;namespace RearrangedS282 {internal static partial class Stage2RuntimeChecks {internal static string ReportFileName=>"stage2-runtime-checks.json";'+($methods -join "`n")+'}}'
 $actual+='namespace RearrangedS282 {internal partial class WheelRearranger {'+(Extract $cup 'private IEnumerator BuildBigEndCupsLater(')+(Extract $cup 'private void FailBigEndCups(')+(Extract $oldCup 'private IEnumerator BuildBigEndCupsLater(').Replace('BuildBigEndCupsLater(','BaselineBuildBigEndCupsLater(')+'}}'
 $actual+='namespace RearrangedS282 {internal static partial class BigEndOiling {'+(Extract $oil 'internal static void DeactivateExtras(')+(Extract $oil 'private static void HoldUnusedFull(')+'}}'
 $actual+='namespace RearrangedS282 {internal static partial class BaselineStage {'+(Extract $oldStage 'private static IEnumerator RunBodySuite(')+'}}'

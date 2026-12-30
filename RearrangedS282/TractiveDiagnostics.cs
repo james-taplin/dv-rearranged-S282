@@ -1,9 +1,7 @@
 #if B99_ALL_STANDARD
 using System;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Text;
 using DV.ECS.Train;
 using DV.Simulation.Cars;
 using LocoSim.Implementations;
@@ -132,34 +130,6 @@ namespace RearrangedS282
             return result;
         }
 
-        internal static string WriteStructuralCsv(JObject report, string path)
-        {
-            try
-            {
-                using (var output = new StreamWriter(path, false, new UTF8Encoding(false)))
-                {
-                    string[] columns = { "driverRadiusM", "poweredAxles", "totalAxles", "totalMassKg", "baseMassKg", "resourcesMassKg",
-                        "boilerPressureBarAbs", "liveGripPerAxleN", "liveGripTotalN", "controllerForceLimitN", "referenceDryGripN",
-                        "referenceMeanForceN", "referenceAvailableForceN", "referencePullGripRatio", "meanForceAtSampledSteamN", "observedGeneratedForceN", "experimental", "engines", "tender", "error" };
-                    output.WriteLine("arrangementId,arrangement,structuralPassed," + string.Join(",", columns));
-                    foreach (var row in (JArray)report["arrangements"])
-                    {
-                        var measurement = row["measurements"] as JObject;
-                        output.WriteLine(string.Join(",", new[] { Csv(row["id"]), Csv(row["name"]), Csv(row["passed"]) }
-                            .Concat(columns.Select(c => Csv(measurement?[c])))));
-                    }
-                }
-                return null;
-            }
-            catch (Exception error) { return error.GetType().Name + ": " + error.Message; }
-        }
-
-        private static string Csv(JToken value)
-        {
-            if (value == null || value.Type == JTokenType.Null) return "";
-            string text = value is JValue scalar ? Convert.ToString(scalar.Value, CultureInfo.InvariantCulture) : value.ToString(Formatting.None);
-            return "\"" + text.Replace("\"", "\"\"") + "\"";
-        }
         private static JToken N(double? value) => value.HasValue && TractiveEffortModel.Finite(value.Value) ? new JValue(value.Value) : JValue.CreateNull();
     }
 }

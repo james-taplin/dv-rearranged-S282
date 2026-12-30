@@ -74,7 +74,6 @@ namespace RearrangedS282
         private float InsideMotionShift(int id) => (id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T)
             ? thirdRightDriveWheel.localPosition.z - secondRightDriveWheel.localPosition.z : 0f;
 
-        internal static bool ThreeCylinderEligible(int id) => ThreeCylinderPolicy.Supports(id);
         // Set only during the structural harness's own returns to native stock.
         private bool structuralNativeStock;
         private bool ThreeCylinderWanted(int id) => ArrangementSettings.ThreeCylinderEnabled(id) && !structuralNativeStock;
@@ -106,7 +105,7 @@ namespace RearrangedS282
                     threeCylinderHiddenPlates.Add((renderer, renderer.enabled));
                     renderer.enabled = false;
                 }
-            if (threeCylinderHiddenPlates.Count == 0) Main.Logger.Warning("Three-cylinder test: the native front boiler support plate was not found to hide.");
+            if (threeCylinderHiddenPlates.Count == 0) Main.Logger.Warning("Three-cylinder conversion: the native front boiler support plate was not found to hide.");
         }
 
         private void RestoreFrontBoilerSupport()
@@ -136,8 +135,8 @@ namespace RearrangedS282
             float leverZ = gearFront + ThreeCylinderValveGear.EqualLeverAhead - ThreeCylinderValveGear.LeverHalfDepth - ThreeCylinderValveGear.LeverEndRadius - .02f;
             float plateFront = Mathf.Min(leverZ, ThreeCylinderBodyCut.AirPumpRearZ - .03f);
             threeCylinderBodyCut = ThreeCylinderBodyCut.Apply(loco, cutZ, plateFront);
-            if (threeCylinderBodyCut.Cut == 0) Main.Logger.Warning("Three-cylinder test: the native frame box was not found to open.");
-            else Main.Logger.Log($"Three-cylinder test: frame box opened ahead of z{cutZ:F3} on {threeCylinderBodyCut.Cut} body LOD(s); {threeCylinderBodyCut.Plates} boiler support plate(s) to z{plateFront:F3}.");
+            if (threeCylinderBodyCut.Cut == 0) Main.Logger.Warning("Three-cylinder conversion: the native frame box was not found to open.");
+            else Main.Logger.Log($"Three-cylinder conversion: frame box opened ahead of z{cutZ:F3} on {threeCylinderBodyCut.Cut} body LOD(s); {threeCylinderBodyCut.Plates} boiler support plate(s) to z{plateFront:F3}.");
 
             // James, 1 Dec 2026: steps forward clear of the 2:1 lever, running board to meet them,
             // front grab rails removed (ThreeCylinderFrontSteps); on the high-speed Mikado the running
@@ -150,15 +149,15 @@ namespace RearrangedS282
             var steps = threeCylinderFrontSteps; var contacts = steps.Edit;
             string colliders = $"{steps.Contacts} contact mesh(es): {contacts.Steps} step, {contacts.Rails} grab rail, {contacts.Toolboxes} gear chest, {contacts.Boards} board and {contacts.Brackets} bracket island(s); {steps.LegacyStairs} legacy front stair box(es); gear chest lid: {steps.Lids} renderer(s), {steps.LidColliders} collider(s) (and on each interactables reload)";
             if (hide)
-                Main.Logger.Log($"Three-cylinder test (high-speed): running boards ({steps.Boards}), front steps ({steps.Steps}), front grab rails ({steps.Rails}) and gear chest ({steps.Toolboxes}) hidden; {colliders} removed or disabled.");
+                Main.Logger.Log($"Three-cylinder conversion (high-speed): running boards ({steps.Boards}), front steps ({steps.Steps}), front grab rails ({steps.Rails}) and gear chest ({steps.Toolboxes}) hidden; {colliders} removed or disabled.");
             else
             {
                 float clearance = ThreeCylinderFrontSteps.StepFaceZ(leverY) + shift - twoToOneFront;
-                Main.Logger.Log($"Three-cylinder test: front steps {steps.Steps} moved {shift:F3} m forward ({clearance * 1000f:F0} mm ahead of the 2:1 lever at y{leverY:F2}); " +
+                Main.Logger.Log($"Three-cylinder conversion: front steps {steps.Steps} moved {shift:F3} m forward ({clearance * 1000f:F0} mm ahead of the 2:1 lever at y{leverY:F2}); " +
                     $"running board stretched on {steps.Boards} LOD(s); {steps.Rails} front grab rail and {steps.Toolboxes} gear chest renderer(s) hidden; {colliders} moved, stretched or removed.");
             }
-            if (steps.Steps == 0) Main.Logger.Warning("Three-cylinder test: the native front steps were not found.");
-            if (steps.Contacts == 0) Main.Logger.Warning("Three-cylinder test: the walkable/item contacts could not be edited; the native steps and rails still collide.");
+            if (steps.Steps == 0) Main.Logger.Warning("Three-cylinder conversion: the native front steps were not found.");
+            if (steps.Contacts == 0) Main.Logger.Warning("Three-cylinder conversion: the walkable/item contacts could not be edited; the native steps and rails still collide.");
             if (UsesTwelveSmallCylinderAdvance(id)) MoveAirPumpClearOfLevers(twoToOneFront);
         }
 
@@ -306,7 +305,7 @@ namespace RearrangedS282
             threeCylinderAudio = ThreeCylinderAudio.Apply(reader, ThreeCylinderEngine.Cylinders * 2, ThreeCylinderEngine.StockCylinders * 2);
             threeCylinderReader = reader;
             ThreeCylinderAudioOwners.Add(this);
-            Main.Logger.Log($"Three-cylinder test: six-beat chuff banks on the native reader; {threeCylinderAudio.ExtendedLoopCurves} loop pitch curve(s) lengthened.");
+            Main.Logger.Log($"Three-cylinder conversion: six-beat chuff banks on the native reader; {threeCylinderAudio.ExtendedLoopCurves} loop pitch curve(s) lengthened.");
         }
 
         internal void ReleaseThreeCylinderAudio(AudioClipSimReadersController controller)
@@ -350,7 +349,7 @@ namespace RearrangedS282
             HideFrontBoilerSupport();
             CutFrameBox(id);
 
-            Main.Logger.Log($"Three-cylinder test on {WheelArrangement.WheelArrangementNames[id]}: {engine.numCylinders} cylinders, bore {engine.cylinderBore:F3} m " +
+            Main.Logger.Log($"Three-cylinder conversion on {WheelArrangement.WheelArrangementNames[id]}: {engine.numCylinders} cylinders, bore {engine.cylinderBore:F3} m " +
                 $"(casing scale x{ThreeCylinderCasingShape.BoreScale:F3}), 120-degree cranks, {(threeCylinderAudio != null ? "six-beat chuffs" : "six-beat chuffs when the audio loads")}, " +
                 $"inside cylinder and Gresley gear (casing front z{threeCylinderCasingFrontZ:F3}); {threeCylinderHiddenPlates.Count} front boiler support renderer(s) hidden.");
         }

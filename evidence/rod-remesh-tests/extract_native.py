@@ -20,7 +20,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # 25 Nov 2026 review: 71dc7b65 only rewrites a lone comma decimal separator in
 # an OBJ number token that has no dot, a token the reader always rejected before.
 # Every previously valid number parses identically; rod recipes are unchanged.
-RECIPE_SHA = 'D095A4E9AF2A93810543AD8AB7456270B536790020ED3B03BEF571E99038AAA9'
+# 30 Dec 2026 review: the unused material overload Load(path, mtlPath) was folded
+# into Load(path), which opens the same shared read-only stream. Every other
+# guarded fragment is token-identical; rod recipes are unchanged.
+RECIPE_SHA = 'FF9AAC237AB5C41645E07658F7BA66BE1F9807027439E128A8926965F1DA081A'
 
 TOKEN = re.compile(r'(?P<skip>\s+|//[^\n]*|/\*[\s\S]*?\*/)|(?P<token>\$?@"(?:""|[^"])*"|\$?"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_]\w*|\d+(?:\.\d+)?[A-Za-z]*|[^\s])')
 
@@ -61,7 +64,7 @@ def recipe_fingerprint(root=ROOT, overrides=None):
             ('internal List<Vector3> Vertices',True),('internal List<Vector3> Normals',True),
             ('internal List<Vector2> UVs',True),('public Mesh Load(Stream input)',False),
             ('private static int ResolveIndex(string part, int count, string token)',False),
-            ('public Mesh Load(string path, string mtlPath)',False),('public Mesh Load(string path)',False)],
+            ('public Mesh Load(string path)',False)],
         'RearrangedS282/OBJImport/OBJObjectBuilder.cs': [('public class OBJObjectBuilder',False)],
         'RearrangedS282/OBJImport/CharWordReader.cs': [('public class CharWordReader',False)],
     }

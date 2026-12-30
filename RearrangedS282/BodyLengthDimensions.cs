@@ -78,7 +78,7 @@ namespace RearrangedS282
 
         private void RunTransaction(Action edit, Action rollback, Action commit)
         {
-            if (edit == null || rollback == null) throw new ArgumentNullException("Geometry edit and rollback are required.");
+            if (edit == null || rollback == null) throw new ArgumentException("Geometry edit and rollback are required.");
             RequireUncoupled(); // Refuse before the first transform/collider edit.
             float previousLength = logic.length;
             var previousFront = car.FrontCouplerAnchor.position;

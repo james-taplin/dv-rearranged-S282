@@ -121,4 +121,4 @@ dotnet build RearrangedS282\RearrangedS282.csproj -c Release -p:Stage=3 "-p:Game
 
 `Stage=3` builds the full arrangement list. The multiplayer bridge is a separate project, `RearrangedS282.Multiplayer`, and also needs `-p:MultiplayerApiPath=` set to your copy of `MultiplayerAPI.dll`.
 
-The `Validate.*.ps1` scripts are the offline checks. Many contain paths for the maintainer's machine. Development notes are in [CURRENT_HANDOVER.md](CURRENT_HANDOVER.md), newest first, with open reports in [TODO.md](TODO.md). The other reports in this folder are kept as history and describe the version they name.
+The `Validate.*.ps1` scripts are the offline checks; [VALIDATION.md](VALIDATION.md) says which still count. Many contain paths for the maintainer's machine. Development notes are in [CURRENT_HANDOVER.md](CURRENT_HANDOVER.md), newest first, with open reports in [TODO.md](TODO.md). The other reports in this folder and in `docs/history` are kept as history and describe the version they name.

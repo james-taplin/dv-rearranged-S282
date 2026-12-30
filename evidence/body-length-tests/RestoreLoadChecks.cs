@@ -84,6 +84,35 @@ public static partial class BodyRestoreProbe
     static void CheckNative(string guid,string why)
     {
         Check(world.TryGetValue(guid,out var car),"The reset loco still exists: "+why);
+        CheckNativeCar(car,why);
+    }
+    static int failingInstantiations;
+    // The vehicle exchange deletes the old locomotive first, so every step of its way back must work.
+    static void CheckExchangeRecovery()
+    {
+        for(int failures=0;failures<=4;failures++)
+        {
+            string guid=Guid.NewGuid().ToString();var record=Data(guid,36);Save(record);var raw=record.DeepClone();
+            foreach(var old in cars.ToArray())UnityEngine.Object.Destroy(old.gameObject);cars.Clear();world.Clear();
+            int before=instantiations;failingInstantiations=failures;
+            Exception error=null;TrainCar made=null;
+            try{made=(TrainCar)Call("TankExchange","Recreate",record,"rig");}catch(Exception ex){error=ex;}
+            finally{failingInstantiations=0;}
+            Check(instantiations==before+Math.Min(failures+1,4),"Exchange recovery stops at the first success: "+failures);
+            Check(JToken.DeepEquals(raw,record),"Exchange recovery leaves its saved record unchanged: "+failures);
+            Check(!(bool)T("BodyLengthLoad").GetProperty("Restoring",Flags).GetValue(null),"Exchange recovery leaves no restoration open: "+failures);
+            if(failures==4){Check(error!=null&&made==null,"Exchange recovery reports a complete failure");continue;}
+            Check(error==null&&made!=null&&made.CarGUID==guid,"The exchanged locomotive always comes back: "+failures);
+            if(failures==0)VerifyCommitted(made);
+            else
+            {
+                var owner=Owner(made);Check(owner==null||!(bool)Get(owner,"Committed"),"A recovered locomotive has the native body: "+failures);
+                Near(made.InterCouplerDistance,14,"A recovered locomotive has the native coupling distance: "+failures);
+            }
+        }
+    }
+    static void CheckNativeCar(TrainCar car,string why)
+    {
         Near(car.InterCouplerDistance,14,"Reset loco has the native coupling distance: "+why);
         Near(car.logicCar.length,14,"Reset loco has the native logic length: "+why);
         Near(car.Bounds.size.z,14,"Reset loco has the native bounds: "+why);
@@ -122,6 +151,7 @@ public static partial class BodyRestoreProbe
     static bool Instantiate(JObject carData,ref TrainCar __result)
     {
         instantiations++;
+        if(failingInstantiations>0){failingInstantiations--;throw new InvalidOperationException("Injected native spawn failure");}
         string guid=(string)carData["carGuid"];
         var car=pooled??Rig(guid);pooled=null;
         if(car.CarGUID!=guid)
@@ -312,6 +342,8 @@ public static partial class BodyRestoreProbe
             Check((int)AppliedSave(world[b])["bodyLength"]["revision"]==1,"The neighbour keeps its converted body: "+mode);
         }
         failingCommit=missingRestore=brokenBaseline=null;
+
+        CheckExchangeRecovery();
 
         // Unique-car recall and multiplayer replicas stay strict: refused, stored record untouched.
         var strict=Data(Guid.NewGuid().ToString(),36);strict["simCarState"]["RearrangedS282"]["bodyLength"]["version"]=99;

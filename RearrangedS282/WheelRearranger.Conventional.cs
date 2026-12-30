@@ -442,7 +442,7 @@ namespace RearrangedS282
             catch (Exception ex)
             {
                 LastConventionalError = ConversionErrorMessage(ex);
-                Main.Logger.LogException("Conventional trial conversion failed; restoring stock", ex);
+                Main.Logger.LogException("Conventional conversion failed; restoring stock", ex);
                 try { if (stockGeometry != null) {
                     var physical=loco.GetComponent<BodyLengthRestoration>();
                     if(physical?.Committed==true&&!BodyLengthDimensions.IsUncoupled(loco)&&!BodyLengthTender.Allows(loco))

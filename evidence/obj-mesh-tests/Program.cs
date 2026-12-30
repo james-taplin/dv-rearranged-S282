@@ -22,7 +22,7 @@ namespace UnityEngine {
  }
 }
 namespace UnityEngine.Rendering { public enum IndexFormat { UInt16,UInt32 } }
-namespace Dummiesman { public class MTLLoader { public static int Loads; public Dictionary<string,Material> Load(object source){Loads++;return new();} } public static class OBJLoaderHelper { public static Material CreateNullMaterial()=>new(); } }
+namespace Dummiesman { public class MTLLoader { public Dictionary<string,Material> Load(object source)=>new(); } public static class OBJLoaderHelper { public static Material CreateNullMaterial()=>new(); } }
 
 class Program {
  static int checks;
@@ -49,8 +49,7 @@ class Program {
    bool failed=false;try{Load(Vertices+invalid);}catch(FormatException){failed=true;}Check(failed,"malformed or out-of-range token rejected: "+invalid);
   }
   bool longRejected=false;try{Load(Vertices+"f 1 2 "+new string('9',5000));}catch(InvalidDataException){longRejected=true;}Check(longRejected,"oversized token terminates with bounded error");
-  var mtl=Load("mtllib nonexistent.mtl\n"+Vertices+"usemtl a\nf 1 2 3\n");Check(mtl!=null&&MTLLoader.Loads==0&&Material.Created==0,"mesh-only path does not load MTL or allocate materials");
-  var loader=new OBJLoader();using var obj=new MemoryStream(Encoding.UTF8.GetBytes(Vertices+"f 1 2 3"));using var material=new MemoryStream();Check(loader.Load(obj,material)!=null&&MTLLoader.Loads==0,"material-stream overload remains mesh-only");
+  var mtl=Load("mtllib nonexistent.mtl\n"+Vertices+"usemtl a\nf 1 2 3\n");Check(mtl!=null&&Material.Created==0,"mesh-only path does not load MTL or allocate materials");
   Console.WriteLine("PASS "+checks+" mesh-only importer checks");
  }
 }

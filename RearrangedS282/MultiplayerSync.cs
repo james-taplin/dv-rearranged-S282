@@ -28,7 +28,9 @@ namespace RearrangedS282
         internal const float ReplicaReadyTimeout = 120f;
         private enum Role { Offline, Host, Client, Blocked }
         private static Role role;
-        private static bool accepted, canChange, bridgeLoaded, bridgeStartupBlocked;
+        private static bool accepted, canChange, bridgeLoaded, bridgeStartupBlocked, hostWithoutBridge;
+        // Why the optional bridge is not running; null while it runs or is not wanted.
+        private static string bridgeFailure;
         private static bool multiplayerSearched;
         private static UnityModManager.ModEntry multiplayerMod;
         private static int bridgeAttempts;
@@ -56,10 +58,10 @@ namespace RearrangedS282
         internal static long SessionEpoch => sessionEpoch;
         internal static bool IsHost => role == Role.Host;
         internal static bool IsClient => role == Role.Client || role == Role.Blocked;
-        // A connected (or host-rejected) client. Not the uncertain lock held while the
-        // optional bridge fails to start: that is usually single player.
+        // A connected (or host-rejected) client. Not the lock held during an online
+        // session whose optional bridge did not start: that player may be the host.
         internal static bool IsConfirmedClient => role == Role.Client || role == Role.Blocked && !bridgeStartupBlocked;
-        internal static bool IsSimulationAuthority => role == Role.Offline || role == Role.Host;
+        internal static bool IsSimulationAuthority => role == Role.Offline || role == Role.Host || hostWithoutBridge;
         internal static bool ApplyingRemote => applyingCar != null;
         internal static bool InSession => role != Role.Offline;
         internal static Action<string> BroadcastState;
@@ -126,37 +128,81 @@ namespace RearrangedS282
                 // Failed optional startup must not leave ordinary single player
                 // locked after Multiplayer is disabled. A loaded adapter handles
                 // its real native server/client stop events itself.
-                if (!bridgeLoaded)
+                bridgeAttempts = 0;
+                nextBridgeAttempt = 0;
+                if (bridgeFailure != null)
                 {
-                    bridgeAttempts = 0;
-                    nextBridgeAttempt = 0;
-                    if (bridgeStartupBlocked) EndSession();
+                    bridgeFailure = null;
+                    EndSession();
                 }
                 return;
             }
-            if (bridgeLoaded || bridgeAttempts >= 15 || Time.unscaledTime < nextBridgeAttempt) return;
+            if (bridgeAttempts >= 15 || Time.unscaledTime < nextBridgeAttempt) { FollowSessionWithoutBridge(); return; }
             bridgeAttempts++;
             nextBridgeAttempt = Time.unscaledTime + 2f;
-            role = Role.Blocked;
-            bridgeStartupBlocked = true;
-            Status = "Waiting for the Multiplayer API.";
             try
             {
                 var assembly = Assembly.LoadFrom(Path.Combine(Main.ModPath, "RearrangedS282.Multiplayer.dll"));
                 assembly.GetType("RearrangedS282.Multiplayer.Bridge", true).GetMethod("Init", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
                 bridgeLoaded = true;
-                bridgeStartupBlocked = false;
+                bridgeStartupBlocked = hostWithoutBridge = false;
+                bridgeFailure = null;
             }
             catch (Exception ex)
             {
-                // A failed adapter may already have entered and cleaned up a
-                // native session. Restore the uncertain-startup lock afterward.
-                role = Role.Blocked;
-                bridgeStartupBlocked = true;
                 string cause = BridgeFailureReason(ex);
-                Status = bridgeAttempts < 15 ? "Waiting for Multiplayer integration: " + cause + " Retrying; arrangement changes are locked."
-                    : "Multiplayer integration could not start: " + cause + " Arrangement changes are locked. See Player.log and restart after correcting the load error.";
+                bridgeFailure = bridgeAttempts < 15 ? "Waiting for Multiplayer integration: " + cause + " Retrying."
+                    : "Multiplayer integration could not start: " + cause + " See Player.log and restart after correcting the load error.";
+                FollowSessionWithoutBridge();
                 if (bridgeAttempts == 1 || bridgeAttempts == 15) Main.Logger.LogException(Status, ex);
+            }
+        }
+
+        // Without its bridge the mod cannot share arrangements, so an online session stays
+        // locked. Single player has nothing to share and keeps every feature.
+        private static void FollowSessionWithoutBridge()
+        {
+            if (bridgeFailure == null) return;
+            var session = NativeSession.Current();
+            var wanted = session == NativeSession.Kind.None ? Role.Offline : Role.Blocked;
+            if (role != wanted) ClearSession();
+            role = wanted;
+            bridgeStartupBlocked = wanted == Role.Blocked;
+            hostWithoutBridge = session == NativeSession.Kind.Host;
+            Status = bridgeFailure + (bridgeStartupBlocked ? " Arrangement changes are locked in this online session."
+                : " Single player is not affected. Do not use rearranged S282s online until this is corrected.");
+        }
+
+        // DV Multiplayer's own view of the session, read by name because the core never
+        // references its API. It also runs a server and client for single player.
+        private static class NativeSession
+        {
+            internal enum Kind { None, Host, Client }
+            private static Func<object> server, client, instance;
+            private static PropertyInfo singlePlayer;
+            private static int searchedAttempt;
+
+            internal static Kind Current()
+            {
+                try
+                {
+                    // The API may load after this mod. Look again with each bridge attempt only.
+                    if (server == null)
+                    {
+                        if (searchedAttempt == bridgeAttempts) return Kind.None;
+                        searchedAttempt = bridgeAttempts;
+                        var api = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name == "MultiplayerAPI")
+                            .Select(a => a.GetType("MPAPI.MultiplayerAPI", false)).FirstOrDefault(t => t != null);
+                        if (api == null) return Kind.None;
+                        Func<object> Reader(string name) => (Func<object>)Delegate.CreateDelegate(typeof(Func<object>), api.GetProperty(name).GetGetMethod());
+                        singlePlayer = api.GetProperty("Instance").PropertyType.GetProperty("IsSinglePlayer");
+                        client = Reader("Client"); instance = Reader("Instance"); server = Reader("Server");
+                    }
+                    if (server() == null) return client() == null ? Kind.None : Kind.Client;
+                    return instance() is object api2 && singlePlayer != null && (bool)singlePlayer.GetValue(api2) ? Kind.None : Kind.Host;
+                }
+                // An API this build cannot read says nothing about a session.
+                catch (Exception) { return Kind.None; }
             }
         }
 
@@ -214,7 +260,7 @@ namespace RearrangedS282
             BroadcastState = null; SendRequest = null; ReportFailure = null;
             DrawNetworkGUI = null;
             nextTick = 0;
-            bridgeStartupBlocked = false;
+            bridgeStartupBlocked = hostWithoutBridge = false;
             ClearPhysicalSession();
         }
 
@@ -555,9 +601,10 @@ namespace RearrangedS282
 
         internal static void Draw()
         {
-            if (!InSession) return;
+            if (!InSession && Status == null) return;
             GUILayout.Label("Multiplayer: " + Status);
-            if (InSession) GUILayout.Label("The host owns arrangement settings. Changes take effect when the arrangement is applied or reapplied. All peers need the identical test package.");
+            if (!InSession) return;
+            GUILayout.Label("The host owns arrangement settings. Changes take effect when the arrangement is applied or reapplied. Every player needs the same Rearranged S282 version.");
             DrawNetworkGUI?.Invoke();
         }
 

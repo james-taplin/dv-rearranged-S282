@@ -763,7 +763,7 @@ evidence/joint-rest-pose-tests/*
 evidence/three-cylinder-tests/*
 !evidence/three-cylinder-tests/*.cs
 # Blender's previous-save copy stays local; preserve the current authored file.
-Stirling/models/*.blend1
+*.blend1
 
 # Local build, validation and install output (game-derived data, packages, receipts) stays on disk only.
 /build/

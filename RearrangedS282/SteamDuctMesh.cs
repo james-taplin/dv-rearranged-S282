@@ -94,7 +94,7 @@ namespace RearrangedS282
             {
                 if (original == null) throw new ArgumentNullException(nameof(original));
                 if (elbowStepsPerQuarter < 4 || elbowStepsPerQuarter > 32)
-                    throw new ArgumentOutOfRangeException("Steam duct tessellation is outside its supported range.");
+                    throw new ArgumentOutOfRangeException(nameof(elbowStepsPerQuarter), "Steam duct tessellation is outside its supported range.");
                 this.original = original; radialSegments = original.Profile.Length - 1; this.elbowStepsPerQuarter = elbowStepsPerQuarter;
             }
 

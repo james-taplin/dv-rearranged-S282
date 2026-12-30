@@ -32,7 +32,7 @@ Player-prev.log 2526/8241, Player.log 2526/7091–7092 and UMM 2223/4117 confirm
 
 The 17:35:43 stopped view is the on-rail reference. Saves on either side are consistent with CP A-03-L. The installed code moves the whole hanger with the axle, including its top. Local build/3.2.2-single/compare.py uses the earlier sampled curve and engine poses. At the 2-10-10-2 axle stations the maximum slide relative to a theoretical engine-mounted guide is 275 mm front and 399 mm rear. Current front longitudinal mismatch relative to that engine reaches 134 mm. These are model estimates. Measure the real mounting surfaces, anchor the upper seat to its actual frame and allow the lower carrier to swing or slide. Test upper attachment, lower axle fit and rail error together, including derail/reseat. Keep stress tuning separate.
 
-James confirmed the two-axle boxes work on the curve and the pilot was fine on reload. Preserve the installed c381b77f baseline. See [measured curves](evidence/coal-curve-3.2.2/README.md).
+James confirmed the two-axle boxes work on the curve and the pilot was fine on reload. Preserve the installed c381b77f baseline. See [measured curves](../../evidence/coal-curve-3.2.2/README.md).
 
 1. Move each articulated single carrying axle's visible support and detail levels with its wheelset, excluding wheel spin.
 2. Resolve the 400 mm travel limit on Simple Simon and the 2-10-10-2. Check both directions, transitions and return to straight track.

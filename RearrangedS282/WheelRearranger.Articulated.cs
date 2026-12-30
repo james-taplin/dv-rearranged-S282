@@ -38,8 +38,6 @@ namespace RearrangedS282
         internal const float FourFourFourFourRearLeadAxleZ = 1.0f, FourFourFourFourTrailingBackM = .25f;
         private Action restoreArticulatedBrakeRenderers;
 
-        internal Transform ArticulatedFrontFrame => articulatedFrontFrame;
-        internal Transform ArticulatedRearFrame => articulatedRearRoot;
         // These two anchors have the original body coordinate system at rest.
         // Particles/audio can preserve their native world pose when attached.
         internal Transform ArticulatedFrontRoot => articulatedFrontRoot;

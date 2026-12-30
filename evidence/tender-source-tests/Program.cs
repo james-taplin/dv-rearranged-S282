@@ -42,7 +42,7 @@ namespace RearrangedS282 {
   private float NativeDriverZ(int axle)=>10f-2f*axle;
   private static Transform RequireArticulatedPart(Transform root,string name)=>root.Find(name)??throw new InvalidOperationException(name);
   private void MapMalletPart(Transform part,Matrix4x4 map){part.localPosition=map.MultiplyPoint3x4(part.localPosition);}
-  private BigMalletLayout MeasureBigMallet(WheelArrangementType kind)=>new();
+  private BigMalletLayout MeasureBigMallet(WheelArrangementType kind,bool tenderEngine=false)=>new();
   private void EnsureBigMalletAssets(BigMalletLayout layout){if(Builds==0)RegenerateHost();}
   private void EnableGeneratedRenderers(Transform t){}
   private Transform CloneEngineDrive(Transform source,Animator animator,string name,Transform parent,Action<Transform> configure){if(FailClone)throw new InvalidOperationException("injected clone failure");var clone=Object.Instantiate(source.gameObject,parent).transform;clone.name=name;configure(clone);return clone;}

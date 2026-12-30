@@ -46,7 +46,7 @@ namespace RearrangedS282
             {
                 try
                 {
-                    if (Identify(carData, TankVehicle.Available)) TankVehicle.Number();
+                    if (Identify(carData, TankVehicle.Available && !returningNative)) TankVehicle.Number();
                 }
                 catch (Exception error) { Main.Logger.LogException("The vehicle of a saved S282 could not be chosen", error); }
             }
@@ -106,9 +106,50 @@ namespace RearrangedS282
             catch (Exception error) { Main.Logger.LogException("The 2-6-4T vehicle exchange failed", error); }
         }
 
-        private static TrainCar Create(JObject data)
+        private static bool returningNative;
+
+        // Never lose the locomotive: as saved, else as the native 2-8-2 with less of its saved state each time.
+        private static TrainCar Recreate(JObject saved, string id)
         {
-            using (var restore = new BodyLengthLoad.SingleRestore(data))
+            JObject Without(string part)
+            {
+                var data = (JObject)saved.DeepClone();
+                if (part == null) foreach (string state in new[] { "simCarState", "carState", "modCarState" }) data.Remove(state);
+                else (data["simCarState"] as JObject)?.Remove(part);
+                return data;
+            }
+            var attempts = new (string As, Func<TrainCar> Make)[]
+            {
+                ("as saved", () => Create((JObject)saved.DeepClone())),
+                ("as the native 2-8-2", () => Create((JObject)saved.DeepClone(), "its vehicle could not be exchanged")),
+                ("as the native 2-8-2 without its arrangement data", () => Create(Without(ConventionalArrangementState.SaveKey))),
+                ("as a new native 2-8-2 with the same number", () => Create(Without(null))),
+            };
+            for (int i = 0; ; i++)
+            {
+                try
+                {
+                    returningNative = i > 0;
+                    var made = attempts[i].Make();
+                    if (i > 0) Main.Logger.Warning($"{id} was returned {attempts[i].As}. Select an arrangement with the radio to try again.");
+                    return made;
+                }
+                catch (Exception error)
+                {
+                    Main.Logger.LogException($"{id} could not be re-created {attempts[i].As}", error);
+                    if (i == attempts.Length - 1)
+                    {
+                        Main.Logger.Error($"{id} could not be put back. Reload your last save to recover it; do not save this game first.");
+                        throw;
+                    }
+                }
+                finally { returningNative = false; }
+            }
+        }
+
+        private static TrainCar Create(JObject data, string native = null)
+        {
+            using (var restore = new BodyLengthLoad.SingleRestore(data, native))
             {
                 TrainCar made = null;
                 try
@@ -152,16 +193,7 @@ namespace RearrangedS282
 
             CarSpawner.Instance.DeleteCar(car);
 
-            TrainCar made;
-            try { made = Create((JObject)saved.DeepClone()); }
-            catch (Exception error)
-            {
-                // Never lose the locomotive: put back a native 2-8-2 with everything else it had.
-                Main.Logger.LogException(id + " could not be re-created as saved; it returns as the native 2-8-2", error);
-                var plain = (JObject)saved.DeepClone();
-                (plain["simCarState"] as JObject)?.Remove(ConventionalArrangementState.SaveKey);
-                made = Create(plain);
-            }
+            var made = Recreate(saved, id);
 
             void Try(string part, Action action)
             {

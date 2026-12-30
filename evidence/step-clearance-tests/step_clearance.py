@@ -54,9 +54,18 @@ def spec_float(src, kind, field):
 
 def pilot_offset(profile, wheel_id):
     m = re.search(r"internal static float PilotOffset\(int id\)\s*=>([^;]*);", profile)
-    body = m.group(1)
+    # The shipped build defines B99_TURBINE_TRIAL; that branch comes first and ends at the matched semicolon.
+    body = m.group(1).replace("#if B99_TURBINE_TRIAL", "")
     if re.fullmatch(r"\s*0f\s*", body):
         return 0.0
+    # Only the 4-8-8-4 Fat Fellow moves its pilot, and it is not one of the cases here.
+    fat = re.fullmatch(r"\s*WheelArrangement\.IsFatFellow\(id\)\s*\?\s*(\w+)\s*:\s*0f\s*", body)
+    if fat:
+        named = re.search(r"IsFatFellow\(int id\)\s*=>\s*(?:#if B99_TURBINE_TRIAL\s*)?id\s*==\s*\(int\)WheelArrangementType\.(\w+)\s*;", text("WheelArrangement.cs"))
+        number = re.search(r"\b" + named.group(1) + r"\s*=\s*(\d+)", text("WheelArrangement.cs")) if named else None
+        if not number:
+            raise SystemExit("Fat Fellow arrangement not found in source")
+        return const(profile, fat.group(1)) if wheel_id == int(number.group(1)) else 0.0
     ids = [int(i) for i in re.findall(r"id==(\d+)", body)]
     val = float(re.search(r"\?\s*(-?[0-9.]+)f", body).group(1))
     return val if wheel_id in ids else 0.0

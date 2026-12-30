@@ -86,10 +86,10 @@ namespace RearrangedS282
 				stage2Harmony.CreateClassProcessor(typeof(CommsRadio_Awake_Patch)).Patch();
 				modEntry.OnGUI = entry => {
                     GUILayout.Label("REARRANGED S282 B99 FORK\nVersion " + RunningVersion);
-                    GUILayout.Label("Fleet body/physics prototype: normal S282, tender attached, regulator closed and tender rear free and clear. Boiler conversions require a safe water level. Keep the front free when changing pilot position.");
+                    GUILayout.Label("To change an arrangement: regulator closed, tender attached, and the tender's rear free and clear. Boiler conversions need a safe water level. Keep the front free when the pilot moves.");
 #if B99_ALL_STANDARD
 					MultiplayerSync.Draw();
-					GUILayout.Label(WheelArrangement.SupportedCount + " ARRANGEMENTS — ARTICULATED TRIPLEX AND OPTIONAL POWERED TENDER\n" +
+					GUILayout.Label(WheelArrangement.SupportedCount + " ARRANGEMENTS\n" +
 						"Use Wheel Rearranger on the comms radio. Stop and close the regulator first.\n" +
 						"Selections are saved with each locomotive. Loaded arrangements wait until switching is safe.\n" +
 						"First conversion may take a few seconds to prepare rods.");
@@ -106,9 +106,11 @@ namespace RearrangedS282
 						var drive=radio.SettingsTarget.GetComponent<IndependentDrive>();
 						if(drive!=null)
 						{
-							GUILayout.Label("INDEPENDENT SLIP TEST: "+(drive.IsOwning?"active":"waiting/restored"));
+							GUILayout.Label("Independent wheelslip per engine: "+(drive.IsOwning?"active":"waiting/restored"));
 							if(GUILayout.Button(drive.Recording?"STOP GROUP SLIP RECORDING":"RECORD GROUP SLIP DIAGNOSTICS")) drive.Recording=!drive.Recording;
+#if B99_DIAGNOSTICS
 							if(!MultiplayerSync.InSession && GUILayout.Button("TEST FIRST GROUP GRIP: "+drive.DiagnosticFirstGroupGrip.ToString("F1")+"x — toggle 0.5/1.0")) drive.DiagnosticFirstGroupGrip=drive.DiagnosticFirstGroupGrip==1f?.5f:1f;
+#endif
 						}
 					}
 					bool optionsEnabled = GUI.enabled;
@@ -177,7 +179,7 @@ namespace RearrangedS282
 #endif
 				};
 #if B99_ALL_STANDARD
-				Logger.Log($"B99 expanded trial: {WheelArrangement.SupportedCount} choices including the 4-14-4, articulated 2-6-6-2 Mallet and 2-2-2-2-2 triplex, polished Pacific/Hudson Walschaerts, 2-6-0/2-4-0, giant-driver 2-2-2 clearance prototype and the retained original catalogue.");
+				Logger.Log($"{WheelArrangement.SupportedCount} arrangements are available.");
 #else
 				Logger.Log("B99 stage 2: stock / 2-8-4 runtime trial. Persistence and other arrangements disabled.");
 #endif
@@ -186,7 +188,7 @@ namespace RearrangedS282
 			catch (Exception ex)
 			{
 				new Harmony(modEntry.Info.Id).UnpatchAll(modEntry.Info.Id);
-				Logger.LogException("Stage 2 radio initialization failed", ex);
+				Logger.LogException("Rearranged S282 could not start", ex);
 				return false;
 			}
 #else
@@ -231,7 +233,7 @@ namespace RearrangedS282
             settings.removedTrailingTruckArrangements ??= Array.Empty<int>();
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
             {
-                if(!TruckOptions.Supports(id))continue;
+                if(!TruckOptions.Supports(id) || (id==(int)WheelArrangementType.s264T && !TankVehicle.Available))continue;
                 bool previous=settings.RemoveTrailingTruck(id);
                 bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — remove locomotive trailing truck");
                 if(selected&&!previous)settings.removedTrailingTruckArrangements=settings.removedTrailingTruckArrangements.Append(id).ToArray();

@@ -43,12 +43,6 @@ namespace Dummiesman
         internal List<Vector3> Normals = new List<Vector3>();
         internal List<Vector2> UVs = new List<Vector2>();
 
-        //materials, accessed by objobjectbuilder
-        internal Dictionary<string, Material> Materials;
-
-        //file info for files loaded from file path, used for GameObject naming and MTL finding
-        private FileInfo _objInfo;
-
 #if UNITY_EDITOR
         [MenuItem("GameObject/Import From OBJ")]
         static void ObjLoadMenu()
@@ -72,32 +66,10 @@ namespace Dummiesman
 #endif
 
         /// <summary>
-        /// Helper function to load mtllib statements
-        /// </summary>
-        /// <param name="mtlLibPath"></param>
-        private void LoadMaterialLibrary(string mtlLibPath)
-        {
-            if (_objInfo != null)
-            {
-                if (File.Exists(Path.Combine(_objInfo.Directory.FullName, mtlLibPath)))
-                {
-                    Materials = new MTLLoader().Load(Path.Combine(_objInfo.Directory.FullName, mtlLibPath));
-                    return;
-                }
-            }
-
-            if (File.Exists(mtlLibPath))
-            {
-                Materials = new MTLLoader().Load(mtlLibPath);
-                return;
-            }
-        }
-
-        /// <summary>
-        /// Load an OBJ file from a stream. No materials will be loaded, and will instead be supplemented by a blank white material.
+        /// Load the first mesh of an OBJ file from a stream. Materials are ignored.
         /// </summary>
         /// <param name="input">Input OBJ stream</param>
-        /// <returns>Returns a GameObject represeting the OBJ file, with each imported object as a child.</returns>
+        /// <returns>The first mesh that has faces.</returns>
         public Mesh Load(Stream input)
         {
             var reader = new StreamReader(input);
@@ -273,41 +245,17 @@ namespace Dummiesman
         }
 
         /// <summary>
-        /// Load an OBJ and MTL file from a stream.
-        /// </summary>
-        /// <param name="input">Input OBJ stream</param>
-        /// /// <param name="mtlInput">Input MTL stream</param>
-        /// <returns>Returns a GameObject represeting the OBJ file, with each imported object as a child.</returns>
-        public Mesh Load(Stream input, Stream mtlInput)
-        {
-            return Load(input);
-        }
-
-        /// <summary>
-        /// Load an OBJ and MTL file from a file path.
+        /// Load the first mesh of an OBJ file from a file path.
         /// </summary>
         /// <param name="path">Input OBJ path</param>
-        /// /// <param name="mtlPath">Input MTL path</param>
-        /// <returns>Returns a GameObject represeting the OBJ file, with each imported object as a child.</returns>
-        public Mesh Load(string path, string mtlPath)
+        public Mesh Load(string path)
         {
-            _objInfo = new FileInfo(path);
             // Read-only with shared read: FileMode.Open alone asks for write access and
             // fails with a sharing violation while anything else reads the asset.
             using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 return Load(fs);
             }
-        }
-
-        /// <summary>
-        /// Load an OBJ file from a file path. This function will also attempt to load the MTL defined in the OBJ file.
-        /// </summary>
-        /// <param name="path">Input OBJ path</param>
-        /// <returns>Returns a GameObject represeting the OBJ file, with each imported object as a child.</returns>
-        public Mesh Load(string path)
-        {
-            return Load(path, null);
         }
     }
 }

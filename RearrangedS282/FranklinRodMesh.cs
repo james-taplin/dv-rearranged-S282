@@ -112,7 +112,7 @@ internal static class FranklinRodMesh
             Edge(a,b);Edge(b,c);Edge(c,a);
         }
         foreach(var edge in edges)if(edge.Value!=2)throw new InvalidOperationException("Franklin rod has an open or non-manifold surface at "+edge.Key);
-        if(mesh.tangents.Length!=vertices.Count)throw new InvalidOperationException("Trial rod tangents missing");
+        if(mesh.tangents.Length!=vertices.Count)throw new InvalidOperationException("Rod mesh tangents missing");
         return mesh;
     }
 }

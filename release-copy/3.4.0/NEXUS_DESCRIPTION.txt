@@ -1,4 +1,4 @@
-REARRANGED S282: RE-ARRANGED v3.3
+REARRANGED S282: RE-ARRANGED v3.4
 A fork of Rearranged S282 originally by SatiricRug.
 ~ <3 ~
 Skins used: S282 British Rail Green and S282 British Rail Black by NeoladFD; British Rail(ways) S282-730 (Maroon) by 17Anon; Black And Brass S282 by WhistleWiz; S282 DVRT Pinstripes by fauxnik & Clean S282 Steamer Skins by furrypropaganda
@@ -29,13 +29,13 @@ Engage “Hyce mode” in spirit. In UMM, open “Locomotive trailing trucks —
 MULTIPLAYER
 Everyone needs the same complete 3.4.0 package and DV Multiplayer 0.1.16.0-beta. Each player uses their own Wheel Rearranger radio. Stop and close the regulator before selecting a layout. The host validates changes and shares the accepted arrangement and its effective settings. Ctrl+F10 > Rearranged S282 has host permissions and reapply controls. Blocked guests still receive updates, and individual locks clear when they leave. DV Multiplayer handles transport and train movement.
 
-The S2 Turbine Conversion and tender vehicle swaps are single-player only.
+The S2 Turbine Conversion, the 2-6-4T Tank Engine and tender vehicle swaps are single-player only.
 
 THE PATCHING WILL CONTINUE UNTIL MORALE IMPROVES.
 ---
 
 KNOWN ISSUES
-Some multi-engine layouts have previously been reported to miss exhaust chuffs. If you see this in 3.3, please include the arrangement and tender. For conversion problems, include what you switched from, any relevant add-ons and Player.log.
+Some multi-engine layouts have previously been reported to miss exhaust chuffs. If you see this in 3.4, please include the arrangement and tender. For conversion problems, include what you switched from, any relevant add-ons and Player.log.
 
 KNOWN REQUESTS
 Kitson / Meyer S282
@@ -78,7 +78,7 @@ Physics
 
     body length changes to fit the running gear, with matching changes to boiler capacity and locomotive weight. Driver size, driven weight and cylinder size affect starting pull and grip. The standard 2-8-2 Mikado remains available.
     long rigid wheelbases get extra curve drag, flange squeal and derailment stress on tight curves and turnouts. The curve options are in UMM and on by default.
-    14 layouts offer an optional third cylinder with Gresley conjugated valve gear and six-beat exhaust. Choose them per arrangement in UMM. Off by default.
+    16 layouts offer an optional third cylinder with Gresley conjugated valve gear and six-beat exhaust. Choose them per arrangement in UMM. Off by default.
     optional power boost gives eligible layouts about 20% more pull and reduces the boiler’s damage margin. Set it separately for conventional, compound and simple articulated layouts in UMM. Off by default.
 
 Running gear and oiling
@@ -87,7 +87,7 @@ Matching cylinder casings, rods, guides and steam pipes use the original locomot
 B99 oilcups and refill points are supported, with optional cups on the driven big ends. The stock S282 mechanical lubricator stays in use. UMM can keep the mod’s oilcups filled and closed automatically, for all filthy casuals [like me].
 
 POWERED TENDERS
-The Erie powered tender is available on 50 layouts, including rigid locomotives, so you can still give something other than the Erie a tender engine :3. Erie is the only layout that picks Powered by default. On the 4-0-4 Drivers not found, the powered tender is your only drive.
+The Erie powered tender is available on 51 layouts, including rigid locomotives, so you can still give something other than the Erie a tender engine :3. Erie is the only layout that picks Powered by default. On the 4-0-4 Drivers not found, the powered tender is your only drive.
 
 Open “Tender — arrangement options” in UMM and choose Powered, Short, Regular or Venti per arrangement. Powered uses a regular S282 tender with its front coupled to the rear of the loco and draws steam from the same boiler. Short and Venti are the included S282T Short and S282T Long cars. They become selectable when CCL loads their packs. A replacement tender arrives full of water and coal.
 

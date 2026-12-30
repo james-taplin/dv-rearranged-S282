@@ -21,6 +21,12 @@ REARRANGED S282 B99 FORK 3.4.0
 - The 2-6-4T and all compound articulateds now use half as much water from
   their tanks or tender: 2 litres for each litre fed to the boiler, not 4.
 - 4-6-6-4 Little Boy: removing the trailing truck now removes its frame too.
+- If the multiplayer part of the mod cannot start, for example after a DV
+  Multiplayer update, single player now keeps working. Before, extra engines,
+  compounds and the S2 Turbine made no power and arrangements were locked.
+  The reason is shown in the mod's settings.
+- Clearer wording in the settings and multiplayer messages. The test button
+  that halved the first engine's grip is gone.
 
 REARRANGED S282 B99 FORK 3.3.3
 19 December 2026

@@ -274,3 +274,5 @@ namespace S282ModelTweaks {
         public static void ReturnToDefault(CarChanger.Game.Components.AppliedChange __instance) {PhysicalResetCalls++;}
     }
 }
+
+namespace RearrangedS282 { internal static class TankVehicle { internal static bool Is(TrainCar car) => false; } }

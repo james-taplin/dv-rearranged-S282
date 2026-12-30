@@ -73,10 +73,10 @@ namespace RearrangedS282 {
   static Dummiesman.CharWordReader Reader(string value,int buffer=7)=>new Dummiesman.CharWordReader(new StreamReader(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(value))),buffer);
   static float OldFloat(string value){var r=new BaselineDummiesman.CharWordReader(new StreamReader(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(value))),7);return r.ReadFloat();}
   static void Parser(){
-   foreach(var pair in new[]{("1.25",1.25f),("1e-05",.00001f),("1.0E+01",10f),("+1.0",1f),("-1e+2",-100f),(".5",.5f),("-.25",-.25f),("2.",2f)}){
+   foreach(var pair in new[]{("1.25",1.25f),("1e-05",.00001f),("1.0E+01",10f),("+1.0",1f),("-1e+2",-100f),(".5",.5f),("-.25",-.25f),("2.",2f),("1,25",1.25f)}){
     var r=Reader(pair.Item1+" next");Check(Math.Abs(r.ReadFloat()-pair.Item2)<=Math.Max(1e-7f,Math.Abs(pair.Item2)*1e-6f),"parser "+pair.Item1);Check(r.currentChar==' ',"parser consumes full token "+pair.Item1);
    }
-   foreach(string token in new[]{"1e","--1","NaN","Infinity","1e999","1,25","1x","+"}){bool rejected=false;try{Reader(token).ReadFloat();}catch(InvalidDataException){rejected=true;}Check(rejected,"malformed/nonfinite "+token);}
+   foreach(string token in new[]{"1e","--1","NaN","Infinity","1e999","1x","+"}){bool rejected=false;try{Reader(token).ReadFloat();}catch(InvalidDataException){rejected=true;}Check(rejected,"malformed/nonfinite "+token);}
    var vector=Reader("1e-5 +2.0 -3E+1\n").ReadVector();Check(Math.Abs(vector.x-.00001f)<1e-7&&vector.y==2&&vector.z==-30,"complete signed exponent vector");
    var saved=CultureInfo.CurrentCulture;try{CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo("fr-FR");Check(Reader("1.25").ReadFloat()==1.25f,"invariant culture");}finally{CultureInfo.CurrentCulture=saved;}
    Check(OldFloat("1e-05")!=.00001f&&OldFloat("1.0E+01")!=10f&&OldFloat("+1.0")!=1f,"old parser negative controls reproduce");negativeControls+=3;

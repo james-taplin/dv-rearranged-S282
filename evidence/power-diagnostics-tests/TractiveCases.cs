@@ -80,15 +80,6 @@ internal static partial class Program
             new JObject { ["id"] = 10, ["name"] = "stock, \"quoted\"", ["passed"] = true, ["measurements"] = row },
             new JObject { ["id"] = 43, ["name"] = "Erie", ["passed"] = true, ["measurements"] = erie },
             new JObject { ["id"] = 36, ["name"] = "prototype", ["passed"] = false, ["measurements"] = missing }) };
-        string csv = Path.Combine(Output, "tractive.csv");
-        var previousCulture = CultureInfo.CurrentCulture;
-        try { CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
-            Check(TractiveDiagnostics.WriteStructuralCsv(structural, csv) == null, "CSV writes under comma-decimal culture"); }
-        finally { CultureInfo.CurrentCulture = previousCulture; }
-        var lines = File.ReadAllLines(csv);
-        Check(lines.Length == 4 && lines[1].Contains("\"stock, \"\"quoted\"\"\"") &&
-            lines[1].Contains("174225."), "CSV quotes names/JSON and writes invariant decimal values");
-        Check(TractiveDiagnostics.WriteStructuralCsv(structural, Output) != null, "CSV I/O failure remains a diagnostic error");
         File.WriteAllText(Path.Combine(Output, "tractive-fixture.json"), structural.ToString());
     }
 }

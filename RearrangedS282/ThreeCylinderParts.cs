@@ -184,12 +184,6 @@ namespace RearrangedS282
             return part.Outward();
         }
 
-        // Rotate about the x axis by angle (radians) in the y-z plane.
-        internal static Func<Vector3, Vector3> AboutX(float angle, Vector3 offset = default)
-        {
-            float c = (float)Math.Cos(angle), s = (float)Math.Sin(angle);
-            return p => new Vector3(p.x, p.y * c - p.z * s, p.y * s + p.z * c) + offset;
-        }
         // Lathe axis x -> z (for parts along the cylinder axis), then offset.
         internal static Func<Vector3, Vector3> XToZ(Vector3 offset = default) => p => new Vector3(-p.z, p.y, p.x) + offset;
         // Lathe axis x -> y (vertical pins), then offset.

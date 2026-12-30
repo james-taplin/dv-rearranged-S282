@@ -156,13 +156,19 @@ public static partial class BodyRestoreProbe
         Call("S282SpawnScope","Register",harmony);
         if(HasRecallRepair)Patch(harmony,T("BodyLengthLoad").GetNestedType("SingleRestore",Flags).GetMethod("Verify",Flags),"FailRecallVerification");
         var cache=(IDictionary)Get(spawner,"deletedUniqueCarLiveryToLastCarState");
-        foreach(string mode in HasRecallRepair?new[]{"legacy","body-only","body-boiler-mass","stock-mass","unknown-body","verification-failure","reentrant-unrelated","after-failure-success"}:new[]{"legacy","body-only","body-boiler-mass","stock-mass","unknown-body"})
+        if(!descriptors.ContainsKey(59))
         {
-            var guid=Guid.NewGuid().ToString();var saved=Data(guid,mode=="stock-mass"?10:36,mode!="legacy"&&mode!="stock-mass");
+            var tank=Recipe(59);descriptors.Add(59,tank);
+            ((IDictionary)T("BodyLengthRecipe").GetField("recipes",Flags).GetValue(null)).Add("fixture-59",tank);
+        }
+        foreach(string mode in HasRecallRepair?new[]{"legacy","body-only","body-boiler-mass","stock-mass","unknown-body","verification-failure","reentrant-unrelated","after-failure-success","garage-264t"}:new[]{"legacy","body-only","body-boiler-mass","stock-mass","unknown-body"})
+        {
+            var guid=Guid.NewGuid().ToString();var saved=Data(guid,mode=="stock-mass"?10:mode=="garage-264t"?59:36,mode!="legacy"&&mode!="stock-mass");
             saved["loadedCargo"]=(int)CargoType.None;
             var selection=(JObject)saved["simCarState"]["RearrangedS282"];
             if(mode=="body-boiler-mass"){selection["bodyBoiler"]=new JObject{["revision"]=(int)T("BodyPhysicsProfile").GetField("Revision",Flags).GetRawConstantValue(),["arrangement"]=36};selection["bodyMass"]=new JObject{["revision"]=1,["arrangement"]=36};}
             if(mode=="stock-mass")selection["bodyMass"]=new JObject{["revision"]=1,["arrangement"]=10};
+            if(mode=="garage-264t"){saved["unique"]=true;selection["tankSupplies"]=new JObject{["water"]=7432f,["coal"]=1750f};}
             if(mode=="unknown-body")selection["bodyLength"]["version"]=99;
             var raw=saved.DeepClone();cache.Clear();cache.Add(loLivery,saved);
             recalledCar=Rig(guid);recalledCar.carLivery=loLivery;recalledCar.carType=TrainCarType.LocoSteamHeavy;
@@ -200,8 +206,14 @@ public static partial class BodyRestoreProbe
                     Check(error==null&&result==recalledCar&&result.CarGUID==guid&&result.ID==identity,"Repaired native recall returns same reserved identity: "+mode);
                     Check(!retained&&!reservedIdentities.Contains(identity),"Successful recall consumes cached state and reservation: "+mode);
                     var savedAgain=result.GetComponent<SimCarStateSave>().GetStateSaveData();
-                    Check(JToken.DeepEquals(savedAgain["RearrangedS282"],selection),"Recalled physical/legacy profile payload retains exact saved intent: "+mode);
-                    if(mode!="legacy"&&mode!="stock-mass")VerifyCommitted(result);
+                    if(mode=="garage-264t")
+                    {
+                        // Saved by an early 3.3.4 test build; a garage engine can never be the 2-6-4T.
+                        CheckNativeCar(result,mode);
+                        Check((float)savedAgain["RearrangedS282"]["tankSupplies"]["water"]==7432f,"The garage engine keeps its unused tank contents");
+                    }
+                    else Check(JToken.DeepEquals(savedAgain["RearrangedS282"],selection),"Recalled physical/legacy profile payload retains exact saved intent: "+mode);
+                    if(mode!="legacy"&&mode!="stock-mass"&&mode!="garage-264t")VerifyCommitted(result);
                     if(mode=="reentrant-unrelated")Check(unrelatedRecallCar!=null&&unrelatedCleanupCalls==0,"Scoped recall never claims or deletes unrelated reentrant initialization");
                 }
             }

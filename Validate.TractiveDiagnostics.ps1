@@ -32,7 +32,6 @@ try {
     $runner=@($types | Where-Object FullName -Like 'RearrangedS282.Stage2RuntimeChecks/<RunAll>*')
     $calls=@($runner.Methods.Body.Instructions | Where-Object { $_.OpCode.Name -in @('call','callvirt') -and $_.Operand.DeclaringType.FullName -eq 'RearrangedS282.TractiveDiagnostics' })
     Check (@($calls | Where-Object { $_.Operand.Name -eq 'Capture' }).Count -eq 1) 'Structural coroutine captures separate per-arrangement observations'
-    Check (@($calls | Where-Object { $_.Operand.Name -eq 'WriteStructuralCsv' }).Count -eq 1) 'Structural progress writes the CSV companion'
     $settings=$types | Where-Object FullName -EQ 'RearrangedS282.Settings'
     $ctor=$settings.Methods | Where-Object { $_.Name -eq '.ctor' -and $_.HasBody }
     foreach($pair in @(@('mogulExtraCoupledPitchMetres',.18),@('mogulDriverRearwardMetres',.12),

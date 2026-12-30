@@ -1,3 +1,23 @@
+## 30 December 2026 - 3.4.0: fixes from the full code review (committed locally, not installed)
+
+James asked for a review of the 3.4.0 source and both DLLs, then for everything it found to be fixed. The version stays 3.4.0.
+
+- Multiplayer add-on failure: if RearrangedS282.Multiplayer.dll could not start beside DV Multiplayer (for example after its update), single player was locked too: extra engines, compounds and the Turbine made no power and arrangements were refused. MultiplayerSync now reads the session kind from the MPAPI itself. Single player keeps everything, a host keeps engine power, and an online session keeps arrangements locked. The reason is shown in the settings.
+- 2-6-4T swap: TankExchange.Recreate tries four ways to put a locomotive back if the spawn fails: as saved, native 2-8-2 with its data and tank contents, native without the arrangement data, then a new native 2-8-2 with the same number. Before, a failed second spawn lost the car.
+- Garage S282 saved as ID59: it now comes back as the native 2-8-2. This closes the known gap in the version-bump entry below.
+- BodyLengthLoad.SingleRestore can return a single restored S282 to native, as world loading already did.
+- Wording: "test", "prototype" and "trial" are gone from finished features in the settings, multiplayer messages and log. The button that halves the first engine's grip is now only in B99_DIAGNOSTICS builds. The structural test buttons still ship. The trailing-truck list hides the 2-6-4T without CCL.
+- Nexus page for 3.4.0: version, 16 three-cylinder layouts, 51 powered-tender layouts, 2-6-4T single-player note. CHANGELOG has the multiplayer fix.
+- Unused code removed: the OBJ importer's material and texture loaders, its material overloads, WriteStructuralCsv and six uncalled members. The rod-recipe guard was reviewed and its value updated: every other guarded fragment is token-identical.
+- Folder: 52 old notes that no script names moved to docs/history with their links corrected; the 17 tracked .blend1 backups are untracked but still on disk. The project now builds Stage 3 when no stage is given (it was Stage 1).
+- VALIDATION.md lists which offline suites count and which are retired. Repaired: BigEndOiling, BigEndOilingOwnership, DeltaCompatibility, EriePresentation, LocoOwnershipLogicInit, LubricationPolish, ObjMesh, ReviewRepairs, StepClearance, TenderSourceLifecycle, TractiveDiagnostics.
+- Build: Stage 3, 0 warnings, core 2A0DD472, bridge 8F41667B. No broken references in either DLL.
+- Passed on that core: all 56 quick suites in VALIDATION.md, StepClearance (5.6 to 6.0 cm on ten layouts), AirLines 1,610, Multiplayer 219 and 249, BodyRestore 2,417, LocoOwnershipLifecycle 1,159, MultiplayerPhysical 103, BodyDimensions 221, BodyRecipes 926,831, DynamoJoint, JointRestoration, LmsStaticGeometry and NativeSlipWorld.
+- Passed on core 8403BDDA, which differs only in message text in eight methods: BodyRecipes -TransitionsOnly 6,330, -LegacyWalkableOnly 45,830, -TenderOnly 5,337, -MassOnly 5,089, -LongMapOnly 119.
+- Not rerun: the arrangement fit and options probes for 58 and 59 and the Skin Manager check. The code they exercise did not change.
+- Not seen in game: any of it. The add-on failure was tested against a stand-in for DV Multiplayer, not a real session.
+- Not pushed, packaged, installed or published. James's install is still the water build (core D472BCA5).
+
 ## 30 December 2026 - 3.4.0: half the water use on the 2-6-4T and the compounds
 
 James asked for 2 L per litre on the tank engine and all compounds, built and reinstalled under 3.4.0.
@@ -52,7 +72,7 @@ James asked for a review of 30498b0e..f6ebca3d, then a bump to 3.4.0 and an inst
 - Game evidence, build 30498b0e only: James's session of 30 December 00:25-00:32 converted L-015 and the autosave holds it correctly (native type, customcar, arrangement 59, supplies). Everything after 30498b0e is offline only.
 - Offline: on the f6ebca3d build (B7CF8FBE), BodyRecipes 926,831, ThreeCylinder, RandomLifecycle, DriverLayouts, ConnectingRods, CylinderCasings, RodRemesher, NativeSlipWorld and LmsStaticGeometry passed. On the 3.4.0 core, arrangement fit ID59 passed 125 in each cylinder mode and ID58 passed; BodyRestore 2,368, LocoOwnershipLifecycle, PhysicsGate, BodyDimensions, JointRestoration, DynamoJoint, MultiplayerPhysical, NativeSlipWorld, SpawnOwnership, RadioSettings, CatalogueContinuity, StructuralReadiness, StructuralMatrix and AdditionalArrangements passed. BodyRecipes -TransitionsOnly 6,330, -TenderOnly 5,337, -LegacyWalkableOnly 45,830 and -LongMapOnly 119 passed. The private prefab run (runs/v340) had no missing scripts and working wiper wiring.
 - Blender views of the couplers, rear lamps, tank tops, hatches, shut door, bunker and roof joint and cab back look right. An 8 mm gap remains above each shut cab door (door top y 3.262, header 3.270).
-- Known gap, not fixed: a garage S282 saved as ID59 by an earlier 3.3.4 test build. A strict recall commits the 59 body, then LoadingCarState calls SelectNative, which expects a native body. ID59 is no longer offered for garage engines and James's latest autosave has none.
+- Known gap (fixed later the same day, see the review entry above): a garage S282 saved as ID59 by an earlier 3.3.4 test build. A strict recall commits the 59 body, then LoadingCarState calls SelectNative, which expects a native body. ID59 is no longer offered for garage engines and James's latest autosave has none.
 - 30498b0e was already on james/main (pushed 30 December 00:00). f6ebca3d and this commit are not pushed. No 3.4.0 package made and nothing published. repository.json still lists 3.3.3.
 - Installed for James's test on 30 December 09:58 with the game closed and verified by hash: both DLLs, Info.json, the six text files and assets/TankEngine/ccl_bundle. Settings.xml and all other files unchanged. Full previous install: build/tank/install-backup-20261230-5fdd78b6.
 - Test in game: rear chain, brake hose and buffers on a train; rear lamps on the cab switch; doors shut; roof joint from both sides; wipers; water and coal fill; save and reload as the tank; change back with a tender.
@@ -932,7 +952,7 @@ James requested the same version. [Current ZIP](<build/3.2.3-articulated/Rearran
 
 UsesArticulatedGirder verified in compiled DLL for 31,32,37,38,40,41,42,43,45,46,47,52,55 only. Little Boy and Fat Fellow excluded. Clear fixed trapezoids, keep frame cut and slab, allow drawn wall material fallback for the second LOD. New ten use saddle only with chest and lid removed, preserving native deck, steps and pump. Truckless fitting retained. No axle or steering changes. Build clean, all 44 files verified and settings unchanged. James to inspect Great Northern wheel clearance, pilot seat and leading truck travel. Check logs for zero trapezoids and slab on both LODs. No gameplay acceptance yet.
 
-[Claude handover for the installed 3.2.3 build](CLAUDE_HANDOVER_3.2.3.md)
+[Claude handover for the installed 3.2.3 build](docs/history/CLAUDE_HANDOVER_3.2.3.md)
 
 ## 14 December 2026 - 3.2.3 installed
 
@@ -950,21 +970,21 @@ Angus and Triplex straight and two lateral extrema showed no casing crossings wi
 
 ## 13 December 2026 · Articulated nose clearance study
 
-Latest installed 0-6-6-0 girder test supersedes the tapered saddle below. DV closed, all 44 files verified and Settings.xml unchanged. build/3.2.2-0660-girder ZIP 1A22663C…, core DE8D1A18…, MP 0A2F719B…. Prior build/3.2.2-0660-test ZIP matched the prior install. [Girder notes](ARTICULATED_CLEARANCE_PLAN.md). Await James's view of web clearance, toolbox/lid, support continuity, pipes and control on the same curve before any fleet work.
+Latest installed 0-6-6-0 girder test supersedes the tapered saddle below. DV closed, all 44 files verified and Settings.xml unchanged. build/3.2.2-0660-girder ZIP 1A22663C…, core DE8D1A18…, MP 0A2F719B…. Prior build/3.2.2-0660-test ZIP matched the prior install. [Girder notes](docs/history/ARTICULATED_CLEARANCE_PLAN.md). Await James's view of web clearance, toolbox/lid, support continuity, pipes and control on the same curve before any fleet work.
 
 James's 23:42–23:44 gameplay views show improvement but remaining driver/web interference. The stud check only covered that fitting. Inspect the fixed trapezoids separately from the moving bar frames. Proposed 0-6-6-0 study only, no replacement built. Extend the existing upper slab to a narrow pilot upright, leave a passage around the front exhaust connection at z9.86, keep the pump seat and consider the existing gearChest removal path. Preserve engine steering. See the red side-view markup. Installed test remains 26F14ECD.
 
-Installed cumulative 3.2.2 0-6-6-0 test with DV closed. ZIP build/3.2.2-0660-test/Rearranged S282 B99 Fork 3.2.2.zip A979B06F…, core 26F14ECD…, MP 2EE7EC64…. Both DLLs and CHANGELOG changed. Verified all 44 files and unchanged Settings.xml. Includes the Stirling firebox. Previous installation matched build/3.2.2-undercab. See the [final offline checks](ARTICULATED_CLEARANCE_PLAN.md). Await James's curve and compressor control test before fleet changes.
+Installed cumulative 3.2.2 0-6-6-0 test with DV closed. ZIP build/3.2.2-0660-test/Rearranged S282 B99 Fork 3.2.2.zip A979B06F…, core 26F14ECD…, MP 2EE7EC64…. Both DLLs and CHANGELOG changed. Verified all 44 files and unchanged Settings.xml. Includes the Stirling firebox. Previous installation matched build/3.2.2-undercab. See the [final offline checks](docs/history/ARTICULATED_CLEARANCE_PLAN.md). Await James's curve and compressor control test before fleet changes.
 
-Checkpoint 4 supersedes the earlier pilot and saddle studies. 0-6-6-0 only. The fixed beam now has a recessed outboard deck and shorter returns. The support webs incline inward around the unchanged compressor seat. Stage 3 core and MP in build/3.2.2-0660-nose/bin compiled cleanly. Native export fixture and Tools/NoseClearance0660.py --nose-fit passed both sides and split detail levels on straight and 776 reconstructed poses. See the [clearance plan](ARTICULATED_CLEARANCE_PLAN.md) for limits. No package or install. The separate leading-driver fastener correction is still an offline trial.
+Checkpoint 4 supersedes the earlier pilot and saddle studies. 0-6-6-0 only. The fixed beam now has a recessed outboard deck and shorter returns. The support webs incline inward around the unchanged compressor seat. Stage 3 core and MP in build/3.2.2-0660-nose/bin compiled cleanly. Native export fixture and Tools/NoseClearance0660.py --nose-fit passed both sides and split detail levels on straight and 776 reconstructed poses. See the [clearance plan](docs/history/ARTICULATED_CLEARANCE_PLAN.md) for limits. No package or install. The separate leading-driver fastener correction is still an offline trial.
 
-Checkpoint 3 supersedes the aft pump trial. Working source AirLineJoiner fits only the 0-6-6-0 pump 160 mm inboard and 105 mm down, upright. Keeps the modded control reference and tank ends. Stage 3 compiled and the isolated Unity fit and restore passed. See [trial evidence and limits](ARTICULATED_CLEARANCE_PLAN.md). No install. Next implement the pilot and saddle while retaining the forward mounting seat and check the complete steam route. Deck, saddle and fitting edits remain offline only.
+Checkpoint 3 supersedes the aft pump trial. Working source AirLineJoiner fits only the 0-6-6-0 pump 160 mm inboard and 105 mm down, upright. Keeps the modded control reference and tank ends. Stage 3 compiled and the isolated Unity fit and restore passed. See [trial evidence and limits](docs/history/ARTICULATED_CLEARANCE_PLAN.md). No install. Next implement the pilot and saddle while retaining the forward mounting seat and check the complete steam route. Deck, saddle and fitting edits remain offline only.
 
 James flagged the modelled lines and control wheel. See the compressor section of the plan before moving the pump. First check whether the existing valve and control can stay fixed with only the pump ends rerouted. The 2-12-x outlet stretch does not fit this trial displacement.
 
 Checkpoint 2 in the plan records the first offline clearance trial. Preserve the split bars. A small transverse body fitting intersects the right front driver in reconstruction. Aft-only pump movement hits that driver too. Validate the raised pump against the fitted boiler, steam supports, guide and lines before adopting any geometry. Paused for James before production edits.
 
-James accepts the wheel alignment and reports pilot, frame and compressor clipping on the 0-6-6-0 and related layouts. [Clearance plan and prototype references](ARTICULATED_CLEARANCE_PLAN.md). Preserve the fitted running gear. Measure straight overlap separately from curve sweep, then trial a front-engine lower frame and relieved deck around the native coupling. Full beam movement depends on coupling and contact alignment. Planning only, installed 3.2.2 core 51A8E3D9 unchanged.
+James accepts the wheel alignment and reports pilot, frame and compressor clipping on the 0-6-6-0 and related layouts. [Clearance plan and prototype references](docs/history/ARTICULATED_CLEARANCE_PLAN.md). Preserve the fitted running gear. Measure straight overlap separately from curve sweep, then trial a front-engine lower frame and relieved deck around the native coupling. Full beam movement depends on coupling and contact alignment. Planning only, installed 3.2.2 core 51A8E3D9 unchanged.
 
 ## 13 December 2026 · Shared Stirling lower firebox and ashpan
 
@@ -1018,11 +1038,11 @@ Local build/3.2.2-fat-exhaust contains baseline and revised pipe lab results, na
 
 ## 13 December 2026 · 3.2.2 engine-mounted carriers and stress telemetry installed
 
-Latest package in build/3.2.2-mounts (ZIP SHA256 20B3FDC7…). Steam exit 17:42:38 and a live process check confirmed DV closed. All 44 entries matched after install. Settings.xml unchanged (424A6496…). Stage 3 release built with zero warnings/errors. Includes the earlier receiver and carrier work. See [repair ledger](REPAIR_LEDGER_3_2_2.md) for fixture limits. James to compare L-040 on CP A-03-L before and after reload, including RigidStress read lines. Leave calibration unchanged pending those results. Angus firebox control remains queued.
+Latest package in build/3.2.2-mounts (ZIP SHA256 20B3FDC7…). Steam exit 17:42:38 and a live process check confirmed DV closed. All 44 entries matched after install. Settings.xml unchanged (424A6496…). Stage 3 release built with zero warnings/errors. Includes the earlier receiver and carrier work. See [repair ledger](docs/history/REPAIR_LEDGER_3_2_2.md) for fixture limits. James to compare L-040 on CP A-03-L before and after reload, including RigidStress read lines. Leave calibration unchanged pending those results. Angus firebox control remains queued.
 
 ## 13 December 2026 · 2-10-10-2 low-speed derailment and upper support
 
-See [L-040 gameplay findings](REPAIR_LEDGER_3_2_2.md). Confirmed stress event at 10.2 km/h in Player-prev.log. Both sessions registered the long-rigid patch. No live stress samples to prove a reload failure or identify visual geometry as a trigger. The on-rail upper mount remains open. Evaluate travel from the actual engine attachment before changing physical supports. No production change in this investigation.
+See [L-040 gameplay findings](docs/history/REPAIR_LEDGER_3_2_2.md). Confirmed stress event at 10.2 km/h in Player-prev.log. Both sessions registered the long-rigid patch. No live stress samples to prove a reload failure or identify visual geometry as a trigger. The on-rail upper mount remains open. Evaluate travel from the actual engine attachment before changing physical supports. No production change in this investigation.
 
 ## 13 December 2026 · Single carrying axle and receiver build installed
 
@@ -1030,7 +1050,7 @@ James requested installation. Steam recorded exit at 16:51:13 and the unsandboxe
 
 ## 13 December 2026 · Local single carrying axle and receiver changes
 
-Follow the [ordered repair ledger](REPAIR_LEDGER_3_2_2.md). Articulated singles now carry their supports through a lateral slide and the 2-10-10-2 has more receiver compression travel. The paired truck solver is unchanged. Stage 3, the offline Unity fixture and pipe sweep passed in build/3.2.2-single. Largest measured slide 1.362 m, so verify chassis clearance in game. Local changes only. No install. James confirmed the previous paired trucks and pilot on reload. Keep the animated control follow-up queued.
+Follow the [ordered repair ledger](docs/history/REPAIR_LEDGER_3_2_2.md). Articulated singles now carry their supports through a lateral slide and the 2-10-10-2 has more receiver compression travel. The paired truck solver is unchanged. Stage 3, the offline Unity fixture and pipe sweep passed in build/3.2.2-single. Largest measured slide 1.362 m, so verify chassis clearance in game. Local changes only. No install. James confirmed the previous paired trucks and pilot on reload. Keep the animated control follow-up queued.
 
 ## 13 December 2026 · Coal curve geometry measured offline
 
@@ -1048,7 +1068,7 @@ Correction for c381b77f. I installed both DLLs and CHANGELOG.txt while DV WAS RU
 
 Open pilot report on L-040. Player.log 9892 and UMM 6531 record Fat Fellow to Simple Simon, no conversion exception. The screenshot shows a missing pilot deck with buffers and chain still visible. One 3.2.2 load in the session, no logged reload. Do not attribute to the new pivots or assume the live install caused it. Earlier saves show PilotAlt1 at 13:15:56 and no Car Changer selection at 13:26:01. Compare a fresh Fat Fellow to Simple Simon switch against one after reverting the alternate pilot. Inspect native pilot parent, frame and tubes active states, renderers and mesh restoration around GeometryState.Restore. The earlier front chain offset is separate evidence.
 
-See [3.2.2 repair ledger](REPAIR_LEDGER_3_2_2.md). Fat Fellow, Little Boy and optional framed trailing pairs now swing together around a virtual pin derived from both axle stations. Easy Rider already pivots on its native supports. The Unity steering fixture passed. Stage 3 built cleanly in build/3.2.2-pivots. Check the truck and white engine bar separately on James's curve. Animated firebox control follows this work.
+See [3.2.2 repair ledger](docs/history/REPAIR_LEDGER_3_2_2.md). Fat Fellow, Little Boy and optional framed trailing pairs now swing together around a virtual pin derived from both axle stations. Easy Rider already pivots on its native supports. The Unity steering fixture passed. Stage 3 built cleanly in build/3.2.2-pivots. Check the truck and white engine bar separately on James's curve. Animated firebox control follows this work.
 
 ## 13 December 2026 · L-025 Angus firebox handle report
 
@@ -4586,7 +4606,7 @@ with inherited unrelated dirty work preserved. No broad architecture/mass rewrit
 
 Staged: `release/3.0.3-indev/pilot-roll` and Desktop/Derail Valley Mods/
 `Staged pilot and roll repair`. Core 8095A834...FACE92; ZIP D75CA4E5...EC8DEC.
-[Repair evidence and limits](PILOT_ROLL_REPAIR_3_0_3.md).
+[Repair evidence and limits](docs/history/PILOT_ROLL_REPAIR_3_0_3.md).
 Receipt: `release/3.0.3-indev/pilot-roll/validation-receipt.json`.
 James's next checks after separately authorized install: repeat 0-10-2 -> 0-10-4
 -> 0-10-4 -> 0-10-4 -> stock, then structural suite with coupled tender/rear clear.
@@ -4603,7 +4623,7 @@ all six Erie returns fail; final restoration fails at 18.448 degrees, so the
 manual body-length phase never starts. Manual lockout logs identify the combined
 AssertCommitted dimension guard, including rollback; exact mismatched field and
 Escape causality remain unknown. Evidence preserved in build/claude-review-20261114.
-See [Claude review brief](CLAUDE_REVIEW_BRIEF_2026_11_14.md) for linked evidence,
+See [Claude review brief](docs/history/CLAUDE_REVIEW_BRIEF_2026_11_14.md) for linked evidence,
 source entry points, constraints and the bounded independent-review request.
 
 ## CURRENT — 14 November 2026, 00:17 GMT: simple mass build installed
@@ -4745,7 +4765,7 @@ Build clean; 5,562 matrix, 309 readiness, 495 managed mesh/visibility and 350
 actual-DLL private Unity assertions pass. These are bounded offline checks,
 not full live conversion acceptance. Historical 0-8-0 failed predicate remains
 unknown; persistent refusals will now be specific. Rotation untouched.
-See [CONVERSION_REPAIR_3_0_3.md](CONVERSION_REPAIR_3_0_3.md).
+See [CONVERSION_REPAIR_3_0_3.md](docs/history/CONVERSION_REPAIR_3_0_3.md).
 Staged in release/3.0.3-indev/conversion-repair and Desktop's Staged conversion
 repair subfolder. Installed normalization DLL remains unchanged; no DV testing.
 
@@ -4757,7 +4777,7 @@ readiness predicate; both 4-14-4 cases failed oilcup bearing seating. All six
 return-to-Erie cases pass. finalStockRestored does not compare physical poses;
 root/bogie attitude drift is unmeasured. Body resizing/normalization was not
 exercised by this matrix. Rotation cause remains unconfirmed. See
-[ROTATION_3_0_3_INVESTIGATION.md](ROTATION_3_0_3_INVESTIGATION.md) for preserved
+[ROTATION_3_0_3_INVESTIGATION.md](docs/history/ROTATION_3_0_3_INVESTIGATION.md) for preserved
 evidence, narrow next diagnostics, and limits. Investigation only: the installed
 normalization build below is unchanged. No DV test, rebuild or installation.
 
@@ -4855,7 +4875,7 @@ installation. Older geometry/physics evidence retains its original DLL hashes.
 
 Selected-body3.0.3 checks now also validate quartering, axle/simulation counts,
 steam connections, rear-driver followers and cylinder-cache consistency, reusing
-existing reports. See [STRUCTURAL_3_0_3_REVIEW.md](STRUCTURAL_3_0_3_REVIEW.md).
+existing reports. See [STRUCTURAL_3_0_3_REVIEW.md](docs/history/STRUCTURAL_3_0_3_REVIEW.md).
 4,947 offline validator assertions pass across96 catalogue cases; build has
 zero warnings/errors. This does not establish most/all runtime fault detection.
 Body/physics/oilcup implementation is unchanged; earlier native evidence retains
@@ -5129,7 +5149,7 @@ find 191/163 surface crossing points per side; existing stock-length layouts hav
 none. The first check incorrectly used stock cylinder height. Do not repeat that
 assumption or mistake the per-vertex shape fixture for full assembled clearance.
 
-See [blocker and pending choice](BODY_LENGTH_BLOCKER_0_3_0.md). James has been asked
+See [blocker and pending choice](docs/history/BODY_LENGTH_BLOCKER_0_3_0.md). James has been asked
 whether to retain -1 m and design a reservoir/pipe relocation (recommended), or
 reduce the short preset to retain the mounts. Do not choose either, continue
 geometry work or rebuild until he answers. The other implementation and native
@@ -6468,7 +6488,7 @@ Only after acceptance, ask James for the exact arrangement list and append IDs.
 
 ## 4 November 2026 — whole-version audit of 2.0.9.4 at `7a6aa1d`
 
-Hold new arrangement implementation pending the explosion-renderer and multiplayer corrections in [the audit and next-session brief](VERSION_AUDIT_2_0_9_4.md). The exact Franklin core hash below was verified. The optional bridge compiled against that DLL and API 1.1. The regular managed handshake, authority, settings and independent-drive tests passed. A separate focused probe reproduced an untouched stock host advertising a powered tender to its guest. The audit also traces a guest disconnect on joining an exploded, modified S282 and identifies importer and per-frame costs.
+Hold new arrangement implementation pending the explosion-renderer and multiplayer corrections in [the audit and next-session brief](docs/history/VERSION_AUDIT_2_0_9_4.md). The exact Franklin core hash below was verified. The optional bridge compiled against that DLL and API 1.1. The regular managed handshake, authority, settings and independent-drive tests passed. A separate focused probe reproduced an untouched stock host advertising a powered tender to its guest. The audit also traces a guest disconnect on joining an exploded, modified S282 and identifies importer and per-frame costs.
 
 Installed version verified from the game manifest: 2.0.9.3-beta. The audit changed project documentation only. James owns the gameplay checks, including a two-peer check after the fixes. Historical test receipts below retain their original scope.
 

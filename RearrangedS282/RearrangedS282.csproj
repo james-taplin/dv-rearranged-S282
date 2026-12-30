@@ -12,7 +12,8 @@
     <EnableStructuralDiagnostics Condition="'$(EnableStructuralDiagnostics)' == ''">true</EnableStructuralDiagnostics>
     <DefineConstants Condition="'$(EnableDiagnostics)' == 'true'">$(DefineConstants);B99_DIAGNOSTICS</DefineConstants>
     <DefineConstants Condition="'$(EnableStructuralDiagnostics)' == 'true'">$(DefineConstants);B99_STRUCTURAL_DIAGNOSTICS</DefineConstants>
-    <Stage Condition="'$(Stage)' == ''">1</Stage>
+    <!-- 3 is the released mod. 1 and 2 were B99 porting trials and leave out almost everything. -->
+    <Stage Condition="'$(Stage)' == ''">3</Stage>
     <Version Condition="'$(Stage)' == '3'">3.4.0</Version>
     <AssemblyTitle Condition="'$(Stage)' == '3'">REARRANGED S282 B99 FORK 3.4.0</AssemblyTitle>
     <Product Condition="'$(Stage)' == '3'">REARRANGED S282 B99 FORK 3.4.0</Product>

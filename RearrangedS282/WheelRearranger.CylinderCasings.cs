@@ -254,7 +254,7 @@ namespace RearrangedS282
                 // Native casing frame is the body frame here: cocks, drain pipes and
                 // particle outlets follow the remodelled barrels without normalization.
                 ApplyPrairieFittings(body, Matrix4x4.identity, 1f, 1f);
-                Main.Logger.Log($"{WheelArrangement.WheelArrangementNames[id]} three-cylinder test: outside barrels remodelled to bore x" +
+                Main.Logger.Log($"{WheelArrangement.WheelArrangementNames[id]} three-cylinder conversion: outside barrels remodelled to bore x" +
                     $"{ThreeCylinderCasingShape.BoreScale:F3}; {casingMeshes.Count} casing meshes, {prairieFittingMeshes.Count} cock/pipe meshes and " +
                     $"{prairieEmitterBackups.Count} particle outlets follow; valve chests, steam pipes and stroke unchanged.");
             }
