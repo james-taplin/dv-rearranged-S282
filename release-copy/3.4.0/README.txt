@@ -46,7 +46,7 @@ inside this mod and only the comms radio can make one.
 
 To make one, couple an S282 tender, stop on clear track and step off both
 vehicles, then convert. Water and coal move aboard, up to 12,000 litres and
-3,500 kg, and the tender is left behind with its handbrake on. Refill at
+5,000 kg, and the tender is left behind with its handbrake on. Refill at
 the usual water and coal stations.
 
 Without Custom Car Loader the radio skips the 2-6-4T, and one already in a

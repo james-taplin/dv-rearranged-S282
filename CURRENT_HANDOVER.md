@@ -1,3 +1,19 @@
+## 30 December 2026 - 3.4.0: options, physics and capacity of the 2-6-4 (58) and 2-6-4T (59)
+
+James asked for every UMM option and the driving physics of both layouts to be checked, the tank engine's water and coal rechecked against its deeper tanks and panniers, then 3.4.0 built, committed, pushed to main and installed for testing.
+
+- Options. Both: power boost (conventional), three cylinders, trailing truck removal. 58 also has all tender choices and its random spawn toggle (off by default). The two-axle bogie frame is not listed for either because both already have it. 59 has no tender choice, and is never spawned at random (James: radio only).
+- Fixed: 59 refused trailing truck removal. It now becomes a 2-6-0T; nothing is left floating (rendered).
+- Fixed: 59 weighed 113.5 t dry, with no steel for its tanks, bunker or longer frame. BodyMassFormula.TankStructureKg adds an estimated 7.9 t. Dry 121.4 t, about 135 t with empty tanks, about 152 t full. Its supplies were already weighed by the game.
+- Capacity, measured from the drawn plates: side tanks 6.85 m3, about 5 m3 in the panniers and under the coal. 12,000 L is already all of it, so water is unchanged. Coal space is about 5.9 m3, so coal goes from 3,500 to 5,000 kg. The native S282 boiler draws 4 L from the tank for each litre it injects, so 12,000 L goes quickly (native tender 30,000 L).
+- Physics, both: starting pull about 200 kN (240 boosted), 130 at 30 km/h, 85 at 60 km/h. Dry grip 141 kN on 58; on 59 about 141 with empty tanks and 159 full. Driven axles are rated at 20 t as on every six-coupled layout. 59 exceeds that when full (22.5 t). Six-coupled layouts here can all slip at full regulator.
+- Physics table setup was broken and is repaired: its default capture is now a body-only run with no rows (it crashed); it took grip from liveGripPerAxleN, which held the stock value for every layout; and 56-59 were missing. extract.py now reads either kind of capture, works grip out from slip coefficient and mass, and takes 59 from OptionsProbe (-Layouts). The table assumes an endless boiler.
+- evidence/physics-table/OptionsProbe.cs runs the production option, mass, boiler, boost, cylinder, grip and supply code on the game's S282 and the composed vehicle: 38 checks. For 58 it gives exactly the dry mass, rated mass and slip coefficient of the 3.3.4 in-game capture. It needs the private shell (build/ccl264/options.sh).
+- Multiplayer fixture repaired: it had not compiled since 30498b0e and lacked the shipped build's B99_TURBINE_TRIAL. 219 and 233 pass.
+- Build: Stage 3 build/3.4.0/options, core 01A7D90F, bridge 8DFF8107. Also passed: arrangement fit 59 (two and three cylinders 126, truck removed 128) and 58 (two, three, truck removed), BodyRestore 2,368, JointRestoration, LocoOwnershipLifecycle, BodyRecipes -MassOnly, SpawnOwnership, RadioSettings, RandomLifecycle, CatalogueContinuity, FleetFeatures, AdditionalArrangements, StructuralReadiness, StructuralMatrix, ThreeCylinder, Skin Manager 42.
+- Failing in their own fixtures, not touched: PowerDiagnostics (missing stand-ins), TractiveDiagnostics (missing path).
+- Not seen in game: boosted or truckless running of either layout, slipping, water and coal endurance.
+
 ## 30 December 2026 - 3.4.0 held open: the 2-6-4T takes S282 paints and skins
 
 James asked that the 2-6-4T accept S282 skins, through the game's own repaint and Skin Manager, before the next test install.

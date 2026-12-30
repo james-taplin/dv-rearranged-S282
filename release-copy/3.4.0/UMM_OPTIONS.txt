@@ -33,7 +33,8 @@ the locomotive itself has no driving wheels.
 
 The locomotive trailing-truck option removes the truck on selected layouts
 and changes the driven share of the locomotive's weight. Tender trucks
-retain their own settings.
+retain their own settings. The 2-6-4T Tank Engine has no tender choice: it
+carries its own water and coal.
 
 Cylinders, running gear and oiling
 
@@ -67,7 +68,9 @@ to apply or remove the boost. In multiplayer the host's settings apply.
 
 Saves and random spawns
 
-Random spawning uses the arrangements enabled in your pool. In single player, new spawns apply Short or Venti once the attached tender is ready. A manual radio
+Random spawning uses the arrangements enabled in your pool. The
+2-6-4T Tank Engine is never in it: only the radio makes one. In single
+player, new spawns apply Short or Venti once the attached tender is ready. A manual radio
 selection is saved with the locomotive. Keep the mod enabled when saving a
 world whose converted locomotives you want to retain.
 
@@ -81,7 +84,7 @@ and the settings applied to shared locomotives.
 Three cylinders
 
 Open "Three cylinders - arrangement options" and tick each layout you
-want converted. The 15 layouts are marked 3 in ARRANGEMENTS.txt. Reapply
+want converted. The 16 layouts are marked 3 in ARRANGEMENTS.txt. Reapply
 the current arrangement while stopped with the regulator closed. Untick
 and reapply to go back to two cylinders. The third cylinder sits between
 the frames with its own inside motion and Gresley conjugated valve gear.
@@ -95,7 +98,7 @@ Trailing bogie frame
 
 Open "Four-wheel trailing trucks - bogie frame options" and tick the x-x-4
 layouts (and the 4-4-4-4) that should use the two-axle bogie frame of the
-4-6-6-4 Little Boy.
+4-6-6-4 Little Boy. The 2-6-4 Adriatic and 2-6-4T Tank Engine already have it.
 This changes the frame's look only; axles, wheels and physics are the same.
 It is ignored while that layout's trailing truck is removed. Reapply while
 stopped. All layouts are off by default.

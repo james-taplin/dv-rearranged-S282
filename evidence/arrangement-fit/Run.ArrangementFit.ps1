@@ -1,5 +1,5 @@
 param([Parameter(Mandatory=$true)][string]$Core, [Parameter(Mandatory=$true)][string]$Mod, [int]$Arrangement=58,
-    [switch]$ThreeCylinder, [int]$CrankFrame=0, [string]$Clip='Low', [string]$Label='adriatic',
+    [switch]$ThreeCylinder, [switch]$RemoveTruck, [int]$CrankFrame=0, [string]$Clip='Low', [string]$Label='adriatic',
     [string]$Lms='build/body-length-physical-0.3.0/lms')
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -27,7 +27,7 @@ Copy-Item -LiteralPath (Join-Path $managed 'UnityModManager/0Harmony.dll') -Dest
 @{managed=$managed;lms=$lms}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $bin 'inspect-config.json') -Encoding utf8
 @{core=[IO.Path]::GetFullPath($Core);managed=$managed;lms=$lms;mod=[IO.Path]::GetFullPath($Mod);native=(Join-Path $repo 'build/body-length-real-0.3.0/measurement/native.json')
 materials=(Join-Path $repo 'build/stirling-fit/native-materials');cc='B:/SteamLibrary/steamapps/common/Derail Valley/Mods/DVCarChanger'
-tankDonor=(Join-Path $repo 'build/tank/s060-fit.bin');arrangement=$Arrangement;threeCylinder=[bool]$ThreeCylinder;crankFrame=$CrankFrame;clip=$Clip;animation=(Join-Path $repo 'evidence/pacific-hudson-valve-gear/native-animation.json')}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $bin 'recipe-config.json') -Encoding utf8
+tankDonor=(Join-Path $repo 'build/tank/s060-fit.bin');arrangement=$Arrangement;threeCylinder=[bool]$ThreeCylinder;removeTruck=[bool]$RemoveTruck;crankFrame=$CrankFrame;clip=$Clip;animation=(Join-Path $repo 'evidence/pacific-hudson-valve-gear/native-animation.json')}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $bin 'recipe-config.json') -Encoding utf8
 $run=Join-Path $out ('run-'+[Guid]::NewGuid().ToString('N'))
 & (Join-Path $repo 'Run.NativeRuntimeProbe.ps1') -ProbeDirectory $bin -AssemblyName ArrangementFitProbe.dll -TypeName ArrangementFitProbe -OutputDirectory $run -MaxWorkingSetMB 4096 -TimeoutSeconds 300
 Copy-Item -LiteralPath (Join-Path $run 'native-fit.json'),(Join-Path $run 'result.json') -Destination $out -Force

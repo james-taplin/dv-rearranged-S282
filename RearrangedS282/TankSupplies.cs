@@ -20,7 +20,10 @@ namespace RearrangedS282
     {
         internal const int Id = (int)WheelArrangementType.s264T;
         internal const string Key = "tankSupplies";
-        internal const float WaterCapacity = 12000f, CoalCapacity = 3500f;
+        // Measured from the drawn plates (James, 30 Dec 2026). Water: side tanks 6.85 m3, and 5 m3 in the panniers and
+        // under the coal, whose floor starts at the shovel opening (car y1.79) and slopes up to the back. Coal: 5.9 m3
+        // above that floor, level with the bunker rim, at 850 kg/m3.
+        internal const float WaterCapacity = 12000f, CoalCapacity = 5000f;
         private TrainCar car;
         private string guid;
         private ResourceContainer water, coal;

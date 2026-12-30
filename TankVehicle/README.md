@@ -4,7 +4,7 @@ The Wheel Rearranger offers ID59 in single player once Custom Car Loader is acti
 
 ## Operating the radio
 
-Stop a regular S282 on clear track. Close the regulator, step off the locomotive and tender, free the front and leave the tender coupled with the brake hose connected and its rear clear. Select 2-6-4T Tank Engine. The conversion draws up to 12,000 L of water and 3,500 kg of coal from the tender, sets the tender brake and detaches it. Pull forward first. For a return to tender operation, detach both ends and hoses and step off before changing arrangement. Reconnect a tender manually.
+Stop a regular S282 on clear track. Close the regulator, step off the locomotive and tender, free the front and leave the tender coupled with the brake hose connected and its rear clear. Select 2-6-4T Tank Engine. The conversion draws up to 12,000 L of water and 5,000 kg of coal from the tender, sets the tender brake and detaches it. Pull forward first. For a return to tender operation, detach both ends and hoses and step off before changing arrangement. Reconnect a tender manually.
 
 ## Optional loader
 

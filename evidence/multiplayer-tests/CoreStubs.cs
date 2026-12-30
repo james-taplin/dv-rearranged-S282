@@ -76,6 +76,9 @@ public sealed class CarSpawner
 }
 namespace RearrangedS282
 {
+    // The 2-6-4T is single player only and its exchange is proved in SpawnOwnership: here it is simply absent.
+    internal static class TankVehicle { internal static bool Available=false; }
+    internal static class TankExchange { internal static string Refusal(TrainCar car,int id)=>null; internal static void Request(TrainCar car,int id){} }
     internal static class TenderAvailability { internal const bool Short=true, Venti=true; }
     internal static class S282Target {internal static bool IsCanonical(TrainCar car)=>car!=null&&car.NormalLivery; internal static bool CanModify(TrainCar car)=>IsCanonical(car)&&(!car.uniqueCar||car.Restored);}
     internal static class Main

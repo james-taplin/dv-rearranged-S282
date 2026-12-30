@@ -443,6 +443,8 @@ static class Program
     static void TruckSettingsWithoutFleetReapply()
     {
         cases++;Reset();Check(Core.settings.removedTrailingTruckArrangements.Length==0,"Truck removal option defaults off");
+        foreach(int id in new[]{58,59}){Core.settings.removedTrailingTruckArrangements=new[]{id};Check(Core.settings.RemoveTrailingTruck(id)&&TruckOptions.Wheels(id,true).Last()==0,"Trailing truck removal is kept for layout "+id);}
+        Core.settings.removedTrailingTruckArrangements=Array.Empty<int>();
         Check(typeof(Settings).GetField("scaleCylinderCapacity")==null,"Cylinder sizing option is gone from the settings profile");
         var managed=Car();var untouched=Car();Wheels(managed).TrySwitchStage2(37);Wheels(managed).HasManagedGeometry=true;
         int before=Wheels(managed).Attempts;

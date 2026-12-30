@@ -100,8 +100,8 @@ public static partial class BodyRecipeProbe
         ports["tenderWater.CONSUME_EXT_IN"].Value=5;
         Check(ports["tenderWater.AMOUNT"].Value==8490,"consecutive boiler withdrawals");
         coal.consumeExtIn.ExternalValueUpdate(10);
-        Check(Math.Abs(ports["tenderCoal.NORMALIZED"].Value-3090f/3500f)<.0001f,"coal meter");
-        coal.refillExtIn.ExternalValueUpdate(500);
+        Check(Math.Abs(ports["tenderCoal.NORMALIZED"].Value-3090f/5000f)<.0001f,"coal meter");
+        coal.refillExtIn.ExternalValueUpdate(2500);
         water.refillExtIn.ExternalValueUpdate(4000);
         var saved=new JObject();Invoke("Save",saved);
         Invoke("Load",saved["tankSupplies"]);
@@ -239,7 +239,7 @@ public static partial class BodyRecipeProbe
         var harmony=new Harmony("s282.tank.fixture");
 
         // A save resumed with the tender coupled: DV couples first, the tanks are filled in afterwards.
-        void Resume(){Invoke("ResetCar");Couple();Invoke("Load",new JObject{["water"]=9000f,["coal"]=3000f,["waterStart"]=12000f,["coalStart"]=3500f});Invoke("Activate",new object[]{null});}
+        void Resume(){Invoke("ResetCar");Couple();Invoke("Load",new JObject{["water"]=9000f,["coal"]=3000f,["waterStart"]=12000f,["coalStart"]=5000f});Invoke("Activate",new object[]{null});}
         Resume();Uncouple();
         Check(ports[water].Value==0f,"control: without the guard, uncoupling the tender empties the boiler's supply reading");
         bool threw=false;try{tenderWater.refillExtIn.ExternalValueUpdate(1f);}catch(NullReferenceException){threw=true;}
@@ -248,7 +248,7 @@ public static partial class BodyRecipeProbe
         tenderWater.refillExtIn.Value=0f;tenderWater.consumeExtIn.Value=0f;tenderWater.amountReadOut.Value=25000f;
         harmony.CreateClassProcessor(T("TankLinks").GetNestedType("Supplies",F)).Patch();
         Resume();
-        Check(ports[water].Value==9000f&&Math.Abs(ports["tenderCoal.NORMALIZED"].Value-3000f/3500f)<.0001f,"resumed with the tender coupled, the gauges read the tanks");
+        Check(ports[water].Value==9000f&&Math.Abs(ports["tenderCoal.NORMALIZED"].Value-3000f/5000f)<.0001f,"resumed with the tender coupled, the gauges read the tanks");
         ports[draw].Value=50f;
         Check(ports[water].Value==8950f&&tenderWater.amountReadOut.Value==25000f,"the boiler draws once, from the tanks only: "+ports[water].Value+" "+tenderWater.amountReadOut.Value);
         Uncouple();
@@ -274,7 +274,7 @@ public static partial class BodyRecipeProbe
         Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(engineBill,ResourceType.Water)==0f,"before the transfer only the tender's own use is owed");
         // The transfer itself, as Activate makes it.
         var fees=Get(stores,"fees");
-        foreach(var pair in new[]{new{to=(ResourceContainer)Get(stores,"water"),from=tenderWater,m=12000f},new{to=(ResourceContainer)Get(stores,"coal"),from=tenderCoal,m=3500f}})
+        foreach(var pair in new[]{new{to=(ResourceContainer)Get(stores,"water"),from=tenderWater,m=12000f},new{to=(ResourceContainer)Get(stores,"coal"),from=tenderCoal,m=5000f}})
         {pair.from.consumeExtIn.ExternalValueUpdate(pair.m);pair.to.refillExtIn.ExternalValueUpdate(pair.m);T("TankFees").GetMethod("Moved",F).Invoke(fees,new object[]{tender,pair.to,pair.m});}
         Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(tenderBill,ResourceType.Coal)==1000f&&Owed(engineBill,ResourceType.Water)==0f&&Owed(engineBill,ResourceType.Coal)==0f,"moving supplies aboard bills nobody: "+Owed(tenderBill,ResourceType.Water)+" "+Owed(tenderBill,ResourceType.Coal)+" "+Owed(engineBill,ResourceType.Water)+" "+Owed(engineBill,ResourceType.Coal)+" tender "+tenderWater.amountReadOut.Value+" "+tenderCoal.amountReadOut.Value+" bills "+string.Join(",",tenderBill.GetTrackedDebts().Concat(engineBill.GetTrackedDebts()).Select(d=>d.Type+":"+d.StartValue+">"+d.EndValue)));
         Invoke("Activate",new object[]{null});ports[draw].Value=700f;((ResourceContainer)Get(stores,"coal")).consumeExtIn.ExternalValueUpdate(40f);
@@ -746,6 +746,8 @@ public static partial class BodyRecipeProbe
         options = T("WheelRearranger").GetProperty("ArrangementSettings", F).GetValue(runner);
         Check(options != null, "Default arrangement settings exist");
         if (three) Set(options, "threeCylinderArrangements", new[] { id });
+        bool noTruck = (bool?)config["removeTruck"] == true;
+        if (noTruck) { Set(options, "removedTrailingTruckArrangements", new[] { id }); Check((bool)options.GetType().GetMethod("RemoveTrailingTruck", F).Invoke(options, new object[] { id }), "the trailing truck option is offered"); }
         foreach (string step in new[] { "SetupBody", "SetupLubrication", "SetupAir", "SetupFrontBogie", "SetupRearBogie", "SetupDrivers", "CacheDriverLayouts",
             "CacheDrivenSprings", "CacheConnectingRodSpacing", "CacheOilCupMounts", "CacheCylinderCasings", "CacheSteamConnections",
             "SetupPacificHudsonValveGear", "SetupArticulatedGeometry" }) Do(runner, step);
@@ -778,6 +780,13 @@ public static partial class BodyRecipeProbe
         Do(runner, "AlignAdditionalPoweredAxles", id);
         Do(runner, "ApplyCylinderCasings", id);
         Do(runner, "ApplyFranklinDriverPins", id);
+        if (noTruck)
+        {
+            Set(runner, "trailingTruckRemoved", true); Do(runner, "RemoveSelectedTrailingTruck");
+            int left = car.Bogies.Sum(b => { var root = b.transform.Find("bogie_car"); return Enumerable.Range(0, root.childCount).Count(i => root.GetChild(i).name.StartsWith("[axle]") && root.GetChild(i).gameObject.activeInHierarchy); });
+            var wheels = (int[])T("WheelRearranger").GetMethod("EffectiveLocomotiveWheels", F).Invoke(runner, new object[] { id });
+            Check(wheels.Last() == 0 && left == wheels.Sum() / 2, "with the truck removed the physical axles match: " + left);
+        }
         Do(runner, "ApplySteamConnections", id);
         if (body != null) Do(runner, "FinishBodyFittings", body, layout);
 
@@ -800,7 +809,7 @@ public static partial class BodyRecipeProbe
         if(id==59){Mark("tank motion");var turn=JObject.Parse(File.ReadAllText((string)config["animation"]));motion=TankMotion(car,turn);Pose(car,turn,(string)config["clip"],Math.Max(frame,0));}
         ExportFit(car, Path.Combine(Path.GetDirectoryName(output), "native-fit.json"));
         File.WriteAllText(output, new JObject { ["passed"] = true, ["tankMotion"] = motion, ["arrangement"] = id, ["threeCylinder"] = three, ["checks"] = checks, ["crankFrame"] = frame,
-            ["driverRadius"] = (float)Get(car.SimController.drivingForce, "wheelRadius"),
+            ["driverRadius"] = (float)Get(car.SimController.drivingForce, "wheelRadius"), ["workingBoreScales"] = new JArray(((System.Collections.IDictionary)Get(runner, "workingBoreScales")).Values.Cast<object>().Select(v => (float)v)),
             ["scope"] = "Production geometry methods on the exact native mesh hierarchy; inert simulation. Not gameplay.", ["parts"] = Parts(car) }.ToString());
     }
 }
