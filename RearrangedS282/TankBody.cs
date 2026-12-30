@@ -172,7 +172,7 @@ namespace RearrangedS282
         // One riveted sheet between each pair of joints, its rivet rows on the joints and the top edge.
         private static Vector2 SideUV(Vector3 p,Vector3 n,Vector3 centre)
         {
-            float across=Mathf.InverseLerp(TankShape.Inside,TankShape.Outside,Mathf.Abs(p.x)),high=Mathf.InverseLerp(1.245f,2.81f,p.y);
+            float across=Mathf.InverseLerp(TankShape.BoilerEdge,TankShape.Outside,Mathf.Abs(p.x)),high=Mathf.InverseLerp(1.245f,2.81f,p.y);
             if(Mathf.Abs(n.z)>.5f)return SheetUV(across,high);
             float from=TankShape.Rear,to=TankShape.Front;
             foreach(float z in TankShape.Seams)if(z<centre.z)from=z;else{to=z;break;}
@@ -332,10 +332,15 @@ namespace RearrangedS282
             var p=stems.vertices;
             Filter(stems,(a,b,c)=>p[a].z<0&&p[b].z<0&&p[c].z<0);
             Part("Rear buffer stems",stems,src.GetComponent<Renderer>().sharedMaterial);
-            foreach(string name in new[]{"Buffer_RL","Buffer_RR","HookPlate_R"})Copy(Find(donor,name));
+            Copy(Find(donor,"HookPlate_R"));
+            // Only the transient S282 before the exchange needs stand-in buffers.
+            if(!TankVehicle.Is(train))
+                foreach(string name in new[]{"Buffer_RL","Buffer_RR"})Copy(Find(donor,name));
             foreach(string side in new[]{"L","R"})
             {
-                var hatch=external.Find("Interactables/WaterHatch"+side+"/C_WaterHatch"+side+"/model");
+                // Both lids use the same donor. The right prefab carries a mirror
+                // higher in the hierarchy that copying the model alone would lose.
+                var hatch=external.Find("Interactables/WaterHatchL/C_WaterHatchL/model");
                 var mesh=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(hatch.GetComponent<MeshFilter>().sharedMesh)));
                 mesh.uv=S282Atlas.Steel(mesh.vertices,Vector3.up);
                 mesh.RecalculateTangents();
@@ -344,8 +349,12 @@ namespace RearrangedS282
                 float sign=side=="L"?-1:1;
                 const float filler=4.992f;
                 float top=TankShape.Height(TankShape.Top,filler+.75f)+.014f;
-                lid.localPosition=new Vector3(sign*1.035f,top+.009f,filler);
-                lid.localRotation=Quaternion.Euler(1.2f,0,0)*hatch.parent.localRotation*hatch.localRotation;
+                var slope=TankShape.Top[2]-TankShape.Top[1];
+                var pitch=Quaternion.Euler(-Mathf.Atan2(slope.y,slope.x)*Mathf.Rad2Deg,0,0);
+                var turn=Quaternion.Euler(0,side=="L"?0:180,0)*hatch.parent.localRotation*hatch.localRotation;
+                var centre=turn*Vector3.Scale(mesh.bounds.center,lid.localScale);
+                lid.localPosition=new Vector3(sign*1.2f,top+.009f,filler)-pitch*new Vector3(centre.x,0,centre.z);
+                lid.localRotation=pitch*turn;
                 Target(external,"WaterRefillTarget"+side,new Vector3(sign*1.2f,top+.05f,filler),new Vector3(.5f,.13f,.8f));
             }
             Target(external,"CoalRefillTarget",new Vector3(0,3.56f,-3.24f),new Vector3(2.35f,.22f,1.78f));

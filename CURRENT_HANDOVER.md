@@ -1,3 +1,14 @@
+## 30 December 2026 - 3.3.4 rear coupler, local build
+
+The S282A tender socket has no rear BuffersAndChainRig. TankVehicle now mounts the S060 rear rig at the existing rear anchor before native setup, with its own buffer heads. The scanner follows the anchor. BodyLengthPhysical moves the detached chain and hoses. The separate native snap follows anchor changes unless a ZCouplers follower owns it.
+Stage 3 build/ccl264/rear/RearrangedS282.dll (FE11B17D) includes the pending tank tops, front returns and hatch corrections. No install or push. Earlier tank fit ZIP lacks this coupler change.
+Private prefab check build/ccl264/runs/rear4 passed. It mimics nearest-anchor selection on inactive prefabs, invokes native VisualCouplerInit.Init and TrainBufferController.Awake, then moves the mounts out/back/out and calls the production snap update. Relative snap drift below 1 mm. Check actual rear chaining, brake hose, buffer compression and reload in game. ZCouplers not exercised.
+
+## 30 December 2026 - 3.3.4 open, tank fit in progress
+
+Built 3f80fa59 in build/ccl264/3f80fa59 with a clean Creator export, SH282 verified. Separate working build and tester in build/ccl264/tops-front include that bundle and the tank corrections. Neither installed or pushed.
+Top sheets and their colliders extend to absolute x .80 and return down the front 40 mm to y 2.40. Both hatches use the left donor with opposite turns and centres at x +/-1.20, z 5.742. Previous offline hatch exports already looked symmetric despite the right-hand offset in game, so verify in game. Arrangement fit tops-front2 and tops-front3 each passed 125 checks. build/ccl264/check-top.py measured at least 16 mm overlap at 636 stations per side and checked both front returns.
+
 ## 30 December 2026 - tank licence correction, local only
 
 Native LocoS282A livery 297027 references GeneralLicenseType_SH282 (296943). Use SH282 in the CCL pack. S282 failed at import, although TankVehicle.Compose later copies native.requiredLicense. Career enforcement unverified.

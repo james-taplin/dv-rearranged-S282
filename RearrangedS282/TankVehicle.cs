@@ -113,6 +113,7 @@ namespace RearrangedS282
             var external = Clone(native.externalInteractablesPrefab, Id + "_ExternalInteractables");
             var brokenExternal = Clone(native.explodedExternalInteractablesPrefab, Id + "Exploded_ExternalInteractables");
 
+            RearCoupler(car.transform, donor.prefab.transform);
             Front(car.transform, donor.prefab.transform, donor.interiorPrefab.transform);
             Simulation(car.transform, donor.prefab.transform);
             foreach (var cab in new[] { interior, broken }) if (cab) Cab(cab.transform, donor.interiorPrefab.transform);
@@ -141,6 +142,34 @@ namespace RearrangedS282
         private static T Need<T>(Transform root, string path) where T : Component =>
             Need(root, path).GetComponent<T>() ?? throw new InvalidOperationException(root.name + "/" + path + " has no " + typeof(T).Name + ".");
         private static T[] With<T>(T[] list, params T[] more) => (list ?? Array.Empty<T>()).Concat(more).ToArray();
+
+        // The S282 tender connection has a physical anchor but no rear visual rig.
+        // SetupCouplers assigns the nearest rig and reparents its chain and hoses
+        // to the interior. BodyLengthPhysical moves those two detached mounts.
+        // Keep the scanner and compressible buffers on the moving anchor itself.
+        private static void RearCoupler(Transform car, Transform donor)
+        {
+            var anchor = Need(car, "[coupler rear]");
+            var source = Need(donor, "[coupler rear]");
+            var rig = Need(donor, "[buffers]").GetComponentsInChildren<VisualCouplerInit>(true)
+                .Single(v => donor.InverseTransformPoint(v.transform.position).z < 0f);
+
+            T Mount<T>(T part) where T : Component
+            {
+                var copy = Object.Instantiate(part, anchor, false);
+                copy.name = part.name;
+                copy.transform.localPosition = source.InverseTransformPoint(part.transform.position);
+                copy.transform.localRotation = Quaternion.Inverse(source.rotation) * part.transform.rotation;
+                return copy;
+            }
+
+            var buffers = rig.GetComponent<TrainBufferController>();
+            var fitted = Mount(rig).GetComponent<TrainBufferController>();
+            // The models are siblings of the donor rig. Rebind both before Awake
+            // parents them to the compression anchors, leaving the S060 untouched.
+            fitted.bufferModelLeft = Mount(buffers.bufferModelLeft);
+            fitted.bufferModelRight = Mount(buffers.bufferModelRight);
+        }
 
         // Glass, frames, wipers and their sound, at the place arrangement 59 gives the cab.
         private static void Front(Transform car, Transform donor, Transform donorCab)

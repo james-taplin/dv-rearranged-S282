@@ -607,9 +607,10 @@ public static partial class BodyRecipeProbe
         // How far inside a tank (car metres, height only) a point is; below zero is clear.
         float Depth(Vector3 p)
         {
-            float x=Mathf.Abs(p.x);if(x<.975f-margin||x>1.49f+margin||p.z<.542f-margin||p.z>6.89f+margin)return -9f;
+            float x=Mathf.Abs(p.x);if(x<.80f-margin||x>1.49f+margin||p.z<.542f-margin||p.z>6.89f+margin)return -9f;
             int i=Mathf.Clamp((int)((p.z-.542f)/.01f),0,634);float low=floor[i];
             if(x<1.22f-margin)low=p.z>5.27f+margin?2.40f:Mathf.Min(p.z>2.5f&&p.z<5.032f?1.764f:low,1.856f);
+            if(x<.975f-margin)low=p.z>=6.85f-margin?2.40f:roof[i]-.035f;
             return Mathf.Min(p.y-low,roof[i]-p.y);
         }
         var moving=car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.GetComponent<Renderer>()?.enabled==true&&f.sharedMesh!=null&&f.sharedMesh.isReadable&&

@@ -27,6 +27,11 @@ namespace RearrangedS282
 
             var snap = coupler.visualCoupler?.couplerSnapPoint;
             if (snap == null) return;
+            // VisualCouplerInit detaches the tank's item snap from the chain.
+            // A live ZCouplers follower owns its own offset (handled below).
+            if (!coupler.isFrontCoupler && coupler.visualCoupler.transform.parent == coupler.transform &&
+                snap.transform.parent == interior && snap.GetComponent("GadgetAnchorFollower") == null)
+                snap.transform.position += shift;
             try
             {
                 if (followerType == null)

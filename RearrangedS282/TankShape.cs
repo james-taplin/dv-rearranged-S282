@@ -11,6 +11,7 @@ namespace RearrangedS282
     internal static class TankShape
     {
         internal const float Rear = .542f, Front = 6.89f, Outside = 1.49f, Leg = 1.22f, Inside = .975f, Face = 1.503f;
+        internal const float BoilerEdge = .80f, Lip = .035f, FrontReturn = Front - .04f;
         private const float InnerEnd = 5.27f, InnerFloor = 2.40f, Rods = 1.764f;
         internal static readonly Vector2[] Bottom =
         {
@@ -91,6 +92,15 @@ namespace RearrangedS282
 
         internal static void Body(Sheet sheet, float s)
         {
+            // The boiler skin lies at |x| .815 to .844 along this slope. Seat the
+            // top sheet into it without widening the lower walls into the motion.
+            // Turn the last 40 mm down to meet the front face above the gear.
+            var underside = new[] {
+                Top[0] - Vector2.up * Lip, Top[1] - Vector2.up * Lip,
+                new Vector2(FrontReturn, Height(Top, FrontReturn) - Lip),
+                new Vector2(FrontReturn, InnerFloor), new Vector2(Front, InnerFloor)
+            };
+            Prism(sheet, s, BoilerEdge, Inside, underside, Top, Seams);
             Prism(sheet, s, Leg, Outside, Bottom, Top, Seams);
             var deep = Bottom.Take(3).Concat(new[] { new Vector2(5.032f, Rods), new Vector2(InnerEnd, Height(Bottom, InnerEnd)) }).ToArray();
             Prism(sheet, s, Inside, Leg, deep, Top, Seams);
