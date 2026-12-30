@@ -171,6 +171,11 @@ namespace RearrangedS282
                 // Latch stop overlaps the shut leaf by 25 mm. Keep its inner face
                 // 3 mm outside the raised cross rail so the door swings in freely.
                 P(1.481f,1.495f,1.432f,3.27f,TankDoors.Panel.Front-.025f,-1.65f);
+                // Head, sill and hinge stops close the leaf's other three edges the same way:
+                // outside it, 3 mm clear, short of the hinge straps.
+                P(1.466f,1.494f,3.237f,3.275f,-2.255f,-1.65f);
+                P(1.466f,1.494f,1.405f,1.464f,-2.255f,-1.65f);
+                P(1.466f,1.494f,1.43f,3.272f,-2.255f,-2.236f);
                 P(1.3f,1.498f,1.174f,1.281f,-2.32f,-1.61f);
                 P(1.4f,1.497f,3.27f,3.36f,-2.31f,-1.61f);
                 P(1.03f,1.445f,1.255f,3.36f,-2.324f,-2.25f);

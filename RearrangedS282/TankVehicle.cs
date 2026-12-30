@@ -16,6 +16,7 @@ using DV.ThingTypes;
 using HarmonyLib;
 using LocoSim.Definitions;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityModManagerNet;
 using Object = UnityEngine.Object;
 
@@ -228,11 +229,19 @@ namespace RearrangedS282
             windows.SetParent(near, false);
             var controller = wipers.GetComponent<WiperController>();
             controller.wiperDrivers = new WiperDriver[] { Need<WiperDriver>(wipers, "WiperDriver_FR") };
+            // Inside the cab the rain glass must draw after DV's second grab pass (order 9), or it samples its own
+            // last frame and smears. The S060 raises its glass group for that; the S282 has no such group to raise.
+            var panes = new GameObject("windows") { layer = front.gameObject.layer }.transform;
+            panes.SetParent(front, false);
+            var raised = donor.GetComponent<CabinRenderOrdering>().ordering.First(o => o.group == Need<SortingGroup>(donor, "LocoS060_Body/windows"));
+            raised.group = panes.gameObject.AddComponent<SortingGroup>();
+            raised.SetState(false);
+            car.GetComponent<CabinRenderOrdering>().ordering.Add(raised);
             var glass = new List<Renderer>();
             foreach (string side in new[] { "FL", "FR" })
             {
                 Settle(Need(wipers, "WiperDriver_" + side), TankWindow.Size);
-                var pane = Object.Instantiate(Need(donor, "LocoS060_Body/windows/s060_cab_window_" + side).gameObject, front, false);
+                var pane = Object.Instantiate(Need(donor, "LocoS060_Body/windows/s060_cab_window_" + side).gameObject, panes, false);
                 pane.name = "264T cab window " + side;
                 // The pane's mesh is in the S060's car space, so its own origin carries the move.
                 pane.transform.localScale = Vector3.one * TankWindow.Size;

@@ -66,6 +66,7 @@ public static partial class BodyRecipeProbe
             else obj.AddComponent<LocoResourceReceiver>();
         }
         Do(runner,"FitTankBody",donor,donor);
+        WindowsOpen(car);
         Check(Math.Abs(car.RearCouplerAnchor.localPosition.z+3.82f)<.001f,"264T rear anchor");
         Check(car.GetComponentsInChildren<LocoResourceReceiver>(true).Length>=3,"264T refill targets");
         var sim=car.SimController;
@@ -302,9 +303,28 @@ public static partial class BodyRecipeProbe
         Uncouple();ports[draw].Value=0f;Set(body,"applied",applied);Invoke("Activate",new object[]{null});
         rear.coupledTo=null;
     }
+    // No cab sheet may cross either square window, from its sill to its head.
+    static void WindowsOpen(TrainCar car)
+    {
+        int sheets=0,crossed=0;var where=new List<string>();
+        foreach(var f in car.GetComponentsInChildren<MeshFilter>(true).Where(x=>x.sharedMesh&&x.name.StartsWith("s282a_cab")&&x.GetComponent<MeshRenderer>()?.enabled==true))
+        {
+            sheets++;var m=f.sharedMesh;var M=car.transform.worldToLocalMatrix*f.transform.localToWorldMatrix;var v=m.vertices.Select(M.MultiplyPoint3x4).ToArray();var t=m.triangles;
+            for(int i=0;i<t.Length;i+=3)
+            {
+                Vector3 a=v[t[i]],b=v[t[i+1]],c=v[t[i+2]];if(Mathf.Min(a.z,b.z,c.z)<.35f||Mathf.Max(a.z,b.z,c.z)>.65f)continue;
+                foreach(float x in new[]{-1.24f,-1.075f,-.92f,.92f,1.075f,1.24f})foreach(float y in new[]{2.90f,3.10f,3.32f})
+                {
+                    float S(Vector3 p,Vector3 q)=>(q.x-p.x)*(y-p.y)-(q.y-p.y)*(x-p.x);float u=S(a,b),w=S(b,c),k=S(c,a);
+                    if(u>0&&w>0&&k>0||u<0&&w<0&&k<0){crossed++;where.Add(f.name+" "+x+","+y);}
+                }
+            }
+        }
+        Check(sheets>0&&crossed==0,"the square cab windows are open: "+sheets+" sheets, crossed at "+string.Join("; ",where));
+    }
     static void TankBrake(TrainCar car,Transform donor)
     {
-        Type brake=T("TankHandbrake");
+        Type brake=T("TankHandbrake");car.carLivery.id="LocoS282A";
         var type=ScriptableObject.CreateInstance<TrainCarType_v2>();type.brakes=new TrainCarType_v2.BrakesSetup();type.brakes.hasHandbrake=false;car.carLivery.parentType=type;
         car.brakeSystem=car.brakeSystem??car.gameObject.AddComponent<BrakeSystem>();car.brakeSystem.hasHandbrake=false;
         brake.GetMethod("Register",F).Invoke(null,new object[]{new Harmony("s282.tank.handbrake.fixture")});
@@ -737,6 +757,8 @@ public static partial class BodyRecipeProbe
             Call("BodyLengthRestoration", "RestoreEarly", car, recipe); yield return null;
             layout = Get(recipe, "Layout"); body = Call("BodyLengthPresentation", "Begin", car, layout);
         }
+        // In game arrangement 59 is only ever fitted to its own vehicle, whose cab front takes the S060 windows.
+        if(id==59)car.carLivery.id="RearrangedS282_TankEngine";
         Do(runner, "PrepareThreeCylinder", id);
         Do(runner, "ApplyLegacyGeometry", id);
         float radius = (float)Get(car.SimController.drivingForce, "wheelRadius");

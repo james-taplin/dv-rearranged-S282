@@ -1,3 +1,12 @@
+## 30 December 2026 - 3.4.0 held open: window glass, cab door edges (committed locally, not installed)
+
+James's requests after 3.4.0 was installed: smearing on the square windows as on the Fell and Class 150, the gap above the cab doors, and pictures of the windows, wipers and lever. 3.4.0 stays open for more commits. The installed build is still d340e459's.
+
+- Glass: inside a cab DV's rain glass must draw after the second grab pass (order 9). The S060 raises its "windows" SortingGroup from 0 to 10 through CabinRenderOrdering. TankVehicle.Front copied the panes but not the group, and the S282's own ordering list is empty, so the glass sampled its last frame. The panes now sit in their own group and the donor's 0 -> 10 entry is added to the vehicle's native CabinRenderOrdering. No patch needed: the prefab is composed after CCL's import, so CCL cannot empty the list. A private prefab dump confirms the entry. The smearing itself has not been reproduced or seen fixed: the private render of the pane came out black either way.
+- Doors: besides the 8 mm at the head, 8 mm at the sill and 10 mm at the hinge were open too. Three stops outside the leaf now close them. build/ccl264/door-gap.py: rays getting through per edge fell from 46-108 of 2,400 to 0 on all edges, both sides.
+- Fixture: arrangement-fit dressed a plain S282, so its cab front kept the old arched openings. All fit runs and renders since 30498b0e showed that, not the vehicle. It now wears the tank livery like the game and checks that both square windows are open (126 checks).
+- Stage 3 build build/3.4.0/glass, core 367F2246, not installed. Passed: arrangement fit ID59 126 in each cylinder mode and ID58, BodyRestore 2,368, LocoOwnershipLifecycle, JointRestoration, SpawnOwnership, RadioSettings, CatalogueContinuity, StructuralReadiness, StructuralMatrix, AdditionalArrangements. Both door leaves clear the new stops over the full 85 degree swing. James to check in game: no smearing from inside the cab in rain and dry, door edges, doors still opening freely.
+
 ## 30 December 2026 - 3.4.0: review of the 2-6-4T vehicle work, version bump, local test install
 
 James asked for a review of 30498b0e..f6ebca3d, then a bump to 3.4.0 and an install for testing if it held up. It did. No code change from f6ebca3d, only the version. 3.4.0 replaces the unreleased 3.3.4. release-copy/3.4.0 is new. Validate.PackageLayout.py now also expects assets/TankEngine/ccl_bundle.
