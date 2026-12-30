@@ -1,4 +1,4 @@
-## 30 December 2026 - 3.4.0: fixes from the full code review (committed locally, installed for James's test)
+## 30 December 2026 - 3.4.0: fixes from the full code review (committed; pushed to james/main; installed; tester ZIP only; not published)
 
 James asked for a review of the 3.4.0 source and both DLLs, then for everything it found to be fixed. The version stays 3.4.0.
 
@@ -16,7 +16,9 @@ James asked for a review of the 3.4.0 source and both DLLs, then for everything 
 - Passed on core 8403BDDA, which differs only in message text in eight methods: BodyRecipes -TransitionsOnly 6,330, -LegacyWalkableOnly 45,830, -TenderOnly 5,337, -MassOnly 5,089, -LongMapOnly 119.
 - Not rerun: the arrangement fit and options probes for 58 and 59 and the Skin Manager check. The code they exercise did not change.
 - Not seen in game: any of it. The add-on failure was tested against a stand-in for DV Multiplayer, not a real session.
-- Installed for James's test on 30 December 16:01 with the game closed and verified: both DLLs and CHANGELOG.txt. The other 176 files, including Settings.xml, are unchanged. No backup, at James's request; the build it replaced is build/3.4.0/water (core D472BCA5). Not pushed, packaged or published.
+- Installed for James's test on 30 December 16:01 with the game closed and verified: both DLLs and CHANGELOG.txt. The other 176 files, including Settings.xml, are unchanged. No backup, at James's request; the build it replaced is build/3.4.0/water (core D472BCA5).
+- Pushed to james/main on 30 December at James's request. repository.json still lists 3.3.3, so mod managers are not offered 3.4.0. No tag, release or Nexus upload.
+- Tester ZIP 7D28D2D6: rearranged-s282-multiplayer/release/3.4.0-test, 38 entries, every one identical to the install, no readmes, licence files kept (build/3.4.0/tester.py). Validate.PackageLayout.py passes clean, over itself and over 3.3.0, 3.3.3 and both 3.3.4 tester ZIPs. Not the release package.
 - Test in game: swap an S282 to the 2-6-4T and back, save and reload, then drive a compound, an articulated and the Turbine under power.
 
 ## 30 December 2026 - 3.4.0: half the water use on the 2-6-4T and the compounds
