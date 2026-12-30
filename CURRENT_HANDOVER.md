@@ -1,4 +1,4 @@
-## 30 December 2026 - 3.4.0: fixes from the full code review (committed locally, not installed)
+## 30 December 2026 - 3.4.0: fixes from the full code review (committed locally, installed for James's test)
 
 James asked for a review of the 3.4.0 source and both DLLs, then for everything it found to be fixed. The version stays 3.4.0.
 
@@ -11,12 +11,13 @@ James asked for a review of the 3.4.0 source and both DLLs, then for everything 
 - Unused code removed: the OBJ importer's material and texture loaders, its material overloads, WriteStructuralCsv and six uncalled members. The rod-recipe guard was reviewed and its value updated: every other guarded fragment is token-identical.
 - Folder: 52 old notes that no script names moved to docs/history with their links corrected; the 17 tracked .blend1 backups are untracked but still on disk. The project now builds Stage 3 when no stage is given (it was Stage 1).
 - VALIDATION.md lists which offline suites count and which are retired. Repaired: BigEndOiling, BigEndOilingOwnership, DeltaCompatibility, EriePresentation, LocoOwnershipLogicInit, LubricationPolish, ObjMesh, ReviewRepairs, StepClearance, TenderSourceLifecycle, TractiveDiagnostics.
-- Build: Stage 3, 0 warnings, core 2A0DD472, bridge 8F41667B. No broken references in either DLL.
+- Build: Stage 3, 0 warnings, core 8F41667B, bridge 2A0DD472 (the message of commit cba7670a has these two swapped). No broken references in either DLL.
 - Passed on that core: all 56 quick suites in VALIDATION.md, StepClearance (5.6 to 6.0 cm on ten layouts), AirLines 1,610, Multiplayer 219 and 249, BodyRestore 2,417, LocoOwnershipLifecycle 1,159, MultiplayerPhysical 103, BodyDimensions 221, BodyRecipes 926,831, DynamoJoint, JointRestoration, LmsStaticGeometry and NativeSlipWorld.
 - Passed on core 8403BDDA, which differs only in message text in eight methods: BodyRecipes -TransitionsOnly 6,330, -LegacyWalkableOnly 45,830, -TenderOnly 5,337, -MassOnly 5,089, -LongMapOnly 119.
 - Not rerun: the arrangement fit and options probes for 58 and 59 and the Skin Manager check. The code they exercise did not change.
 - Not seen in game: any of it. The add-on failure was tested against a stand-in for DV Multiplayer, not a real session.
-- Not pushed, packaged, installed or published. James's install is still the water build (core D472BCA5).
+- Installed for James's test on 30 December 16:01 with the game closed and verified: both DLLs and CHANGELOG.txt. The other 176 files, including Settings.xml, are unchanged. No backup, at James's request; the build it replaced is build/3.4.0/water (core D472BCA5). Not pushed, packaged or published.
+- Test in game: swap an S282 to the 2-6-4T and back, save and reload, then drive a compound, an articulated and the Turbine under power.
 
 ## 30 December 2026 - 3.4.0: half the water use on the 2-6-4T and the compounds
 
