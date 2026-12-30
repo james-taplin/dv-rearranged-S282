@@ -389,6 +389,8 @@ namespace RearrangedS282
                 // Host-owned per-car profile in multiplayer. A failed boost never blocks the conversion.
                 try { PowerBoost.Set(loco, PowerBoost.Wanted(id, ArrangementSettings)); }
                 catch (Exception ex) { Main.Logger.LogException("Power boost could not be applied; native boiler kept", ex); }
+                try { BoilerWaterUse.Set(loco, BoilerWaterUse.Wanted(id)); }
+                catch (Exception ex) { Main.Logger.LogException("Boiler water use could not be changed; native use kept", ex); }
                 RefreshCompoundGauges();
                 ConfigureIndependentDrive(quarteringCycle);
                 UpdateExternalControlPositions();
@@ -454,6 +456,8 @@ namespace RearrangedS282
                         catch (Exception tank) { Main.Logger.LogException("Tank supply release failed", tank); }
                         try { PowerBoost.Set(loco, false); }
                         catch (Exception boost) { Main.Logger.LogException("Power boost restoration failed", boost); }
+                        try { BoilerWaterUse.Set(loco, false); }
+                        catch (Exception water) { Main.Logger.LogException("Boiler water use restoration failed", water); }
 #if B99_TURBINE_TRIAL
                         if (switchingFrom == WheelArrangementType.s686Turbine || id == (int)WheelArrangementType.s686Turbine)
                         {

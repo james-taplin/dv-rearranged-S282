@@ -75,6 +75,7 @@ namespace RearrangedS282 {
     internal static class BodyLengthCab {internal static void Register(HarmonyLib.Harmony h){}}
     internal static class TenderPaint {internal static void Register(HarmonyLib.Harmony h){}}
     internal static class PowerBoost { internal static bool ResetForPool(TrainCar car)=>true; }
+    internal static class BoilerWaterUse { internal static bool ResetForPool(TrainCar car)=>true; }
     internal static class BodyBoilerPhysics {internal const string SaveMember="bodyBoiler";internal static bool FailSave;internal static bool ResetForPool(TrainCar c)=>true;internal static void RestoreBeforeNative(TrainCar c,Newtonsoft.Json.Linq.JObject p){}
         // FailSave stands in for an identity refusal after the body recipe was already written.
         internal static Newtonsoft.Json.Linq.JToken Save(TrainCar c,Newtonsoft.Json.Linq.JToken p){if(!FailSave)return p;p[BodyLengthRecipe.SaveMember]=new Newtonsoft.Json.Linq.JObject();throw new InvalidOperationException("Boiler and saved arrangement identities disagree.");}}

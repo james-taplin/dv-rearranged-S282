@@ -49,6 +49,9 @@ vehicles, then convert. Water and coal move aboard, up to 12,000 litres and
 5,000 kg, and the tender is left behind with its handbrake on. Refill at
 the usual water and coal stations.
 
+The 2-6-4T and all compound articulateds use half as much water from their
+tanks or tender as other S282 layouts.
+
 Without Custom Car Loader the radio skips the 2-6-4T, and one already in a
 save loads as the standard 2-8-2.
 

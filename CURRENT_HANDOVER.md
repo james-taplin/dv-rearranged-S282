@@ -1,3 +1,13 @@
+## 30 December 2026 - 3.4.0: half the water use on the 2-6-4T and the compounds
+
+James asked for 2 L per litre on the tank engine and all compounds, built and reinstalled under 3.4.0.
+
+- BoilerWaterUse sets the native Boiler.waterConsumptionMultiplier from the S282's 4 to 2 (the S060's own value) on 59 and on every CompoundSteamCircuit layout: 37, 41, 42, 43, 45, 46, 52. All others keep 4. Only the supply drawn changes. Injector rate, steam and coal are the same.
+- Set after each conversion beside PowerBoost, restored on any other layout, on a failed conversion and before pooling. Not saved: a loaded engine gets it when its layout is reapplied.
+- OptionsProbe runs the native injector on the real 58 and 59 boilers: 4.00, 2.00, then 4.00 again after the pool reset. 47 checks. The compounds were checked by ID only, not on a compound engine.
+- Build: Stage 3 build/3.4.0/water, core D472BCA5, bridge E68DBA15. Every suite that passed in the entry below was rerun on it and passes, with the same two known fixture failures not rerun.
+- Not seen in game: how long the supplies last.
+
 ## 30 December 2026 - 3.4.0: options, physics and capacity of the 2-6-4 (58) and 2-6-4T (59)
 
 James asked for every UMM option and the driving physics of both layouts to be checked, the tank engine's water and coal rechecked against its deeper tanks and panniers, then 3.4.0 built, committed, pushed to main and installed for testing.

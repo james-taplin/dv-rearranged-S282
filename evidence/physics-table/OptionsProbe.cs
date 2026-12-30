@@ -48,6 +48,8 @@ public static class Options
             Set(settings,"spawn264",on);Set(settings,"spawn440",true);Do(settings,"OnChange");var pool=((IEnumerable)T("Settings").GetFields(F).First(f=>f.Name.Contains("RandomWAs")).GetValue(settings)).Cast<object>().Select(o=>(int)o).ToList();
             Check(pool.Contains(58)==on&&!pool.Contains(59),"random pool with its toggle "+(on?"on":"off")+": "+string.Join(",",pool));
         }
+        var saving=Enumerable.Range(0,(int)T("WheelArrangement").GetField("SupportedCount",F).GetValue(null)).Where(n=>(bool)Call("BoilerWaterUse","Wanted",n)).ToArray();
+        Check(saving.SequenceEqual(new[]{37,41,42,43,45,46,52,59}),"reduced water use on the compounds and the 2-6-4T only: "+string.Join(",",saving));
         // 2. The machinery.
         yield return null;Machine(native,58,false);yield return null;Machine(livery,59,false);yield return null;Machine(native,58,true);yield return null;Machine(livery,59,true);
     }
@@ -101,6 +103,12 @@ public static class Options
         Check((float)Get(boiler,"safetyValveOpeningPressure")==open0&&(float)Get(firebox,"maxCoalCapacity")==coal0&&(float)Get(engine,"throttleMaxFlow")==flow0,tag+"boost off restores the native boiler, firebox and steam flow");
         boiler.SetSaveStateData(new JObject{["pressure"]=15f,["waterLevelNormalized"]=.75f});mass.UpdateTrainCarMass();float empty=mass.TotalMass;
         float full=empty;
+        // The native injector itself, one step: supply drawn for each litre into the boiler.
+        Port P(string n)=>(Port)Get(Get(boiler,n),"port");
+        float Drawn(){P("injectorControl").Value=1f;P("water").Value=5000f;P("waterConsumption").Value=0f;var v=Get(boiler,"vessel");float m0=(float)Get(v,"mass");Do(boiler,"SimulateInjector",.5f);return P("waterConsumption").Value/((float)Get(v,"mass")-m0);}
+        float d0=Drawn();Call("BoilerWaterUse","Set",car,true);Call("BoilerWaterUse","Set",car,true);float d1=Drawn();Check((bool)Call("BoilerWaterUse","ResetForPool",car),tag+"water use resets for pooling");float d2=Drawn();
+        Check(Near(d0,4,.02)&&Near(d1,2,.02)&&Near(d2,4,.02),tag+$"injector draws {d0:F2} L per litre natively, {d1:F2} reduced, {d2:F2} after pooling");
+        if(tank)Call("BoilerWaterUse","Set",car,(bool)Call("BoilerWaterUse","Wanted",id));
         if(tank)
         {
             // Its real containers on its real ports, filled as a refill fills them.

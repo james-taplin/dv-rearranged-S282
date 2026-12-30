@@ -18,6 +18,8 @@ REARRANGED S282 B99 FORK 3.4.0
 - Fixed every car being deleted when resuming a save on very large custom
   maps. If one S282 cannot be restored, only that locomotive now returns to
   the standard 2-8-2 and tender; everything else loads normally.
+- The 2-6-4T and all compound articulateds now use half as much water from
+  their tanks or tender: 2 litres for each litre fed to the boiler, not 4.
 - 4-6-6-4 Little Boy: removing the trailing truck now removes its frame too.
 
 REARRANGED S282 B99 FORK 3.3.3
