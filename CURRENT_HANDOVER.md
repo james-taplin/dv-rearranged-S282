@@ -1,3 +1,9 @@
+## 30 December 2026 - 3.3.4 tank rear lamps
+
+S282A and S060 have matching headlight decoder values and rear port IDs. All six S282A rear setups are off because the tender carries the lights. TankVehicle copies the S060 RearSide and binds its setup table to the tank's own subcontrollers and optimizer. Front and tender equipment unchanged. TankBody cuts the upper housing and visor out before bunker scaling and drops housing and optics together by 100 mm for rim clearance.
+Stage 3 build/ccl264/lamps/RearrangedS282.dll (71F8AB8A), local only. Offline arrangement 59 two-cylinder rear-lights passed 125 checks. Bunker lost exactly 396 triangles and the separate 396-triangle lamp matches translated S060 vertices within 0.001 mm.
+Private prefab run build/ccl264/runs/lights2 exercised the native rear callback with decoder port values on a cloned tank with disconnected hoses. 0/.2/.4 dark, .6 lower emission only, .8 both lower beams, 1 all three beams. James to confirm actual cab switch, dynamo brightness and rear view in game. Automatic direction and coupled operation untested.
+
 ## 30 December 2026 - 3.3.4 tank cab door stops
 
 Both latch posts now overlap the shut doors by 25 mm outside the inward swing, covering the 8 mm gap without changing the live doors. Stage 3 build/ccl264/door-stop/RearrangedS282.dll (5B6E52CF) built locally. No install or push.

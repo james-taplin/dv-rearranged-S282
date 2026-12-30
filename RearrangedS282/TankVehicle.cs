@@ -114,6 +114,7 @@ namespace RearrangedS282
             var brokenExternal = Clone(native.explodedExternalInteractablesPrefab, Id + "Exploded_ExternalInteractables");
 
             RearCoupler(car.transform, donor.prefab.transform);
+            RearLights(car.transform, donor.prefab.transform);
             Front(car.transform, donor.prefab.transform, donor.interiorPrefab.transform);
             Simulation(car.transform, donor.prefab.transform);
             foreach (var cab in new[] { interior, broken }) if (cab) Cab(cab.transform, donor.interiorPrefab.transform);
@@ -142,6 +143,36 @@ namespace RearrangedS282
         private static T Need<T>(Transform root, string path) where T : Component =>
             Need(root, path).GetComponent<T>() ?? throw new InvalidOperationException(root.name + "/" + path + " has no " + typeof(T).Name + ".");
         private static T[] With<T>(T[] list, params T[] more) => (list ?? Array.Empty<T>()).Concat(more).ToArray();
+
+        // S282A and S060 have the same cab decoder, but the A unit leaves all six
+        // rear settings dark for its tender. Bind the S060 table to this car's copy.
+        private static void RearLights(Transform car, Transform donor)
+        {
+            var root = Need(car, "LocoS282A_Headlights");
+            var source = Need(donor, "LocoS060_Headlights");
+            var rear = Object.Instantiate(Need(source, "RearSide"), root, false);
+            rear.name = "RearSide";
+            rear.localPosition = Vector3.forward * TankBody.BodyOffset;
+            var high = Need(rear, "s060_headlight_glass_R_HI");
+            var low = Need(rear, "s060_headlight_glass_R_LO");
+            foreach (var part in new[] { high, Need(rear, "HeadlightHigh"), Need(rear, "LightHigh") })
+                part.localPosition -= Vector3.up * TankBody.LampDrop;
+            low.localScale = new Vector3(TankBody.BunkerWidth, 1f, 1f);
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                var lamp = Need(rear, "HeadlightsLow" + side);
+                lamp.localPosition += Vector3.right * Need(lamp, "Glare").localPosition.x * (TankBody.BunkerWidth - 1f);
+            }
+
+            var setups = AccessTools.Field(typeof(HeadlightsMainController), "headlightSetupsRear");
+            var original = (HeadlightsMainController.HeadlightSetup[])setups.GetValue(source.GetComponent<HeadlightsMainController>());
+            setups.SetValue(root.GetComponent<HeadlightsMainController>(), original.Select(s =>
+                new HeadlightsMainController.HeadlightSetup(s.setting, s.subControllers.Select(c =>
+                    Need<HeadlightsSubControllerBase>(rear, "SubControllers/" + c.name)).ToArray(), s.mainOffSetup)).ToArray());
+            var optimizer = root.GetComponent<CarLightsOptimizer>();
+            var glass = AccessTools.Field(typeof(CarLightsOptimizer), "headLightGlass");
+            glass.SetValue(optimizer, With((GameObject[])glass.GetValue(optimizer), high.gameObject, low.gameObject));
+        }
 
         // The S282 tender connection has a physical anchor but no rear visual rig.
         // SetupCouplers assigns the nearest rig and reparents its chain and hoses

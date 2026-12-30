@@ -24,7 +24,7 @@ namespace RearrangedS282
             var root=new GameObject("[Rearranged 264T]");
             inspectionOwned.Add(root);
             root.transform.SetParent(transform,false);
-            root.transform.localPosition=Vector3.forward*.75f;
+            root.transform.localPosition=Vector3.forward*TankBody.BodyOffset;
             var kit=root.AddComponent<TankBody>();
             var body=transform.Find("LocoS282A_Body");
             var native=body.Find("Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body");
@@ -265,15 +265,21 @@ namespace RearrangedS282
                               Mathf.Max(v[a].x,v[b].x,v[c].x)*scale.x<-.81f);
             m.RecalculateBounds();frame.sharedMesh=m;
         }
-        private Mesh Bunker(Mesh source)
+        internal const float BodyOffset=.75f;
+        internal const float BunkerWidth=1.1f;
+        // Drop the complete lamp just below the lowered bunker rim, including its visor.
+        internal const float LampDrop=.10f;
+
+        private void Bunker(Mesh source)
         {
             var m=MeshFinder.Instance.ReadableBodyMesh(source);
             var v=m.vertices;var t=m.triangles;
             var points=new List<Vector3>();var coords=new List<Vector2>();var faces=new List<int>();
+            var lamp=new List<Vector3>();
             const float cut=-3.57f;
             void Add(Vector3 p)
             {
-                p.x*=1.1f;
+                p.x*=BunkerWidth;
                 float x=Mathf.Abs(p.x);
                 if(p.y>2.38f && x<1.4f)
                     p.x=Mathf.Sign(p.x)*(x<=.79f?x*1.215f/.79f:Mathf.Lerp(1.215f,1.4f,(x-.79f)/.61f));
@@ -283,6 +289,14 @@ namespace RearrangedS282
             }
             for(int i=0;i<t.Length;i+=3)
             {
+                // The hood and reflector are separate islands in s060_body. The rear
+                // sheet shares this depth, so require all three corners inside the housing.
+                bool High(Vector3 p)=>Mathf.Abs(p.x)<.26f && p.y>2.89f && p.y<3.36f && p.z< -4.10f;
+                if(High(v[t[i]])&&High(v[t[i+1]])&&High(v[t[i+2]]))
+                {
+                    for(int k=0;k<3;k++)lamp.Add(v[t[i+k]]-Vector3.up*LampDrop);
+                    continue;
+                }
                 // S060 footboards and brackets project beyond the bunker side sheet.
                 bool Step(Vector3 p)=>Mathf.Abs(p.x)>1.29f && p.y>1.48f && p.y<2.16f;
                 if(Step(v[t[i]])||Step(v[t[i+1]])||Step(v[t[i+2]]))continue;
@@ -314,7 +328,15 @@ namespace RearrangedS282
             var result=Own(new Mesh{name="264T bunker",indexFormat=IndexFormat.UInt32});
             result.SetVertices(points);result.SetUVs(0,coords);result.SetTriangles(faces,0);
             result.RecalculateNormals();result.RecalculateTangents();result.RecalculateBounds();
-            return result;
+            Part(result.name,result,shell);
+
+            if(lamp.Count==0)throw new InvalidOperationException("Missing S060 upper rear lamp.");
+            var housing=Own(new Mesh{name="264T upper rear lamp"});
+            housing.SetVertices(lamp);
+            housing.SetUVs(0,lamp.Select(p=>SheetUV((p.x+1.5f)/3f,Mathf.InverseLerp(.5f,3.61f,p.y))).ToList());
+            housing.SetTriangles(Enumerable.Range(0,lamp.Count).ToArray(),0);
+            housing.RecalculateNormals();housing.RecalculateTangents();housing.RecalculateBounds();
+            Part(housing.name,housing,shell);
         }
         private GameObject Target(Transform source,string label,Vector3 pos,Vector3 size)
         {
@@ -330,7 +352,7 @@ namespace RearrangedS282
             var src=Find(donor,"s060_body");
             this.shell=shell;
             Plates();
-            Part("264T bunker",Bunker(src.sharedMesh),shell);
+            Bunker(src.sharedMesh);
             var stems=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(Find(donor,"s060_buffer_stems").sharedMesh)));
             var p=stems.vertices;
             Filter(stems,(a,b,c)=>p[a].z<0&&p[b].z<0&&p[c].z<0);
@@ -399,7 +421,7 @@ namespace RearrangedS282
             if(!native)throw new InvalidOperationException("Native walking surfaces are missing.");
             var root=new GameObject("[Rearranged 264T walkable]"){layer=native.gameObject.layer,tag=native.tag};
             root.transform.SetParent(train.interior,false);
-            root.transform.localPosition=Vector3.forward*.75f;
+            root.transform.localPosition=Vector3.forward*TankBody.BodyOffset;
             var target=root.AddComponent<CharacterReparentTarget>();
             target.target=train.interior;target.isTrain=true;
             void Box(float x0,float x1,float y0,float y1,float z0,float z1)
