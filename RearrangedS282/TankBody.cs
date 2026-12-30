@@ -120,6 +120,33 @@ namespace RearrangedS282
             m.uv=uv;
             panels.Add(new CombineInstance {mesh=m,transform=Matrix4x4.TRS((a+b)*.5f,Quaternion.identity,b-a)});
         }
+        private void CabArch()
+        {
+            // B99 s282a_cab underside, also the edge of Static/Cab. The outer
+            // roof ends at kit z -2.270, the interior lining at -2.086.
+            var profile=new[]{
+                new Vector2(0,3.7348f),new Vector2(.0949f,3.7348f),new Vector2(.2845f,3.7172f),
+                new Vector2(.4639f,3.6923f),new Vector2(.6515f,3.6584f),new Vector2(.8352f,3.6095f),
+                new Vector2(1.0148f,3.5454f),new Vector2(1.4189f,3.3826f),new Vector2(1.4987f,3.3501f)};
+            const float back=-2.265f,front=-2.22f,lining=-2.07f;
+            var sheet=new TankShape.Sheet((p,n,centre)=>S282Atlas.Plate.min+Vector2.Scale(S282Atlas.Plate.size,
+                new Vector2((p.x+1.5f)/3f,n.y<0?Mathf.InverseLerp(front,lining,p.z):Mathf.InverseLerp(3.35f,3.75f,p.y))));
+            foreach(float side in new[]{-1f,1f})
+            for(int i=1;i<profile.Length;i++)
+            {
+                var a=profile[i-1];var b=profile[i];
+                Vector3 Edge(Vector2 q,float z,float dy)=>new Vector3(side*q.x,q.y+dy,z);
+                Vector3 Base(Vector2 q,float z)=>new Vector3(side*q.x,3.35f,z);
+                // Tuck the crown inside the roof skin. Return the underside to
+                // the cab ceiling just below it so the two sheets never flicker.
+                foreach(float z in new[]{back,front})
+                    sheet.Add(z==back?Vector3.back:Vector3.forward,Base(a,z),Base(b,z),Edge(b,z,.008f),Edge(a,z,.008f));
+                sheet.Add(Vector3.down,Edge(a,front,-.004f),Edge(b,front,-.004f),
+                    Edge(b,lining,-.004f),Edge(a,lining,-.004f));
+                sheet.Add(Vector3.down,Base(a,back),Base(b,back),Base(b,front),Base(a,front));
+            }
+            panels.Add(new CombineInstance{mesh=Own(sheet.Mesh("264T cab arch")),transform=Matrix4x4.identity});
+        }
         private void Plates()
         {
             var primitive=GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -130,7 +157,8 @@ namespace RearrangedS282
             // Opening to the shovel target on the cab side of the coal board.
             Box(Finish.Steel,-1.405f,1.405f,1.26f,1.79f,-2.33f,-2.28f);
             Box(Finish.Steel,-1.405f,1.405f,2.32f,2.47f,-2.33f,-2.28f);
-            Box(Finish.Steel,-1.22f,1.22f,2.46f,3.56f,-2.33f,-2.28f);
+            Box(Finish.Steel,-1.22f,1.22f,2.46f,3.355f,-2.33f,-2.255f);
+            CabArch();
             Box(Finish.Steel,-.93f,.93f,.245f,.345f,-1.48f,-1.32f);
             foreach(float s in new[]{-1f,1f})
             {
@@ -149,9 +177,6 @@ namespace RearrangedS282
                 P(.92f,1.035f,.895f,1.2f,-2.002f,-.46f);
                 P(1.12f,1.33f,.945f,1.19f,-3.96f,-2.02f);
                 P(.38f,.47f,.86f,1.18f,-3.97f,-2.06f);
-                P(0,.46f,3.54f,3.73f,-2.29f,-2.22f);
-                P(.46f,.835f,3.54f,3.65f,-2.29f,-2.22f);
-                P(.835f,1.03f,3.54f,3.585f,-2.29f,-2.22f);
                 // Rear panniers stop at the door jamb, below the rear sight line.
                 P(1.18f,1.535f,1.255f,2.465f,-4.15f,-2.33f,Finish.Tank);
                 foreach(float y in new[]{1.225f,2.46f})P(1.17f,1.55f,y,y+.045f,-4.165f,-2.325f);

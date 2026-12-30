@@ -1,3 +1,8 @@
+## 30 December 2026 - 3.3.4 bunker to cab roof joint
+
+TankBody.CabArch replaces the six steps with one shaped rear panel and an underside return to the S282 cab lining. The roof edge stays at car z -1.5204, ahead of the coal (-1.5342) and refill target (-1.60). Keep the top open for coaling.
+Local Stage 3 build/ccl264/arch-final/RearrangedS282.dll (C89D317C), no push or install. Arrangement 59 two-cylinder cab-arch-final passed 125 offline checks. Against rear-lights, open rays through the joint fell from 806 to 0 of 18,536 each way, and lining openings from 7,560 to zero. Roof and platework obstructed none of 32,361 vertical samples across the refill target. James to check both views and a live coal fill.
+
 ## 30 December 2026 - 3.3.4 tank rear lamps
 
 S282A and S060 have matching headlight decoder values and rear port IDs. All six S282A rear setups are off because the tender carries the lights. TankVehicle copies the S060 RearSide and binds its setup table to the tank's own subcontrollers and optimizer. Front and tender equipment unchanged. TankBody cuts the upper housing and visor out before bunker scaling and drops housing and optics together by 100 mm for rim clearance.
