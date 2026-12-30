@@ -1,3 +1,8 @@
+## 30 December 2026 - 3.3.4 tank cab door stops
+
+Both latch posts now overlap the shut doors by 25 mm outside the inward swing, covering the 8 mm gap without changing the live doors. Stage 3 build/ccl264/door-stop/RearrangedS282.dll (5B6E52CF) built locally. No install or push.
+Offline arrangement 59, two cylinders, frame 12 passed 125 checks (build/arrangement-fit/door-stop). Per side, platework blocked 1448/1448 perpendicular rays across the gap versus 0/1448 in tops-front2. James to confirm the closed view and opening in game.
+
 ## 30 December 2026 - 3.3.4 rear coupler, local build
 
 The S282A tender socket has no rear BuffersAndChainRig. TankVehicle now mounts the S060 rear rig at the existing rear anchor before native setup, with its own buffer heads. The scanner follows the anchor. BodyLengthPhysical moves the detached chain and hoses. The separate native snap follows anchor changes unless a ZCouplers follower owns it.
