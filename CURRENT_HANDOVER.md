@@ -1,3 +1,16 @@
+## 30 December 2026 - 3.4.0: review of the 2-6-4T vehicle work, version bump, local test install
+
+James asked for a review of 30498b0e..f6ebca3d, then a bump to 3.4.0 and an install for testing if it held up. It did. No code change from f6ebca3d, only the version. 3.4.0 replaces the unreleased 3.3.4. release-copy/3.4.0 is new. Validate.PackageLayout.py now also expects assets/TankEngine/ccl_bundle.
+
+- Build: Stage 3, 0 warnings, build/3.4.0/bin. Core B27AF428, bridge 749E4028. Pack: 3f80fa59/pack, C76E4714 (SH282).
+- Game evidence, build 30498b0e only: James's session of 30 December 00:25-00:32 converted L-015 and the autosave holds it correctly (native type, customcar, arrangement 59, supplies). Everything after 30498b0e is offline only.
+- Offline: on the f6ebca3d build (B7CF8FBE), BodyRecipes 926,831, ThreeCylinder, RandomLifecycle, DriverLayouts, ConnectingRods, CylinderCasings, RodRemesher, NativeSlipWorld and LmsStaticGeometry passed. On the 3.4.0 core, arrangement fit ID59 passed 125 in each cylinder mode and ID58 passed; BodyRestore 2,368, LocoOwnershipLifecycle, PhysicsGate, BodyDimensions, JointRestoration, DynamoJoint, MultiplayerPhysical, NativeSlipWorld, SpawnOwnership, RadioSettings, CatalogueContinuity, StructuralReadiness, StructuralMatrix and AdditionalArrangements passed. BodyRecipes -TransitionsOnly 6,330, -TenderOnly 5,337, -LegacyWalkableOnly 45,830 and -LongMapOnly 119 passed. The private prefab run (runs/v340) had no missing scripts and working wiper wiring.
+- Blender views of the couplers, rear lamps, tank tops, hatches, shut door, bunker and roof joint and cab back look right. An 8 mm gap remains above each shut cab door (door top y 3.262, header 3.270).
+- Known gap, not fixed: a garage S282 saved as ID59 by an earlier 3.3.4 test build. A strict recall commits the 59 body, then LoadingCarState calls SelectNative, which expects a native body. ID59 is no longer offered for garage engines and James's latest autosave has none.
+- 30498b0e was already on james/main (pushed 30 December 00:00). f6ebca3d and this commit are not pushed. No 3.4.0 package made and nothing published. repository.json still lists 3.3.3.
+- Installed for James's test on 30 December 09:58 with the game closed and verified by hash: both DLLs, Info.json, the six text files and assets/TankEngine/ccl_bundle. Settings.xml and all other files unchanged. Full previous install: build/tank/install-backup-20261230-5fdd78b6.
+- Test in game: rear chain, brake hose and buffers on a train; rear lamps on the cab switch; doors shut; roof joint from both sides; wipers; water and coal fill; save and reload as the tank; change back with a tender.
+
 ## 30 December 2026 - 3.3.4 bunker to cab roof joint
 
 TankBody.CabArch replaces the six steps with one shaped rear panel and an underside return to the S282 cab lining. The roof edge stays at car z -1.5204, ahead of the coal (-1.5342) and refill target (-1.60). Keep the top open for coaling.

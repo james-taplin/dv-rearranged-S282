@@ -10,7 +10,8 @@ import hashlib, json, sys, zipfile
 
 MAIN = 'RearrangedS282'
 EXPECT = {'RearrangedS282.dll', 'RearrangedS282.Multiplayer.dll', 'Info.json',
-          'assets/Tenders/Short/ccl_bundle', 'assets/Tenders/Venti/ccl_bundle'}
+          'assets/Tenders/Short/ccl_bundle', 'assets/Tenders/Venti/ccl_bundle',
+          'assets/TankEngine/ccl_bundle'}
 digest = lambda b: hashlib.sha256(b).hexdigest()
 ident = lambda b: json.loads(b.decode('utf-8-sig'))['Id']
 

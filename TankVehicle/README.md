@@ -1,4 +1,4 @@
-# 2-6-4T vehicle for 3.3.4
+# 2-6-4T vehicle for 3.4.0
 
 The Wheel Rearranger offers ID59 in single player once Custom Car Loader is active and the mod has prepared its vehicle. The pack has one livery, RearrangedS282_TankEngine. There are no random spawn groups or work train unlocks. The ordinary tender Adriatic remains ID58.
 
