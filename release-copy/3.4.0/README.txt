@@ -46,9 +46,10 @@ need Custom Car Loader for B99. Their vehicle is inside this mod and only the
 comms radio can make one.
 
 To make one, couple an S282 tender, stop on clear track and step off both
-vehicles, then convert. Water and coal move aboard, up to 14,000 litres and
-5,000 kg, and the tender is left behind with its handbrake on. Refill at
-the usual water and coal stations.
+vehicles, then convert. Water and coal move aboard, up to 14,000 litres on the
+2-6-4T, 15,300 litres on the 2-8-2T and 5,000 kg of coal on either. The
+tender is left behind with its handbrake on. Refill at the usual water and
+coal stations.
 
 Both tank engines and all compound articulateds use half as much water from their
 tanks or tender as other S282 layouts.

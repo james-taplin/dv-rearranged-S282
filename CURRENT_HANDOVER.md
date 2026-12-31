@@ -1,3 +1,14 @@
+## 31 December 2026 - 3.4.0: 15,300 litres in the 2-8-2T Mikado Tank (committed locally; not pushed, packaged, installed or published)
+
+James asked for the extra water its larger tanks have room for.
+
+- Side tanks outside the boiler, by integration: 10,346 L against the 2-6-4T's 9,054. The 1,600 L first quoted to James also counted space inside the boiler; the real difference is 1,300 L.
+- TankSupplies.MikadoWaterCapacity 15,300. The 2-6-4T stays at 14,000; coal is 5,000 kg on both.
+- Capacity follows the engine fitted: a load, or a change between the two tank engines, rebuilds the water store with the water kept as far as it fits. Water that no longer fits is lost and not billed.
+- Build: Stage 3 build/3.4.0/mikadow, 0 warnings, core DCB02832, bridge 4860AEDD.
+- Passed on that core: arrangement-fit 60 and 59 with two and three cylinders and without the truck (250 to 253, with new checks for changing tank engine); all 57 quick suites; options probe 72; cab light 17; Skin Manager check 78; BodyRecipes default, 6,352 transitions, tender, 46,634 walkable, 121 long map and 5,107 mass; BodyRestore 2,443; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, LmsStaticGeometry, NativeSlipWorld.
+- Not rerun: arrangement-fit 58 and AirLines, which this does not touch. Not seen in game.
+
 ## 31 December 2026 - 3.4.0: the 2-8-2T Mikado Tank, arrangement 60 (committed locally; not pushed, packaged, installed or published)
 
 James asked for a 60th-ID Mikado Tank on the 2-6-4T's implementation, marked up a side view, and approved the stance on the real parts.

@@ -102,18 +102,32 @@ public static partial class BodyRecipeProbe
         coal.consumeExtIn.ExternalValueUpdate(10);
         Check(Math.Abs(ports["tenderCoal.NORMALIZED"].Value-3090f/5000f)<.0001f,"coal meter");
         coal.refillExtIn.ExternalValueUpdate(2500);
-        water.refillExtIn.ExternalValueUpdate(6000);
+        water.refillExtIn.ExternalValueUpdate(9000);
         var saved=new JObject();Invoke("Save",saved);
         Invoke("Load",saved["tankSupplies"]);
         Check(bins.Count==0&&sim.coalPile==null,"clean tank removal");
         Invoke("Activate",null);
-        Check(ports["tenderWater.AMOUNT"].Value==14000 && ports["tenderCoal.NORMALIZED"].Value==1,"onboard save and refill");
+        Check(ports["tenderWater.AMOUNT"].Value==WaterRoom(car) && ports["tenderCoal.NORMALIZED"].Value==1,"onboard save and refill");
+        // Changing to the other tank engine: its own capacity, the water aboard kept as far as it fits, and no bill for the rest.
+        {
+            var fitted=car.GetComponent(T("BodyLengthRestoration"));var now=Get(fitted,"applied");var fees=Get(stores,"fees");
+            float Used(){var w=(ResourceContainer)Get(stores,"water");return (float)T("TankFees").GetMethod("Start",F).Invoke(fees,new object[]{w})-w.amountReadOut.Value;}
+            float room=WaterRoom(car),used=Used();
+            Set(fitted,"applied",Call("BodyLengthRecipe","Native",engine==60?59:60));float other=WaterRoom(car);
+            Invoke("Activate",null);
+            Check(other!=room&&bins.Count==2&&ports["tenderWater.CAPACITY"].Value==other&&ports["tenderWater.AMOUNT"].Value==Math.Min(room,other),"changing tank engine takes the other's capacity: "+ports["tenderWater.CAPACITY"].Value);
+            Check(Used()==used,"and bills nothing");
+            ports["tenderWater.CONSUME_EXT_IN"].Value=5;Check(ports["tenderWater.AMOUNT"].Value==Math.Min(room,other)-5,"and still feeds the boiler");
+            Set(fitted,"applied",now);Invoke("Activate",null);
+            Check(ports["tenderWater.CAPACITY"].Value==room&&bins.Count==2,"and back");
+            bins.Single(c=>c.resourceType==LocoSim.Resources.ResourceContainerType.WATER).refillExtIn.ExternalValueUpdate(6000);
+        }
         // A failed conversion returns to the 2-8-2: links and stores let go, amounts kept for a rollback.
         T("TankSupplies").GetMethod("Suspend",F).Invoke(stores,null);
         Check(bins.Count==0&&sim.coalPile==null&&ports["tenderWater.AMOUNT"].Value==0,"stock 2-8-2 no longer draws on the tanks");
         ports["tenderWater.CONSUME_EXT_IN"].Value=5;ports["tenderWater.CONSUME_EXT_IN"].Value=0;
         Invoke("Activate",null);
-        Check(ports["tenderWater.AMOUNT"].Value==14000&&sim.coalPile!=null,"rollback rebinds the same supplies");
+        Check(ports["tenderWater.AMOUNT"].Value==WaterRoom(car)&&sim.coalPile!=null,"rollback rebinds the same supplies");
         T("TankBody").GetMethod("LateUpdate",F).Invoke(car.GetComponentInChildren(T("TankBody"),true),null);
         Check(car.GetComponentInChildren<ShovelCoalPile>()!=null,"shovel trigger active");
         TankPaint(car);
@@ -311,7 +325,7 @@ public static partial class BodyRecipeProbe
         Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(engineBill,ResourceType.Water)==0f,"before the transfer only the tender's own use is owed");
         // The transfer itself, as Activate makes it.
         var fees=Get(stores,"fees");
-        foreach(var pair in new[]{new{to=(ResourceContainer)Get(stores,"water"),from=tenderWater,m=14000f},new{to=(ResourceContainer)Get(stores,"coal"),from=tenderCoal,m=5000f}})
+        foreach(var pair in new[]{new{to=(ResourceContainer)Get(stores,"water"),from=tenderWater,m=WaterRoom(car)},new{to=(ResourceContainer)Get(stores,"coal"),from=tenderCoal,m=5000f}})
         {pair.from.consumeExtIn.ExternalValueUpdate(pair.m);pair.to.refillExtIn.ExternalValueUpdate(pair.m);T("TankFees").GetMethod("Moved",F).Invoke(fees,new object[]{tender,pair.to,pair.m});}
         Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(tenderBill,ResourceType.Coal)==1000f&&Owed(engineBill,ResourceType.Water)==0f&&Owed(engineBill,ResourceType.Coal)==0f,"moving supplies aboard bills nobody: "+Owed(tenderBill,ResourceType.Water)+" "+Owed(tenderBill,ResourceType.Coal)+" "+Owed(engineBill,ResourceType.Water)+" "+Owed(engineBill,ResourceType.Coal)+" tender "+tenderWater.amountReadOut.Value+" "+tenderCoal.amountReadOut.Value+" bills "+string.Join(",",tenderBill.GetTrackedDebts().Concat(engineBill.GetTrackedDebts()).Select(d=>d.Type+":"+d.StartValue+">"+d.EndValue)));
         Invoke("Activate",new object[]{null});ports[draw].Value=700f;((ResourceContainer)Get(stores,"coal")).consumeExtIn.ExternalValueUpdate(40f);
@@ -319,7 +333,7 @@ public static partial class BodyRecipeProbe
         // Save both, and rebuild DV's trackers as a load does.
         var saved=new JObject();Invoke("Save",saved);var tenderSaved=new JObject();T("TankFees").GetMethod("SaveTender",F).Invoke(null,new object[]{tender,tenderSaved});
         tenderBill=Tracker(tenderSim,tenderWater,tenderCoal);engineBill=Tracker(sim);
-        Check(Owed(tenderBill,ResourceType.Water)==19000f,"control: DV's own reload would bill the tender for the transfer");
+        Check(Owed(tenderBill,ResourceType.Water)==5000f+WaterRoom(car),"control: DV's own reload would bill the tender for the transfer");
         T("TankFees").GetMethod("LoadTender",F).Invoke(null,new object[]{tender,tenderSaved});
         Invoke("Load",saved["tankSupplies"]);Invoke("Activate",new object[]{null});
         Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(engineBill,ResourceType.Water)==700f&&Owed(engineBill,ResourceType.Coal)==40f,"both bills survive a save and reload");
@@ -331,7 +345,7 @@ public static partial class BodyRecipeProbe
         Check(!plain.HasValues,"other vehicles' saves are untouched");
         // A conversion that falls back to the 2-8-2 with its tender coupled gets the native links back.
         Couple();
-        Check(ports[water].Value==13300f,"coupled as a tank engine, still on its own tanks");
+        Check(ports[water].Value==WaterRoom(car)-700f,"coupled as a tank engine, still on its own tanks");
         var body=car.GetComponent(T("BodyLengthRestoration"));var applied=Get(body,"applied");
         Set(body,"applied",null);Invoke("Suspend");
         Check(ports[water].Value==tenderWater.amountReadOut.Value,"a 2-8-2 left on its tender draws from it again");
@@ -340,6 +354,7 @@ public static partial class BodyRecipeProbe
         Uncouple();ports[draw].Value=0f;Set(body,"applied",applied);Invoke("Activate",new object[]{null});
         rear.coupledTo=null;
     }
+    static float WaterRoom(TrainCar car)=>(int)Get(car.GetComponent(T("BodyLengthRestoration")),"Arrangement")==60?15300f:14000f;
     // No cab sheet may cross either square window, from its sill to its head.
     static void WindowsOpen(TrainCar car)
     {

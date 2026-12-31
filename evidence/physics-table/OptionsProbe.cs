@@ -113,9 +113,10 @@ public static class Options
         {
             // Its real containers on its real ports, filled as a refill fills them.
             foreach(var c in sim.broadcastPortController.consumers)c.Init(car,flow);
+            var body=car.GetComponent(T("BodyLengthRestoration"))??car.gameObject.AddComponent(T("BodyLengthRestoration"));var fitted=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(T("BodyLengthRecipe"));Set(fitted,"Arrangement",id);Set(body,"applied",fitted); // the ID is all the stores read
             var stores=Call("TankSupplies","For",car);Do(stores,"Load",new JObject{["water"]=0f,["coal"]=0f});Do(stores,"Activate",new object[]{null});mass.UpdateTrainCarMass();
             Check(Near(mass.TotalMass,empty,1),id+": empty tanks weigh nothing extra");
-            float water=Const("TankSupplies","WaterCapacity"),coal=Const("TankSupplies","CoalCapacity");
+            float water=Const("TankSupplies",four?"MikadoWaterCapacity":"WaterCapacity"),coal=Const("TankSupplies","CoalCapacity");
             foreach(var b in sim.resourceContainerController.resourceContainers.Where(b=>b.id.StartsWith("tank")).ToArray())b.refillExtIn.ExternalValueUpdate(99999f);
             mass.UpdateTrainCarMass();full=mass.TotalMass;Check(Near(full-empty,water+coal,2),$"{id}: {water} L and {coal} kg aboard add {full-empty:F0} kg to the engine");
             Check(flow.TryGetPort("tenderWater.AMOUNT",out var amount)&&amount.Value==water,id+": the boiler sees the tank water");

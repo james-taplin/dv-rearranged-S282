@@ -24,6 +24,11 @@ namespace RearrangedS282
         // under the coal, whose floor starts at the shovel opening (car y1.79) and slopes up to the back. Coal: 5.9 m3
         // above that floor, level with the bunker rim, at 850 kg/m3.
         internal const float WaterCapacity = 14000f, CoalCapacity = 5000f;
+        // The 2-8-2T Mikado Tank's side tanks hold 1.3 m3 more outside the boiler, measured the same way (James, 31 Dec 2026).
+        internal const float MikadoWaterCapacity = 15300f;
+        // Loading can come before the arrangement is known: the larger tank then, so no saved water is lost.
+        private float Room => car!=null && car.GetComponent<BodyLengthRestoration>()?.Arrangement==(int)WheelArrangementType.s264T
+            ? WaterCapacity : MikadoWaterCapacity;
         private TrainCar car;
         private string guid;
         private ResourceContainer water, coal;
@@ -67,10 +72,19 @@ namespace RearrangedS282
         private void Create(float w,float c,float? waterStart=null,float? coalStart=null)
         {
             fees.Detach();
-            water=Container("tankWater",ResourceContainerType.WATER,PortValueType.WATER,WaterCapacity,w);
+            water=Container("tankWater",ResourceContainerType.WATER,PortValueType.WATER,Room,w);
             coal=Container("tankCoal",ResourceContainerType.COAL,PortValueType.COAL,CoalCapacity,c);
             fees.Attach(car,water,waterStart??water.amountReadOut.Value);
             fees.Attach(car,coal,coalStart??coal.amountReadOut.Value);
+        }
+        // Changing between the two tank engines, or after a load, takes the capacity of the engine now fitted. Water
+        // that no longer fits goes, and is not billed as used.
+        private void FitCapacity()
+        {
+            if(water==null){Create(0,0);return;}
+            if(water.capacity==Room)return;
+            float held=water.amountReadOut.Value,spilt=Mathf.Max(0f,held-Room);
+            Create(held,coal.amountReadOut.Value,fees.Start(water)-spilt,fees.Start(coal));
         }
         internal void Load(JObject data)
         {
@@ -107,9 +121,13 @@ namespace RearrangedS282
 
         internal void Activate(TrainCar source)
         {
-            if(active)return;
+            if(active)
+            {
+                if(water.capacity==Room)return;
+                Release();
+            }
             Check(source);
-            if(water==null)Create(0,0);
+            FitCapacity();
             var sim=car.SimController;
             var containers=sim.resourceContainerController.resourceContainers;
             if(pile==null)pile=gameObject.AddComponent<CoalPileSimController>();
