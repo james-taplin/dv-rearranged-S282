@@ -21,7 +21,7 @@ namespace RearrangedS282
     internal static class TankLinks
     {
         internal static bool IsTank(TrainCar car) =>
-            car != null && car.GetComponent<BodyLengthRestoration>()?.Arrangement == TankSupplies.Id;
+            car != null && WheelArrangement.IsTank(car.GetComponent<BodyLengthRestoration>()?.Arrangement ?? -1);
 
         internal static bool Refused(TrainCar own, TrainCar other, string tag) =>
             tag != null && tag.StartsWith("TENDER_", StringComparison.Ordinal) && (IsTank(own) || IsTank(other));

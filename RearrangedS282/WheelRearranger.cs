@@ -1378,7 +1378,7 @@ namespace RearrangedS282
 					break;
 				case WheelArrangementType.s260:
 				case WheelArrangementType.s262:
-				case WheelArrangementType.s264T: case WheelArrangementType.s264:
+				case WheelArrangementType.s282T: case WheelArrangementType.s264T: case WheelArrangementType.s264:
 				case WheelArrangementType.s240:
 				case WheelArrangementType.s222:
 				case WheelArrangementType.s280:
@@ -1443,7 +1443,7 @@ namespace RearrangedS282
 					break;
 				case WheelArrangementType.s260:
 				case WheelArrangementType.s262:
-				case WheelArrangementType.s264T: case WheelArrangementType.s264:
+				case WheelArrangementType.s282T: case WheelArrangementType.s264T: case WheelArrangementType.s264:
 				case WheelArrangementType.s460:
 				case WheelArrangementType.s462:
 				case WheelArrangementType.s462Alternate:
@@ -1502,6 +1502,7 @@ namespace RearrangedS282
 			//two trailing wheels:
 				case WheelArrangementType.s222:
 				case WheelArrangementType.s422:
+				case WheelArrangementType.s282T: // placed by ApplyAdriaticCarryingWheels
 					ShowTwoTrailingWheels();
 					break;
 				case WheelArrangementType.s442:

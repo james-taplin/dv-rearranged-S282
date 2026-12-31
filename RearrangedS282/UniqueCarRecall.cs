@@ -49,8 +49,8 @@ namespace RearrangedS282
                 // unknown recipe versions. No partial car exists on refusal.
                 // Early 3.3.4 test builds could save a garage engine as the 2-6-4T, which it cannot be: it returns native.
                 var arrangement=record["simCarState"]?[ConventionalArrangementState.SaveKey]?["arrangement"];
-                bool tank=arrangement?.Type==JTokenType.Integer&&(long)arrangement==TankSupplies.Id;
-                state.Restore=new BodyLengthLoad.SingleRestore(record,tank?"a garage locomotive cannot be the 2-6-4T":null);
+                bool tank=arrangement?.Type==JTokenType.Integer&&WheelArrangement.IsTank((int)(long)arrangement);
+                state.Restore=new BodyLengthLoad.SingleRestore(record,tank?"a garage locomotive cannot be a tank engine":null);
                 __state=state;recalling=state;
             }
             private static Exception Finalizer(CarSpawner __instance,TrainCar __result,Exception __exception,Recall __state)

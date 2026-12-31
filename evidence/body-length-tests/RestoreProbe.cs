@@ -74,14 +74,14 @@ public static partial class BodyRestoreProbe
             int stock=(int)DV.ThingTypes.TrainCarType.LocoSteamHeavy;
             foreach(bool available in new[]{true,false})
             foreach(bool wasTank in new[]{true,false})
-            foreach(int id in new[]{59,58,10})
+            foreach(int id in new[]{60,59,58,10})
             foreach(bool unique in new[]{true,false})
             {
                 var state=new JObject{["RearrangedS282"]=new JObject{["arrangement"]=id,
                     ["tankSupplies"]=new JObject{["coal"]=1000,["water"]=4980}}};
                 var entry=new JObject{["carGuid"]="identity",["type"]=stock,["unique"]=unique,["simCarState"]=state.DeepClone()};
                 if(wasTank)entry["customcar"]=tank;
-                bool want=available&&id==59&&!unique;
+                bool want=available&&id>=59&&!unique;
                 Check((bool)choose.Invoke(null,new object[]{entry,available})==want,"CCL exchange selection");
                 Check((int)entry["type"]==(want?0:stock)&&(string)entry["customcar"]==(want?tank:null),"CCL/native prefab routing");
                 Check((string)entry["carGuid"]=="identity"&&JToken.DeepEquals(state,entry["simCarState"]),"exchange preserves identity and supplies");

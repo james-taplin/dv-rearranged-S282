@@ -329,7 +329,7 @@ namespace RearrangedS282
                 if(!BodyLengthLoad.RestoreEarly(spawnedCar,simCarState?[ConventionalArrangementState.SaveKey] as JObject))return;
                 var saved = simCarState?[ConventionalArrangementState.SaveKey] as JObject;
                 if (S282Target.IsCanonical(spawnedCar) && !TankVehicle.Is(spawnedCar) &&
-                    saved?["arrangement"]?.Type == JTokenType.Integer && (long)saved["arrangement"] == (int)WheelArrangementType.s264T)
+                    saved?["arrangement"]?.Type == JTokenType.Integer && WheelArrangement.IsTank((int)(long)saved["arrangement"]))
                 {
                     if (saved[TankSupplies.Key] is JObject reserves) TankSupplies.For(spawnedCar).Load(reserves);
                     SelectNative(spawnedCar);

@@ -63,6 +63,7 @@ namespace RearrangedS282
             FatFellowBodyDeltaM, // 57: cab face centred over the rear carrying truck
             1.05f, // 58: 2-6-4 Adriatic, cab front over the rear trailing axle
             .30f, // 59: tank barrel only. Bunker has a separate rear anchor.
+            .30f, // 60: 2-8-2T Mikado Tank, the same body
 #endif
         };
         internal static float Delta(int id)

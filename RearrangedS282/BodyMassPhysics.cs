@@ -21,7 +21,7 @@ namespace RearrangedS282
         // James, 30 Dec 2026: the 2-6-4T's own steel, which no other layout has. About 88 m2 of 8 mm plate in the two side
         // tanks, bunker and panniers (5.5 t), 15% for baffles and stays, and 2.2 m more frame behind the cab (1.5 t).
         internal const float TankStructureKg=7900f;
-        internal static float Structure(int id)=>id==(int)WheelArrangementType.s264T?TankStructureKg:0f;
+        internal static float Structure(int id)=>WheelArrangement.IsTank(id)?TankStructureKg:0f;
         internal const float TenderAxleKg=1200f, TenderBogieKg=4900f;
         internal static float RunningMass(int[] wheels,float radius)
         {

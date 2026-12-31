@@ -2,7 +2,7 @@ param([string]$OutputDirectory=(Join-Path $PSScriptRoot 'build\offline-validatio
 # Saved arrangement IDs are save data: every ID in the baseline catalogue must keep its enum
 # name, display name, wheel groups, carrying-wheel count, classification and powered-tender
 # eligibility; new IDs only append. Baseline 75c6061b is the 59-ID catalogue (IDs 0-58,
-# through the 2-6-4 Adriatic); this candidate appends the 2-6-4T at ID59. Both are
+# through the 2-6-4 Adriatic); this candidate appends the 2-6-4T at ID59 and the 2-8-2T Mikado Tank at ID60. Both are
 # compiled as the shipped Stage 3 build (B99_TURBINE_TRIAL), which is what holds IDs 56 and up.
 # (Previous baseline 1c65795d covered the 2-8-8-2's addition at ID55.)
 # 26 Nov 2026: moved from Add-Type (which needs pwsh 7 for -CompilerOptions and C# 6) to a
@@ -30,7 +30,7 @@ static class Program
     static int Main(string[] args)
     {
         Check(PriorS282.WheelArrangement.SupportedCount == 59, "Baseline must contain 59 IDs");
-        Check(RearrangedS282.WheelArrangement.SupportedCount == 60, "Candidate must contain 60 IDs");
+        Check(RearrangedS282.WheelArrangement.SupportedCount == 61, "Candidate must contain 61 IDs");
         for (int id = 0; id < PriorS282.WheelArrangement.SupportedCount; id++)
         {
             Check(Enum.IsDefined(typeof(PriorS282.WheelArrangementType), id) && Enum.IsDefined(typeof(RearrangedS282.WheelArrangementType), id), "ID " + id + " is missing");
@@ -48,9 +48,16 @@ static class Program
         Check(string.Join("-", RearrangedS282.WheelArrangement.LocomotiveWheels(added)) == "2-6-4" && RearrangedS282.WheelArrangement.NumOfNondrivenWheels[added] == 6, "ID 59 wheel groups");
         Check(RearrangedS282.WheelArrangement.IsConventionalId(added) && !RearrangedS282.WheelArrangement.IsArticulatedId(added) && RearrangedS282.WheelArrangement.IsSupportedId(added), "ID 59 classification");
         Check(!RearrangedS282.PoweredTenderPolicy.Supports(added), "The tank engine cannot take a powered tender");
-        Check(Enumerable.Range(0, 60).Count(RearrangedS282.WheelArrangement.IsSingleDriver) == 2, "Only the 2-2-2 and 4-2-2 are single-driver arrangements");
-        Check(!RearrangedS282.WheelArrangement.IsSupportedId(60), "Unknown ID 60 rejected");
-        System.IO.File.WriteAllText(args[0], "{\"passed\":true,\"checks\":" + checks + ",\"baselineCommit\":\"75c6061b\",\"unchangedIds\":\"0-58\",\"newIds\":[59]," +
+        const int mikado = 60;
+        Check(((RearrangedS282.WheelArrangementType)mikado).ToString() == "s282T", "ID 60 is not the 2-8-2T");
+        Check(RearrangedS282.WheelArrangement.WheelArrangementNames[mikado] == "2-8-2T Mikado Tank", "ID 60 display name");
+        Check(string.Join("-", RearrangedS282.WheelArrangement.LocomotiveWheels(mikado)) == "2-8-2" && RearrangedS282.WheelArrangement.NumOfNondrivenWheels[mikado] == 4, "ID 60 wheel groups");
+        Check(RearrangedS282.WheelArrangement.IsConventionalId(mikado) && !RearrangedS282.WheelArrangement.IsArticulatedId(mikado) && RearrangedS282.WheelArrangement.IsSupportedId(mikado), "ID 60 classification");
+        Check(!RearrangedS282.PoweredTenderPolicy.Supports(mikado), "The Mikado Tank cannot take a powered tender");
+        Check(Enumerable.Range(0, 61).Where(RearrangedS282.WheelArrangement.IsTank).SequenceEqual(new[] { 59, 60 }), "Only IDs 59 and 60 are tank engines");
+        Check(Enumerable.Range(0, 61).Count(RearrangedS282.WheelArrangement.IsSingleDriver) == 2, "Only the 2-2-2 and 4-2-2 are single-driver arrangements");
+        Check(!RearrangedS282.WheelArrangement.IsSupportedId(61), "Unknown ID 61 rejected");
+        System.IO.File.WriteAllText(args[0], "{\"passed\":true,\"checks\":" + checks + ",\"baselineCommit\":\"75c6061b\",\"unchangedIds\":\"0-58\",\"newIds\":[59,60]," +
             "\"limitations\":\"Catalogue source comparison; does not execute physical bogies, save files or Unity gameplay.\"}");
         Console.WriteLine("Catalogue continuity passed: " + checks + " checks");
         return 0;

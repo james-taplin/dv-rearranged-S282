@@ -18,7 +18,6 @@ namespace RearrangedS282
     // Keep remaining stores with this identity across radio reapplications and pooling.
     internal sealed class TankSupplies : MonoBehaviour
     {
-        internal const int Id = (int)WheelArrangementType.s264T;
         internal const string Key = "tankSupplies";
         // Measured from the drawn plates (James, 30 Dec 2026). Water: side tanks 9.0 m3 (6.9 before they met the
         // boiler on 31 Dec), and 5 m3 in the panniers and
@@ -41,7 +40,7 @@ namespace RearrangedS282
         internal static class AutoCouple
         {
             static bool Prefix(SteamTenderAutoCoupleMechanism __instance) =>
-                __instance.GetComponent<BodyLengthRestoration>()?.Arrangement != Id;
+                !WheelArrangement.IsTank(__instance.GetComponent<BodyLengthRestoration>()?.Arrangement ?? -1);
         }
 
         internal static TankSupplies For(TrainCar train)

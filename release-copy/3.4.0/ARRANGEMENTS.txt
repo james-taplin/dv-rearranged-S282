@@ -2,7 +2,7 @@ Rearranged S282 B99 Fork 3.4.0
 Wheel arrangements in radio order
 
 * Optional powered tender available. The Erie enables it by default.
-  Every layout except the 2-6-4T can also take the Short, Regular or Venti
+  Every layout except the two tank engines can also take the Short, Regular or Venti
   tender (see UMM_OPTIONS.txt).
 3 Optional three-cylinder conversion available (off by default).
 
@@ -66,3 +66,4 @@ Wheel arrangements in radio order
 57  4-8-8-4 Fat Fellow
 58  2-6-4 Adriatic * 3
 59  2-6-4T Tank Engine 3 (single player only; needs CCL; runs without a tender)
+60  2-8-2T Mikado Tank 3 (single player only; needs CCL; runs without a tender)

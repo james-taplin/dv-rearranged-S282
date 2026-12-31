@@ -8,7 +8,7 @@ with the locomotive stopped and the regulator closed.
 Tenders and trailing trucks
 
 Short and Venti require active CCL. Their tender packs are inside this mod.
-The 2-6-4T Tank Engine also requires active CCL.
+The 2-6-4T and 2-8-2T tank engines also require active CCL.
 Unavailable options are disabled and existing preferences resolve to Regular.
 
 Open "Tender - arrangement options" and choose Powered, Short, Regular or
@@ -33,8 +33,8 @@ the locomotive itself has no driving wheels.
 
 The locomotive trailing-truck option removes the truck on selected layouts
 and changes the driven share of the locomotive's weight. Tender trucks
-retain their own settings. The 2-6-4T Tank Engine has no tender choice: it
-carries its own water and coal.
+retain their own settings. The two tank engines have no tender choice: they
+carry their own water and coal.
 
 Cylinders, running gear and oiling
 
@@ -69,7 +69,7 @@ to apply or remove the boost. In multiplayer the host's settings apply.
 Saves and random spawns
 
 Random spawning uses the arrangements enabled in your pool. The
-2-6-4T Tank Engine is never in it: only the radio makes one. In single
+two tank engines are never in it: only the radio makes one. In single
 player, new spawns apply Short or Venti once the attached tender is ready. A manual radio
 selection is saved with the locomotive. Keep the mod enabled when saving a
 world whose converted locomotives you want to retain.

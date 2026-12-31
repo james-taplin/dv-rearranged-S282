@@ -1,3 +1,20 @@
+## 31 December 2026 - 3.4.0: the 2-8-2T Mikado Tank, arrangement 60 (committed locally; not pushed, packaged, installed or published)
+
+James asked for a 60th-ID Mikado Tank on the 2-6-4T's implementation, marked up a side view, and approved the stance on the real parts.
+
+- Stance, car metres: drivers at 7.10, 5.30, 3.50 and 1.70 (1.80 m apart; his circles measured 1.91 and he asked for slightly closer), trailing axle at -1.00. Cylinders, lead axle and pilot as on the 2-6-4T.
+- Drive: the 2-6-4's (native drivers 2 to 4, main rod on the second axle shown) at native wheel size, plus the ten-coupled layouts' fifth driver with a copied coupling rod 4 mm outside, brake gear and sparks.
+- TankShape.Outline holds one engine's side outline and boxes. The Mikado's floor is flat at 1.516 with the front corner cut off. Closest moving part 29 mm.
+- WheelArrangement.IsTank (59, 60) and IsAdriaticDrive (58 to 60) replace the single-ID tests. Same vehicle, cab, supplies and exchange as the 2-6-4T.
+- Water and coal are the 2-6-4T's, 14,000 L and 5,000 kg. The larger tanks have room for roughly 1,600 L more; James has been told.
+- Found on the way: crosshead guides were cut from the wrong end, so it takes the 2-6-4T's guide; the radio could stop on tank 60 without CCL (it now steps past every unavailable layout); the inside valve spindle of its three-cylinder version lay 3 degrees off the cylinder (SpindleDrop may now be negative; other layouts unchanged).
+- The fleet rule on trailing axles under the cab exempts this layout: James placed the axle there.
+- Build: Stage 3 build/3.4.0/mikado4, 0 warnings, core 2B711174, bridge A2A7D846.
+- Passed on that core: arrangement-fit 60 and 59 (246 and 247) with two and three cylinders and without the truck, 58 (98, 98, 100); firebox rays (60: 0 side, 6 rear); all 57 quick suites; Skin Manager check 78; options probe 72, now with 60; cab light 17; AirLines 1,610; BodyRecipes default, 6,352 transitions, tender, 46,634 walkable, 121 long map and 5,107 mass; BodyRestore 2,443; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, LmsStaticGeometry, NativeSlipWorld.
+- Suites that listed 60 arrangements now list 61, and the body fleet cases include both tank engines. The first BodyRecipes default run failed on the test's own coupling distance for a tank engine; it was corrected (2.485 m) and rerun. New fit check: a tank engine's crosshead guides keep 1.4 m and stand outside the leading driver.
+- Offline renders: build/3.4.0/tankskin/st_M4.png.
+- Not seen in game: everything about this engine, including riding, curves, sound and conversion.
+
 ## 31 December 2026 - 3.4.0: solid spring boxes on the 2-6-4T's trailing truck (committed locally; not pushed, packaged, installed or published)
 
 James saw through the inside face of a box on the two-axle truck and suspected its winding.

@@ -22,7 +22,7 @@ namespace RearrangedS282
         private BoilerDefinition definition;
         private float native;
 
-        internal static bool Wanted(int id) => id == (int)WheelArrangementType.s264T || CompoundSteamCircuit.Supports(id);
+        internal static bool Wanted(int id) => WheelArrangement.IsTank(id) || CompoundSteamCircuit.Supports(id);
 
         internal static void Set(TrainCar car, bool wanted)
         {

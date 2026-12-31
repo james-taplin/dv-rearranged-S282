@@ -139,7 +139,7 @@ public static partial class BodyRecipeProbe
     static void CheckCollisionBottoms(GameObject template)
     {
         int recipes=0;
-        for(int id=0;id<59;id++)
+        for(int id=0;id<61;id++)
         {
             var recipe=Call("BodyLengthRecipe","Native",id);if(recipe==null)continue;recipes++;
             foreach(var plan in ((IEnumerable)recipe.GetType().GetField("Boxes",F).GetValue(recipe)).Cast<object>())

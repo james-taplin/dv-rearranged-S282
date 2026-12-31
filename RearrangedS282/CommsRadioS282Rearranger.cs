@@ -85,7 +85,7 @@ namespace RearrangedS282
 		private static bool Offered(int id)
         {
 #if B99_ALL_STANDARD
-            if (id == (int)WheelArrangementType.s264T) return TankVehicle.Available;
+            if (WheelArrangement.IsTank(id)) return TankVehicle.Available;
 #endif
             return WheelArrangement.IsRuntimeId(id);
         }
@@ -93,7 +93,8 @@ namespace RearrangedS282
         private static int NextChoice(int id, int direction)
         {
             int next = WheelArrangement.NextRuntimeId(id, direction);
-            return Offered(next) ? next : WheelArrangement.NextRuntimeId(next, direction);
+            while (!Offered(next) && next != id) next = WheelArrangement.NextRuntimeId(next, direction);
+            return next;
         }
 
         private int selectedWheelArrangement = (int)WheelArrangementType.s282;

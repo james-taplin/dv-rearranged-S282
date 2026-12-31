@@ -233,7 +233,7 @@ namespace RearrangedS282
             settings.removedTrailingTruckArrangements ??= Array.Empty<int>();
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
             {
-                if(!TruckOptions.Supports(id) || (id==(int)WheelArrangementType.s264T && !TankVehicle.Available))continue;
+                if(!TruckOptions.Supports(id) || (WheelArrangement.IsTank(id) && !TankVehicle.Available))continue;
                 bool previous=settings.RemoveTrailingTruck(id);
                 bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — remove locomotive trailing truck");
                 if(selected&&!previous)settings.removedTrailingTruckArrangements=settings.removedTrailingTruckArrangements.Append(id).ToArray();
@@ -265,7 +265,7 @@ namespace RearrangedS282
             settings.threeCylinderArrangements??=Array.Empty<int>();
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
             {
-                if(!ThreeCylinderPolicy.Supports(id) || (id==(int)WheelArrangementType.s264T && !TankVehicle.Available))continue;
+                if(!ThreeCylinderPolicy.Supports(id) || (WheelArrangement.IsTank(id) && !TankVehicle.Available))continue;
                 bool previous=settings.ThreeCylinderEnabled(id);
                 bool selected=GUILayout.Toggle(previous,WheelArrangement.WheelArrangementNames[id]+" — three cylinders");
                 if(selected&&!previous)settings.threeCylinderArrangements=settings.threeCylinderArrangements.Append(id).ToArray();
@@ -285,7 +285,7 @@ namespace RearrangedS282
             for (int id = 0; id < WheelArrangement.SupportedCount; id++)
             {
                 if (!WheelArrangement.IsSupportedId(id)) continue;
-                if (id == (int)WheelArrangementType.s264T) continue;
+                if (WheelArrangement.IsTank(id)) continue;
                 var previous = settings.TenderFor(id);
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(WheelArrangement.WheelArrangementNames[id], GUILayout.MinWidth(260));

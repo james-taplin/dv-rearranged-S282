@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DV.Wheels;
+using LocoSim.Definitions;
+using LocoSim.Implementations.Wheels;
 using UnityEngine;
 
 namespace RearrangedS282
@@ -27,26 +29,56 @@ namespace RearrangedS282
         // shares the shortened span between the eccentric and radius rods.
         internal const float AdriaticLinkForwardM = .55f;
         internal const float NativeSpokedWheelRadiusM = .575f;
+        // James, 31 Dec 2026: the 2-8-2T Mikado Tank, from his marks on the side view. Native-size drivers 1.80 m
+        // apart at car z 7.10 / 5.30 / 3.50 / 1.70, the main rod on the second, and one trailing axle under the cab back.
+        internal const float MikadoTankMainDriverZ = 5.30f, MikadoTankPitchM = 1.80f, MikadoTankTrailingZ = -1.00f;
+        internal const float MikadoTankLinkForwardM = .25f;
 
         private void ApplyAdriaticGeometry(int id)
         {
-            if (id != (int)WheelArrangementType.s264 && id != (int)WheelArrangementType.s264T) return;
-            float scale = AdriaticDriverRadiusM / ScotchNativeTreadRadiusM;
-            bool tank = id == (int)WheelArrangementType.s264T;
-            float z = (tank ? TankMainDriverZ : AdriaticMainDriverZ) - scale * thirdRightDriveWheel.localPosition.z;
+            if (!WheelArrangement.IsAdriaticDrive(id)) return;
+            bool tank = WheelArrangement.IsTank(id), four = id == DriverLayout.MikadoTankId;
+            float radius = four ? ScotchNativeTreadRadiusM : AdriaticDriverRadiusM;
+            float scale = radius / ScotchNativeTreadRadiusM;
+            float z = (four ? MikadoTankMainDriverZ : tank ? TankMainDriverZ : AdriaticMainDriverZ) - scale * thirdRightDriveWheel.localPosition.z;
             ScaleSixCoupledDrive(scale, z - driveR.localPosition.z);
-            setWheelRadius(AdriaticDriverRadiusM);
+            setWheelRadius(radius);
+            if (four) ShowFourthTankDriver();
             // Native air plumbing, with the reservoirs on the running board clear of the drivers.
             RestoreStockCylinderFittings();
             RaiseReservoirsOntoBoard();
-            ApplyAdriaticCarryingWheels(tank);
+            ApplyAdriaticCarryingWheels(id);
+        }
+
+        // The fifth driver of the ten-coupled layouts, turned by native driver 4, stands one pitch behind it.
+        private void ShowFourthTankDriver()
+        {
+            foreach (var (wheel, main) in new[] { (fifthLeftDriveWheel, thirdLeftDriveWheel), (fifthRightDriveWheel, thirdRightDriveWheel) })
+            {
+                wheel.localPosition = main.localPosition + Vector3.back * (2f * MikadoTankPitchM);
+                wheel.gameObject.SetActive(true);
+            }
+            driveAxle5.gameObject.SetActive(true);
+            loco.transform.Find("[sim]/poweredAxles").GetComponent<ConfigurablePortDefinition>().value = 4;
+            loco.transform.Find("[sim]/traction").GetComponent<WheelslipController>().numberOfPoweredAxlesPort.Value = 4;
+        }
+
+        // The rear coupling rod's own mesh again, between the third and fourth axles. It stands 4 mm outside the rod it joins.
+        private Transform FourthDriverRod(Transform rear)
+        {
+            var rod = Instantiate(rear.gameObject, rear.parent, false).transform;
+            inspectionOwned.Add(rod.gameObject);
+            rod.name = "[Rearranged fourth coupling rod]";
+            rod.localPosition += Vector3.right * .004f;
+            rod.gameObject.SetActive(true);
+            return rod;
         }
 
         // ApplyDriverLayout moves these parts from their native-size places. Put each on the
         // enlarged drive at its own displayed driver instead.
         private void SeatAdriaticDriverFittings(int id)
         {
-            if (id != (int)WheelArrangementType.s264 && id != (int)WheelArrangementType.s264T) return;
+            if (!WheelArrangement.IsAdriaticDrive(id)) return;
             var axis = transform.TransformVector(Vector3.forward);
             foreach (var part in prairieDriverFittings)
             {
@@ -55,13 +87,30 @@ namespace RearrangedS282
                 part.Apply(driveR);
                 part.Transform.position += axis * activeDriverLayout.DriverOffsetM(driver);
             }
+            if (id != DriverLayout.MikadoTankId) return;
+            // The fourth axle's brake gear and sparks: the third's, one pitch back.
+            foreach (var (part, from) in new[] { (leftFifthBrakeCaliper, leftFourthBrakeCaliper), (rightFifthBrakeCaliper, rightFourthBrakeCaliper),
+                (leftFifthBrakeShoe, leftFourthBrakeShoe), (rightFifthBrakeShoe, rightFourthBrakeShoe), (spark4L, spark3L), (spark4R, spark3R) })
+            {
+                RememberPitchTransform(part);
+                part.position += Drawn(from) - Drawn(part) - axis * MikadoTankPitchM;
+                part.gameObject.SetActive(true);
+            }
         }
 
-        private void ApplyAdriaticCarryingWheels(bool tank)
+        // Where a part is drawn: some of these keep their pivot away from the mesh.
+        private static Vector3 Drawn(Transform part)
         {
+            var mesh = part.GetComponent<MeshFilter>()?.sharedMesh;
+            return mesh != null ? part.TransformPoint(mesh.bounds.center) : part.position;
+        }
+
+        private void ApplyAdriaticCarryingWheels(int id)
+        {
+            bool tank = WheelArrangement.IsTank(id), single = id == DriverLayout.MikadoTankId;
             DressSpokedCarryingAxle(firstFrontAxle, AdriaticLeadZ);
-            DressSpokedCarryingAxle(secondRearAxle, tank ? TankTrailingFrontZ : AdriaticTrailingFrontZ);
-            DressSpokedCarryingAxle(thirdRearAxle, tank ? TankTrailingRearZ : AdriaticTrailingRearZ);
+            DressSpokedCarryingAxle(secondRearAxle, single ? MikadoTankTrailingZ : tank ? TankTrailingFrontZ : AdriaticTrailingFrontZ);
+            if (!single) DressSpokedCarryingAxle(thirdRearAxle, tank ? TankTrailingRearZ : AdriaticTrailingRearZ);
             // Spun at their own radius in UpdateMethod; GeometryState restores the native arrays.
             foreach (var rotater in transform.Find("[wheel rotation]").GetComponents<WheelRotationViaCode>())
                 rotater.transformsToRotate = rotater.transformsToRotate
@@ -76,6 +125,7 @@ namespace RearrangedS282
                 support.localPosition = position;
                 support.localScale = Vector3.Scale(support.localScale, new Vector3(1f, size, size));
             }
+            if (single) return; // the native trailing springs stand over the one axle (FitTankBody)
             // One two-axle truck frame carries the pair, as on the prototypes.
             secondRearAxleSupport.gameObject.SetActive(false);
             AddLittleBoyTruckFrame(rearBogie, secondRearAxle, thirdRearAxle);
@@ -114,7 +164,7 @@ namespace RearrangedS282
         {
             SpinWheel(firstFrontAxle, AdriaticCarryingRadiusM);
             SpinWheel(secondRearAxle, AdriaticCarryingRadiusM);
-            SpinWheel(thirdRearAxle, AdriaticCarryingRadiusM);
+            if (thirdRearAxle.gameObject.activeSelf) SpinWheel(thirdRearAxle, AdriaticCarryingRadiusM);
         }
     }
 }

@@ -30,7 +30,7 @@ namespace RearrangedS282
             id >= (int)WheelArrangementType.s280 && id <= (int)WheelArrangementType.s484 ||
             id == (int)WheelArrangementType.s2100 || id == (int)WheelArrangementType.s2102 || id == (int)WheelArrangementType.s2104 ||
             id == (int)WheelArrangementType.s2120 || id == (int)WheelArrangementType.s2122 ||
-            (id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T);
+            WheelArrangement.IsAdriaticDrive(id);
     }
 }
 #endif

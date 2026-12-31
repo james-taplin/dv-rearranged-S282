@@ -45,8 +45,8 @@ namespace RearrangedS282
                 physics=BodyBoilerPhysics.Prepare(car,id);
                 var recipe=BodyLengthLayout.ForManual(id);
                 float delta=recipe?.DeltaM??0f;
-                bool tank=id==TankSupplies.Id;
-                bool wasTank=previous==TankSupplies.Id || BodyLayout?.Arrangement==TankSupplies.Id;
+                bool tank=WheelArrangement.IsTank(id);
+                bool wasTank=WheelArrangement.IsTank(previous) || WheelArrangement.IsTank(BodyLayout?.Arrangement ?? -1);
                 if((tank||wasTank)&&MultiplayerSync.InSession)
                     throw new InvalidOperationException("The tank engine requires single player.");
                 independent=wasTank && BodyLengthDimensions.IsUncoupled(car);
@@ -92,7 +92,7 @@ namespace RearrangedS282
                     requestBodyLength=hadBody;
                     restorePoweredTender=previousPoweredTender;
                     Rollback(()=>{if(!TrySwitchStage2(previous))throw new InvalidOperationException("Original body/arrangement restoration failed: "+LastConventionalError);
-                        if(previous==TankSupplies.Id)TankSupplies.For(GetComponent<TrainCar>()).Activate(null);});
+                        if(WheelArrangement.IsTank(previous))TankSupplies.For(GetComponent<TrainCar>()).Activate(null);});
                 }
                 Exception failure=failures.Count==1?ex:new AggregateException("Body conversion and rollback failed; reload before further conversion.",failures);
                 if(failures.Count>1)conventionalFault=true;

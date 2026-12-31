@@ -29,7 +29,7 @@ Engage “Hyce mode” in spirit. In UMM, open “Locomotive trailing trucks —
 MULTIPLAYER
 Everyone needs the same complete 3.4.0 package and DV Multiplayer 0.1.16.0-beta. Each player uses their own Wheel Rearranger radio. Stop and close the regulator before selecting a layout. The host validates changes and shares the accepted arrangement and its effective settings. Ctrl+F10 > Rearranged S282 has host permissions and reapply controls. Blocked guests still receive updates, and individual locks clear when they leave. DV Multiplayer handles transport and train movement.
 
-The S2 Turbine Conversion, the 2-6-4T Tank Engine and tender vehicle swaps are single-player only.
+The S2 Turbine Conversion, the 2-6-4T and 2-8-2T tank engines and tender vehicle swaps are single-player only.
 
 THE PATCHING WILL CONTINUE UNTIL MORALE IMPROVES.
 ---
@@ -60,9 +60,9 @@ AND NEW FEATURES
 
 
 Arrangements
-There are 60 selectable arrangements in total, including the original layouts.
+There are 61 selectable arrangements in total, including the original layouts.
 
-    2-6-0 Mogul, 2-4-0, 2-6-2 Prairie, 2-6-4 Adriatic, 2-6-4T Tank Engine (single player only, needs Custom Car Loader) and the 4-14-4 “локомотив”
+    2-6-0 Mogul, 2-4-0, 2-6-2 Prairie, 2-6-4 Adriatic, 2-6-4T Tank Engine and 2-8-2T Mikado Tank (both single player only, need Custom Car Loader) and the 4-14-4 “локомотив”
     2-2-2 Super Single and 4-2-2 Stirling Single, both with a fixed giant driver size
     0-8-8-0 “Angus”, 2-6-8-0 Great Northern, the 2-6-6-0 Mallet and the 2-10-10-2 “Planet Rotator”
     Erie 2-8-8-8-2 Triplex, now on larger Great Northern drivers with a longer body

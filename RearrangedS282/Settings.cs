@@ -148,7 +148,7 @@ namespace RearrangedS282
 		public List<WheelArrangementType> RandomWAs = new();
 #if B99_ALL_STANDARD
 		internal enum TenderChoice { Powered, Short, Regular, Venti }
-		internal static bool IsTenderAvailable(int id, TenderChoice choice) => id != (int)WheelArrangementType.s264T && choice switch
+		internal static bool IsTenderAvailable(int id, TenderChoice choice) => !WheelArrangement.IsTank(id) && choice switch
 		{
 			TenderChoice.Powered => PoweredTenderPolicy.Supports(id),
 			TenderChoice.Short => TenderAvailability.Short,

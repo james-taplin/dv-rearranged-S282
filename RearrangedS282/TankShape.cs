@@ -10,22 +10,48 @@ namespace RearrangedS282
     // the drivers and reaches in to the boiler, leaving a slot for the reach rod and a recess for the reversing levers (31 Dec 2026).
     internal static class TankShape
     {
-        internal const float Rear = .542f, Front = 6.89f, Outside = 1.49f, Leg = 1.22f, Inside = .865f, Face = 1.503f;
+        internal const float Rear = .542f, Front = 6.89f, Outside = 1.49f, Inside = .865f, Face = 1.503f;
         // Inboard edge, inside the boiler skin (|x| .62 at y 2.0, .84 at y 2.65).
         internal const float Seat = .60f;
-        // The reversing levers swing between Levers and the front, up to y 2.39.
-        internal const float Levers = 6.44f, LeverRoof = 2.42f;
-        private const float Rods = 1.764f, UnderFrom = 5.27f, UnderFloor = 1.92f;
-        // Over and under the reach rod (|x| .82 to .84) through its whole travel, 20 mm clear.
-        internal static readonly Vector2[] OverRod = { new Vector2(Rear, 2.04f), new Vector2(Front, LeverRoof) };
-        internal static readonly Vector2[] UnderRod = { new Vector2(UnderFrom, 2.10f), new Vector2(Levers, 2.165f) };
-        internal static readonly Vector2[] Bottom =
+
+        private static Vector2[] Line(params float[] zy) => Enumerable.Range(0, zy.Length / 2).Select(i => new Vector2(zy[2 * i], zy[2 * i + 1])).ToArray();
+
+        // One engine's tank: the outline seen from the side, and the closed boxes across it that go round its motion.
+        internal sealed class Outline
         {
-            new Vector2(Rear, 1.245f), new Vector2(1.797f, 1.245f), new Vector2(2.50f, Rods), new Vector2(3.65f, Rods),
-            new Vector2(3.89f, 1.378f), new Vector2(4.42f, 1.378f), new Vector2(4.61f, Rods), new Vector2(5.032f, Rods),
-            new Vector2(6.337f, 1.856f), new Vector2(Front, 1.856f)
-        };
+            internal readonly Vector2[] Bottom;
+            internal readonly (float In, float Out, Vector2[] Floor, Vector2[] Roof)[] Boxes;
+            internal Outline(Vector2[] bottom, params (float, float, Vector2[], Vector2[])[] boxes) { Bottom = bottom; Boxes = boxes; }
+        }
+
         internal static readonly Vector2[] Top = { new Vector2(Rear, 2.59f), new Vector2(.775f, 2.81f), new Vector2(Front, 2.68f) };
+        private const float Rods = 1.764f, Leg = 1.22f, Levers = 6.44f, LeverRoof = 2.42f;
+        private static readonly Vector2[] Adriatic = Line(Rear, 1.245f, 1.797f, 1.245f, 2.50f, Rods, 3.65f, Rods, 3.89f, 1.378f, 4.42f, 1.378f,
+            4.61f, Rods, 5.032f, Rods, 6.337f, 1.856f, Front, 1.856f);
+        internal static readonly Outline TankEngine = new Outline(Adriatic,
+            (Leg, Outside, Adriatic, Top),
+            (Inside, Leg, Adriatic.Take(3).Concat(Line(5.032f, Rods, 6.337f, 1.856f, Levers, 1.856f)).ToArray(), Top),
+            // The reversing levers swing between here and the front, up to y 2.39.
+            (Inside, Leg, Line(Levers, LeverRoof, Front, LeverRoof), Top),
+            // Over and under the reach rod (|x| .82 to .84) through its whole travel, 20 mm clear. The lower one closes the
+            // front, where the boiler curves away.
+            (Seat, Inside, Line(Rear, 2.04f, Front, LeverRoof), Top),
+            (Seat, Inside, Line(5.27f, 1.92f, Levers, 1.92f), Line(5.27f, 2.10f, Levers, 2.165f)));
+
+        // The 2-8-2T Mikado Tank (James's red line, 31 Dec 2026): flat 1.516 above the rail, clear of the smaller drivers, with
+        // the front corner cut off. Its motion is lower: the lifting-arm shelf (|x| to 1.277, y 1.40 to 1.70) starts at z 5.74,
+        // the levers swing from z 6.7 up to y 1.97, and the reach rod runs level between y 1.83 and 1.97.
+        private const float Flat = 1.516f, Shelf = 5.70f, ShelfRoof = 1.74f, MikadoLeg = 1.29f, MikadoLevers = 6.60f, OverMikadoRod = 2.00f;
+        private static readonly Vector2[] Straight = Line(Rear, Flat, 6.53f, Flat, Front, 1.88f);
+        internal static readonly Outline MikadoTank = new Outline(Straight,
+            (MikadoLeg, Outside, Straight, Top),
+            (Inside, MikadoLeg, Line(Rear, Flat, Shelf, Flat, Shelf, ShelfRoof, MikadoLevers, ShelfRoof), Top),
+            (Inside, MikadoLeg, Line(MikadoLevers, OverMikadoRod, Front, OverMikadoRod), Top),
+            (Seat, Inside, Line(Rear, OverMikadoRod, Front, OverMikadoRod), Top),
+            (Seat, Inside, Line(Rear, ShelfRoof, MikadoLevers, ShelfRoof), Line(Rear, 1.80f, MikadoLevers, 1.80f)));
+
+        internal static Outline Of(int id) => id == (int)WheelArrangementType.s282T ? MikadoTank : TankEngine;
+
         // Sheet joints; the rearmost is the one James drew, where the deep rear well ends.
         internal static readonly float[] Seams = { 1.797f, 3.495f, 5.193f };
 
@@ -96,20 +122,15 @@ namespace RearrangedS282
             }
         }
 
-        internal static void Body(Sheet sheet, float s)
+        internal static void Body(Sheet sheet, float s, Outline shape)
         {
-            Prism(sheet, s, Leg, Outside, Bottom, Top, Seams);
-            var deep = Bottom.Take(3).Concat(new[] { new Vector2(5.032f, Rods), new Vector2(6.337f, 1.856f), new Vector2(Levers, 1.856f) }).ToArray();
-            Prism(sheet, s, Inside, Leg, deep, Top, Seams);
-            Prism(sheet, s, Inside, Leg, new[] { new Vector2(Levers, LeverRoof), new Vector2(Front, LeverRoof) }, Top);
-            Prism(sheet, s, Seat, Inside, OverRod, Top, Seams);
-            // Closes the front below the rod, where the boiler curves away.
-            Prism(sheet, s, Seat, Inside, new[] { new Vector2(UnderFrom, UnderFloor), new Vector2(Levers, UnderFloor) }, UnderRod);
+            foreach (var box in shape.Boxes) Prism(sheet, s, box.In, box.Out, box.Floor, box.Roof, Seams);
         }
 
         // Angle-iron edging mitred round the whole outline, and a cover strip on each joint.
-        internal static void Edging(Sheet sheet, float s)
+        internal static void Edging(Sheet sheet, float s, Outline shape)
         {
+            var Bottom = shape.Bottom;
             const float width = .045f;
             var line = Bottom.Concat(Top.Reverse()).ToArray();
             int n = line.Length;

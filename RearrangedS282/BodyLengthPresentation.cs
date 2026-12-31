@@ -112,7 +112,7 @@ namespace RearrangedS282
         // Points are (x, y, native z): the back plate's edge, then the rear edge of the web.
         private static IEnumerable<Vector3[]> AshpanSides(BodyLengthLayout layout)
         {
-            bool raised=layout.Arrangement==(int)WheelArrangementType.s264T;
+            bool raised=WheelArrangement.IsTank(layout.Arrangement);
             foreach(float side in new[]{-1f,1f})
             {
                 Vector3 P(float x,float y,float z)=>new Vector3(side*x,raised?TankFirebox.PanY(y):y,z+layout.RearShift);
@@ -151,7 +151,7 @@ namespace RearrangedS282
             var v=new List<Vector3>();var t=new List<int>();
             bool mirrored=toLocal.determinant<0f;
 #if B99_ALL_STANDARD
-            if(layout.Arrangement==(int)WheelArrangementType.s264||layout.Arrangement==(int)WheelArrangementType.s264T)
+            if(WheelArrangement.IsAdriaticDrive(layout.Arrangement))
             {
                 foreach(var sheet in AshpanSides(layout))
                 {

@@ -71,7 +71,7 @@ public static partial class BodyRecipeProbe
     // overtaken by production (fleet rules, Erie drivers, Fat Fellow, x-12-2 setback). The deltas are approved
     // against evidence/structural-matrix-tests/FleetRules.cs by Validate.StructuralMatrix.ps1; here the physics
     // cases take the production delta and check boiler, definition and anchor follow it. Same ids as before.
-    const int FleetCount=59; // ids 0..58 (58: 2-6-4 Adriatic)
+    const int FleetCount=61; // ids 0..60 (59 and 60: the tank engines)
     static IEnumerator RunFleetPhysicsCases(GameObject template,Harmony harmony,JArray rows,bool massOnly=false)
     {
         harmony.Patch(T("S282Target").GetMethod("IsNormal",F),prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("Canonical",F)));
@@ -123,7 +123,7 @@ public static partial class BodyRecipeProbe
                 var presentation=Call("BodyLengthPresentation","Begin",car,layout);
                 Call(T("BodyLengthPresentation"),"Finish",presentation,car,layout);
                 Call("BodyLengthRestoration","CompletePresentation",car,id);
-                Near(car.InterCouplerDistance,13.56f+delta+pilot-(float)Call("BodyPhysicsProfile","BodyAdvance",id),"Fleet physical anchor distance "+id); // a body carried forward leaves its rear end that much further forward
+                Near(car.InterCouplerDistance,13.56f+(id==59||id==60?2.485f:delta)+pilot-(float)Call("BodyPhysicsProfile","BodyAdvance",id),"Fleet physical anchor distance "+id); // a body carried forward leaves its rear end that much further forward; a tank engine couples behind its bunker
                 Near(car.FrontCouplerAnchor.localPosition.z,12.225f+pilot,"Fleet pilot retained "+id);
                 Call("BodyLengthPresentation","Suspend",car);Call(T("BodyLengthRestoration"),"RestoreStock",physical);
                 Near(car.InterCouplerDistance,13.56f,"Fleet stock dimensions restore "+id);

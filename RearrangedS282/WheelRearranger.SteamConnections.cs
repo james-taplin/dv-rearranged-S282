@@ -130,7 +130,7 @@ namespace RearrangedS282
             {
                 cylinder.ForwardElbows = forwardElbows;
                 cylinder.CompactCollar = id == (int)WheelArrangementType.s460 || id == (int)WheelArrangementType.s462 || WheelArrangement.IsScotchGliderVariant(id) ||
-                    id == (int)WheelArrangementType.s464 || (id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T);
+                    id == (int)WheelArrangementType.s464 || WheelArrangement.IsAdriaticDrive(id);
             }
             var wheels = WheelArrangement.LocomotiveWheels(id);
             steamExpected = (articulated ? wheels.Length - 2 : 1) * 2;

@@ -17,7 +17,7 @@ namespace RearrangedS282
         internal BodySectionMap Map => new BodySectionMap(RearCut,FrontCut,Delta);
         // The boiler seam is held rigid in both directions (BoilerStretch).
         internal BodySectionMap[] StretchMaps { get; }
-        internal float CouplingShift => Arrangement == (int)WheelArrangementType.s264T ? -2.485f : RearShift;
+        internal float CouplingShift => WheelArrangement.IsTank(Arrangement) ? -2.485f : RearShift;
         internal float RearShift => BodyAdvance - Delta;
         internal float MapBodyZ(float z)
         {

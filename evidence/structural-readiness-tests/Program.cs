@@ -24,7 +24,8 @@ internal sealed class TrainCar {
  internal WheelRearranger owner=new WheelRearranger();internal float GetForwardSpeed()=>speed;internal T GetComponent<T>()where T:class=>owner as T;
 }
 namespace RearrangedS282 {
- internal enum WheelArrangementType {s282=10,s264T=59}
+ internal enum WheelArrangementType {s282=10,s264T=59,s282T=60}
+ internal static class WheelArrangement {internal static bool IsTank(int id)=>id==59||id==60;}
  internal sealed class BodyMassPhysics { internal bool Enabled=false; }
  internal sealed class Drive {internal bool Settled;}
  internal sealed partial class WheelRearranger {
@@ -62,7 +63,7 @@ internal static class Program {
   Begin(powered,loaded,control);Check(ReferenceEquals(Control,control),"Powered tender cannot become the isolation control");
   var moving=Car("L-001",true,true);moving.speed=.1f;Begin(moving,loaded,control);Check(ReferenceEquals(Subject,loaded),"Moving subject remains excluded");
   var wreck=Car("L-001",true,true);wreck.isExploded=true;Begin(wreck,loaded,control);Check(ReferenceEquals(Subject,loaded),"Exploded subject remains excluded");
-  var tank=Car("L-001",true,true);tank.owner.currentWA=WheelArrangementType.s264T;Begin(tank,loaded,control);Check(ReferenceEquals(Subject,loaded),"The 2-6-4T is never the test locomotive");
+  foreach(var id in new[]{WheelArrangementType.s264T,WheelArrangementType.s282T}){var tank=Car("L-001",true,true);tank.owner.currentWA=id;Begin(tank,loaded,control);Check(ReferenceEquals(Subject,loaded),"A tank engine is never the test locomotive: "+id);}
   var report=new JObject{["passed"]=false,["arrangements"]=new JArray(new JObject{["passed"]=true})};
   Check(!Stage2RuntimeChecks.AbortForReadiness(report,loaded,control)&&report["aborted"]==null,"Ready cars leave progress intact");
   loaded.loadedExternalInteractables=null;

@@ -12,7 +12,7 @@ namespace RearrangedS282
         // James, 1 Dec 2026: not offered on the 4-14-4 or 4-0-4. James, 3 Dec 2026 (3.1.2): the 4-4-4-4 is offered.
         internal static bool Supports(int id)
         {
-            if(!WheelArrangement.IsSupportedId(id)||id==(int)WheelArrangementType.s4664LittleBoy||(id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T)||WheelArrangement.IsFatFellow(id)||
+            if(!WheelArrangement.IsSupportedId(id)||id==(int)WheelArrangementType.s4664LittleBoy||WheelArrangement.IsAdriaticDrive(id)||WheelArrangement.IsFatFellow(id)||
                 id==(int)WheelArrangementType.s4144||id==(int)WheelArrangementType.s404)return false;
             var wheels=WheelArrangement.LocomotiveWheels(id);
             return wheels[wheels.Length-1]==4;

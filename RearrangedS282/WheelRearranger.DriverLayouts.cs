@@ -125,6 +125,7 @@ namespace RearrangedS282
                 case WheelArrangementType.s240: return .20f;
                 case WheelArrangementType.s262: return .22f;
                 case WheelArrangementType.s264T: case WheelArrangementType.s264: return DriverLayout.AdriaticExtraPitchM;
+                case WheelArrangementType.s282T: return DriverLayout.MikadoTankExtraPitchM;
                 case WheelArrangementType.s440: return 0f;
                 // Keep the legacy centres while the native clip resets wheel 2.
                 case WheelArrangementType.s442:
@@ -170,6 +171,7 @@ namespace RearrangedS282
                     var rods = layout.ThreeDrivers
                         ? (drive == driveL ? new[] { lfThreeAxleSideRod, lrThreeAxleSideRod } : new[] { rfThreeAxleSideRod, rrThreeAxleSideRod })
                         : (drive == driveL ? new[] { leftTwoAxleSideRod } : new[] { rightTwoAxleSideRod });
+                    if (layout.FourDrivers) rods = rods.Concat(new[] { FourthDriverRod(rods[1]) }).ToArray();
                     var correctRods = new List<Renderer>();
                     for (int segment = 0; segment < rods.Length; segment++)
                     {
@@ -263,7 +265,7 @@ namespace RearrangedS282
             var sideFromDriveVector = Matrix4x4.TRS(Vector3.zero, side.localRotation, side.localScale).inverse;
             var meshFromSide = Matrix4x4.TRS(segment.localPosition, segment.localRotation, segment.localScale).inverse;
             int[] pinDrivers = !layout.ThreeDrivers ? new[] { 3, 2 }
-                : new[] { segmentNumber == 0 ? 2 : 4, 3 };
+                : segmentNumber == 2 ? new[] { 5, 4 } : new[] { segmentNumber == 0 ? 2 : 4, 3 };
             return pinDrivers.Select(number =>
             {
                 var wheel = ResolvePresentedWheel(drive.Find("s282_wheels_driving_" + number));

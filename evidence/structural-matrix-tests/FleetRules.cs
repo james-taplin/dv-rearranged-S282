@@ -24,7 +24,7 @@ internal static class FleetRules
         internal List<(string Option, List<Wheel> Wheels)> Trailing = new();
         internal float? CylRear, CylFront;
         internal float GuideAdvance;
-        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock, CylindersMidAxles;
+        internal bool LeadAheadOfCylinders, CabBetweenTrailingAxles, WheelFrontAtCab, CylinderAtStock, CylindersMidAxles, TrailingUnderBunker;
         internal float FrontLeadSetBack;
         internal bool LeadCentredOnPilot; internal float ExpectDriverDiameter; internal float? LeadTreadDiameter; internal float ExpectLeadTread = .65f;
         internal float? ExpectCylRear, ShortGapAllowed;
@@ -32,7 +32,7 @@ internal static class FleetRules
     }
 
     internal const float NativeTyreGap = 8.803f - (8.0019f + .7121f);
-    static readonly int[] TyreGapIds = { 6, 7, 8, 18, 19, 20, 27, 34, 44, 41, 52, 58, 59 };
+    static readonly int[] TyreGapIds = { 6, 7, 8, 18, 19, 20, 27, 34, 44, 41, 52, 58, 59, 60 };
     internal const float PilotBeamRearZ = 11.23f; // lowest vertices of the LMS s282a_pilot_frame (z11.23..11.36, y < .3)
     const float RearBogie = 3.2f, FrontBogie = 8.0f, Tread = .7121f, CabFront = .9558f, CylNativeRear = 8.803f, CylLength = 1.417f;
     static readonly float[] Native = { 8.0019f, 6.3026f, 4.7495f, 3.1960f, 1.65f, .1f };
@@ -361,6 +361,18 @@ internal static class FleetRules
         return L;
     }
 
+    // 2-8-2T Mikado Tank (James, 31 Dec 2026), as he marked it on the side view: native drivers 1.80 m apart with
+    // the main rod on the second, and one trailing axle under the back of the cab instead of beside the firebox.
+    static Layout MikadoTank()
+    {
+        float main = Const("MikadoTankMainDriverZ"), pitch = Const("MikadoTankPitchM"), carrying = Const("AdriaticCarryingRadiusM");
+        var L = new Layout { Id = 60, CylRear = CylNativeRear, CylFront = CylNativeRear + CylLength, ExpectCylRear = CylNativeRear, ExpectDriverDiameter = 2 * Tread, TrailingUnderBunker = true };
+        for (int n = 1; n >= -2; n--) L.Drivers.Add(new Wheel(main + n * pitch, Tread));
+        L.Lead.Add(new Wheel(Const("AdriaticLeadZ"), carrying));
+        L.Trailing.Add(("only", new List<Wheel> { new Wheel(Const("MikadoTankTrailingZ"), carrying) }));
+        return L;
+    }
+
     // Bespoke layouts: positions logged by the game (3.0.7.5 Player.log, 18 Nov 2026).
     static Layout Logged(int id)
     {
@@ -566,7 +578,7 @@ internal static class FleetRules
             }
             float allowed = w.Count == 1 ? (L.WheelFrontAtCab ? w[0].R + .005f : SingleAxleUnderCab) : 0f;
             if (L.WheelFrontAtCab) { row["trailingWheelFrontVsCab"] = R3(w[0].Z + w[0].R - cab); if (Math.Abs(w[0].Z + w[0].R - cab) > .02f) faults.Add($"trailing wheel front {R3(w[0].Z + w[0].R - cab)} m from the cab front (needs to meet it)"); }
-            if (w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
+            if (!L.TrailingUnderBunker && w[0].Z < cab - allowed - .005f) faults.Add($"{opt} trailing truck: front axle {R3(cab - w[0].Z)} m under the cab");
             var last = w[w.Count - 1];
             // James 21 Nov 2026: the 4-8-4 Northern's cab front sits over the midpoint of its two trailing axles.
             if ((L.Id == 5 || L.Id == 58) && w.Count == 2)
@@ -604,11 +616,12 @@ internal static class FleetRules
             if (Math.Abs((d[0].Z - d[1].Z) - nativeFront) > .005f) faults.Add("the first two drivers moved from their native spacing");
             if (Math.Abs((d[1].Z - d[2].Z) - nativeRear - .50f) > .005f) faults.Add($"rear driver is {R3((d[1].Z - d[2].Z) - nativeRear)} m behind its native place (needs .50)");
         }
-        if (L.Id == 58 || L.Id == 59)
-        {   // Three equally spaced drivers, and matching carrying wheels with the lead axle midway between cylinders and pilot.
+        if (L.Id == 58 || L.Id == 59 || L.Id == 60)
+        {   // Equally spaced drivers, and matching carrying wheels with the lead axle midway between cylinders and pilot.
             var d = L.Drivers.OrderByDescending(w => w.Z).ToArray();
-            row["coupledPitch"] = new JArray(R3(d[0].Z - d[1].Z), R3(d[1].Z - d[2].Z));
-            if (Math.Abs((d[0].Z - d[1].Z) - (d[1].Z - d[2].Z)) > .005f) faults.Add("the drivers are not equally spaced");
+            var pitches = d.Zip(d.Skip(1), (a, b) => a.Z - b.Z).ToArray();
+            row["coupledPitch"] = new JArray(pitches.Select(p => R3(p)));
+            if (pitches.Max() - pitches.Min() > .005f) faults.Add("the drivers are not equally spaced");
             if (Math.Abs(L.Lead[0].Z - (L.CylFront.Value + PilotBeamRearZ) * .5f) > .005f) faults.Add("the lead axle is not midway between the cylinders and the pilot cross-member");
             if (L.Trailing[0].Wheels.Any(w => w.R != L.Lead[0].R)) faults.Add("the lead and trailing wheels differ in size");
         }
@@ -924,7 +937,7 @@ internal static class FleetRules
             rows.Add(id == (int)WheelArrangementType.s686 ? Inspection(id) : id == (int)WheelArrangementType.s422 ? StirlingBogie(id)
                 // 56 is the 6-8-6's chassis under the Turbine; its own placement is runtime-checked.
                 : Evaluate(id == (int)WheelArrangementType.s686Turbine ? new Layout { Id = id, Source = "unmodelled" }
-                : id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T ? Adriatic(id) : bespoke ? Logged(id) : Conventional(id)));
+                : id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T ? Adriatic(id) : id == (int)WheelArrangementType.s282T ? MikadoTank() : bespoke ? Logged(id) : Conventional(id)));
         }
         return rows;
     }

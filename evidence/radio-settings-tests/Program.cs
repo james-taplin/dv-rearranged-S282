@@ -60,12 +60,12 @@ static class Program
         if(cclState=="loader-only")
             DV.Globals.G.Types.CustomLiveries[BodyLengthTender.ShortLivery]=new();
         Check(loaded&&entry.OnGUI!=null,"actual Main.Load installs GUI callback");
-        Check(WheelArrangement.SupportedCount==60&&WheelArrangement.WheelArrangementNames.Length==60&&
+        Check(WheelArrangement.SupportedCount==61&&WheelArrangement.WheelArrangementNames.Length==61&&
             WheelArrangement.WheelArrangementNames[48]=="4-8-2 Express"&&
             WheelArrangement.WheelArrangementNames[49].StartsWith("4-6-2")&&WheelArrangement.WheelArrangementNames[50].StartsWith("4-6-6-4")&&
             WheelArrangement.WheelArrangementNames[51]=="4-6-2 Alternate"&&WheelArrangement.WheelArrangementNames[52]=="0-6-6-0"&&
-            WheelArrangement.WheelArrangementNames[53]=="6-8-6 Easy Rider"&&WheelArrangement.WheelArrangementNames[54]=="4-2-2 Stirling Single"&&WheelArrangement.WheelArrangementNames[55]=="2-8-8-2 Simple Simon"&&WheelArrangement.WheelArrangementNames[58]=="2-6-4 Adriatic"&&WheelArrangement.WheelArrangementNames[59]=="2-6-4T Tank Engine",
-            "Catalogue preserves existing IDs and appends the 2-6-4 Adriatic");
+            WheelArrangement.WheelArrangementNames[53]=="6-8-6 Easy Rider"&&WheelArrangement.WheelArrangementNames[54]=="4-2-2 Stirling Single"&&WheelArrangement.WheelArrangementNames[55]=="2-8-8-2 Simple Simon"&&WheelArrangement.WheelArrangementNames[58]=="2-6-4 Adriatic"&&WheelArrangement.WheelArrangementNames[59]=="2-6-4T Tank Engine"&&WheelArrangement.WheelArrangementNames[60]=="2-8-2T Mikado Tank",
+            "Catalogue preserves existing IDs and appends the 2-6-4 and the two tank engines");
         for(int id=0;id<WheelArrangement.SupportedCount;id++) {
             Check(WheelArrangement.IsSupportedId(id),"Saved catalogue ID remains supported: "+id);
             Check(WheelArrangement.NextRuntimeId(id,1)==(id+1)%WheelArrangement.SupportedCount&&WheelArrangement.NextRuntimeId(id,-1)==(id+WheelArrangement.SupportedCount-1)%WheelArrangement.SupportedCount,"Radio cycle follows fixed saved-ID sequence: "+id);
@@ -81,7 +81,7 @@ static class Program
             Check(r.radio.SettingsTarget==r.b,"Eligible hover resumes after invalid hit");
         }
         Check(WheelArrangement.LocomotiveWheels(49).SequenceEqual(new[]{4,6,2})&&WheelArrangement.LocomotiveWheels(50).SequenceEqual(new[]{4,6,6,4}),"New catalogue wheel groups are 4-6-2 and 4-6-6-4");
-        foreach(var expected in new[]{(id:49,total:6,powered:3),(id:50,total:10,powered:6),(id:52,total:6,powered:6),(id:53,total:10,powered:4),(id:54,total:4,powered:1),(id:55,total:10,powered:8),(id:58,total:6,powered:3),(id:59,total:6,powered:3)}) {
+        foreach(var expected in new[]{(id:49,total:6,powered:3),(id:50,total:10,powered:6),(id:52,total:6,powered:6),(id:53,total:10,powered:4),(id:54,total:4,powered:1),(id:55,total:10,powered:8),(id:58,total:6,powered:3),(id:59,total:6,powered:3),(id:60,total:6,powered:4)}) {
             var wheels=WheelArrangement.LocomotiveWheels(expected.id);
             Check(wheels.Sum()/2==expected.total&&wheels.Skip(1).Take(wheels.Length-2).Sum()/2==expected.powered,"Physical and powered locomotive axle groups match requested wheel layout "+expected.id);
         }
@@ -111,7 +111,7 @@ static class Program
         }
         {
             cases++;var r=new Rig();r.SelectA();Check(r.radio.ButtonBehaviour==ButtonBehaviourType.Override,"selection enables cycling");
-            for(int n=0;n<WheelArrangement.SupportedCount*2;n++){int old=Selected(r.radio);Check(r.radio.ButtonBCustomAction(),"closed next handled");Check(Selected(r.radio)==(old+1)%(tankAvailable?60:59),"closed next native catalogue");}
+            for(int n=0;n<WheelArrangement.SupportedCount*2;n++){int old=Selected(r.radio);Check(r.radio.ButtonBCustomAction(),"closed next handled");Check(Selected(r.radio)==(old+1)%(tankAvailable?61:59),"closed next native catalogue");}
             int after=Selected(r.radio);Check(r.radio.ButtonACustomAction()&&Selected(r.radio)==WheelArrangement.NextRuntimeId(after,-1),"closed previous native catalogue");
             int records=ConventionalSpawn.Records.Count,chosen=Selected(r.radio);r.radio.OnUse();
             Check(r.wa.Calls.SequenceEqual(new[]{chosen})&&r.wb.Calls.Count==0,"closed confirm converts selected car only");
@@ -133,20 +133,20 @@ static class Program
         Check(CommsRadioS282Rearranger.ShortRefusal(null)=="see the log or UMM panel."&&CommsRadioS282Rearranger.ShortRefusal(new string('x',200)).Length==110,"Refusal text is bounded for the radio screen");
         {
             cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",0);
-            Check(r.radio.ButtonACustomAction()&&Selected(r.radio)==(tankAvailable?59:58),"reverse cycle skips unavailable tank");
+            Check(r.radio.ButtonACustomAction()&&Selected(r.radio)==(tankAvailable?60:58),"reverse cycle skips unavailable tank");
             Set(r.radio,"selectedWheelArrangement",58);
             Check(r.radio.ButtonBCustomAction()&&Selected(r.radio)==(tankAvailable?59:0),"forward cycle skips unavailable tank");
         }
-        {
-            cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",59);
+        foreach(int tankId in new[]{59,60}) {
+            cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",tankId);
             int records=ConventionalSpawn.Records.Count;
             if(tankAvailable)UMM.Ccl.Active=false;
             r.radio.OnUse();
             Check(r.wa.Calls.Count==0&&ConventionalSpawn.Records.Count==records,"Stale tank selection refused after loader loss");
             if(tankAvailable)UMM.Ccl.Active=true;
         }
-        foreach(int id in new[]{49,50,51,52,53,54,55,58,59}) {
-            if(id==59&&!tankAvailable)continue;
+        foreach(int id in new[]{49,50,51,52,53,54,55,58,59,60}) {
+            if(id>=59&&!tankAvailable)continue;
             cases++;var r=new Rig();r.SelectA();Set(r.radio,"selectedWheelArrangement",id-1);
             Check(r.radio.ButtonBCustomAction()&&Selected(r.radio)==id,"Radio reaches appended arrangement "+id);
             int records=ConventionalSpawn.Records.Count;r.radio.OnUse();
@@ -241,9 +241,9 @@ static class Program
             foreach (int id in Enumerable.Range(0, WheelArrangement.SupportedCount).Where(WheelArrangement.IsSupportedId))
             {
                 var options=GUILayout.TenderOptions.Where(x=>x.Row==WheelArrangement.WheelArrangementNames[id]).ToArray();
-                if(id==(int)WheelArrangementType.s264T)
+                if(id==(int)WheelArrangementType.s264T||id==(int)WheelArrangementType.s282T)
                 {
-                    Check(options.Length==0 && ThreeCylinderPolicy.Supports(id),"264T has no tender selector and offers a third cylinder");
+                    Check(options.Length==0 && ThreeCylinderPolicy.Supports(id),"A tank engine has no tender selector and offers a third cylinder");
                     continue;
                 }
                 Check(options.Any(x=>x.Option=="Short"&&x.Enabled==shortAvailable)&&options.Any(x=>x.Option=="Regular"&&x.Enabled)&&
@@ -251,7 +251,7 @@ static class Program
                 Check(options.Any(x=>x.Option=="Powered tender"&&x.Enabled==PoweredTenderPolicy.Supports(id)),"Powered tender follows engine availability for "+id);
             }
             for(int id=0;id<WheelArrangement.SupportedCount;id++)
-                Check(Core.settings.ThreeCylinderEnabled(id)==(ThreeCylinderPolicy.Supports(id)&&(id!=59||tankAvailable)),"Three-cylinder GUI choices follow fitted policy for catalogue ID "+id);
+                Check(Core.settings.ThreeCylinderEnabled(id)==(ThreeCylinderPolicy.Supports(id)&&(id<59||tankAvailable)),"Three-cylinder GUI choices follow fitted policy for catalogue ID "+id);
         }
         {
             cases++;var r=new Rig();MultiplayerSync.IsClient=MultiplayerSync.InSession=true;MultiplayerSync.AllowClientRequest=false;int records=ConventionalSpawn.Records.Count;

@@ -132,10 +132,10 @@ internal static class Program {
   }
   Check("[Rearranged front frame 37] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Little Boy discovers its reused Mallet frame");
   Check(!"[Rearranged front frame 50] frame_LOD0".StartsWith(Stage2RuntimeChecks.FramePiecePrefix(50,"front"),StringComparison.Ordinal),"Unrelated frame cache cannot hide the shared-geometry contract");
-  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==111,"111 matrix cases");Check(matrix.Count(c=>!c.Tender)==60,"All60 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==51,"All51 supported powered cases (3.1.1 adds the 4-0-4, 3.3.4 the 2-6-4; the 4-2-2, like the 2-2-2, has none; nor has the 2-6-4T)");Check(matrix.Distinct().Count()==111,"No duplicate modes");
-  // The 2-6-4T parks its tender, which every in-game suite needs attached, so only that layout is left out.
+  var matrix=Stage2RuntimeChecks.StructuralCases();Check(matrix.Length==112,"112 matrix cases");Check(matrix.Count(c=>!c.Tender)==61,"All61 ordinary-tender cases");Check(matrix.Count(c=>c.Tender)==51,"All51 supported powered cases (3.1.1 adds the 4-0-4, 3.3.4 the 2-6-4; the 4-2-2, like the 2-2-2, has none; nor have the two tank engines)");Check(matrix.Distinct().Count()==112,"No duplicate modes");
+  // The tank engines park their tenders, which every in-game suite needs attached, so only those layouts are left out.
   foreach(bool articulated in new[]{false,true}){Stage2RuntimeChecks.ArticulatedOnly=articulated;foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount))
-   Check(Stage2RuntimeChecks.InRun(id)==(id!=(int)WheelArrangementType.s264T&&(!articulated||id==10||WheelArrangement.IsArticulatedId(id))),"In-game runs cover every layout except the 2-6-4T: "+id);}
+   Check(Stage2RuntimeChecks.InRun(id)==(!WheelArrangement.IsTank(id)&&(!articulated||id==10||WheelArrangement.IsArticulatedId(id))),"In-game runs cover every layout except the tank engines: "+id);}
   foreach(int id in Enumerable.Range(0,WheelArrangement.SupportedCount)){Check(matrix.Count(c=>c.Id==id&&!c.Tender)==1,"Every arrangement tested ordinary");Check(matrix.Count(c=>c.Id==id&&c.Tender)==(PoweredTenderPolicy.Supports(id)?1:0),"Powered exclusions match runtime policy");}
   foreach(var c in matrix){
    Check(Accept(c.Id,c.Tender,Good(c.Id,c.Tender)),"Valid matrix presentation accepted");

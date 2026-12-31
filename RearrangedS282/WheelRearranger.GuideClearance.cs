@@ -113,9 +113,9 @@ namespace RearrangedS282
         // frame after mapping, so a curve cannot change the result.
         private void ClearDriverGuidePlates(int id)
         {
-            if (id == (int)WheelArrangementType.s264T)
+            if (WheelArrangement.IsTank(id))
             {
-                // The tank engine's leading axle lies under the rear web. Moving the
+                // A tank engine's leading driven axle lies under the rear web. Moving the
                 // plate forward would shorten the slide below its working length.
                 // Keep the outboard guide beyond the .91 m tyre envelope at both LODs.
                 foreach (var guide in NativeCrossheadGuides())
@@ -126,7 +126,7 @@ namespace RearrangedS282
                     var outward = guide.name.EndsWith("_l", StringComparison.Ordinal) ? Vector3.left : Vector3.right;
                     var copy = ArticulatedFrameClipper.Clip(source, map.inverse.MultiplyPoint3x4(outward * .93f),
                         map.transpose.MultiplyVector(outward), true);
-                    copy.name = "[264T guide] " + source.name;
+                    copy.name = "[tank engine guide] " + source.name;
                     inspectionRestore.Add(() =>
                     {
                         if (filter && filter.sharedMesh == copy) filter.sharedMesh = source;

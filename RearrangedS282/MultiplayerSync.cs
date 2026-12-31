@@ -405,8 +405,8 @@ namespace RearrangedS282
         internal static bool RequestChange(TrainCar car, int id, out string reason)
         {
             reason = null;
-            if (id == (int)WheelArrangementType.s264T && !TankVehicle.Available)
-            { reason = "The 2-6-4T requires Custom Car Loader and single player."; return false; }
+            if (WheelArrangement.IsTank(id) && !TankVehicle.Available)
+            { reason = "A tank engine requires Custom Car Loader and single player."; return false; }
             if (!ValidCar(car) || !S282Target.CanModify(car) || !WheelArrangement.IsSupportedId(id)) { reason = "Select an eligible S282; complete native restoration and servicing first."; return false; }
             if (IsClient)
             {

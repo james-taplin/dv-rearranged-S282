@@ -11,15 +11,15 @@ namespace RearrangedS282
 {
     internal partial class WheelRearranger
     {
-        private void FitTankEngine()
+        private void FitTankEngine(int id)
         {
             if(!Globals.G.Types.TryGetLivery("LocoS060",out var donor) || !donor.prefab || !donor.externalInteractablesPrefab)
                 throw new InvalidOperationException("Native S060 body and refill targets required.");
-            FitTankBody(donor.prefab.transform,donor.externalInteractablesPrefab.transform);
+            FitTankBody(donor.prefab.transform,donor.externalInteractablesPrefab.transform,id);
         }
 
         // The study used the old cab as datum. Production anchors the pilot instead.
-        private void FitTankBody(Transform donor,Transform external)
+        private void FitTankBody(Transform donor,Transform external,int id)
         {
             var root=new GameObject("[Rearranged 264T]");
             inspectionOwned.Add(root);
@@ -29,10 +29,10 @@ namespace RearrangedS282
             var body=transform.Find("LocoS282A_Body");
             var native=body.Find("Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body");
             var cab=native.GetComponent<Renderer>().sharedMaterial;
-            kit.Build(loco,donor,external,cab);
+            kit.Build(loco,donor,external,cab,id);
             kit.Boards(loco,inspectionRestore);
             kit.FollowPaint(native.GetComponent<Renderer>());
-            inspectionOwned.Add(TankBody.Contacts(loco));
+            inspectionOwned.Add(TankBody.Contacts(loco,id));
             foreach(var filter in body.GetComponentsInChildren<MeshFilter>(true))
             {
                 if(filter.sharedMesh==null)continue;
@@ -42,7 +42,8 @@ namespace RearrangedS282
                 if(n.StartsWith("s282a_trailing_suspension_",StringComparison.Ordinal))
                 {
                     var t=filter.transform;var original=t.localPosition;
-                    t.position-=transform.forward*1.10f;
+                    // Over the 2-8-2T's one trailing axle; inside the 2-6-4T's truck.
+                    t.position-=transform.forward*(id==DriverLayout.MikadoTankId?1.67f:1.10f);
                     inspectionRestore.Add(()=>{if(t)t.localPosition=original;});
                 }
                 if(!shell&&!roof)continue;
@@ -71,6 +72,7 @@ namespace RearrangedS282
         private readonly List<CombineInstance> panels=new List<CombineInstance>();
         private Mesh cube;
         private Material shell;
+        private int arrangement;
         private Renderer paint;
         private Renderer[] painted;
         // Tank, pannier and bunker sheets: they wear the tender's paint, or the engine's own where a skin has none.
@@ -223,10 +225,11 @@ namespace RearrangedS282
         internal static readonly Vector3 ToRoot=Vector3.back*.75f;
         private void SideTanks()
         {
+            var shape=TankShape.Of(arrangement);
             var plate=new TankShape.Sheet(SideUV);
             var edging=new TankShape.Sheet((p,n,centre)=>S282Atlas.Plate.min+Vector2.Scale(S282Atlas.Plate.size,
                 new Vector2(Mathf.Repeat(p.z*.31f+p.x*.17f,1f),Mathf.Repeat(p.y*.37f,1f))));
-            foreach(float s in new[]{-1f,1f}){TankShape.Body(plate,s);TankShape.Edging(edging,s);}
+            foreach(float s in new[]{-1f,1f}){TankShape.Body(plate,s,shape);TankShape.Edging(edging,s,shape);}
             SheetPart("264T side tanks",Own(plate.Mesh("264T side tanks")),ToRoot);
             Part("264T tank edging",Own(edging.Mesh("264T tank edging")),shell).transform.localPosition=ToRoot;
         }
@@ -438,8 +441,9 @@ namespace RearrangedS282
             var box=obj.GetComponent<BoxCollider>();box.center=Vector3.zero;box.size=size;
             return obj;
         }
-        internal void Build(TrainCar train,Transform donor,Transform external,Material shell)
+        internal void Build(TrainCar train,Transform donor,Transform external,Material shell,int id)
         {
+            arrangement=id;
             stores=TankSupplies.For(train);
             var src=Find(donor,"s060_body");
             this.shell=shell;
@@ -524,7 +528,7 @@ namespace RearrangedS282
         }
         // Player collision. Kept beside [walkable], not in it: that group belongs to the body resizing and to
         // ZCouplers. The cab doors (TankDoors) bring their own, and the coal opening stays open.
-        internal static GameObject Contacts(TrainCar train)
+        internal static GameObject Contacts(TrainCar train,int arrangement)
         {
             var native=train.interior.Find("[walkable]");
             if(!native)throw new InvalidOperationException("Native walking surfaces are missing.");
@@ -551,7 +555,7 @@ namespace RearrangedS282
                 Box(s*1.17f,s*1.55f,1.225f,2.505f,-4.165f,-2.325f);
             }
             var sides=new TankShape.Sheet((p,n,centre)=>Vector2.zero);
-            TankShape.Body(sides,-1f);TankShape.Body(sides,1f);
+            foreach(float s in new[]{-1f,1f})TankShape.Body(sides,s,TankShape.Of(arrangement));
             var tanks=new GameObject("Side tanks"){layer=root.layer,tag=root.tag};
             tanks.transform.SetParent(root.transform,false);
             tanks.transform.localPosition=ToRoot;

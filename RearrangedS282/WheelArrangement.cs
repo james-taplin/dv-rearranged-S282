@@ -69,6 +69,7 @@ namespace RearrangedS282
 		s4884FatFellow = 57,
 		s264 = 58,
 		s264T = 59,
+		s282T = 60,
 		/*s2680,
 		s4664*/
 	}
@@ -92,11 +93,25 @@ namespace RearrangedS282
 			id == (int)WheelArrangementType.s262 || id == (int)WheelArrangementType.s482Big || IsScotchGliderVariant(id) || id == (int)WheelArrangementType.s686 ||
 			id == (int)WheelArrangementType.s422
 #if B99_TURBINE_TRIAL
-			|| id == (int)WheelArrangementType.s686Turbine || (id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T)
+			|| id == (int)WheelArrangementType.s686Turbine || id == (int)WheelArrangementType.s264 || IsTank(id)
 #endif
 			;
 		// The 2-2-2 Super Single and its 4-2-2 bogie variant (James, 26 Nov 2026) share the single
 		// giant driver, Stirling bodywork, motion and reverser; only the leading carrying wheels differ.
+		// The two side-tank engines share one vehicle, cab, bunker and stores (TankVehicle, TankBody, TankSupplies).
+		internal static bool IsTank(int id) =>
+#if B99_TURBINE_TRIAL
+			id == (int)WheelArrangementType.s264T || id == (int)WheelArrangementType.s282T;
+#else
+			false;
+#endif
+		// The 2-6-4's motion: native driver 1 hidden, so the main rod turns the second visible axle.
+		internal static bool IsAdriaticDrive(int id) =>
+#if B99_TURBINE_TRIAL
+			id == (int)WheelArrangementType.s264 || IsTank(id);
+#else
+			false;
+#endif
 		internal static bool IsSingleDriver(int id) => id == (int)WheelArrangementType.s222 || id == (int)WheelArrangementType.s422;
 		internal static bool IsScotchGliderVariant(int id) => id == (int)WheelArrangementType.s462Scotch || id == (int)WheelArrangementType.s462Alternate;
         internal static bool IsZeroLeadingConventional(int id) =>
@@ -117,7 +132,7 @@ namespace RearrangedS282
 #endif
 		public static bool IsSupportedId(int id) => IsConventionalId(id) || IsArticulatedId(id) || id == (int)WheelArrangementType.s404;
 #if B99_TURBINE_TRIAL
-		public const int SupportedCount = 60;
+		public const int SupportedCount = 61;
 #else
 		public const int SupportedCount = 56;
 #endif
@@ -125,7 +140,7 @@ namespace RearrangedS282
 		// Wheels physically on the locomotive car. The 2-8-8-8-2's third engine
 		// and trailing truck ride under the tender, a separate car.
 		public static int[] LocomotiveWheels(int id) =>
-			(id == (int)WheelArrangementType.s28882 ? "2-8-8-0" : id == (int)WheelArrangementType.s264T ? "2-6-4" : WheelArrangementNames[id].Split(' ')[0])
+			(id == (int)WheelArrangementType.s28882 ? "2-8-8-0" : WheelArrangementNames[id].Split(' ')[0].TrimEnd('T'))
 			.Split('-').Select(int.Parse).ToArray();
 
 		public static int NormalizeSavedId(int id) => IsStandardId(id) ? id : (int)WheelArrangementType.s282;
@@ -223,6 +238,7 @@ namespace RearrangedS282
 			"4-8-8-4 Fat Fellow",
 			"2-6-4 Adriatic",
 			"2-6-4T Tank Engine",
+			"2-8-2T Mikado Tank",
 #endif
 			/*"2-6-8-0",
 			"4-6-6-4 Challenger"*/
@@ -291,6 +307,7 @@ namespace RearrangedS282
 			8,//"4-8-8-4 Fat Fellow",
 			6,//"2-6-4 Adriatic",
 			6,//"2-6-4T Tank Engine",
+			4,//"2-8-2T Mikado Tank",
 #endif
 		};
 	}

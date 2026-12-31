@@ -71,7 +71,7 @@ namespace RearrangedS282
         // Drive-local z from the native crank axle (driver 2) to the axle the inside rod turns.
         // The Adriatic's hidden native driver 1 leaves driver 2 leading, so its inside crank
         // moves back to the main (third native) axle.
-        private float InsideMotionShift(int id) => (id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T)
+        private float InsideMotionShift(int id) => WheelArrangement.IsAdriaticDrive(id)
             ? thirdRightDriveWheel.localPosition.z - secondRightDriveWheel.localPosition.z : 0f;
 
         // Set only during the structural harness's own returns to native stock.

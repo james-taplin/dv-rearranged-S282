@@ -43,14 +43,15 @@ namespace RearrangedS282
         // same length on every conversion. The whole gear moves forward (GearAdvance; the outside
         // spindle extensions lengthen back to their glands) until the universal joint's cross pin is
         // InsideSpindleReach from the cover centre, as on the stock drive (zero advance there). Then the
-        // cross pin drops on the knuckle (SpindleDrop) onto the cylinder's axis line.
+        // cross pin drops on the knuckle (SpindleDrop) onto the cylinder's axis line. Where the cylinder
+        // stands well back (the 2-8-2T Mikado Tank) that line passes over the lever: the drop is negative.
         internal const float InsideSpindleReach = .477f;
         // All in one frame (car or drive parent): coverZ the front cover centre, axisZ the axis's
         // forward component, hingeBack the lever pin to cross pin distance.
         internal static float GearAdvance(float coverZ, float axisZ, float casingFrontZ, float hingeBack) =>
             Math.Max(0f, coverZ + axisZ * InsideSpindleReach - (casingFrontZ + EqualLeverAhead - hingeBack));
         internal static float SpindleDrop(float leverY, float hingeZ, float coverY, float coverZ, float axisY, float axisZ) =>
-            Math.Max(0f, leverY - (coverY + (hingeZ - coverZ) * axisY / axisZ));
+            leverY - (coverY + (hingeZ - coverZ) * axisY / axisZ);
         internal static float InsideSpindleLength(float midJointToCover, float scale) => midJointToCover + InsideSpindleTail * scale;
         internal const float FrameHalfSpan = .60f, FulcrumRise = .25f, StretcherHalfThickness = .025f;
         // James, 2 Dec 2026: the stretcher stands on the pilot plate, not hanging off the lever.

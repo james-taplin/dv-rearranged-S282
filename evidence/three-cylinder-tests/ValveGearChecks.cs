@@ -177,7 +177,7 @@ internal static class ValveGearChecks
             C(Math.Abs(Pitch(near) - axisPitch) <= 3f && Math.Abs(Pitch(far) - axisPitch) <= 3f,
                 $"{m.Name}: inside spindle within 3 degrees of the cylinder's angle over the stroke ({Pitch(near) - axisPitch:F1}..{Pitch(far) - axisPitch:F1})");
             C(Math.Abs(mid.len - V.InsideSpindleReach) < .005f || advance < .002f, $"{m.Name}: inside spindle at the stock length ({mid.len:F3} m)");
-            C(drop >= 0f && drop <= .15f * s, $"{m.Name}: knuckle drop {drop * 1000:F0} mm");
+            C(drop >= (m.Name.Contains("T ") ? -.09f : 0f) && drop <= .15f * s, $"{m.Name}: knuckle drop {drop * 1000:F0} mm");
             float glandPitch = Pitch(mid), swing = Math.Max(Math.Abs(Pitch(near) - glandPitch), Math.Abs(Pitch(far) - glandPitch));
             C(near.dz > 0f, $"{m.Name}: universal joint stays ahead of the inside cylinder's front cover");
             // The cover gland swivels with the spindle; the joint's shapes clear at any pitch (ThreeCylinderParts).

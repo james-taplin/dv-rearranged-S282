@@ -32,7 +32,7 @@ namespace RearrangedS282
         internal static void Prepare(TrainCar car, JObject arrangement)
         {
             if (car != null && car.brakeSystem != null && TankVehicle.Is(car) && !MultiplayerSync.InSession &&
-                (int?)arrangement?["arrangement"] == TankSupplies.Id) Give(car);
+                WheelArrangement.IsTank((int?)arrangement?["arrangement"] ?? -1)) Give(car);
         }
         private static TankHandbrake Give(TrainCar car)
         {

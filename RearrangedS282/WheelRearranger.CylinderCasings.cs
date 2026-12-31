@@ -148,7 +148,7 @@ namespace RearrangedS282
             id == (int)WheelArrangementType.s462 || id == (int)WheelArrangementType.s464 || WheelArrangement.IsScotchGliderVariant(id) ||
             id == (int)WheelArrangementType.s440 || id == (int)WheelArrangementType.s442 ||
             id == (int)WheelArrangementType.s444 || id == (int)WheelArrangementType.s240 ||
-            id == (int)WheelArrangementType.s460 || (id == (int)WheelArrangementType.s264 || id == (int)WheelArrangementType.s264T) ||
+            id == (int)WheelArrangementType.s460 || WheelArrangement.IsAdriaticDrive(id) ||
             (id >= (int)WheelArrangementType.s0120 && id <= (int)WheelArrangementType.s4122);
 
         // Three-cylinder test (ThreeCylinderCasingShape): set by the caller before

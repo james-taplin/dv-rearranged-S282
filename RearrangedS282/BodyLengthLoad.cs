@@ -141,8 +141,8 @@ namespace RearrangedS282
             // A saved tank without its registered CCL prefab was instantiated as a stock S282.
             // Use the world-load reset so coupling gaps and moved pivots are restored as well.
             if(MayReset(car) && S282Target.IsCanonical(car) && !TankVehicle.Is(car) &&
-                arrangement?["arrangement"]?.Type==JTokenType.Integer && (long)arrangement["arrangement"]==TankSupplies.Id)
-                current.Native[car.CarGUID]="the 2-6-4T vehicle is unavailable";
+                arrangement?["arrangement"]?.Type==JTokenType.Integer && WheelArrangement.IsTank((int)(long)arrangement["arrangement"]))
+                current.Native[car.CarGUID]="the tank engine vehicle is unavailable";
             if(IsNative(car))return;
             try{BodyBoilerPhysics.RestoreBeforeNative(car,arrangement);BodyMassPhysics.RestoreSelection(car,arrangement);}
             catch(Exception ex) when(MayReset(car))

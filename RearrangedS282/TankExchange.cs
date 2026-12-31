@@ -60,7 +60,7 @@ namespace RearrangedS282
             if (!ours && data["customcar"]?.Type == JTokenType.String) return false;
             if (!ours && !(data["type"]?.Type == JTokenType.Integer && (int)data["type"] == (int)TrainCarType.LocoSteamHeavy)) return false;
             var arrangement = (data["simCarState"] as JObject)?[ConventionalArrangementState.SaveKey]?["arrangement"];
-            bool tank = arrangement?.Type == JTokenType.Integer && (int)arrangement == TankSupplies.Id;
+            bool tank = arrangement?.Type == JTokenType.Integer && WheelArrangement.IsTank((int)(long)arrangement);
             if (available && tank && (bool?)data["unique"] != true)
             {
                 data["type"] = (int)TrainCarType.NotSet;
@@ -76,13 +76,13 @@ namespace RearrangedS282
         }
 
         private static bool Needed(TrainCar car, int id) =>
-            TankVehicle.Available && !car.uniqueCar && (id == TankSupplies.Id) != TankVehicle.Is(car);
+            TankVehicle.Available && !car.uniqueCar && WheelArrangement.IsTank(id) != TankVehicle.Is(car);
 
         // Asked before the conversion starts, so a refusal changes nothing.
         internal static string Refusal(TrainCar car, int id)
         {
-            if (id == TankSupplies.Id && (!TankVehicle.Available || car.uniqueCar))
-                return "The 2-6-4T needs its CCL vehicle and a regular S282 in single player.";
+            if (WheelArrangement.IsTank(id) && (!TankVehicle.Available || car.uniqueCar))
+                return "A tank engine needs its CCL vehicle and a regular S282 in single player.";
             if (!Needed(car, id)) return null;
             if (PlayerManager.Car == car) return "Step off the locomotive first.";
             var front = car.frontCoupler;
@@ -177,7 +177,7 @@ namespace RearrangedS282
             var state = saved?["simCarState"]?[ConventionalArrangementState.SaveKey] as JObject;
             if (string.IsNullOrEmpty(guid) || (string)saved?["carGuid"] != guid ||
                 (int?)state?["arrangement"] != ConventionalSpawn.SelectedId(car) ||
-                ((int?)state?["arrangement"] == TankSupplies.Id && state[TankSupplies.Key] == null))
+                (WheelArrangement.IsTank((int?)state?["arrangement"] ?? -1) && state[TankSupplies.Key] == null))
                 throw new InvalidOperationException("Incomplete locomotive save before tank exchange.");
             // Anything wrong with the data shows here, while the locomotive still stands.
             new BodyLengthLoad.SingleRestore(saved).Dispose();

@@ -15,6 +15,10 @@ REARRANGED S282 B99 FORK 3.4.0
   are solid. It can take the three-cylinder conversion, the power boost, the
   trailing-truck removal and any paint or Skin Manager skin made for the
   S282. Without Custom Car Loader, a saved one loads as the standard 2-8-2.
+- New arrangement: 2-8-2T Mikado Tank, the 2-6-4T's bigger sister, made the
+  same way and with the same cab, bunker, options and supplies. It has four
+  equally spaced driven axles of the S282's own wheel size, the main rod on
+  the second, long flat-bottomed side tanks and one trailing axle.
 - Closed the open firebox under the cab of the 2-6-4 and the 2-6-4T, seen
   from the side and from behind.
 - The 2-6-4T's tanks and bunker now wear plain body paint, taken from the
@@ -32,7 +36,7 @@ REARRANGED S282 B99 FORK 3.4.0
 - Fixed every car being deleted when resuming a save on very large custom
   maps. If one S282 cannot be restored, only that locomotive now returns to
   the standard 2-8-2 and tender; everything else loads normally.
-- The 2-6-4T and all compound articulateds now use half as much water from
+- Both tank engines and all compound articulateds now use half as much water from
   their tanks or tender: 2 litres for each litre fed to the boiler, not 4.
 - 4-6-6-4 Little Boy: removing the trailing truck now removes its frame too.
 - If the multiplayer part of the mod cannot start, for example after a DV

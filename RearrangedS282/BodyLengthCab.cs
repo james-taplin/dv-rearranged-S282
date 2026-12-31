@@ -70,7 +70,7 @@ namespace RearrangedS282
 #endif
 #if B99_ALL_STANDARD
             owner.fitTankFirebox = shift != 0f &&
-                car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement == (int)WheelArrangementType.s264T;
+                WheelArrangement.IsTank(car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement ?? -1);
 #endif
             owner.Scan();
             owner.RebuildInterior();

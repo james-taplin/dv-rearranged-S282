@@ -37,7 +37,7 @@ public static class StirlingNativeProbe { }
 
 public static partial class BodyRecipeProbe
 {
-    static void TankFit(TrainCar car,object runner,string donorPath)
+    static void TankFit(TrainCar car,object runner,string donorPath,int engine)
     {
         var donor=new GameObject("S060 donor").transform;
         donor.gameObject.SetActive(false);
@@ -65,7 +65,7 @@ public static partial class BodyRecipeProbe
             if(name=="coal pile trigger")obj.AddComponent<ShovelCoalPile>();
             else obj.AddComponent<LocoResourceReceiver>();
         }
-        Do(runner,"FitTankBody",donor,donor);
+        Do(runner,"FitTankBody",donor,donor,engine);
         WindowsOpen(car);
         Check(Math.Abs(car.RearCouplerAnchor.localPosition.z+3.82f)<.001f,"264T rear anchor");
         Check(car.GetComponentsInChildren<LocoResourceReceiver>(true).Length>=3,"264T refill targets");
@@ -117,7 +117,7 @@ public static partial class BodyRecipeProbe
         T("TankBody").GetMethod("LateUpdate",F).Invoke(car.GetComponentInChildren(T("TankBody"),true),null);
         Check(car.GetComponentInChildren<ShovelCoalPile>()!=null,"shovel trigger active");
         TankPaint(car);
-        TankContacts(car);
+        TankContacts(car,engine);
         TankTender(car,sim,ports,stores);
         TankBrake(car,donor);
     }
@@ -173,7 +173,7 @@ public static partial class BodyRecipeProbe
     }
     static Material tenderStub;
     static bool GivePanel(ref Material __result,ref bool owned){__result=tenderStub;owned=false;return false;}
-    static void TankContacts(TrainCar car)
+    static void TankContacts(TrainCar car,int id)
     {
         var root=car.interior.Find("[Rearranged 264T walkable]");
         Check(root!=null&&root.gameObject.layer==car.interior.Find("[walkable]").gameObject.layer,"tank contacts are on the walking layer");
@@ -194,9 +194,11 @@ public static partial class BodyRecipeProbe
         {var r=new Ray(car.interior.TransformPoint(from),car.interior.TransformDirection(along));return tanks.Raycast(r,out var hit,9f)?hit.distance:-1f;}
         foreach(float s in new[]{-1f,1f})
         {
-            foreach(var p in new[]{(1.3f,1f),(2f,1f),(2f,3f),(1.5f,4.2f),(2.5f,6.8f),(1.85f,5.1f),(1.9f,6.6f),(1.87f,6.87f)})
+            foreach(var p in id==60?new[]{(1.53f,.6f),(1.53f,1.7f),(1.53f,3.5f),(1.53f,5.3f),(1.53f,6.5f),(2f,3f),(2.5f,6.8f),(1.89f,6.87f)}
+                :new[]{(1.3f,1f),(2f,1f),(2f,3f),(1.5f,4.2f),(2.5f,6.8f),(1.85f,5.1f),(1.9f,6.6f),(1.87f,6.87f)})
                 Check(Math.Abs(Ray(new Vector3(s*5f,p.Item1,p.Item2),Vector3.left*s)-(5f-1.49f))<.002f,"tank side is solid at "+p);
-            foreach(var p in new[]{(1.5f,3f),(1.5f,5.5f),(1.75f,5.1f),(1.84f,6.6f)})
+            // The 2-8-2T: his second red line, flat with the front corner cut off.
+            foreach(var p in id==60?new[]{(1.5f,.6f),(1.5f,1.7f),(1.5f,3.5f),(1.5f,5.3f),(1.6f,6.7f),(1.8f,6.87f)}:new[]{(1.5f,3f),(1.5f,5.5f),(1.75f,5.1f),(1.84f,6.6f)})
                 Check(Ray(new Vector3(s*5f,p.Item1,p.Item2),Vector3.left*s)<0f,"running gear stays open at "+p);
             Check(Math.Abs(Ray(new Vector3(s*1.3f,5f,.775f),Vector3.down)-(5f-2.81f))<.002f&&Math.Abs(Ray(new Vector3(s*1.3f,5f,6.88f),Vector3.down)-(5f-2.68f))<.002f,"tank top follows the slope");
         }
@@ -413,7 +415,7 @@ public static partial class BodyRecipeProbe
         var cab=car.GetComponent(T("BodyLengthCab"));Check(cab!=null,"The resized cab is managed");
         float shift=(float)Get(cab,"shift");interior.transform.localPosition=Vector3.forward*shift;
         (typeof(TrainCar).GetField("<loadedInterior>k__BackingField",F)??typeof(TrainCar).GetField("_loadedInterior",F)).SetValue(car,interior);Check(car.loadedInterior==interior,"The test cab interior is loaded");Call(T("BodyLengthCab"),"Scan",(object)cab);
-        Check((chamber.sharedMesh!=native)==(id==59),"Only the raised ashpan refits the inner firebox");
+        Check((chamber.sharedMesh!=native)==(id!=58),"Only the raised ashpan refits the inner firebox");
         float floor=chamber.sharedMesh.bounds.min.y;
         // Lowest ashpan plate under the chamber, from the drawn body.
         var body=car.transform.Find("LocoS282A_Body/Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body");
@@ -680,25 +682,29 @@ public static partial class BodyRecipeProbe
     }
 
     // A whole turn of the wheels at every cutoff position: nothing that moves may enter the side tanks.
-    static JArray TankMotion(TrainCar car, JObject animation)
+    static JArray TankMotion(TrainCar car, JObject animation, int id)
     {
         const float margin=.01f;var shape=T("TankShape");
-        var bottom=(Vector2[])shape.GetField("Bottom",F).GetValue(null);var top=(Vector2[])shape.GetField("Top",F).GetValue(null);
         float Line(Vector2[] line,float z)=>(float)shape.GetMethod("Height",F).Invoke(null,new object[]{line,z});
-        var floor=Enumerable.Range(0,700).Select(i=>Line(bottom,.542f+i*.01f)).ToArray();var roof=Enumerable.Range(0,700).Select(i=>Line(top,.542f+i*.01f)).ToArray();
+        // The very boxes the tanks are drawn from, sampled every centimetre.
+        var boxes=((IEnumerable)Get(Call("TankShape","Of",id),"Boxes")).Cast<object>().Select(b=>
+        {
+            Vector2[] floor=(Vector2[])Get(b,"Item3"),roof=(Vector2[])Get(b,"Item4");float from=floor[0].x,to=floor.Last().x;int n=Mathf.CeilToInt((to-from)/.01f);
+            float[] At(Vector2[] line)=>Enumerable.Range(0,n+1).Select(i=>Line(line,Mathf.Min(to,from+i*.01f))).ToArray();
+            return (In:(float)Get(b,"Item1"),Out:(float)Get(b,"Item2"),From:from,To:to,Floor:At(floor),Roof:At(roof));
+        }).ToArray();
+        Check(boxes.Length==5,"the tank's boxes were read");
         // How far inside a tank (car metres, height only) a point is; below zero is clear.
         float Depth(Vector3 p)
         {
-            float x=Mathf.Abs(p.x);if(x<.60f-margin||x>1.49f+margin||p.z<.542f-margin||p.z>6.89f+margin)return -9f;
-            int i=Mathf.Clamp((int)((p.z-.542f)/.01f),0,634);float low=floor[i];
-            if(x<1.22f-margin)low=p.z>6.44f+margin?2.42f:p.z>2.5f&&p.z<5.032f?1.764f:low;
-            if(x<.865f-margin)
+            float x=Mathf.Abs(p.x),most=-9f;
+            foreach(var b in boxes)
             {
-                // Over the reach rod, and at the front under it.
-                float over=Mathf.Lerp(2.04f,2.42f,(p.z-.542f)/6.348f),under=p.z>5.27f-margin&&p.z<6.44f+margin?Mathf.Min(p.y-1.92f,Mathf.Lerp(2.10f,2.165f,(p.z-5.27f)/1.17f)-p.y):-9f;
-                return Mathf.Max(under,Mathf.Min(p.y-over,roof[i]-p.y));
+                if(x<b.In-margin||x>b.Out+margin||p.z<b.From-margin||p.z>b.To+margin)continue;
+                int i=Mathf.Clamp(Mathf.FloorToInt((p.z-b.From)/.01f),0,b.Floor.Length-1),j=Mathf.Min(i+1,b.Floor.Length-1);
+                most=Mathf.Max(most,Mathf.Min(p.y-Mathf.Min(b.Floor[i],b.Floor[j]),Mathf.Max(b.Roof[i],b.Roof[j])-p.y));
             }
-            return Mathf.Min(p.y-low,roof[i]-p.y);
+            return most;
         }
         var moving=car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.GetComponent<Renderer>()?.enabled==true&&f.sharedMesh!=null&&f.sharedMesh.isReadable&&
             f.gameObject.activeInHierarchy&&!f.name.Contains("LOD1")&&f.GetComponentsInParent<Transform>(true).Any(t=>t.name.StartsWith("MovingParts_LOD0")||t.name.StartsWith("bogie",StringComparison.OrdinalIgnoreCase)))
@@ -826,8 +832,8 @@ public static partial class BodyRecipeProbe
             Call("BodyLengthRestoration", "RestoreEarly", car, recipe); yield return null;
             layout = Get(recipe, "Layout"); body = Call("BodyLengthPresentation", "Begin", car, layout);
         }
-        // In game arrangement 59 is only ever fitted to its own vehicle, whose cab front takes the S060 windows.
-        if(id==59)car.carLivery.id="RearrangedS282_TankEngine";
+        // In game arrangements 59 and 60 are only ever fitted to its own vehicle, whose cab front takes the S060 windows.
+        bool tank=id==59||id==60;if(tank)car.carLivery.id="RearrangedS282_TankEngine";
         Do(runner, "PrepareThreeCylinder", id);
         Do(runner, "ApplyLegacyGeometry", id);
         float radius = (float)Get(car.SimController.drivingForce, "wheelRadius");
@@ -860,6 +866,19 @@ public static partial class BodyRecipeProbe
         Do(runner, "ApplyDrivenSprings", id);
         Set(runner, "currentWA", Enum.ToObject(T("WheelArrangementType"), id));
         Do(runner, "ClearDriverGuidePlates", id);
+        if (tank)
+        {   // Its leading driver stands inside the bracket: the bars keep their working length, outside the wheel.
+            var guides = car.GetComponentsInChildren<MeshFilter>().Where(m => m.name.StartsWith("s282a_crosshead_guide")).ToArray();
+            Check(guides.Length > 0, "tank engine crosshead guides are drawn");
+            foreach (var guide in guides)
+            {
+                var points = guide.sharedMesh.vertices;
+                var drawn = guide.sharedMesh.triangles.Select(i => car.transform.InverseTransformPoint(guide.transform.TransformPoint(points[i]))).ToArray();
+                if (drawn.Length == 0) continue;
+                Check(drawn.Max(p => p.z) - drawn.Min(p => p.z) > 1.39f, "crosshead guide keeps its working length: " + guide.name);
+                Check(drawn.Min(p => Math.Abs(p.x)) > .92f, "crosshead guide stands outside the leading driver: " + guide.name);
+            }
+        }
         Do(runner, "ApplyHiddenNativeLinkages", id);
         Do(runner, "ApplyReverserLinks", id);
         if (three) Do(runner, "ApplyThreeCylinder", id, 0f);
@@ -870,11 +889,11 @@ public static partial class BodyRecipeProbe
             // All fifteen positions must solve; the last one is drawn.
             for (int i = 1; i <= 15; i++) { Mark("Pose " + (frame + i) % 15); Pose(car, animation, (string)config["clip"], (frame + i) % 15); }
         }
-        if(id==59)TankFit(car,runner,(string)config["tankDonor"]);
-        if(id==59){Mark("tank controls");var controls=TankControls(car);while(controls.MoveNext())yield return controls.Current;}
+        if(tank)TankFit(car,runner,(string)config["tankDonor"],id);
+        if(tank){Mark("tank controls");var controls=TankControls(car);while(controls.MoveNext())yield return controls.Current;}
         JArray motion=null;
-        if(id==59){Mark("tank motion");var turn=JObject.Parse(File.ReadAllText((string)config["animation"]));motion=TankMotion(car,turn);Pose(car,turn,(string)config["clip"],Math.Max(frame,0));}
-        if(id==58||id==59)InnerFirebox(car,id,(string)config["firebox"]);
+        if(tank){Mark("tank motion");var turn=JObject.Parse(File.ReadAllText((string)config["animation"]));motion=TankMotion(car,turn,id);Pose(car,turn,(string)config["clip"],Math.Max(frame,0));}
+        if(id==58||tank)InnerFirebox(car,id,(string)config["firebox"]);
         ExportFit(car, Path.Combine(Path.GetDirectoryName(output), "native-fit.json"));
         firebox?.Invoke();
         File.WriteAllText(output, new JObject { ["passed"] = true, ["tankMotion"] = motion, ["arrangement"] = id, ["threeCylinder"] = three, ["checks"] = checks, ["crankFrame"] = frame,

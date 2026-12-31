@@ -42,6 +42,9 @@ internal static class InsideLayoutChecks
         // 28 Dec 2026: the 2-6-4 Adriatic draws the whole inside motion with its crank on the middle driver
         // (z5.60), one driver behind the drive frame's own, so the cylinder stays behind the outside casings.
         ("2-6-4 Adriatic", AdriaticScale, 5.60f - AdriaticScale * L.CrankAxleZ, 10.22f, new[] { (10.725f, .423f) }),
+        ("2-6-4T Tank Engine", AdriaticScale, 5.25f - AdriaticScale * L.CrankAxleZ, 10.22f, new[] { (10.725f, .423f) }),
+        // 31 Dec 2026: the 2-8-2T Mikado Tank, native size, its crank on the second driver (z5.30).
+        ("2-8-2T Mikado Tank", 1f, 5.30f - L.CrankAxleZ, 10.22f, new[] { (10.725f, .423f) }),
     };
     // The two layouts the detailed-part solids were logged on (PartsChecks).
     internal static (string Name, float Scale, float Offset, float CasingFrontZ, (float Z, float R)[] Lead)[] Mikados => new[] { Layouts[0], Layouts[1] };
