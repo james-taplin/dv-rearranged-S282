@@ -105,6 +105,23 @@ namespace RearrangedS282
             new Vector2(1.29f, 1.43f), new Vector2(.27f, 1.43f),
             new Vector2(.36f, 1.10f), new Vector2(.88f, .72f), new Vector2(1.24f, .72f)
         };
+#if B99_ALL_STANDARD
+        // James, 31 Dec 2026: on the 2-6-4 and 2-6-4T the open sides between the ashpan's sloping back plate
+        // and the cradle webs showed the inner firebox. The recessed filler stands inside that firebox and
+        // cannot close them, so these two get the missing side sheets, lapping 12 mm over the back plate's edge.
+        // Points are (x, y, native z): the back plate's edge, then the rear edge of the web.
+        private static IEnumerable<Vector3[]> AshpanSides(BodyLengthLayout layout)
+        {
+            bool raised=layout.Arrangement==(int)WheelArrangementType.s264T;
+            foreach(float side in new[]{-1f,1f})
+            {
+                Vector3 P(float x,float y,float z)=>new Vector3(side*x,raised?TankFirebox.PanY(y):y,z+layout.RearShift);
+                yield return new[]{P(.440f,1.26f,.845f),P(.434f,1.281f,.232f),P(.434f,.741f,.832f),P(.434f,.446f,1.157f),P(.440f,.446f,1.175f),P(.440f,1.23f,.845f)};
+                yield return new[]{P(.434f,1.281f,.232f),P(.440f,1.26f,.845f),P(.535f,1.55f,.845f),P(.535f,1.55f,.232f)};
+                yield return new[]{P(.535f,1.55f,.232f),P(.535f,1.55f,.845f),P(.541f,2.08f,.845f),P(.541f,2.08f,.232f)};
+            }
+        }
+#endif
         private void CoverUnderCab(TrainCar car,Transform root,BodyLengthLayout layout)
         {
             if(layout.Delta==0f)return;
@@ -131,6 +148,24 @@ namespace RearrangedS282
             var toLocal=root.worldToLocalMatrix*car.transform.localToWorldMatrix;
             // The convex side profile extruded across the webs. Each face has its own vertices (flat normals);
             // every triangle is wound outward from the prism's centre in car space, then mapped to the root.
+            var v=new List<Vector3>();var t=new List<int>();
+            bool mirrored=toLocal.determinant<0f;
+#if B99_ALL_STANDARD
+            if(layout.Arrangement==(int)WheelArrangementType.s264||layout.Arrangement==(int)WheelArrangementType.s264T)
+            {
+                foreach(var sheet in AshpanSides(layout))
+                {
+                    int b=v.Count;foreach(var c in sheet)v.Add(toLocal.MultiplyPoint3x4(c));
+                    for(int k=1;k<sheet.Length-1;k++)
+                    {
+                        bool facesOut=Vector3.Cross(sheet[k]-sheet[0],sheet[k+1]-sheet[0]).x*sheet[0].x>0f;
+                        if(facesOut!=mirrored)t.AddRange(new[]{b,b+k,b+k+1});else t.AddRange(new[]{b,b+k+1,b+k});
+                    }
+                }
+            }
+            else
+#endif
+            {
             int n=CoverProfile.Length;
             Vector3 P(int i,float x)=>new Vector3(x,CoverProfile[i].y,CoverProfile[i].x+layout.RearShift);
             var faces=new List<Vector3[]>();
@@ -139,8 +174,6 @@ namespace RearrangedS282
             faces.Add(left);faces.Add(right);
             for(int i=0;i<n;i++){int j=(i+1)%n;faces.Add(new[]{left[i],left[j],right[j],right[i]});}
             var centre=Vector3.zero;foreach(var p in left)centre+=p;centre/=n;centre.x=0f;
-            var v=new List<Vector3>();var t=new List<int>();
-            bool mirrored=toLocal.determinant<0f;
             foreach(var f in faces)
             {
                 int b=v.Count;foreach(var c in f)v.Add(toLocal.MultiplyPoint3x4(c));
@@ -150,6 +183,7 @@ namespace RearrangedS282
                     bool facesOut=Vector3.Dot(Vector3.Cross(f[k]-f[0],f[k+1]-f[0]),f[0]-centre)>0f;
                     if(facesOut!=mirrored)t.AddRange(new[]{b,b+k,b+k+1});else t.AddRange(new[]{b,b+k+1,b+k});
                 }
+            }
             }
             var cover=new Mesh{name="Rearranged under-cab cover"};
             cover.SetVertices(v);cover.SetTriangles(t,0);cover.SetUVs(0,Enumerable.Repeat(uv,v.Count).ToList());

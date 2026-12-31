@@ -1,3 +1,17 @@
+## 31 December 2026 - 3.4.0: closed firebox on the 2-6-4 (58) and 2-6-4T (59) (committed locally; not pushed, packaged, installed or published)
+
+James saw open fireboxes from the side and rear on both new layouts. Two causes, both measured on the native meshes.
+
+- 59: TankBody.Adapt raises the ashpan floor from y .15 to .64 over the truck axle, but the inner firebox is a separate mesh in the cab interior and stayed at y .155, so it hung .48 m out of the ashpan. New TankFirebox raises its lower part by the same rule (TankFirebox.PanY, now shared with Adapt) after each interior load, and restores it on return to stock, like TurbineFirebox. The coal bed, fire door, shovel target and simulation are untouched.
+- Both: the sides between the ashpan's sloping back plate and the cradle webs (native z .24..1.17) are open. The stock trailing suspension hides them. The recessed filler stands inside the inner firebox, so it cannot. BodyLengthPresentation.AshpanSides gives 58 and 59 fitted side sheets instead of that filler, in the same body material, lapping 12 mm over the back plate.
+- The other resized layouts keep the filler unchanged. The Berkshire (ID 14) shows the same side opening offline. James considers those layouts settled, so it was left; ask before extending the sheets.
+- Rays from low side, rear and front viewpoints that reach the inner firebox, of 419,250: 58 from 1,378 to 24 (all from the rear, at seams or through the cab), 59 from 12,056 to 0. Script build/3.4.0/firebox/see.py, before and after pictures compare58.png and compare59.png. The final 12 mm lap came after an earlier run of the same check and is included in these figures.
+- arrangement-fit now loads the native inner firebox through BodyLengthCab for 58 and 59 and checks its floor against the drawn ashpan, that nothing above moved, and that stock comes back. Its private input comes from evidence/arrangement-fit/firebox_input.py.
+- Build: Stage 3 build/3.4.0/firebox-fix2, 0 warnings, core 79182D11, bridge 6FEA401E.
+- Passed on that core: arrangement-fit 58 (98) and 59 (223), each with two and three cylinders, and with the front truck removed (100 and 225); all 57 quick suites in VALIDATION.md; AirLines 1,610; BodyDimensions; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyRestore 2,417; DynamoJoint; LmsStaticGeometry; NativeSlipWorld; BodyRecipes default, -TransitionsOnly 6,330, -LegacyWalkableOnly 45,830, -TenderOnly, -LongMapOnly and -MassOnly.
+- ScotchGlider, ScotchRods and StepClearance first failed because the private LMS_LOD1.reference.txt was missing here; they pass with the identical copy from the sibling worktrees (ignored by Git).
+- Not seen in game, including the fire lit and the view through the fire door. Not rerun: Skin Manager check, options probe.
+
 ## 30 December 2026 - 3.4.0: fixes from the full code review (committed; pushed to james/main; installed; tester ZIP only; not published)
 
 James asked for a review of the 3.4.0 source and both DLLs, then for everything it found to be fixed. The version stays 3.4.0.

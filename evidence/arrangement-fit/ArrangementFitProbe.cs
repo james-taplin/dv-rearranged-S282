@@ -364,6 +364,33 @@ public static partial class BodyRecipeProbe
         ((Delegate)typeof(TrainCar).GetField(name,F).GetValue(car))?.DynamicInvoke(value);
     }
     // DV's own control, hinge, grab and scroll code running on the fitted parts.
+    // The native inner firebox arrives with the cab interior. Load it as the game does, through BodyLengthCab,
+    // and compare it with the fitted ashpan: no corner may stand outside the drawn plates.
+    static void InnerFirebox(TrainCar car,int id,string path)
+    {
+        var source=JObject.Parse(File.ReadAllText(path));
+        var interior=new GameObject("LocoS282A_Interior test");interior.transform.SetParent(car.transform,false);
+        var fire=new GameObject("Indicators").transform;fire.SetParent(interior.transform,false);
+        var coal=new GameObject("I_FireboxCoal").transform;coal.SetParent(fire,false);
+        var chamber=new GameObject("Firebox").AddComponent<MeshFilter>();chamber.transform.SetParent(coal,false);
+        var native=new Mesh{name="native inner firebox",vertices=source["vertices"].Select(p=>new Vector3((float)p[0],(float)p[1],(float)p[2])).ToArray(),triangles=source["triangles"].Select(i=>(int)i).ToArray()};
+        native.RecalculateNormals();native.RecalculateBounds();chamber.sharedMesh=native;
+        var cab=car.GetComponent(T("BodyLengthCab"));Check(cab!=null,"The resized cab is managed");
+        float shift=(float)Get(cab,"shift");interior.transform.localPosition=Vector3.forward*shift;
+        (typeof(TrainCar).GetField("<loadedInterior>k__BackingField",F)??typeof(TrainCar).GetField("_loadedInterior",F)).SetValue(car,interior);Check(car.loadedInterior==interior,"The test cab interior is loaded");Call(T("BodyLengthCab"),"Scan",(object)cab);
+        Check((chamber.sharedMesh!=native)==(id==59),"Only the raised ashpan refits the inner firebox");
+        float floor=chamber.sharedMesh.bounds.min.y;
+        // Lowest ashpan plate under the chamber, from the drawn body.
+        var body=car.transform.Find("LocoS282A_Body/Static_LOD0").GetComponentsInChildren<MeshFilter>(true).First(f=>f.name=="s282a_body");
+        var toCar=car.transform.worldToLocalMatrix*body.transform.localToWorldMatrix;var v=body.sharedMesh.vertices;
+        float pan=body.sharedMesh.triangles.Distinct().Select(i=>toCar.MultiplyPoint3x4(v[i])).Where(p=>Mathf.Abs(p.x)>.40f&&Mathf.Abs(p.x)<.445f&&p.z>1.1f+shift&&p.z<1.8f+shift).Min(p=>p.y);
+        Check(floor>=pan&&floor<pan+.02f,"Inner firebox floor "+floor+" sits just inside the ashpan floor "+pan);
+        var after=chamber.sharedMesh.vertices;
+        for(int i=0;i<after.Length;i++)Check(native.vertices[i].y<.8f||(after[i]-native.vertices[i]).sqrMagnitude<1e-8f,"The firebox above the ashpan stays native");
+        chamber.name="INNER chamber";chamber.gameObject.AddComponent<MeshRenderer>();
+        firebox=()=>{Call(T("BodyLengthCab"),"RestorePoses",(object)cab);Check(chamber.sharedMesh==native,"Returning to stock restores the native inner firebox");};
+    }
+    static Action firebox;
     static IEnumerator TankControls(TrainCar car)
     {
         var donor=Resources.FindObjectsOfTypeAll<Transform>().First(t=>t.name=="S060 donor");
@@ -807,7 +834,9 @@ public static partial class BodyRecipeProbe
         if(id==59){Mark("tank controls");var controls=TankControls(car);while(controls.MoveNext())yield return controls.Current;}
         JArray motion=null;
         if(id==59){Mark("tank motion");var turn=JObject.Parse(File.ReadAllText((string)config["animation"]));motion=TankMotion(car,turn);Pose(car,turn,(string)config["clip"],Math.Max(frame,0));}
+        if(id==58||id==59)InnerFirebox(car,id,(string)config["firebox"]);
         ExportFit(car, Path.Combine(Path.GetDirectoryName(output), "native-fit.json"));
+        firebox?.Invoke();
         File.WriteAllText(output, new JObject { ["passed"] = true, ["tankMotion"] = motion, ["arrangement"] = id, ["threeCylinder"] = three, ["checks"] = checks, ["crankFrame"] = frame,
             ["driverRadius"] = (float)Get(car.SimController.drivingForce, "wheelRadius"), ["workingBoreScales"] = new JArray(((System.Collections.IDictionary)Get(runner, "workingBoreScales")).Values.Cast<object>().Select(v => (float)v)),
             ["scope"] = "Production geometry methods on the exact native mesh hierarchy; inert simulation. Not gameplay.", ["parts"] = Parts(car) }.ToString());

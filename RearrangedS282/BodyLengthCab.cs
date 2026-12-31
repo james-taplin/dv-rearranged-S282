@@ -42,6 +42,11 @@ namespace RearrangedS282
         private static readonly string[] EngineSounds={"CoalDump","Fire","FireboxWind","Injector","CrownSheetBoiling","Dynamo"};
         private static readonly string[] BellSounds={"Bell_Layered","Bell_Pump"};
         private static readonly string[] ExternalPaths={"Interactables/WindowL","Interactables/WindowR","Interactables/C_Dynamo","LocoS282A_ExternalInteractables_Labels/Dynamo"};
+#if B99_ALL_STANDARD
+        private bool fitTankFirebox;
+        private GameObject tankInterior;
+        private TankFirebox tankFirebox;
+#endif
         private readonly List<Transform> scanRoots=new List<Transform>(), movedChildren=new List<Transform>();
         private readonly List<Joint> scanJoints=new List<Joint>();
         internal static void Set(TrainCar car,float shift,float bellShift=0f,float whistleSectionShift=0f,float toolboxShift=0f)
@@ -62,6 +67,10 @@ namespace RearrangedS282
 #if B99_STIRLING_SINGLE
             var fitted = car.GetComponent<BodyLengthRestoration>()?.Layout;
             owner.fitStirlingFirebox = shift != 0f && fitted != null && StirlingContactGeometry.Applies(fitted);
+#endif
+#if B99_ALL_STANDARD
+            owner.fitTankFirebox = shift != 0f &&
+                car.GetComponent<BodyLengthRestoration>()?.Layout?.Arrangement == (int)WheelArrangementType.s264T;
 #endif
             owner.Scan();
             owner.RebuildInterior();
@@ -155,6 +164,9 @@ namespace RearrangedS282
 #endif
 #if B99_STIRLING_SINGLE
             stirlingFirebox?.Dispose();stirlingFirebox=null;stirlingInterior=null;
+#endif
+#if B99_ALL_STANDARD
+            tankFirebox?.Dispose();tankFirebox=null;tankInterior=null;
 #endif
             foreach(var pose in poses)if(pose.Key!=null)ShiftRoot(pose.Key,pose.Key.parent.TransformPoint(pose.Value.Position)-pose.Key.position);
             foreach(var entry in joints)if(entry.Key!=null)
@@ -256,6 +268,19 @@ namespace RearrangedS282
                 {
                     try { stirlingFirebox = StirlingInnerFirebox.Fit(stirlingInterior, shift); }
                     catch (Exception error) { Main.Logger.LogException("Could not fit the Stirling inner firebox", error); }
+                }
+            }
+#endif
+#if B99_ALL_STANDARD
+            if (fitTankFirebox && !ReferenceEquals(tankInterior, car.loadedInterior))
+            {
+                tankFirebox?.Dispose();
+                tankFirebox = null;
+                tankInterior = car.loadedInterior;
+                if (tankInterior != null)
+                {
+                    try { tankFirebox = TankFirebox.Fit(tankInterior); }
+                    catch (Exception error) { Main.Logger.LogException("Could not fit the 2-6-4T inner firebox", error); }
                 }
             }
 #endif

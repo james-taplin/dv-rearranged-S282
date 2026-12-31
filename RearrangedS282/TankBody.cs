@@ -256,8 +256,8 @@ namespace RearrangedS282
                     remove[i]=p.z< -2.12f;
                     if(p.z>=-2.056f && p.z<=-2 && p.y<1.2f && Mathf.Abs(p.x)<1.15f)
                         p.y=.94f+(p.y-.40f)*.3f;
-                    if(Mathf.Abs(p.x)<.48f && p.z>-.6f && p.z<1.25f && p.y<.8f)
-                        p.y=.64f+(p.y-.15f)*.24f;
+                    if(Mathf.Abs(p.x)<.48f && p.z>-.6f && p.z<1.25f)
+                        p.y=TankFirebox.PanY(p.y);
                 }
                 v[i]=inv.MultiplyPoint3x4(p);
             }
