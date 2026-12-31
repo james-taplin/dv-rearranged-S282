@@ -121,6 +121,7 @@ namespace RearrangedS282
             RearLights(car.transform, donor.prefab.transform);
             Front(car.transform, donor.prefab.transform, donor.interiorPrefab.transform);
             Simulation(car.transform, donor.prefab.transform);
+            TankCabLight.Hang(car.transform, donor.prefab.transform, donor.interiorPrefab.transform, Made);
             foreach (var cab in new[] { interior, broken }) if (cab) Cab(cab.transform, donor.interiorPrefab.transform);
             foreach (var outside in new[] { external, brokenExternal }) if (outside) Outside(outside.transform);
 
@@ -142,11 +143,11 @@ namespace RearrangedS282
             return copy;
         }
         private static T Made<T>(T item) where T : Object { made.Add(item); return item; }
-        private static Transform Need(Transform root, string path) =>
+        internal static Transform Need(Transform root, string path) =>
             root.Find(path) ?? throw new InvalidOperationException(root.name + " has no " + path + ".");
-        private static T Need<T>(Transform root, string path) where T : Component =>
+        internal static T Need<T>(Transform root, string path) where T : Component =>
             Need(root, path).GetComponent<T>() ?? throw new InvalidOperationException(root.name + "/" + path + " has no " + typeof(T).Name + ".");
-        private static T[] With<T>(T[] list, params T[] more) => (list ?? Array.Empty<T>()).Concat(more).ToArray();
+        internal static T[] With<T>(T[] list, params T[] more) => (list ?? Array.Empty<T>()).Concat(more).ToArray();
 
         // S282A and S060 have the same cab decoder, but the A unit leaves all six
         // rear settings dark for its tender. Bind the S060 table to this car's copy.
@@ -293,6 +294,8 @@ namespace RearrangedS282
                 return copy.GetComponent<T>();
             }
             var lever = Add<ExternalControlDefinition>("wipers");
+            var lamp = Add<ExternalControlDefinition>("cabLight");
+            lamp.defaultValue = 0f; lamp.saveState = false; // Off whenever the locomotive loads.
             var supply = Add<FuseControllerDefinition>("wipersFuseController");
             var fuses = Need<IndependentFusesDefinition>(sim, "fuseboxDummy");
             fuses.fuses = With(fuses.fuses, Need<IndependentFusesDefinition>(source, "fuseboxDummy").fuses.Where(f => f.id == "WIPERS_FUSE")
@@ -301,10 +304,13 @@ namespace RearrangedS282
             var order = wiring.executionOrder.ToList();
             order.Insert(order.FindIndex(c => c.name == "electronicsFuseController") + 1, supply);
             order.Insert(order.FindIndex(c => c.name == "gearsLight") + 1, lever);
+            order.Insert(order.IndexOf(lever) + 1, lamp);
             wiring.executionOrder = order.ToArray();
             wiring.portReferenceConnections = With(wiring.portReferenceConnections, source.GetComponent<SimConnectionDefinition>().portReferenceConnections
                 .Where(c => c.portReferenceId.StartsWith("wipersFuseController.", StringComparison.Ordinal)).Select(c => new PortReferenceConnection(c.portReferenceId, c.portId)).ToArray());
-            sim.GetComponent<BaseControlsOverrider>().wipers = lever.GetComponent<WipersControl>();
+            var controls = sim.GetComponent<BaseControlsOverrider>();
+            controls.wipers = lever.GetComponent<WipersControl>();
+            controls.cabLight = lamp.GetComponent<CabLightControl>();
         }
 
         // Inside: the wall renewed round the windows, and the S060's wiper lever above the lamp switch.
@@ -322,6 +328,7 @@ namespace RearrangedS282
             }
             Need(cab, "Right/WhistleRope").localPosition += Vector3.up * TankWindow.CordLift;
             if (cab.name.Contains("Exploded")) return;
+            TankCabLight.Switch(cab, donor, Made);
 
             var lever = Object.Instantiate(Need(donor, "Right/Wipers").gameObject, Need(cab, "Left"), false);
             lever.name = "Wipers";

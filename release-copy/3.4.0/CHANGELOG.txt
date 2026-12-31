@@ -23,6 +23,10 @@ REARRANGED S282 B99 FORK 3.4.0
 - The 2-6-4T's side tanks now reach in to the boiler and are closed at the
   front.
 - Closed the open rear corners of the 2-6-4T's cab roof.
+- The 2-6-4T has the S060's cab light, hung from the middle of the cab roof.
+  Its switch is beside the headlight switch. It needs the dynamo running and
+  is off whenever the engine loads. The cab light key still works the gear
+  lights.
 - Fixed every car being deleted when resuming a save on very large custom
   maps. If one S282 cannot be restored, only that locomotive now returns to
   the standard 2-8-2 and tender; everything else loads normally.

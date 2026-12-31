@@ -1,3 +1,14 @@
+## 31 December 2026 - 3.4.0: the S060's cab light in the 2-6-4T (committed locally; not pushed, packaged, installed or published)
+
+James asked for the S060 cab light, off on load, hung from the middle of the cab roof, with its control near the S282's light controls.
+
+- TankCabLight copies the S060's own parts into the composed vehicle: bulb, socket and hook, both lamps, switch box, switch and label. The bulb is 3.48 to 3.58 m above the rail. The box is on the firebox side above and ahead of the headlight switch.
+- Circuit: the S060's cabLight control on the S282's own ELECTRONICS_MAIN fuse, so the dynamo must run, as for the headlights. saveState is off, so it is always dark on load.
+- SimController starts one CabLightsController and the S282's gear lights hold it. TankCabLightStarter, listed in otherSimControllers, starts the second.
+- The cab light key still works the gear lights as on every S282, so the switch's own key inputs are removed. DV's control panel reads the new switch.
+- Same build and suites as the roof entry below. The circuit check (private, build/ccl264/light.sh) runs the composed car: 17 checks for off when made, not saved, dark without the dynamo, lit with it, independent of the gear lights, dark when the cab is badly damaged, and native prefabs unchanged.
+- Offline renders: build/3.4.0/tankskin/lp.png. Not seen in game: brightness, reach of the switch by hand and in VR, and the control panel.
+
 ## 31 December 2026 - 3.4.0: closed rear corners on the 2-6-4T's cab roof (committed locally; not pushed, packaged, installed or published)
 
 James saw daylight through both rear corners of the cab roof.

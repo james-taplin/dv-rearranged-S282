@@ -66,7 +66,7 @@ namespace RearrangedS282
         }
 
         // Label of the connected piece each point belongs to (points at one place count as one).
-        private static int[] Pieces(IList<Vector3> p, IEnumerable<int[]> faces)
+        internal static int[] Pieces(IList<Vector3> p, IEnumerable<int[]> faces)
         {
             var at = new Dictionary<Vector3Int, int>();
             var parent = new int[p.Count];
