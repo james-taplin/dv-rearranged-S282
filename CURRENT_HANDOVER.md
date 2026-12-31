@@ -1,3 +1,19 @@
+## 31 December 2026 - 3.4.0 release: commits reviewed, rear collision box on the tank engines fixed (committed; built; packaged; pushed to james/main; GitHub release v3.4.0; not installed, not on Nexus)
+
+James asked for all recent commits to be checked and merged, the rear buffers and coupling checked on both tank engines, then a rebuild, a push to main and the GitHub release.
+
+- The eight commits 0fce37c6 to 57464b6e were in one line on top of james/main, so there was nothing to merge. The source was read through; no other code change was needed.
+- Found: the solid cab box ([collision]/cabin) on 59 and 60 ran to z -4.622, .80 m past the coupling point (-3.82) and .71 m past the buffer faces (-3.907). DV lets coupled cars collide, so it would meet a wagon before the buffers did. Cause: BodyLengthRecipe added the extra length in metres to a unit cube scaled by 2 along the car. It has been there since 2ce0bfde (29 December) and is in the 30 December install and tester ZIP. The box now ends at -3.529, .291 short of the coupling point as on the stock S282, with the bunker's back (-3.415) inside it. No other arrangement uses that extension.
+- Right already, on both: coupling point, chain, hoses, snap point, buffer heads and stems all stand to each other as on the S060.
+- New checks: TenderProbe compares the rear end of the solid box with stock for every body recipe (fails on core DCB02832 at -0.802). evidence/tank-engine-trial/RearCouplerProbe.cs now covers 59 and 60 and measures against the S060's own parts instead of fixed numbers.
+- Documents: 17 three-cylinder layouts on the Nexus page (was 16); README.md and repository.json now describe 3.4.0.
+- Build: Stage 3 build/3.4.0/release, 0 warnings, core 5C56C3B8, bridge 5D916295.
+- Passed on that core: rear coupler probe 59 and 60; 57 of 57 quick suites; arrangement fit 58 (98/98/100), 59 (251/251/253) and 60 (250/250/252) plain, three-cylinder and without truck; BodyRecipes default, Transitions 6,352, Mass 5,107, Legacy walkable 46,634, LongMap 121 and Tender; BodyRestore 2,443; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions; DynamoJoint; LmsStaticGeometry; NativeSlipWorld; AirLines 1,610; options 72; cab light 17; skins 78.
+- Package: rearranged-s282-multiplayer/release/3.4.0 ZIP 39F4C106, 43 entries (build/3.4.0/package.py, from the 3.3.3 ZIP plus assets/TankEngine C76E4714). Validate.PackageLayout.py passes clean, over itself and over 3.3.0 to 3.3.3 and the 3.4.0 tester ZIP.
+- James's session of 31 December 00:09 on core 8F41667B converted an engine to 59 and another to 22 with no error from this mod. The log says nothing about coupling a wagon behind 59.
+- Not seen in game: this build, the Mikado Tank and the collision box fix. Test first: couple a wagon behind each tank engine, tighten the chain, connect the hose, push and pull, and save and reload while coupled.
+- The game still has the 30 December build (core 8F41667B) installed.
+
 ## 31 December 2026 - 3.4.0: 15,300 litres in the 2-8-2T Mikado Tank (committed locally; not pushed, packaged, installed or published)
 
 James asked for the extra water its larger tanks have room for.
