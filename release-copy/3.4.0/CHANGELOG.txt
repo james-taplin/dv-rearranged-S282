@@ -27,6 +27,8 @@ REARRANGED S282 B99 FORK 3.4.0
   Its switch is beside the headlight switch. It needs the dynamo running and
   is off whenever the engine loads. The cab light key still works the gear
   lights.
+- The spring boxes on the 2-6-4T's trailing truck are solid seen from the
+  inside.
 - Fixed every car being deleted when resuming a save on very large custom
   maps. If one S282 cannot be restored, only that locomotive now returns to
   the standard 2-8-2 and tender; everything else loads normally.

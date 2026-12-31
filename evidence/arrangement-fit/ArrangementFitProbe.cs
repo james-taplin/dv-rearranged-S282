@@ -143,6 +143,16 @@ public static partial class BodyRecipeProbe
             var edge=f.sharedMesh.vertices.Select(v=>kit.transform.root.InverseTransformPoint(f.transform.TransformPoint(v))).Where(v=>v.y>3.30f&&v.z<-1.25f).ToArray();
             Check(edge.Length>0&&edge.Any(v=>Mathf.Abs(v.x)>1.57f&&v.y<3.33f)&&edge.Max(v=>v.z)-edge.Min(v=>v.z)<.005f,"the cab roof's rear edge is straight down to the eaves: "+f.name+" "+edge.Length+" "+(edge.Length>0?edge.Min(v=>v.z)+" "+edge.Max(v=>v.z):""));
         }
+        // The truck's frame lost its crossbeam: whatever that opened has a back as well as a front.
+        int Open(Mesh m)
+        {
+            var at=m.vertices.Select(v=>Vector3Int.RoundToInt(v*10000f)).ToArray();var t=m.triangles;var edges=new HashSet<(Vector3Int,Vector3Int)>();
+            for(int i=0;i<t.Length;i+=3)for(int k=0;k<3;k++)edges.Add((at[t[i+k]],at[t[i+(k+1)%3]]));
+            // Only the side frames' own edges: native |x| past the cut.
+            return edges.Count(e=>e.Item1!=e.Item2&&Mathf.Min(Mathf.Abs(e.Item1.x),Mathf.Abs(e.Item2.x))>9110&&!edges.Contains((e.Item2,e.Item1)));
+        }
+        foreach(var f in kit.transform.root.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name=="[Rearranged Easy Rider bogie frame]"))
+            Check(Open(f.sharedMesh)<=Open(truckMesh),"the trimmed truck frame has no more open edges than the native one: "+Open(f.sharedMesh)+" of "+Open(truckMesh));
         // The flat sheets take the tender's paint when the skin has it, on its own part of the texture.
         var names=new[]{"264T side tanks","264T rear panniers","264T bunker","264T upper rear lamp"};
         var sheets=names.Select(k=>kit.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name==k)).ToArray();

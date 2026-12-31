@@ -1,3 +1,13 @@
+## 31 December 2026 - 3.4.0: solid spring boxes on the 2-6-4T's trailing truck (committed locally; not pushed, packaged, installed or published)
+
+James saw through the inside face of a box on the two-axle truck and suspected its winding.
+
+- Cause: the winding is right. TankBody.TrimTruck cuts the native frame's crossbeam away to clear the firebox, which left the one-sided plates above and below the springs with nothing behind them.
+- TrimTruck now gives every piece it cut a second side.
+- Only the 2-6-4T trims this frame. Sight lines ending on a see-through face: 5% there before; 0.01% on the 2-6-4's untrimmed frame, which every other two-axle truck option uses.
+- New fit check: the trimmed side frames have no more open edges than the native ones. It fails on cablight1 (77 of 52) and passes now.
+- Same build and suites as the roof entry below. Not seen in game.
+
 ## 31 December 2026 - 3.4.0: the S060's cab light in the 2-6-4T (committed locally; not pushed, packaged, installed or published)
 
 James asked for the S060 cab light, off on load, hung from the middle of the cab roof, with its control near the S282's light controls.

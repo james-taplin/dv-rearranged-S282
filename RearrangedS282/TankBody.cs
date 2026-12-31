@@ -309,6 +309,31 @@ namespace RearrangedS282
                 m.SetTriangles(result,s);
             }
         }
+        // Gives the chosen triangles a second side: the same points again, facing the other way.
+        private static void Back(Mesh m,Func<int,bool> chosen)
+        {
+            var points=new List<Vector3>(m.vertices);var normals=new List<Vector3>(m.normals);
+            var tangents=new List<Vector4>(m.tangents);var uv=new List<Vector2>(m.uv);
+            var twin=new Dictionary<int,int>();
+            var faces=Enumerable.Range(0,m.subMeshCount).Select(i=>new List<int>(m.GetTriangles(i))).ToArray();
+            int Twin(int i)
+            {
+                if(twin.TryGetValue(i,out int to))return to;
+                twin[i]=to=points.Count;points.Add(points[i]);
+                if(normals.Count>0)normals.Add(-normals[i]);
+                if(tangents.Count>0)tangents.Add(tangents[i]);
+                if(uv.Count>0)uv.Add(uv[i]);
+                return to;
+            }
+            foreach(var set in faces)
+                for(int i=0,end=set.Count;i<end;i+=3)
+                    if(chosen(set[i])){set.Add(Twin(set[i]));set.Add(Twin(set[i+2]));set.Add(Twin(set[i+1]));}
+            m.SetVertices(points);
+            if(normals.Count>0)m.SetNormals(normals);
+            if(tangents.Count>0)m.SetTangents(tangents);
+            if(uv.Count>0)m.SetUVs(0,uv);
+            for(int i=0;i<faces.Length;i++)m.SetTriangles(faces[i],i);
+        }
         internal void TrimTruck(MeshFilter frame)
         {
             var m=Own(Instantiate(MeshFinder.Instance.ReadableBodyMesh(frame.sharedMesh)));
@@ -320,8 +345,16 @@ namespace RearrangedS282
                 v[i].z=(z+.95f*(Mathf.Clamp01((z+.565f)/1.13f)-.5f))/scale.z;
             }
             m.vertices=v;
-            Filter(m,(a,b,c)=>Mathf.Min(v[a].x,v[b].x,v[c].x)*scale.x>.81f ||
-                              Mathf.Max(v[a].x,v[b].x,v[c].x)*scale.x<-.81f);
+            var piece=TankWindow.Pieces(v,Enumerable.Range(0,m.subMeshCount).Select(i=>m.GetTriangles(i)));
+            var cut=new HashSet<int>();
+            Filter(m,(a,b,c)=>
+            {
+                bool side=Mathf.Min(v[a].x,v[b].x,v[c].x)*scale.x>.81f || Mathf.Max(v[a].x,v[b].x,v[c].x)*scale.x<-.81f;
+                if(!side)cut.Add(piece[a]);
+                return side;
+            });
+            // The crossbeam closed the spring boxes from inside. Without it their plates need backs.
+            Back(m,i=>cut.Contains(piece[i]));
             m.RecalculateBounds();frame.sharedMesh=m;
         }
         internal const float BodyOffset=.75f;
