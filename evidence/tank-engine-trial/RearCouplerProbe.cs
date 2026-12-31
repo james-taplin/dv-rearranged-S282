@@ -14,6 +14,45 @@ public static class Vehicle
 {
     static StreamWriter log;
     static void Say(string message) => log.WriteLine(message);
+    static Bounds Box(Transform root,Transform t)
+    {
+        var mesh=t.GetComponent<MeshFilter>().sharedMesh.bounds;var m=root.worldToLocalMatrix*t.localToWorldMatrix;
+        var b=new Bounds(m.MultiplyPoint3x4(mesh.center),Vector3.zero);
+        for(int i=0;i<8;i++)b.Encapsulate(m.MultiplyPoint3x4(mesh.center+Vector3.Scale(mesh.extents,new Vector3((i&1)*2-1,(i&2)-1,(i&4)/2-1))));
+        return b;
+    }
+    // Every rear part must stand to the coupling point as it does on the S060, the drawn body .75 m forward of the
+    // S060's must meet it there, and the solid box must end as far short of it as on the stock S282 (.291 m).
+    static void Fit(int id,Transform car,Transform donor,Transform rear,VisualCouplerInit rig,TrainBufferController buf,object recipe)
+    {
+        const BindingFlags Any=BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Static|BindingFlags.Instance;
+        void Check(bool ok,string what){if(!ok)throw new Exception(id+": "+what);Say("  "+id+" ok: "+what);}
+        float body=(float)recipe.GetType().Assembly.GetType("RearrangedS282.TankBody").GetField("BodyOffset",Any).GetValue(null);
+        var native=donor.Find("[coupler rear]");var place=Vector3.forward*body;
+        Check((rear.localPosition-native.localPosition-place).magnitude<.001f,"coupling point "+rear.localPosition.ToString("F3")+", on the bunker's own beam");
+        var theirs=donor.Find("[buffers]").GetComponentsInChildren<VisualCouplerInit>(true).Single(v=>v.transform.position.z<donor.position.z);
+        foreach(var pair in new[]{(rig.transform,theirs.transform),(rig.chain,theirs.chain),(rig.hoses,theirs.hoses),(rig.couplerSnapPoint.transform,theirs.couplerSnapPoint.transform)})
+            Check((car.InverseTransformPoint(pair.Item1.position)-donor.InverseTransformPoint(pair.Item2.position)-place).magnitude<.002f,pair.Item1.name+" "+car.InverseTransformPoint(pair.Item1.position).ToString("F3"));
+        var stems=donor.Find("LocoS060_Body/Static/s060_buffer_stems");
+        float stemEnd=Box(donor,stems).min.z+body;
+        foreach(var name in new[]{"Buffer_RL","Buffer_RR"})
+        {
+            var model=new[]{buf.bufferModelLeft,buf.bufferModelRight}.Single(t=>t.name==name);
+            var b=Box(car,model);var n=Box(donor,donor.Find("[buffers]/"+name));
+            Check((b.center-n.center-place).magnitude<.002f&&(b.size-n.size).magnitude<.002f&&Mathf.Sign(b.center.x)==(name=="Buffer_RL"?-1:1),name+" head to z "+b.min.z.ToString("F3")+", y "+b.center.y.ToString("F3"));
+            Check(b.min.z<stemEnd&&stemEnd<b.max.z,name+" is on its stem (stem ends z "+stemEnd.ToString("F3")+")");
+        }
+        foreach(var plan in (Array)recipe.GetType().GetField("Boxes",Any).GetValue(recipe))
+        {
+            string path=(string)plan.GetType().GetField("Path",Any).GetValue(plan);
+            if(!path.EndsWith("/cabin"))continue;
+            var box=car.Find(path);
+            Vector3 centre=(Vector3)plan.GetType().GetField("Center",Any).GetValue(plan),size=(Vector3)plan.GetType().GetField("Size",Any).GetValue(plan);
+            float back=Enumerable.Range(0,8).Min(i=>car.InverseTransformPoint(box.TransformPoint(centre+Vector3.Scale(size,new Vector3((i&1)*2-1,(i&2)-1,(i&4)/2-1))*.5f)).z);
+            Check(Mathf.Abs(back-rear.localPosition.z-.291f)<.003f,"solid box ends at z "+back.ToString("F3")+", behind the bunker's back at "+(-4.165f+body).ToString("F3"));
+            Check(back<-4.165f+body,"bunker stands inside the solid box");
+        }
+    }
     public static IEnumerator Run(string root)
     {
         log=new StreamWriter(Path.Combine(root,"out.txt")){AutoFlush=true};
@@ -54,16 +93,25 @@ public static class Vehicle
         var follow=type.Assembly.GetType("RearrangedS282.ZCouplersCompatibility").GetMethod("AnchorMoved",All);
         var snap=rig.couplerSnapPoint.transform;
         Vector3 offset=snap.position-rear.position;
-        foreach(float shift in new[]{-2.485f,2.485f,-2.485f}){
-            var old=rear.position;
-            foreach(var part in new[]{rear,rig.chain,rig.hoses})part.localPosition+=Vector3.forward*shift;
-            follow.Invoke(null,new object[]{car.rearCoupler,old});
-            if((snap.position-rear.position-offset).magnitude>.001f)throw new Exception("snap drift");
+        var recipes=type.Assembly.GetType("RearrangedS282.BodyLengthRecipe");const BindingFlags Any=All|BindingFlags.Instance;
+        recipes.GetMethod("EnsureNative",All).Invoke(null,null);
+        // Both tank engines in turn, each out, back and out again, by its own recipe.
+        foreach(int id in new[]{59,60})
+        {
+            var recipe=recipes.GetMethod("Native",All).Invoke(null,new object[]{id});
+            var layout=recipes.GetProperty("Layout",Any).GetValue(recipe);
+            float shift=(float)layout.GetType().GetProperty("CouplingShift",Any).GetValue(layout);
+            foreach(float move in new[]{shift,-shift,shift}){
+                var old=rear.position;
+                foreach(var part in new[]{rear,rig.chain,rig.hoses})part.localPosition+=Vector3.forward*move;
+                follow.Invoke(null,new object[]{car.rearCoupler,old});
+                if((snap.position-rear.position-offset).magnitude>.001f)throw new Exception(id+": snap drift");
+            }
+            Fit(id,go.transform,donor.prefab.transform,rear,rig,buf,recipe);
+            var from=rear.position;
+            foreach(var part in new[]{rear,rig.chain,rig.hoses})part.localPosition-=Vector3.forward*shift;
+            follow.Invoke(null,new object[]{car.rearCoupler,from});
         }
-        if(Mathf.Abs(rear.position.z+3.82f)>.001f||Mathf.Abs(buf.bufferModelLeft.position.z+3.83f)>.002f||
-           Mathf.Abs(rig.chain.position.z+3.258f)>.002f||Mathf.Abs(rig.hoses.position.z+3.558f)>.002f)throw new Exception("mount drift");
-        foreach(var t in new[]{rear,rig.transform,rig.chain,rig.hoses,rig.couplerSnapPoint.transform,buf.bufferModelLeft,buf.bufferModelRight})
-            Say(t.name+" "+go.transform.InverseTransformPoint(t.position).ToString("F4"));
         Say("PASS");
         yield break;
     }

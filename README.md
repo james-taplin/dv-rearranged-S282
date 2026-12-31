@@ -2,14 +2,14 @@
 
 Turn Derail Valley's S282 into a small Mogul, a giant-wheeled single, a long rigid freight engine, an articulated Mallet or a steam turbine. This is JimTaplin's B99 continuation of SatiricRug's [Rearranged S282](https://github.com/pjschinske/dv-rearranged-S282), made with the original author's permission.
 
-**Current version: 3.3.3** for Derail Valley B99 on Windows · [Download](https://github.com/james-taplin/dv-rearranged-S282/releases/latest) · [Nexus page](https://www.nexusmods.com/derailvalley/mods/1777) · [Changelog](release-copy/3.3.3/CHANGELOG.txt)
+**Current version: 3.4.0** for Derail Valley B99 on Windows · [Download](https://github.com/james-taplin/dv-rearranged-S282/releases/latest) · [Nexus page](https://www.nexusmods.com/derailvalley/mods/1777) · [Changelog](release-copy/3.4.0/CHANGELOG.txt)
 
 ## Requirements
 
 - [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) 0.27.3 or later
 - [Locomotive Mesh Splitter](https://www.nexusmods.com/derailvalley/mods/867)
 - DV Car Changer
-- Optional: Custom Car Loader for B99, which enables the included Short and Venti tenders
+- Optional: Custom Car Loader for B99, which enables the included Short and Venti tenders and the two tank engines
 - Optional: DV Multiplayer 0.1.16.0-beta
 
 ## Installation
@@ -17,7 +17,7 @@ Turn Derail Valley's S282 into a small Mogul, a giant-wheeled single, a long rig
 1. Close the game and install the requirements above.
 2. Install the release ZIP through Unity Mod Manager. To install by hand, put the `RearrangedS282` folder directly inside the game's `Mods` folder.
 3. When updating, keep your existing `Settings.xml`. From 3.3.1 or earlier, also delete the old `RearrangedS282_ExtendedTender` and `RearrangedS282_ShortenedTender` folders from `Mods`, and `RearrangedS282/ccl_bundle` if there is one. The tenders are now inside the main mod.
-4. Start the game, press Ctrl+F10 and check that Rearranged S282 shows version 3.3.3 and is active.
+4. Start the game, press Ctrl+F10 and check that Rearranged S282 shows version 3.4.0 and is active.
 
 From 3.3.1, mod managers that read a mod's repository file, such as [DV Mod Manager](https://github.com/Fuggschen/DVModManager), can find updates through [repository.json](repository.json).
 
@@ -32,18 +32,19 @@ If a conversion is refused, the radio says why. The first conversion takes a few
 
 ## Arrangements
 
-There are 58 to choose from. The [full radio list](release-copy/3.3.3/ARRANGEMENTS.txt) shows which ones can take the powered tender or a third cylinder.
+There are 61 to choose from. The [full radio list](release-copy/3.4.0/ARRANGEMENTS.txt) shows which ones can take the powered tender or a third cylinder.
 
 | Family | Arrangements |
 |---|---|
 | Singles | 2-2-2 Super Single, 4-2-2 Stirling Single |
 | Four driving wheels | 2-4-0, 4-4-0 American, 4-4-2 Atlantic, 4-4-4 Reading |
-| Six driving wheels | 2-6-0 Mogul, 2-6-2 Prairie, 4-6-0 Ten-wheeler, 4-6-2 Pacific, 4-6-2 Scotch Glider, 4-6-2 Alternate, 4-6-4 Hudson |
+| Six driving wheels | 2-6-0 Mogul, 2-6-2 Prairie, 2-6-4 Adriatic, 4-6-0 Ten-wheeler, 4-6-2 Pacific, 4-6-2 Scotch Glider, 4-6-2 Alternate, 4-6-4 Hudson |
 | Eight driving wheels | 0-8-0, 0-8-2, 0-8-4, 2-8-0, 2-8-2, 2-8-4 (and high-speed versions of those three), 4-8-0, 4-8-2 Mountain, 4-8-2 Express, 4-8-4 Northern, 6-8-6 Easy Rider |
 | Ten driving wheels | 0-10-0, 0-10-2, 0-10-4, 2-10-0, 2-10-2, 2-10-4, 4-10-0, 4-10-2, 4-10-4 |
 | Twelve and fourteen driving wheels | 0-12-0, 2-12-0, 2-12-2, 4-12-2, 4-14-4 |
 | Articulated, two engines | 2-4-4-2, 4-4-4-4, 0-6-6-0, 2-6-6-0, 2-6-6-2, 4-6-6-4 Little Boy, 2-6-8-0 Great Northern, 0-8-8-0 Angus, 2-8-8-2 Simple Simon, 4-8-8-4 Fat Fellow, 2-10-10-2 |
 | Triplexes | 2-2-2-2-2, 0-2-2-2-0, 2-4-4-4-0, 2-8-8-8-2 Erie |
+| Tank engines (single player only, need Custom Car Loader) | 2-6-4T Tank Engine, 2-8-2T Mikado Tank |
 | Turbine and novelty | 6-8-6 S2 Turbine Conversion (single player only), 4-0-4 Drivers not found |
 
 ## What it does
@@ -51,13 +52,13 @@ There are 58 to choose from. The [full radio list](release-copy/3.3.3/ARRANGEMEN
 - **Running gear:** matching cylinders, rods, guides and steam pipes, reusing the original locomotive and mod assets wherever possible.
 - **Bodies:** body length, boiler capacity and weight change to suit the layout.
 - **Articulated engines:** these use the game's own bogies and articulation, with extra steam engines, sounds and effects. Compound layouts feed the front engine from the rear engine's exhaust.
-- **Tenders:** choose Powered, Short, Regular or Venti for each layout. 50 layouts can take the powered tender, and the Erie uses it by default.
-- **Three cylinders:** 14 layouts can have a third cylinder with Gresley conjugated valve gear and a six-beat exhaust.
+- **Tenders:** choose Powered, Short, Regular or Venti for each layout. 51 layouts can take the powered tender, and the Erie uses it by default.
+- **Three cylinders:** 17 layouts can have a third cylinder with Gresley conjugated valve gear and a six-beat exhaust.
 - **Power boost:** optional, for about 20% more pull with a smaller boiler safety margin.
 - **Long wheelbases:** extra curve drag, flange squeal and derailment stress on tight curves. This can be turned off.
 - **Random spawns:** new S282s can take random layouts from a pool you choose.
 
-The settings are in Unity Mod Manager (Ctrl+F10). See the [options guide](release-copy/3.3.3/UMM_OPTIONS.txt) for all of them.
+The settings are in Unity Mod Manager (Ctrl+F10). See the [options guide](release-copy/3.4.0/UMM_OPTIONS.txt) for all of them.
 
 ## Other mods
 
@@ -68,7 +69,7 @@ The settings are in Unity Mod Manager (Ctrl+F10). See the [options guide](releas
 
 ## Multiplayer
 
-Multiplayer is optional. Everyone needs the same complete 3.3.3 package and DV Multiplayer 0.1.16.0-beta. Each player uses their own radio, the host validates changes, and the host's settings apply. The S2 Turbine Conversion and tender vehicle swaps are single player only.
+Multiplayer is optional. Everyone needs the same complete 3.4.0 package and DV Multiplayer 0.1.16.0-beta. Each player uses their own radio, the host validates changes, and the host's settings apply. The S2 Turbine Conversion, the two tank engines and tender vehicle swaps are single player only.
 
 ## Reporting a problem
 
@@ -102,7 +103,7 @@ Please include the mod version, the arrangement and what you switched from, the 
 
 ## Licence and source
 
-The original mod is by SatiricRug / Peter Schinske and is distributed under the MIT licence. Its original copyright and licence text are retained in [LICENSE](LICENSE). Bundled libraries keep their own licences; the complete notices are included in the download as `THIRD_PARTY_NOTICES.txt` ([copy here](release-copy/3.3.3/THIRD_PARTY_NOTICES.txt)) and `licenses/`.
+The original mod is by SatiricRug / Peter Schinske and is distributed under the MIT licence. Its original copyright and licence text are retained in [LICENSE](LICENSE). Bundled libraries keep their own licences; the complete notices are included in the download as `THIRD_PARTY_NOTICES.txt` ([copy here](release-copy/3.4.0/THIRD_PARTY_NOTICES.txt)) and `licenses/`.
 
 The Verde contribution is a reference for the sound-tuning technique; no Verde code, meshes or audio assets are bundled. Derailroader and MultiCylinderChuffFix are not bundled or required at runtime.
 

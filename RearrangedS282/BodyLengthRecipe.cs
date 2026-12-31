@@ -72,7 +72,8 @@ namespace RearrangedS282
                     {
                         float extension=layout.RearShift-layout.CouplingShift;
                         center+=local.MultiplyVector(Vector3.forward*(layout.RearShift-extension*.5f));
-                        size.z+=extension;
+                        // In the box's own units: the stock cab box is a unit cube scaled by 2 along the car.
+                        size.z+=local.MultiplyVector(Vector3.forward*extension).z;
                     }
                     if(name=="body")
                     {

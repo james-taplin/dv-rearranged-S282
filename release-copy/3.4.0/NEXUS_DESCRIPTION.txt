@@ -78,7 +78,7 @@ Physics
 
     body length changes to fit the running gear, with matching changes to boiler capacity and locomotive weight. Driver size, driven weight and cylinder size affect starting pull and grip. The standard 2-8-2 Mikado remains available.
     long rigid wheelbases get extra curve drag, flange squeal and derailment stress on tight curves and turnouts. The curve options are in UMM and on by default.
-    16 layouts offer an optional third cylinder with Gresley conjugated valve gear and six-beat exhaust. Choose them per arrangement in UMM. Off by default.
+    17 layouts offer an optional third cylinder with Gresley conjugated valve gear and six-beat exhaust. Choose them per arrangement in UMM. Off by default.
     optional power boost gives eligible layouts about 20% more pull and reduces the boiler’s damage margin. Set it separately for conventional, compound and simple articulated layouts in UMM. Off by default.
 
 Running gear and oiling

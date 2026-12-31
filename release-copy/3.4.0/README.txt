@@ -51,8 +51,8 @@ vehicles, then convert. Water and coal move aboard, up to 14,000 litres on the
 tender is left behind with its handbrake on. Refill at the usual water and
 coal stations.
 
-Both tank engines and all compound articulateds use half as much water from their
-tanks or tender as other S282 layouts.
+Both tank engines and all compound articulateds use half as much water from
+their tanks or tender as other S282 layouts.
 
 Without Custom Car Loader the radio skips both, and one already in a
 save loads as the standard 2-8-2.

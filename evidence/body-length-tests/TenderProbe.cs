@@ -156,6 +156,13 @@ public static partial class BodyRecipeProbe
                 float stock=Bottom((Vector3)Read("OriginalCenter"),(Vector3)Read("OriginalSize"));
                 float now=Bottom((Vector3)Read("Center"),(Vector3)Read("Size"));
                 Check(now>=stock-.001f,"Collision box no lower than stock: "+id+" "+path+" "+now.ToString("F3")+" / "+stock.ToString("F3"));
+                if(!path.EndsWith("/cabin"))continue;
+                // The solid cab box stops as far short of the rear coupling point as stock, or it meets a wagon before the
+                // buffers do. The tank engines' box ran .8 m past it until 31 Dec 2026 (a length added in unscaled units).
+                float Rear(Vector3 c,Vector3 s)=>toCar.MultiplyPoint3x4(c).z-Mathf.Abs(toCar.MultiplyVector(Vector3.forward*s.z*.5f).z);
+                float gap=Rear((Vector3)Read("Center"),(Vector3)Read("Size"))-(((Vector3)recipe.GetType().GetField("OriginalRear",F).GetValue(recipe)).z-(float)recipe.GetType().GetField("DeltaM",F).GetValue(recipe));
+                float native=Rear((Vector3)Read("OriginalCenter"),(Vector3)Read("OriginalSize"))-((Vector3)recipe.GetType().GetField("OriginalRear",F).GetValue(recipe)).z;
+                Check(Mathf.Abs(gap-native)<.002f,"Solid cab box ends as far from the rear coupling as stock: "+id+" "+gap.ToString("F3")+" / "+native.ToString("F3"));
             }
         }
         Check(recipes>40,"Collision height check covered the body recipes: "+recipes);
