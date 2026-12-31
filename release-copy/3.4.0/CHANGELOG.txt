@@ -17,6 +17,9 @@ REARRANGED S282 B99 FORK 3.4.0
   S282. Without Custom Car Loader, a saved one loads as the standard 2-8-2.
 - Closed the open firebox under the cab of the 2-6-4 and the 2-6-4T, seen
   from the side and from behind.
+- The 2-6-4T's tanks and bunker now wear plain body paint, taken from the
+  matching tender skin, instead of the smokebox's. The cab doors no longer
+  show part of the painted number.
 - Fixed every car being deleted when resuming a save on very large custom
   maps. If one S282 cannot be restored, only that locomotive now returns to
   the standard 2-8-2 and tender; everything else loads normally.

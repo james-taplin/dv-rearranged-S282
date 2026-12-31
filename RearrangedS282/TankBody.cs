@@ -73,12 +73,18 @@ namespace RearrangedS282
         private Material shell;
         private Renderer paint;
         private Renderer[] painted;
+        // Tank, pannier and bunker sheets: they wear the tender's paint, or the engine's own where a skin has none.
+        private readonly List<(MeshRenderer Renderer,Mesh Mesh,Vector2[] Body,Vector2[] Tender)> sheets=new List<(MeshRenderer,Mesh,Vector2[],Vector2[])>();
+        private TrainCar train;
+        private Material bodyPaint, tenderPaint;
+        private DV.Customization.Paint.PaintTheme theme;
+        private bool ownsTender, wearsTender;
         private enum Finish { Steel, Tank, Cab, Handle }
         private Mesh Own(Mesh m){owned.Add(m);return m;}
         private void OnDestroy()
         {
             foreach(var mesh in owned)if(mesh)Destroy(mesh);
-
+            if(ownsTender && tenderPaint)Destroy(tenderPaint);
         }
         private GameObject Part(string label,Mesh mesh,Material mat)
         {
@@ -98,8 +104,19 @@ namespace RearrangedS282
         }
         private static MeshFilter Find(Transform root,string name) =>
             root.GetComponentsInChildren<MeshFilter>(true).First(f=>f.name==name&&f.sharedMesh);
-        // Riveted sheet at the left of the B99 S282 body atlas.
-        private static Vector2 SheetUV(float u,float w)=>new Vector2(.007f+.147f*u,.391f+.084f*w);
+        // Flat body-coloured areas, clear of lining, crests and lettering in the stock paints and James's skins:
+        // the tender's upper side (front up the atlas, height to the right) and the middle of the engine's cab roof.
+        private static readonly Rect TenderSheet=Rect.MinMaxRect(.207f,.37f,.241f,.59f), RoofSheet=Rect.MinMaxRect(.625f,.40f,.71f,.47f);
+        // A sheet part from its own coordinates: u along or across, w up, both 0 to 1.
+        private void SheetPart(string label,Mesh mesh,Vector3 at)
+        {
+            var own=mesh.uv;
+            var body=own.Select(p=>Rect.NormalizedToPoint(RoofSheet,p)).ToArray();
+            mesh.uv=body;mesh.RecalculateTangents();
+            var part=Part(label,mesh,shell);
+            part.transform.localPosition=at;
+            sheets.Add((part.GetComponent<MeshRenderer>(),mesh,body,own.Select(p=>Rect.NormalizedToPoint(TenderSheet,new Vector2(p.y,p.x))).ToArray()));
+        }
         private void Box(Finish finish,float x0,float x1,float y0,float y1,float z0,float z1)
         {
             Vector3 a=new Vector3(Mathf.Min(x0,x1),y0,z0),b=new Vector3(Mathf.Max(x0,x1),y1,z1);
@@ -111,8 +128,9 @@ namespace RearrangedS282
                 float w=(Mathf.Abs(n[i].y)>.5f?v[i].x:v[i].y)+.5f;
                 switch(finish)
                 {
-                    case Finish.Tank: uv[i]=SheetUV(u,w);break;
-                    case Finish.Cab: uv[i]=new Vector2(.901f-.067f*(Mathf.Lerp(y0,y1,w)-1.26f),.271f+.029f*u);break;
+                    case Finish.Tank: uv[i]=new Vector2(u,w);break;
+                    // The cab side at the same height, beside the painted number, so lining carries on across the door.
+                    case Finish.Cab: uv[i]=new Vector2(.9156f-.076f*(Mathf.Lerp(y0,y1,w)-1.26f),.551f+.015f*u);break;
                     case Finish.Handle: uv[i]=new Vector2(.612f+.014f*u,.943f+.01f*w);break;
                     default: uv[i]=S282Atlas.Plate.min+Vector2.Scale(S282Atlas.Plate.size,new Vector2(u,w));break;
                 }
@@ -182,13 +200,14 @@ namespace RearrangedS282
                 P(.92f,1.035f,.895f,1.2f,-2.002f,-.46f);
                 P(1.12f,1.33f,.945f,1.19f,-3.96f,-2.02f);
                 P(.38f,.47f,.86f,1.18f,-3.97f,-2.06f);
-                // Rear panniers stop at the door jamb, below the rear sight line.
-                P(1.18f,1.535f,1.255f,2.465f,-4.15f,-2.33f,Finish.Tank);
                 foreach(float y in new[]{1.225f,2.46f})P(1.17f,1.55f,y,y+.045f,-4.165f,-2.325f);
                 foreach(float z in new[]{-4.13f,-2.405f})P(1.534f,1.548f,1.265f,2.46f,z,z+.043f);
             }
             var sheet=Merge("264T platework",Vector3.zero);
             Part(sheet.name,sheet,shell);
+            // Rear panniers stop at the door jamb, below the rear sight line.
+            foreach(float s in new[]{-1f,1f})Box(Finish.Tank,s*1.18f,s*1.535f,1.255f,2.465f,-4.15f,-2.33f);
+            SheetPart("264T rear panniers",Merge("264T rear panniers",Vector3.zero),Vector3.zero);
             SideTanks();
         }
         // TankShape works in car metres; this kit's root stands .75 m ahead of the car's origin.
@@ -199,17 +218,17 @@ namespace RearrangedS282
             var edging=new TankShape.Sheet((p,n,centre)=>S282Atlas.Plate.min+Vector2.Scale(S282Atlas.Plate.size,
                 new Vector2(Mathf.Repeat(p.z*.31f+p.x*.17f,1f),Mathf.Repeat(p.y*.37f,1f))));
             foreach(float s in new[]{-1f,1f}){TankShape.Body(plate,s);TankShape.Edging(edging,s);}
-            foreach(var pair in new[]{(plate,"264T side tanks"),(edging,"264T tank edging")})
-                Part(pair.Item2,Own(pair.Item1.Mesh(pair.Item2)),shell).transform.localPosition=ToRoot;
+            SheetPart("264T side tanks",Own(plate.Mesh("264T side tanks")),ToRoot);
+            Part("264T tank edging",Own(edging.Mesh("264T tank edging")),shell).transform.localPosition=ToRoot;
         }
-        // One riveted sheet between each pair of joints, its rivet rows on the joints and the top edge.
+        // One sheet of paint between each pair of joints.
         private static Vector2 SideUV(Vector3 p,Vector3 n,Vector3 centre)
         {
             float across=Mathf.InverseLerp(TankShape.BoilerEdge,TankShape.Outside,Mathf.Abs(p.x)),high=Mathf.InverseLerp(1.245f,2.81f,p.y);
-            if(Mathf.Abs(n.z)>.5f)return SheetUV(across,high);
+            if(Mathf.Abs(n.z)>.5f)return new Vector2(across,high);
             float from=TankShape.Rear,to=TankShape.Front;
             foreach(float z in TankShape.Seams)if(z<centre.z)from=z;else{to=z;break;}
-            return SheetUV(Mathf.InverseLerp(from,to,p.z),Mathf.Abs(n.y)>.5f?across:high);
+            return new Vector2(Mathf.InverseLerp(from,to,p.z),Mathf.Abs(n.y)>.5f?across:high);
         }
         private Mesh Merge(string label,Vector3 origin)
         {
@@ -350,7 +369,7 @@ namespace RearrangedS282
                     float u=Mathf.Abs(n.x)>Mathf.Abs(n.z)?(p.z+4.25f)/2f:(p.x+1.5f)/3f;
                     float w=Mathf.Abs(n.y)>Mathf.Max(Mathf.Abs(n.x),Mathf.Abs(n.z))?
                         (p.x+1.5f)/3f:Mathf.InverseLerp(.5f,3.61f,p.y);
-                    coords.Add(SheetUV(Mathf.Clamp01(u),w));
+                    coords.Add(new Vector2(Mathf.Clamp01(u),w));
                 }
                 for(int j=start+2;j<points.Count;j++){faces.Add(start);faces.Add(j-1);faces.Add(j);}
             }
@@ -358,15 +377,15 @@ namespace RearrangedS282
             var result=Own(new Mesh{name="264T bunker",indexFormat=IndexFormat.UInt32});
             result.SetVertices(points);result.SetUVs(0,coords);result.SetTriangles(faces,0);
             result.RecalculateNormals();result.RecalculateTangents();result.RecalculateBounds();
-            Part(result.name,result,shell);
+            SheetPart(result.name,result,Vector3.zero);
 
             if(lamp.Count==0)throw new InvalidOperationException("Missing S060 upper rear lamp.");
             var housing=Own(new Mesh{name="264T upper rear lamp"});
             housing.SetVertices(lamp);
-            housing.SetUVs(0,lamp.Select(p=>SheetUV((p.x+1.5f)/3f,Mathf.InverseLerp(.5f,3.61f,p.y))).ToList());
+            housing.SetUVs(0,lamp.Select(p=>new Vector2((p.x+1.5f)/3f,Mathf.InverseLerp(.5f,3.61f,p.y))).ToList());
             housing.SetTriangles(Enumerable.Range(0,lamp.Count).ToArray(),0);
             housing.RecalculateNormals();housing.RecalculateTangents();housing.RecalculateBounds();
-            Part(housing.name,housing,shell);
+            SheetPart(housing.name,housing,Vector3.zero);
         }
         private GameObject Target(Transform source,string label,Vector3 pos,Vector3 size)
         {
@@ -433,8 +452,10 @@ namespace RearrangedS282
         internal void FollowPaint(Renderer source)
         {
             paint=source;
-            painted=GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterial==shell)
-                .Concat(TrainCar.Resolve(source.gameObject)?.transform.Find("[264T front windows]/264T window frames")?.GetComponents<Renderer>()??new Renderer[0]).ToArray();
+            train=TrainCar.Resolve(source.gameObject);
+            painted=GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterial==shell && sheets.All(s=>s.Renderer!=r))
+                .Concat(train?.transform.Find("[264T front windows]/264T window frames")?.GetComponents<Renderer>()??new Renderer[0]).ToArray();
+            Repaint();
         }
         private void Repaint()
         {
@@ -442,6 +463,21 @@ namespace RearrangedS282
             var now=paint.sharedMaterial;
             if(!now)return;
             foreach(var r in painted)if(r && !ReferenceEquals(r.sharedMaterial,now))r.sharedMaterial=now;
+            var wanted=train?train.PaintExterior?.CurrentTheme:null;
+            if(!ReferenceEquals(now,bodyPaint)||!ReferenceEquals(wanted,theme))
+            {
+                bodyPaint=now;theme=wanted;
+                var old=ownsTender?tenderPaint:null;
+                tenderPaint=TenderPaint.Panel(train,now,out ownsTender);
+                if(old)Destroy(old);
+                if(wearsTender!=(bool)tenderPaint)
+                {
+                    wearsTender=!wearsTender;
+                    foreach(var s in sheets){s.Mesh.uv=wearsTender?s.Tender:s.Body;s.Mesh.RecalculateTangents();}
+                }
+            }
+            var sheet=wearsTender?tenderPaint:now;
+            foreach(var s in sheets)if(s.Renderer && !ReferenceEquals(s.Renderer.sharedMaterial,sheet))s.Renderer.sharedMaterial=sheet;
         }
         // Player collision. Kept beside [walkable], not in it: that group belongs to the body resizing and to
         // ZCouplers. The cab doors (TankDoors) bring their own, and the coal opening stays open.

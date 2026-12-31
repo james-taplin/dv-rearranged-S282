@@ -3,7 +3,9 @@ using System;
 using System.Collections;
 using System.Linq;
 using System.Reflection;
+using DV;
 using DV.Customization.Paint;
+using DV.ThingTypes;
 using HarmonyLib;
 using UnityEngine;
 
@@ -11,7 +13,7 @@ namespace RearrangedS282
 {
     internal static class TenderPaint
     {
-        private static bool reportedFailure;
+        private static bool reportedFailure, reportedPanel;
         private static bool matching;
         private static SkinManagerApi skinManager;
 
@@ -19,6 +21,60 @@ namespace RearrangedS282
         {
             harmony.CreateClassProcessor(typeof(CoupledPair)).Patch();
             harmony.CreateClassProcessor(typeof(ExteriorPaintChange)).Patch();
+        }
+
+        // The stock tender's paint that goes with the locomotive's own, for bodywork made here. Null when the
+        // locomotive wears something this theme does not account for (another mod, or the exploded body).
+        internal static Material NativePanel(TrainCar loco, Material body) =>
+            Stock(loco, out var tender, out var locoBody, out var tenderBody) ? NativePanel(loco, body, tender, locoBody, tenderBody) : null;
+
+        private static bool Stock(TrainCar loco, out TrainCarLivery tender, out Material locoBody, out Material tenderBody)
+        {
+            tender = null; locoBody = tenderBody = null;
+            var types = Globals.G?.Types;
+            if (loco == null || loco.isExploded || types == null || !types.TryGetLivery(BodyLengthTender.RegularLivery, out tender)) return false;
+            tenderBody = tender.prefab?.transform.Find("LocoS282B_Body/LOD0/s282_tender")?.GetComponent<Renderer>()?.sharedMaterial;
+            locoBody = loco.carLivery?.prefab?.transform.Find("LocoS282A_Body/Static_LOD0/s282_locomotive_body")?.GetComponent<Renderer>()?.sharedMaterial;
+            return locoBody != null && tenderBody != null;
+        }
+
+        private static Material NativePanel(TrainCar loco, Material body, TrainCarLivery tender, Material locoBody, Material tenderBody)
+        {
+            // Resolve the locomotive's own theme. A mismatched coupled tender,
+            // or a skin supplied outside the native theme, must not recolour it.
+            var theme = loco.PaintExterior?.CurrentTheme;
+            var locoPaint = theme != null && theme.TryGetSubstitute(locoBody, out var own) && own.substitute != null
+                ? own.substitute : locoBody;
+            if (body != locoPaint) return null;
+            if (theme != null && theme.Allows(tender) && theme.TryGetSubstitute(tenderBody, out var paint) && paint.substitute != null)
+                return paint.substitute;
+            return locoPaint == locoBody ? tenderBody : null;
+        }
+
+        // The same, and Skin Manager's skins as well. Skin Manager gives each renderer its own copy of the stock
+        // material, so a skin's tender paint is a new material that the caller destroys.
+        internal static Material Panel(TrainCar loco, Material body, out bool owned)
+        {
+            owned = false;
+            if (!Stock(loco, out var tender, out var locoBody, out var tenderBody)) return null;
+            var native = NativePanel(loco, body, tender, locoBody, tenderBody);
+            if (native != null) return native;
+            var theme = loco.PaintExterior?.CurrentTheme;
+            if (theme == null || body.name.Replace(" (Instance)", "") != locoBody.name ||
+                UnityModManagerNet.UnityModManager.FindMod("SkinManagerMod")?.Active != true) return null;
+            try
+            {
+                var custom = AccessTools.TypeByName("SkinManagerMod.CustomPaintTheme");
+                var made = custom == null ? null : (skinManager ??= new SkinManagerApi(custom)).Panel(theme, loco.carLivery.id, locoBody, tenderBody);
+                owned = made != null;
+                return made;
+            }
+            catch (Exception e)
+            {
+                if (!reportedPanel) Main.Logger?.Warning($"Tender paint for {loco.ID}'s tanks: {e.GetBaseException().Message}");
+                reportedPanel = true;
+                return null;
+            }
         }
 
         private static bool IsCustomTender(TrainCar car) =>
@@ -123,8 +179,8 @@ namespace RearrangedS282
         // Reflection keeps Skin Manager optional for the standard game themes.
         private sealed class SkinManagerApi
         {
-            private readonly MethodInfo findSkin, skinsForType, defaultSkin, primerSkin, supports, addSkin, themeType, getBaseTheme, applySkin, updateTheme;
-            private readonly FieldInfo textureList, baseTheme;
+            private readonly MethodInfo findSkin, skinsForType, defaultSkin, primerSkin, supports, addSkin, themeType, getBaseTheme, applySkin, updateTheme, carData, wear, getTheme, hasTexture;
+            private readonly FieldInfo textureList, baseTheme, themeSkins;
             private readonly object exterior;
 
             internal static bool IsCustomTheme(PaintTheme theme) =>
@@ -150,6 +206,33 @@ namespace RearrangedS282
                 applySkin = manager.GetMethod("ApplySkin", new[] { typeof(TrainCar), customTheme, area });
                 updateTheme = AccessTools.Method(typeof(TrainCarPaint), "UpdateTheme");
                 exterior = Enum.Parse(area, "Exterior");
+                themeSkins = AccessTools.Field(customTheme, "_skins");
+                hasTexture = skin.GetMethod("ContainsTexture", new[] { typeof(string) });
+                getTheme = provider.GetMethod("GetTheme", new[] { typeof(string) });
+                carData = AccessTools.Method(api.GetType("SkinManagerMod.CarMaterialData", true), "GetDataForCar");
+                wear = AccessTools.Method(api.GetType("SkinManagerMod.TextureUtility", true), "ApplyTexturesToMaterial");
+            }
+
+            // The tender half of a skin on a copy of the stock tender material, or null if the skin has none.
+            internal Material Panel(PaintTheme theme, string locoLivery, Material locoBody, Material tenderBody)
+            {
+                if (themeSkins == null || getTheme == null || carData == null || wear == null || hasTexture == null)
+                    throw new MissingMethodException("Skin Manager's paint methods have changed.");
+                // Each theme lists its skin for every vehicle it paints, the standard paints included.
+                object Find(PaintTheme from, string id) => from == null ? null : ((IDictionary)themeSkins.GetValue(from))[id];
+                var worn = IsCustomTheme(theme) ? theme : (PaintTheme)getTheme.Invoke(null, new object[] { theme.name });
+                var skin = Find(worn, BodyLengthTender.RegularLivery) ?? Find(PairedTenderTheme(theme.name), BodyLengthTender.RegularLivery);
+                if (skin == null)
+                {
+                    // A skin for the cab or gauges alone leaves the body in standard paint; so is the tender's.
+                    var own = Find(worn, locoLivery);
+                    if (own == null || (bool)hasTexture.Invoke(own, new object[] { locoBody.mainTexture.name })) return null;
+                    skin = defaultSkin.Invoke(null, new[] { BodyLengthTender.RegularLivery, baseTheme.GetValue(own) });
+                }
+                var copy = new Material(tenderBody);
+                try { wear.Invoke(null, new[] { copy, skin, carData.Invoke(null, new object[] { BodyLengthTender.RegularLivery }) }); }
+                catch { UnityEngine.Object.Destroy(copy); throw; }
+                return copy;
             }
 
             private PaintTheme PairedTenderTheme(string locoSkin)

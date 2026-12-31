@@ -137,7 +137,26 @@ public static partial class BodyRecipeProbe
         Check(others.All(o=>ReferenceEquals(o.Key.sharedMaterial,o.Value)),"coal and S060 fittings keep their own materials");
         source.sharedMaterial=old;Frame();
         Check(parts.All(r=>ReferenceEquals(r.sharedMaterial,old)),"the original paint returns");
+        // The flat sheets take the tender's paint when the skin has it, on its own part of the texture.
+        var names=new[]{"264T side tanks","264T rear panniers","264T bunker","264T upper rear lamp"};
+        var sheets=names.Select(k=>kit.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name==k)).ToArray();
+        bool Within(MeshFilter f,Rect q)=>f.sharedMesh.uv.All(u=>u.x>q.xMin-1e-4f&&u.x<q.xMax+1e-4f&&u.y>q.yMin-1e-4f&&u.y<q.yMax+1e-4f);
+        Rect strip=Rect.MinMaxRect(.207f,.37f,.241f,.59f),roof=Rect.MinMaxRect(.625f,.40f,.71f,.47f);
+        Check(sheets.All(f=>Within(f,roof)),"without tender paint the sheets wear the plain middle of the cab roof");
+        var stub=new Harmony("fit.tenderpaint");var panel=T("TenderPaint").GetMethod("Panel",F);
+        stub.Patch(panel,prefix:new HarmonyMethod(typeof(BodyRecipeProbe).GetMethod("GivePanel",F)));
+        tenderStub=new Material(old){name="tender paint"};source.sharedMaterial=theme;Frame();
+        Check(sheets.All(f=>ReferenceEquals(f.GetComponent<Renderer>().sharedMaterial,tenderStub)&&Within(f,strip)),"tanks, panniers and bunker take the tender's paint");
+        Check(parts.Where(r=>sheets.All(f=>f.gameObject!=r.gameObject)).All(r=>ReferenceEquals(r.sharedMaterial,theme)),"doors, frames and lids stay in the engine's paint");
+        tenderStub=null;source.sharedMaterial=old;Frame();
+        Check(sheets.All(f=>ReferenceEquals(f.GetComponent<Renderer>().sharedMaterial,old)&&Within(f,roof)),"and go back to the engine's paint when there is none");
+        stub.Unpatch(panel,HarmonyPatchType.Prefix,"fit.tenderpaint");
+        // Painted numbers on the cab side start above v .567; the door stays below them.
+        foreach(var f in kit.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.name.StartsWith("264T cab door")))
+            Check(f.sharedMesh.uv.Where(u=>u.x>.75f&&u.x<.92f&&u.y<.6f).All(u=>u.y>.5505f&&u.y<.5665f),f.name+" keeps clear of the painted number");
     }
+    static Material tenderStub;
+    static bool GivePanel(ref Material __result,ref bool owned){__result=tenderStub;owned=false;return false;}
     static void TankContacts(TrainCar car)
     {
         var root=car.interior.Find("[Rearranged 264T walkable]");

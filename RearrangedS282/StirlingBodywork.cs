@@ -187,24 +187,7 @@ namespace RearrangedS282
             }
         }
 
-        private Material TenderPanelMaterial()
-        {
-            var types = Globals.G?.Types;
-            if (car.isExploded || types == null || !types.TryGetLivery("LocoS282B", out var tender)) return null;
-            var tenderBody = tender.prefab?.transform.Find("LocoS282B_Body/LOD0/s282_tender")?.GetComponent<Renderer>()?.sharedMaterial;
-            var locoBody = car.carLivery?.prefab?.transform.Find("LocoS282A_Body/Static_LOD0/s282_locomotive_body")?.GetComponent<Renderer>()?.sharedMaterial;
-            if (locoBody == null || tenderBody == null) return null;
-
-            // Resolve the locomotive's own theme. A mismatched coupled tender,
-            // or a skin supplied outside the native theme, must not recolour it.
-            var theme = exteriorPaint?.CurrentTheme;
-            var locoPaint = theme != null && theme.TryGetSubstitute(locoBody, out var loco) && loco.substitute != null
-                ? loco.substitute : locoBody;
-            if (source.sharedMaterial != locoPaint) return null;
-            if (theme != null && theme.Allows(tender) && theme.TryGetSubstitute(tenderBody, out var paint) && paint.substitute != null)
-                return paint.substitute;
-            return locoPaint == locoBody ? tenderBody : null;
-        }
+        private Material TenderPanelMaterial() => TenderPaint.NativePanel(car, source.sharedMaterial);
 
         private void PaintChanged(TrainCarPaint _) => pending = true;
 

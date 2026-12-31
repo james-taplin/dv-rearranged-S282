@@ -1,3 +1,17 @@
+## 31 December 2026 - 3.4.0: body paint on the 2-6-4T's tanks, bunker and doors (committed locally; not pushed, packaged, installed or published)
+
+James saw odd textures on the cab doors and smokebox-looking tanks in every skin, and suggested the tender's large flat areas.
+
+- Cause: side tanks, rear panniers, bunker and upper rear lamp sampled the smokebox plate of the engine texture. The doors and kick plates sampled the cab side through the painted number.
+- The four sheet parts now wear the tender's paint, from a plain strip high on its side (u .207-.241, v .37-.59). It is clear of lining, crests and lettering in the five standard paints and in all of James's S282 skins with a tender half.
+- TenderPaint.Panel finds the tender paint that goes with what the engine wears: the game's theme, or Skin Manager's S282B skin on an owned copy of the stock material. NativePanel holds the lookup that StirlingBodywork had; the Stirling's result is unchanged.
+- A skin that paints the engine body but has no tender half, and the exploded body, use the plain middle of the engine's cab roof instead. An interior-only skin (S282_sweeped) gets the standard tender paint. The UVs switch with the material.
+- Doors and kick plates use the cab side just past the number, at the cab's own height scale (.076 per metre), so lining such as DVRT Pinstripes' runs on across the door. Frames, edging and handles are unchanged.
+- The tanks carry no crest or lettering by design. The strip is stretched about five times in height, so the standard weathered paint shows long vertical streaks.
+- Build: Stage 3 build/3.4.0/tankskin2, 0 warnings, core 0B972FAB, bridge 54B7CF11.
+- Passed on that core: arrangement-fit 58 (98) and 59 (229, six new paint checks), each with two and three cylinders, and with the front truck removed (100 and 231); firebox rays unchanged (24 and 0); the Skin Manager check with the real Skin Manager and James's six packs (78, private, build/ccl264/skin.sh); all 57 quick suites; AirLines 1,610; BodyRecipes 6,330 transitions, 45,830 walkable, 119 long map, 5,089 mass, plus the default and tender runs; BodyRestore 2,417; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint and NativeSlipWorld. LmsStaticGeometry failed once on player files left in its shared output folder and passed in a clean one (build/lms-static-tankskin2).
+- Offline renders of the skins: build/3.4.0/tankskin/looks.png (look.py). Not seen in game. Not rerun: options probe.
+
 ## 31 December 2026 - 3.4.0: closed firebox on the 2-6-4 (58) and 2-6-4T (59) (committed locally; not pushed, packaged, installed or published)
 
 James saw open fireboxes from the side and rear on both new layouts. Two causes, both measured on the native meshes.
