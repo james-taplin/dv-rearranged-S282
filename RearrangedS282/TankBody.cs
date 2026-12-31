@@ -146,6 +146,7 @@ namespace RearrangedS282
                 new Vector2(0,3.7348f),new Vector2(.0949f,3.7348f),new Vector2(.2845f,3.7172f),
                 new Vector2(.4639f,3.6923f),new Vector2(.6515f,3.6584f),new Vector2(.8352f,3.6095f),
                 new Vector2(1.0148f,3.5454f),new Vector2(1.4189f,3.3826f),new Vector2(1.4987f,3.3501f)};
+            var eave=new Vector2(1.5849f,3.3147f);
             const float back=-2.265f,front=-2.22f,lining=-2.07f;
             var sheet=new TankShape.Sheet((p,n,centre)=>S282Atlas.Plate.min+Vector2.Scale(S282Atlas.Plate.size,
                 new Vector2((p.x+1.5f)/3f,n.y<0?Mathf.InverseLerp(front,lining,p.z):Mathf.InverseLerp(3.35f,3.75f,p.y))));
@@ -162,6 +163,13 @@ namespace RearrangedS282
                 sheet.Add(Vector3.down,Edge(a,front,-.004f),Edge(b,front,-.004f),
                     Edge(b,lining,-.004f),Edge(a,lining,-.004f));
                 sheet.Add(Vector3.down,Base(a,back),Base(b,back),Base(b,front),Base(a,front));
+            }
+            // The underside of the eaves, outside the cab wall, as far as the outer roof goes.
+            foreach(float side in new[]{-1f,1f})
+            {
+                var wall=profile[profile.Length-1];
+                Vector3 Under(Vector2 q,float z)=>new Vector3(side*q.x,q.y-.004f,z);
+                sheet.Add(Vector3.down,Under(wall,-2.270f),Under(eave,-2.270f),Under(eave,lining),Under(wall,lining));
             }
             panels.Add(new CombineInstance{mesh=Own(sheet.Mesh("264T cab arch")),transform=Matrix4x4.identity});
         }
@@ -193,10 +201,11 @@ namespace RearrangedS282
                 // outside it, 3 mm clear, short of the hinge straps.
                 P(1.466f,1.494f,3.237f,3.275f,-2.255f,-1.65f);
                 P(1.466f,1.494f,1.405f,1.464f,-2.255f,-1.65f);
-                P(1.466f,1.494f,1.43f,3.272f,-2.255f,-2.236f);
+                P(1.466f,1.494f,1.464f,3.237f,-2.255f,-2.236f);
                 P(1.3f,1.498f,1.174f,1.281f,-2.32f,-1.61f);
-                P(1.4f,1.497f,3.27f,3.36f,-2.31f,-1.61f);
-                P(1.03f,1.445f,1.255f,3.36f,-2.324f,-2.25f);
+                // The header stands between the posts, so no two sheets lie in one plane.
+                P(1.4f,1.497f,3.27f,3.36f,-2.25f,-1.655f);
+                P(1.03f,1.445f,1.255f,3.358f,-2.324f,-2.252f);
                 P(.92f,1.035f,.895f,1.2f,-2.002f,-.46f);
                 P(1.12f,1.33f,.945f,1.19f,-3.96f,-2.02f);
                 P(.38f,.47f,.86f,1.18f,-3.97f,-2.06f);
@@ -268,7 +277,8 @@ namespace RearrangedS282
                 var p=matrix.MultiplyPoint3x4(v[i]);
                 if(roof)
                 {
-                    if(p.z< -2 && p.y>3.32f)p.z-=.18f;
+                    // The whole rear edge: its lowest points, at the eaves, are 3.315 above the rail.
+                    if(p.z< -2 && p.y>3.30f)p.z-=.18f;
                 }
                 else
                 {

@@ -22,6 +22,7 @@ REARRANGED S282 B99 FORK 3.4.0
   show part of the painted number.
 - The 2-6-4T's side tanks now reach in to the boiler and are closed at the
   front.
+- Closed the open rear corners of the 2-6-4T's cab roof.
 - Fixed every car being deleted when resuming a save on very large custom
   maps. If one S282 cannot be restored, only that locomotive now returns to
   the standard 2-8-2 and tender; everything else loads normally.

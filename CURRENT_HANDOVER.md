@@ -1,3 +1,15 @@
+## 31 December 2026 - 3.4.0: closed rear corners on the 2-6-4T's cab roof (committed locally; not pushed, packaged, installed or published)
+
+James saw daylight through both rear corners of the cab roof.
+
+- Cause: TankBody.Adapt lengthens the roof by moving rear points above 3.32 m, but the eaves' lowest points are at 3.315 m. They stayed 18 cm behind and tore the corner. The limit is now 3.30.
+- CabArch also closes the underside of the eaves from the cab wall to the roof's edge.
+- James then saw open beam ends below the corner. The door header overlapped both corner posts in one plane, so the two sheets fought and showed black. It now stands between the posts; the hinge stop, head stop and back panel are trimmed the same way.
+- New fit check: the roof's rear edge is straight down to the eaves, near and middle distance. It fails on tankfill1 (-1.520 to -1.340) and passes now.
+- Built and tested together with the cab light and truck entries above: Stage 3 build/3.4.0/trucks2, 0 warnings, core 36DB7DE2, bridge 2EAD6271.
+- Passed on that core: arrangement-fit 58 (98) and 59 (237) with two and three cylinders, and without the front truck (100 and 239); firebox rays unchanged (24 and 0); all 57 quick suites; Skin Manager check 78; options probe 47; AirLines 1,610; BodyRecipes default, 6,330 transitions, tender, 45,830 walkable, 119 long map and 5,089 mass; BodyRestore 2,417; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, LmsStaticGeometry and NativeSlipWorld.
+- Offline renders: build/3.4.0/tankskin/roofs.png. Not seen in game.
+
 ## 31 December 2026 - 3.4.0: the 2-6-4T's tanks meet the boiler, 14,000 litres (committed locally; not pushed, packaged, installed or published)
 
 James saw open space at the front of the side tanks and between tanks and boiler after the under-tank running boards went, and asked for the lost water to be added.

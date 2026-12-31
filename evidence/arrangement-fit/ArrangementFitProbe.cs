@@ -137,6 +137,12 @@ public static partial class BodyRecipeProbe
         Check(others.All(o=>ReferenceEquals(o.Key.sharedMaterial,o.Value)),"coal and S060 fittings keep their own materials");
         source.sharedMaterial=old;Frame();
         Check(parts.All(r=>ReferenceEquals(r.sharedMaterial,old)),"the original paint returns");
+        // The outer roof ends in one straight edge: nothing at the eaves stays behind when it is lengthened.
+        foreach(var f in kit.transform.root.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh&&(f.name=="s282a_cab"||f.name=="s282a_cab_LOD1")))
+        {
+            var edge=f.sharedMesh.vertices.Select(v=>kit.transform.root.InverseTransformPoint(f.transform.TransformPoint(v))).Where(v=>v.y>3.30f&&v.z<-1.25f).ToArray();
+            Check(edge.Length>0&&edge.Any(v=>Mathf.Abs(v.x)>1.57f&&v.y<3.33f)&&edge.Max(v=>v.z)-edge.Min(v=>v.z)<.005f,"the cab roof's rear edge is straight down to the eaves: "+f.name+" "+edge.Length+" "+(edge.Length>0?edge.Min(v=>v.z)+" "+edge.Max(v=>v.z):""));
+        }
         // The flat sheets take the tender's paint when the skin has it, on its own part of the texture.
         var names=new[]{"264T side tanks","264T rear panniers","264T bunker","264T upper rear lamp"};
         var sheets=names.Select(k=>kit.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name==k)).ToArray();
