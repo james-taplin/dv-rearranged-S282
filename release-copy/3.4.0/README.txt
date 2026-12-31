@@ -45,7 +45,7 @@ It is single player only and needs Custom Car Loader for B99. Its vehicle is
 inside this mod and only the comms radio can make one.
 
 To make one, couple an S282 tender, stop on clear track and step off both
-vehicles, then convert. Water and coal move aboard, up to 12,000 litres and
+vehicles, then convert. Water and coal move aboard, up to 14,000 litres and
 5,000 kg, and the tender is left behind with its handbrake on. Refill at
 the usual water and coal stations.
 

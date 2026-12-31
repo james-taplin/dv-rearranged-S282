@@ -1,3 +1,15 @@
+## 31 December 2026 - 3.4.0: the 2-6-4T's tanks meet the boiler, 14,000 litres (committed locally; not pushed, packaged, installed or published)
+
+James saw open space at the front of the side tanks and between tanks and boiler after the under-tank running boards went, and asked for the lost water to be added.
+
+- Cause: only a thin top lip reached the boiler. The inner half stopped at |x| .975 and ended at z 5.27, above a 2.40 floor.
+- TankShape: the inner side now stands at |x| .865 and runs down to the outer leg's floor as far as z 6.44. Above and below the reach rod the tank goes on to |x| .60, inside the boiler skin, for its whole length. What stays open is the slot for the reach rod and a 45 cm recess at the front where the reversing levers swing.
+- Clearance through a full wheel turn at every cutoff: 20 mm at the reach rod, the closest part; the check asks for 10.
+- Volume by integration: both side tanks 6,914 to 9,046 L. WaterCapacity 12,000 to 14,000 L. A saved engine keeps the water it had. Full tanks weigh 2 t more.
+- Build: Stage 3 build/3.4.0/tankfill1, 0 warnings, core 0641262B, bridge 9A73C948.
+- Passed on that core: arrangement-fit 59 with two and three cylinders (234) and without the front truck (236); all 57 quick suites; Skin Manager check 78; AirLines 1,610; BodyRecipes default, 6,330 transitions, tender, 45,830 walkable, 119 long map and 5,089 mass; BodyRestore 2,417; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, LmsStaticGeometry and NativeSlipWorld.
+- Offline renders: build/3.4.0/tankskin/fronts.png. Not seen in game.
+
 ## 31 December 2026 - 3.4.0: body paint on the 2-6-4T's tanks, bunker and doors (committed locally; not pushed, packaged, installed or published)
 
 James saw odd textures on the cab doors and smokebox-looking tanks in every skin, and suggested the tender's large flat areas.

@@ -6,13 +6,19 @@ using UnityEngine;
 namespace RearrangedS282
 {
     // James's side-tank outline (29 Dec 2026), measured from his marked-up pictures in car metres: z along the
-    // locomotive, y above the rail. The second picture took the two steps out of the front underside. The outer leg follows it in full; the inner half stops above the lifting-arm
-    // brackets and reversing levers at the front and stays outside the coupling rods between the drivers.
+    // locomotive, y above the rail. The second picture took the two steps out of the front underside. The outer leg follows it in full; the inner half stays above the coupling rods between
+    // the drivers and reaches in to the boiler, leaving a slot for the reach rod and a recess for the reversing levers (31 Dec 2026).
     internal static class TankShape
     {
-        internal const float Rear = .542f, Front = 6.89f, Outside = 1.49f, Leg = 1.22f, Inside = .975f, Face = 1.503f;
-        internal const float BoilerEdge = .80f, Lip = .035f, FrontReturn = Front - .04f;
-        private const float InnerEnd = 5.27f, InnerFloor = 2.40f, Rods = 1.764f;
+        internal const float Rear = .542f, Front = 6.89f, Outside = 1.49f, Leg = 1.22f, Inside = .865f, Face = 1.503f;
+        // Inboard edge, inside the boiler skin (|x| .62 at y 2.0, .84 at y 2.65).
+        internal const float Seat = .60f;
+        // The reversing levers swing between Levers and the front, up to y 2.39.
+        internal const float Levers = 6.44f, LeverRoof = 2.42f;
+        private const float Rods = 1.764f, UnderFrom = 5.27f, UnderFloor = 1.92f;
+        // Over and under the reach rod (|x| .82 to .84) through its whole travel, 20 mm clear.
+        internal static readonly Vector2[] OverRod = { new Vector2(Rear, 2.04f), new Vector2(Front, LeverRoof) };
+        internal static readonly Vector2[] UnderRod = { new Vector2(UnderFrom, 2.10f), new Vector2(Levers, 2.165f) };
         internal static readonly Vector2[] Bottom =
         {
             new Vector2(Rear, 1.245f), new Vector2(1.797f, 1.245f), new Vector2(2.50f, Rods), new Vector2(3.65f, Rods),
@@ -92,19 +98,13 @@ namespace RearrangedS282
 
         internal static void Body(Sheet sheet, float s)
         {
-            // The boiler skin lies at |x| .815 to .844 along this slope. Seat the
-            // top sheet into it without widening the lower walls into the motion.
-            // Turn the last 40 mm down to meet the front face above the gear.
-            var underside = new[] {
-                Top[0] - Vector2.up * Lip, Top[1] - Vector2.up * Lip,
-                new Vector2(FrontReturn, Height(Top, FrontReturn) - Lip),
-                new Vector2(FrontReturn, InnerFloor), new Vector2(Front, InnerFloor)
-            };
-            Prism(sheet, s, BoilerEdge, Inside, underside, Top, Seams);
             Prism(sheet, s, Leg, Outside, Bottom, Top, Seams);
-            var deep = Bottom.Take(3).Concat(new[] { new Vector2(5.032f, Rods), new Vector2(InnerEnd, Height(Bottom, InnerEnd)) }).ToArray();
+            var deep = Bottom.Take(3).Concat(new[] { new Vector2(5.032f, Rods), new Vector2(6.337f, 1.856f), new Vector2(Levers, 1.856f) }).ToArray();
             Prism(sheet, s, Inside, Leg, deep, Top, Seams);
-            Prism(sheet, s, Inside, Leg, new[] { new Vector2(InnerEnd, InnerFloor), new Vector2(Front, InnerFloor) }, Top);
+            Prism(sheet, s, Inside, Leg, new[] { new Vector2(Levers, LeverRoof), new Vector2(Front, LeverRoof) }, Top);
+            Prism(sheet, s, Seat, Inside, OverRod, Top, Seams);
+            // Closes the front below the rod, where the boiler curves away.
+            Prism(sheet, s, Seat, Inside, new[] { new Vector2(UnderFrom, UnderFloor), new Vector2(Levers, UnderFloor) }, UnderRod);
         }
 
         // Angle-iron edging mitred round the whole outline, and a cover strip on each joint.
@@ -144,7 +144,7 @@ namespace RearrangedS282
                 Vector2 a = Top[i - 1], b = Top[i];
                 var up = new Vector2(0f, .014f);
                 sheet.Add(Vector3.up, P(.915f, a + up), P(.915f, b + up), P(Face + .012f, b + up), P(Face + .012f, a + up));
-                sheet.Add(Vector3.down, P(.915f, a), P(.915f, b), P(Inside, b), P(Inside, a));
+                sheet.Add(Vector3.down, P(.915f, a), P(.915f, b), P(.975f, b), P(.975f, a));
                 sheet.Add(Vector3.down, P(Face, a), P(Face, b), P(Face + .012f, b), P(Face + .012f, a));
                 sheet.Add(Vector3.left * s, P(.915f, a), P(.915f, b), P(.915f, b + up), P(.915f, a + up));
                 sheet.Add(Vector3.right * s, P(Face + .012f, a), P(Face + .012f, b), P(Face + .012f, b + up), P(Face + .012f, a + up));

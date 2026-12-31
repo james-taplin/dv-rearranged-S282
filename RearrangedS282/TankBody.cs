@@ -224,7 +224,7 @@ namespace RearrangedS282
         // One sheet of paint between each pair of joints.
         private static Vector2 SideUV(Vector3 p,Vector3 n,Vector3 centre)
         {
-            float across=Mathf.InverseLerp(TankShape.BoilerEdge,TankShape.Outside,Mathf.Abs(p.x)),high=Mathf.InverseLerp(1.245f,2.81f,p.y);
+            float across=Mathf.InverseLerp(TankShape.Seat,TankShape.Outside,Mathf.Abs(p.x)),high=Mathf.InverseLerp(1.245f,2.81f,p.y);
             if(Mathf.Abs(n.z)>.5f)return new Vector2(across,high);
             float from=TankShape.Rear,to=TankShape.Front;
             foreach(float z in TankShape.Seams)if(z<centre.z)from=z;else{to=z;break;}

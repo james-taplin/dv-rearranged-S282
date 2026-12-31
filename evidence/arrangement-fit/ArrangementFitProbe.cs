@@ -102,18 +102,18 @@ public static partial class BodyRecipeProbe
         coal.consumeExtIn.ExternalValueUpdate(10);
         Check(Math.Abs(ports["tenderCoal.NORMALIZED"].Value-3090f/5000f)<.0001f,"coal meter");
         coal.refillExtIn.ExternalValueUpdate(2500);
-        water.refillExtIn.ExternalValueUpdate(4000);
+        water.refillExtIn.ExternalValueUpdate(6000);
         var saved=new JObject();Invoke("Save",saved);
         Invoke("Load",saved["tankSupplies"]);
         Check(bins.Count==0&&sim.coalPile==null,"clean tank removal");
         Invoke("Activate",null);
-        Check(ports["tenderWater.AMOUNT"].Value==12000 && ports["tenderCoal.NORMALIZED"].Value==1,"onboard save and refill");
+        Check(ports["tenderWater.AMOUNT"].Value==14000 && ports["tenderCoal.NORMALIZED"].Value==1,"onboard save and refill");
         // A failed conversion returns to the 2-8-2: links and stores let go, amounts kept for a rollback.
         T("TankSupplies").GetMethod("Suspend",F).Invoke(stores,null);
         Check(bins.Count==0&&sim.coalPile==null&&ports["tenderWater.AMOUNT"].Value==0,"stock 2-8-2 no longer draws on the tanks");
         ports["tenderWater.CONSUME_EXT_IN"].Value=5;ports["tenderWater.CONSUME_EXT_IN"].Value=0;
         Invoke("Activate",null);
-        Check(ports["tenderWater.AMOUNT"].Value==12000&&sim.coalPile!=null,"rollback rebinds the same supplies");
+        Check(ports["tenderWater.AMOUNT"].Value==14000&&sim.coalPile!=null,"rollback rebinds the same supplies");
         T("TankBody").GetMethod("LateUpdate",F).Invoke(car.GetComponentInChildren(T("TankBody"),true),null);
         Check(car.GetComponentInChildren<ShovelCoalPile>()!=null,"shovel trigger active");
         TankPaint(car);
@@ -293,7 +293,7 @@ public static partial class BodyRecipeProbe
         Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(engineBill,ResourceType.Water)==0f,"before the transfer only the tender's own use is owed");
         // The transfer itself, as Activate makes it.
         var fees=Get(stores,"fees");
-        foreach(var pair in new[]{new{to=(ResourceContainer)Get(stores,"water"),from=tenderWater,m=12000f},new{to=(ResourceContainer)Get(stores,"coal"),from=tenderCoal,m=5000f}})
+        foreach(var pair in new[]{new{to=(ResourceContainer)Get(stores,"water"),from=tenderWater,m=14000f},new{to=(ResourceContainer)Get(stores,"coal"),from=tenderCoal,m=5000f}})
         {pair.from.consumeExtIn.ExternalValueUpdate(pair.m);pair.to.refillExtIn.ExternalValueUpdate(pair.m);T("TankFees").GetMethod("Moved",F).Invoke(fees,new object[]{tender,pair.to,pair.m});}
         Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(tenderBill,ResourceType.Coal)==1000f&&Owed(engineBill,ResourceType.Water)==0f&&Owed(engineBill,ResourceType.Coal)==0f,"moving supplies aboard bills nobody: "+Owed(tenderBill,ResourceType.Water)+" "+Owed(tenderBill,ResourceType.Coal)+" "+Owed(engineBill,ResourceType.Water)+" "+Owed(engineBill,ResourceType.Coal)+" tender "+tenderWater.amountReadOut.Value+" "+tenderCoal.amountReadOut.Value+" bills "+string.Join(",",tenderBill.GetTrackedDebts().Concat(engineBill.GetTrackedDebts()).Select(d=>d.Type+":"+d.StartValue+">"+d.EndValue)));
         Invoke("Activate",new object[]{null});ports[draw].Value=700f;((ResourceContainer)Get(stores,"coal")).consumeExtIn.ExternalValueUpdate(40f);
@@ -301,7 +301,7 @@ public static partial class BodyRecipeProbe
         // Save both, and rebuild DV's trackers as a load does.
         var saved=new JObject();Invoke("Save",saved);var tenderSaved=new JObject();T("TankFees").GetMethod("SaveTender",F).Invoke(null,new object[]{tender,tenderSaved});
         tenderBill=Tracker(tenderSim,tenderWater,tenderCoal);engineBill=Tracker(sim);
-        Check(Owed(tenderBill,ResourceType.Water)==17000f,"control: DV's own reload would bill the tender for the transfer");
+        Check(Owed(tenderBill,ResourceType.Water)==19000f,"control: DV's own reload would bill the tender for the transfer");
         T("TankFees").GetMethod("LoadTender",F).Invoke(null,new object[]{tender,tenderSaved});
         Invoke("Load",saved["tankSupplies"]);Invoke("Activate",new object[]{null});
         Check(Owed(tenderBill,ResourceType.Water)==5000f&&Owed(engineBill,ResourceType.Water)==700f&&Owed(engineBill,ResourceType.Coal)==40f,"both bills survive a save and reload");
@@ -313,7 +313,7 @@ public static partial class BodyRecipeProbe
         Check(!plain.HasValues,"other vehicles' saves are untouched");
         // A conversion that falls back to the 2-8-2 with its tender coupled gets the native links back.
         Couple();
-        Check(ports[water].Value==11300f,"coupled as a tank engine, still on its own tanks");
+        Check(ports[water].Value==13300f,"coupled as a tank engine, still on its own tanks");
         var body=car.GetComponent(T("BodyLengthRestoration"));var applied=Get(body,"applied");
         Set(body,"applied",null);Invoke("Suspend");
         Check(ports[water].Value==tenderWater.amountReadOut.Value,"a 2-8-2 left on its tender draws from it again");
@@ -673,10 +673,15 @@ public static partial class BodyRecipeProbe
         // How far inside a tank (car metres, height only) a point is; below zero is clear.
         float Depth(Vector3 p)
         {
-            float x=Mathf.Abs(p.x);if(x<.80f-margin||x>1.49f+margin||p.z<.542f-margin||p.z>6.89f+margin)return -9f;
+            float x=Mathf.Abs(p.x);if(x<.60f-margin||x>1.49f+margin||p.z<.542f-margin||p.z>6.89f+margin)return -9f;
             int i=Mathf.Clamp((int)((p.z-.542f)/.01f),0,634);float low=floor[i];
-            if(x<1.22f-margin)low=p.z>5.27f+margin?2.40f:Mathf.Min(p.z>2.5f&&p.z<5.032f?1.764f:low,1.856f);
-            if(x<.975f-margin)low=p.z>=6.85f-margin?2.40f:roof[i]-.035f;
+            if(x<1.22f-margin)low=p.z>6.44f+margin?2.42f:p.z>2.5f&&p.z<5.032f?1.764f:low;
+            if(x<.865f-margin)
+            {
+                // Over the reach rod, and at the front under it.
+                float over=Mathf.Lerp(2.04f,2.42f,(p.z-.542f)/6.348f),under=p.z>5.27f-margin&&p.z<6.44f+margin?Mathf.Min(p.y-1.92f,Mathf.Lerp(2.10f,2.165f,(p.z-5.27f)/1.17f)-p.y):-9f;
+                return Mathf.Max(under,Mathf.Min(p.y-over,roof[i]-p.y));
+            }
             return Mathf.Min(p.y-low,roof[i]-p.y);
         }
         var moving=car.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.GetComponent<Renderer>()?.enabled==true&&f.sharedMesh!=null&&f.sharedMesh.isReadable&&
@@ -696,7 +701,7 @@ public static partial class BodyRecipeProbe
                 for(int i=0;i<faces.Length;i+=3)
                 {
                     Vector3 a=v[faces[i]],b=v[faces[i+1]],c=v[faces[i+2]];
-                    if(Mathf.Max(a.y,Mathf.Max(b.y,c.y))<1.2f||Mathf.Max(Mathf.Abs(a.x),Mathf.Max(Mathf.Abs(b.x),Mathf.Abs(c.x)))<.96f)continue;
+                    if(Mathf.Max(a.y,Mathf.Max(b.y,c.y))<1.2f||Mathf.Max(Mathf.Abs(a.x),Mathf.Max(Mathf.Abs(b.x),Mathf.Abs(c.x)))<.59f)continue;
                     Try(a);Try(b);Try(c);
                     foreach(var (p,q) in new[]{(a,b),(b,c),(c,a)})for(float step=.02f/Mathf.Max(.02f,(q-p).magnitude),k=step;k<1f;k+=step)Try(Vector3.Lerp(p,q,k));
                 }
