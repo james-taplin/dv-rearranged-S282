@@ -1,9 +1,9 @@
 REARRANGED S282 B99 FORK 3.4.0
 31 December 2026, updated 1 January 2027
 
-If you installed 3.4.0 before the update, please reinstall it. Unity Mod
-Manager will not offer it, because the version number is the same. The update
-is the three exhaust sound fixes marked (updated) below.
+If you already have 3.4.0, please reinstall it. Unity Mod Manager will not
+offer the update, because the version number is the same. The update is the
+exhaust sound and powered tender fixes marked (updated) below.
 
 New
 - 2-6-4 Adriatic: a tender engine based on the BR Standard 4 and LMS Fairburn
@@ -37,6 +37,9 @@ Fixed
   engines that exhaust up the chimney, and the S2 Turbine has no piston beat.
 - (updated) 4-8-8-4 Fat Fellow: the chuffs now come from the chimney, not 2 m
   behind it.
+- (updated) Compound articulateds with a powered tender: the tender's cylinders
+  were far too big for boiler steam, so it slipped too easily. They are now the
+  same size as on other layouts. The Erie Triplex was right and is unchanged.
 
 REARRANGED S282 B99 FORK 3.3.3
 19 December 2026

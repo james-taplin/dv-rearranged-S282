@@ -1,4 +1,4 @@
-## 1 January 2027 - Powered tenders behind the non-Erie compounds (committed locally; built; not installed, packaged, pushed or published)
+## 1 January 2027 - Powered tenders behind the non-Erie compounds (committed locally; built; packaged; installed; not pushed or published)
 
 James asked for the tender sizing to be fixed after the calculator update showed it. Version number unchanged, still 3.4.0.
 
@@ -9,7 +9,9 @@ James asked for the tender sizing to be fixed after the calculator update showed
 - Passed on that core: EqualEngines 204; 57 of 57 quick suites; BodyRecipes default, 6,352 transitions, tender, 46,634 walkable, 121 long map and 5,107 mass; BodyRestore 2,443; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, NativeSlipWorld, LmsStaticGeometry.
 - LmsStaticGeometry first failed to compile because build/lms-static-release still holds an earlier run's game DLLs. It passes in a fresh output folder; use one each time.
 - Gaps: not seen in game. Test first: 0-8-8-0 (41) with a powered tender, starting a heavy train, with and without Power Boost; then the Erie, which should feel the same. Chuff-audio, arrangement-fit, options and skin checks not rerun (not touched).
-- The public 3.4.0 and the installed mod still have the old size. The release changelog is not updated.
+- Package: build/3.4.0/tender/upload ZIP 367550FE, 43 entries: the public ZIP 098A2305 with both DLLs and CHANGELOG.txt replaced. Validate.PackageLayout.py passes. The changelog asks players to reinstall.
+- Installed 1 January at James's request with the game closed and verified; Settings.xml unchanged. Previous install in build/3.4.0/install-backup-20270101-0c524822.
+- The public v3.4.0 download is still 098A2305, with the old tender size.
 - James's calculator (Desktop, S282_calculator 1) already uses the new size.
 
 ## 1 January 2027 - Chuff sounds: compounds, S2 Turbine, Fat Fellow (committed; installed; pushed to james/main; rereleased on GitHub as 3.4.0; not on Nexus)
