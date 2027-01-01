@@ -4,12 +4,16 @@ A fork of Rearranged S282 originally by SatiricRug.
 Skins used: S282 British Rail Green and S282 British Rail Black by NeoladFD; British Rail(ways) S282-730 (Maroon) by 17Anon; Black And Brass S282 by WhistleWiz; S282 DVRT Pinstripes by fauxnik & Clean S282 Steamer Skins by furrypropaganda
 ---
 
-    The articulateds get a rebuilt front end. The pilot, buffers and toolbox swing with the front engine, with new sliding boiler supports and steam pipes that move with the engines through curves.
-    The cab interior is rebuilt at its new position when the body changes length, giving the controls fresh native mounts. The front coupler hook now follows its moved mount when it comes back into view.
-    The info boards show the rearranged class, mass and length. Short, Venti and powered tenders get their own labels.
-    The 2-12-2 and 4-12-2 have their rear axle and cab set further back to clear the Delta trailing truck.
+    NEW IN 3.4
+    Two tank engines, the 2-6-4T and the 2-8-2T Mikado Tank. They carry their own water and coal, run without a tender and have opening cab doors, wipers, a cab light and rear lamps. Single player only, and they need Custom Car Loader.
+    The 2-6-4 Adriatic tender engine, with an optional third cylinder.
+    Compound articulateds are as loud as they should be: their exhaust beat is now close to the standard S282's. It also works with Realistic Chuffs.
+    Powered tenders behind compound articulateds no longer slip too easily. The Erie was right and is unchanged.
+    Compound articulateds and the tank engines use half as much water from their tanks or tender.
+    Saves on very large custom maps no longer lose their cars.
+    The full list is in CHANGELOG.txt.
 
-Requires Derail Valley B99 on Windows, Unity Mod Manager 0.27.3 or later, Locomotive Mesh Splitter and DV Car Changer. Install the complete ZIP through UMM and keep your Settings.xml when updating. If you are updating from 3.3.1 or earlier, close the game and delete the old RearrangedS282_ExtendedTender and RearrangedS282_ShortenedTender folders from Mods. The tenders are now inside the main mod. Custom Car Loader for B99 is optional and enables the included Short and Venti tender packs.
+Requires Derail Valley B99 on Windows, Unity Mod Manager 0.27.3 or later, Locomotive Mesh Splitter and DV Car Changer. Install the complete ZIP through UMM and keep your Settings.xml when updating. If you are updating from 3.3.1 or earlier, close the game and delete the old RearrangedS282_ExtendedTender and RearrangedS282_ShortenedTender folders from Mods. The tenders are now inside the main mod. Custom Car Loader for B99 is optional and enables the included Short and Venti tenders and the two tank engines.
 
 To change layouts, stop with the regulator closed and select your S282 with Wheel Rearranger on the comms radio. Cycle to the layout you want and confirm. Keep the tender’s rear clear and a safe boiler water level for body resizing.
 
@@ -35,7 +39,7 @@ THE PATCHING WILL CONTINUE UNTIL MORALE IMPROVES.
 ---
 
 KNOWN ISSUES
-Some multi-engine layouts have previously been reported to miss exhaust chuffs. If you see this in 3.4, please include the arrangement and tender. For conversion problems, include what you switched from, any relevant add-ons and Player.log.
+Quiet or missing chuffs on compound articulateds are fixed in 3.4. If any layout still misses chuffs, please tell me the arrangement and tender. For conversion problems, include what you switched from, any relevant add-ons and Player.log.
 
 KNOWN REQUESTS
 Kitson / Meyer S282

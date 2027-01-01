@@ -35,7 +35,6 @@ Allow a few seconds on first use for the included mesh exporter.
 
 ARRANGEMENTS.txt lists the radio choices in order. UMM_OPTIONS.txt covers
 tenders, power boost, running gear, oiling, random spawns and multiplayer.
-CHANGELOG.txt lists the changes in 3.4.0 and earlier releases.
 
 New in 3.4.0
 
@@ -57,65 +56,14 @@ their tanks or tender as other S282 layouts.
 Without Custom Car Loader the radio skips both, and one already in a
 save loads as the standard 2-8-2.
 
-A 2-6-4 Adriatic tender engine, with an optional third cylinder. Saves on
-very large custom maps no longer lose their cars, and a locomotive that
-cannot be restored returns to the standard 2-8-2 by itself.
+A 2-6-4 Adriatic tender engine, with an optional third cylinder.
 
-New in 3.3.3
+Compound articulateds now chuff about as loudly as the standard S282, and
+their powered tenders no longer slip too easily. Saves on very large custom
+maps no longer lose their cars, and a locomotive that cannot be restored
+returns to the standard 2-8-2 by itself.
 
-Water and coal service stations now detect the Short and Venti tenders, so
-you can refill them. The firebox on the 2-2-2 and 4-2-2 singles is closed, so
-the fire no longer shows through its sides.
-
-New in 3.3.2
-
-The Short and Venti tenders are now inside the main mod folder. Updating an
-earlier version through Unity Mod Manager could overwrite the Venti tender
-with the Short one and leave Venti greyed out. See step 3 above.
-
-New in 3.3.1
-
-The 4-8-8-4 Fat Fellow no longer hits road crossings with its pilot. The
-mod now tells mod managers where to find updates.
-
-New in 3.3.0
-
-The articulateds have a new front end: the pilot, steps and buffers swing
-with the front engine, a front support with a fixed sliding bearing
-carries the boiler, and the compressors hang under the smokebox with
-re-routed air lines. Outboard live-steam pipes stay connected on tight
-curves, and cab controls no longer wander after body conversions. The
-2-12-2 and 4-12-2 trailing axle sits further back, the info boards show
-the rearranged class, mass and length, and S282 Model Tweaks and S282
-Extra Lamps kits follow rearranged and resized locomotives.
-
-New in 3.2.1 and 3.2.2
-
-With Custom Car Loader absent or disabled, Short and Venti are greyed out.
-Saved preferences use Regular while their tender is unavailable. An existing
-Short or Long vehicle in a save still needs CCL and its tender pack.
-
-Short and Venti have separate physical and desktop shovel triggers at their cab-facing coal
-openings. New single-player random spawns apply Short or Venti when
-the tender is ready, and the attached tender follows the locomotive's paint.
-
-New in 3.2.0
-
-Two new layouts: the 6-8-6 S2 Turbine Conversion (single player for now)
-and the 4-8-8-4 Fat Fellow with a wide boiler. The Erie runs on larger
-Great Northern drivers with a longer body. Short (S282T Short) and Venti
-(S282T Long) tenders can be chosen per layout and are swapped by the radio;
-a tender supplied this way arrives full of water and coal.
-
-Compound articulateds now have full-size high-pressure cylinders and
-larger low-pressure cylinders, so they start harder than a stock 2-8-2 and
-use less steam than the simple articulateds. The Erie's tender engine is a
-proper low-pressure stage. An optional power boost raises boiler pressure,
-firebox and steam flow for about 20 percent more pull, at the cost of a
-smaller safety margin on a damaged boiler.
-
-Also new: reworked articulated pipework, Car Changer add-on and ZCouplers
-compatibility, and a long list of fixes. See CHANGELOG.txt.
+CHANGELOG.txt has the full list, and the changes in earlier versions.
 
 Support
 

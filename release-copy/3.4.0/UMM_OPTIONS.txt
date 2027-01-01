@@ -63,16 +63,17 @@ all speeds, with matching extra coal and water use. The boiler's margin
 against damage is halved: at working pressure a boosted boiler explodes
 below 40 percent body health instead of 20 percent. Low-water explosions
 are unchanged. Tender engines stay within their own grip. The stock 2-8-2,
-the singles and the S2 Turbine are never boosted. Reapply the arrangement
+the singles, the 4-0-4 and the S2 Turbine are never boosted. Reapply the arrangement
 to apply or remove the boost. In multiplayer the host's settings apply.
 
 Saves and random spawns
 
-Random spawning uses the arrangements enabled in your pool. The
-two tank engines are never in it: only the radio makes one. In single
-player, new spawns apply Short or Venti once the attached tender is ready. A manual radio
-selection is saved with the locomotive. Keep the mod enabled when saving a
-world whose converted locomotives you want to retain.
+Random spawning uses the arrangements enabled in your pool. The S2 Turbine,
+the Fat Fellow and the two tank engines are never in it: only the radio
+makes one. In single player, new spawns apply Short or Venti once the
+attached tender is ready. A manual radio selection is saved with the
+locomotive. Keep the mod enabled when saving a world whose converted
+locomotives you want to retain.
 
 Multiplayer
 
@@ -84,7 +85,7 @@ and the settings applied to shared locomotives.
 Three cylinders
 
 Open "Three cylinders - arrangement options" and tick each layout you
-want converted. The 16 layouts are marked 3 in ARRANGEMENTS.txt. Reapply
+want converted. The 17 layouts are marked 3 in ARRANGEMENTS.txt. Reapply
 the current arrangement while stopped with the regulator closed. Untick
 and reapply to go back to two cylinders. The third cylinder sits between
 the frames with its own inside motion and Gresley conjugated valve gear.
@@ -124,11 +125,10 @@ tender's rear free. The turbine drive and sound are used automatically.
 Braking and adhesion use the native S282 systems.
 The reverser snaps to forward, neutral or reverse. Close the regulator
 and stop before changing direction; otherwise it goes to neutral.
-It is refused in multiplayer sessions for now. The trailing-truck and
+It is single player only. The trailing-truck and
 bogie-frame options and the powered tender do not apply to it.
 
 Fat Fellow
 
-The 4-8-8-4 Fat Fellow needs a manual conversion; it is not yet in
-the random-spawn pool and cannot take the powered tender. The trailing-truck
-and bogie-frame options do not apply to it.
+The 4-8-8-4 Fat Fellow needs a manual conversion and cannot take the powered
+tender. The trailing-truck and bogie-frame options do not apply to it.

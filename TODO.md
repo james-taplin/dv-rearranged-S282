@@ -1,5 +1,7 @@
 # B99 to-do ledger
 
+Only the open compatibility reports are current. Everything from "First stable 2.1 package" down is kept as history.
+
 ## Open compatibility reports
 
 ### COMPAT-RF-ARTICULATION — articulated layouts fall back to stock
