@@ -117,6 +117,9 @@ namespace RearrangedS282
         internal static double BlastPressure(double barAbsolute)=>Math.Max(1,barAbsolute)*
             (1+(CompoundSteamCycle.LowPressureAreaRatio-1)*Math.Max(0,Math.Min(1,(barAbsolute-1)*4)));
         internal static bool Supports(int id)=>id==37||id==41||id==42||id==43||id==45||id==46||id==52;
+        // Only the Erie's tender engine is an LP stage of the circuit. A powered tender behind any other compound
+        // takes boiler steam directly, and must be sized for it.
+        internal static bool FeedsTender(int id)=>id==43;
         internal void Bind(ReciprocatingSteamEngine front,ArticulatedRearEngine rear,ArticulatedRearEngine middle,Boiler source)
         {
             main=front;hp=rear;tender=middle;boiler=source;rear.Compound=this;middle.Compound=this;
@@ -144,7 +147,7 @@ namespace RearrangedS282
             Suspend();
             if(!Supports(id)){pending=null;CompleteStageRestore(false);return;}
             if(main==null||hp==null||boiler==null)throw new InvalidOperationException("Compound native source is missing.");
-            int count=id==43?2:1;
+            int count=FeedsTender(id)?2:1;
             double hpSweep=Math.PI*hp.cylinderBore*hp.cylinderBore*hp.pistonStroke;
             Cycle=new CompoundSteamCycle(hp.cylinderBore,main.cylinderBore,hp.pistonStroke,
                 hp.steamChestVolume/1000d,main.steamChestVolume/1000d,hp.throttleMaxFlow,
@@ -159,7 +162,7 @@ namespace RearrangedS282
             bool restoreStages=pending!=null&&(int?)pending["arrangement"]==id;
             if(pending!=null){RestoreSaved(pending);pending=null;}
             CompleteStageRestore(restoreStages);
-            ClearNativeChest(main);ClearNativeChest(hp);if(id==43)ClearNativeChest(tender);
+            ClearNativeChest(main);ClearNativeChest(hp);if(FeedsTender(id))ClearNativeChest(tender);
             Active=true;
         }
         internal void Suspend()
@@ -170,7 +173,7 @@ namespace RearrangedS282
             // never becomes a free refill of the parallel native engine chests.
             Cycle.AtmosphereMass+=Cycle.StoredMass;Cycle.AtmosphereEnergy+=Cycle.StoredEnergy;
             foreach(var v in Vessels())v.Restore(0,0);
-            if(main!=null)ClearNativeChest(main);if(hp!=null)ClearNativeChest(hp);if(Arrangement==43&&tender!=null)ClearNativeChest(tender);
+            if(main!=null)ClearNativeChest(main);if(hp!=null)ClearNativeChest(hp);if(FeedsTender(Arrangement)&&tender!=null)ClearNativeChest(tender);
         }
         internal void ResetForFlow()
         {
@@ -206,7 +209,7 @@ namespace RearrangedS282
                 hp.crankRpm.Value,lpRpm,hp.cylinderCockControl.Value,hp.isCylinderCrackedReadOut.Value>0,false,hp.minCutoff,hp.maxCutoff,
                 available,lpActive,lpCracks,lpCocks);
         }
-        internal bool Handles(ArticulatedRearEngine engine)=>Active&&(engine==hp||Arrangement==43&&engine==tender);
+        internal bool Handles(ArticulatedRearEngine engine)=>Active&&(engine==hp||FeedsTender(Arrangement)&&engine==tender);
         internal void Tick(ArticulatedRearEngine engine,float delta)
         {
             bool high=engine==hp;

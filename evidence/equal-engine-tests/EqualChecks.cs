@@ -14,6 +14,10 @@ internal static partial class NativeFeatureProbe
     { Near(a.Bore, b.Bore, label + " bore"); Near(a.Area, b.Area, label + " area"); Near(a.Volume, b.Volume, label + " volume"); Near(a.Flow, b.Flow, label + " flow"); Near(a.Chest, b.Chest, label + " chest"); }
     static void Close(double a, double b, double rel, string name) => Check(Math.Abs(a - b) <= Math.Abs(b) * rel, name + $" ({a:G6} vs {b:G6})");
 
+    static double TenderAdhesion(ReciprocatingSteamEngine e, double radius, double barAbsolute) =>
+        CylinderCalibration.TenderDesignMassKg * CylinderCalibration.TenderDesignDriverShare * 9.81 * TractiveEffortModel.ReferenceToNominalForceRatio /
+        TractiveEffortModel.MeanForceN(e.numCylinders, PrivateFloat(e, "pistonArea"), e.pistonStroke, radius, barAbsolute, TractiveEffortModel.ReferenceCutoff, TractiveEffortModel.ReferenceTemperatureC).Value;
+
     internal static int Main(string[] args)
     {
         try
@@ -85,6 +89,36 @@ internal static partial class NativeFeatureProbe
             cc.Restore();
             for (int i = 0; i < 3; i++) Same(Read(all[i]), stock[i], "Restore returns stock sizing " + i);
             Check(cc.EqualisedEngines == 0, "Restore clears equalisation");
+
+            // A powered tender must keep its design adhesion on the steam it really receives: the receiver's on the Erie,
+            // the boiler's behind every other compound (3.4.0 first shipped the Erie's LP bore on all seven).
+            const float tenderRadius = .505f;
+            foreach (double boiler in new[] { 15d, 17.8d })
+            {
+                float plain = 0f;
+                foreach (int id in new[] { 10, 37, 41, 42, 43, 45, 46, 52 })
+                {
+                    bool lp = CompoundSteamCircuit.FeedsTender(id);
+                    Check(lp == (id == 43), "Only the Erie feeds its tender from the receiver: " + id);
+                    Check(!lp || CompoundSteamCircuit.Supports(id), "A fed tender belongs to a compound: " + id);
+                    cc.ApplyGeometry(new ReciprocatingSteamEngine[] { main, rear }, _ => 1f, false, CompoundSteamCircuit.Supports(id), lp ? CylinderCalibration.ErieMainLowPressureShare : 1f);
+                    float hp = rear.cylinderBore;
+                    cc.ApplyTender(middle, tenderRadius, CylinderCalibration.TenderDesignMassKg, boiler, lp ? hp : (float?)null);
+                    double admission = lp ? boiler / (1d + CompoundSteamCycle.LowPressureAreaRatio) : boiler;
+                    Check(TenderAdhesion(middle, tenderRadius, admission) >= cc.TenderMinimumFactorOfAdhesion * .9999, $"Tender {id} keeps its design adhesion at {boiler} bar ({TenderAdhesion(middle, tenderRadius, admission):F2})");
+                    Check(cc.Consistent, "Tender bore/area/volume consistent " + id);
+                    if (id == 10) plain = middle.cylinderBore;
+                    else if (!lp)
+                    {
+                        Near(middle.cylinderBore, plain, "Tender behind a boiler-fed compound matches a conventional one " + id);
+                        cc.ApplyTender(middle, tenderRadius, CylinderCalibration.TenderDesignMassKg, boiler, hp);
+                        Check(TenderAdhesion(middle, tenderRadius, boiler) < cc.TenderMinimumFactorOfAdhesion * .5, "An LP bore on boiler steam would slip " + id);
+                    }
+                    Console.WriteLine($"Tender {id} at {boiler} bar: {(lp ? middle.cylinderBore : plain) * 1000:F0} mm");
+                }
+            }
+            cc.Restore();
+            for (int i = 0; i < 3; i++) Same(Read(all[i]), stock[i], "Restore after tender sizing " + i);
             Console.WriteLine($"PASS {Checks.Count} equal-engine checks");
             return 0;
         }

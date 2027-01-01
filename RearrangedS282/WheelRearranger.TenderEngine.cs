@@ -111,13 +111,13 @@ namespace RearrangedS282
         }
 
         // Tender cylinders keep their design adhesion at the loco's working
-        // pressure (PowerBoost raises it). On a compound (the Erie) the tender
-        // engine is an LP stage sized from the full-size HP bore.
+        // pressure (PowerBoost raises it). The Erie's tender engine is an LP stage
+        // sized from the full-size HP bore; every other tender takes boiler steam.
         private void SizeTenderEngine(float radius, float ratedMassKg)
         {
             int id = (int)currentWA;
             double boiler = TractiveEffortModel.ReferencePressureBarAbs + (PowerBoost.Wanted(id, ArrangementSettings) ? PowerBoost.BoostBar : 0d);
-            float? hpBore = CompoundSteamCircuit.Supports(id)
+            float? hpBore = CompoundSteamCircuit.FeedsTender(id)
                 ? articulatedSimulation.RearEngine?.cylinderBore ?? throw new InvalidOperationException("Compound HP engine is missing.") : (float?)null;
             cylinderCalibration.ApplyTender(articulatedSimulation.MiddleEngine, radius, ratedMassKg, boiler, hpBore);
             Main.Logger.Log($"Tender engine: {articulatedSimulation.MiddleEngine.cylinderBore * 1000f:F0} mm bore at {boiler:F1} bar boiler" +

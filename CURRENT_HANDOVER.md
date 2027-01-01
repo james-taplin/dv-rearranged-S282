@@ -1,3 +1,17 @@
+## 1 January 2027 - Powered tenders behind the non-Erie compounds (committed locally; built; not installed, packaged, pushed or published)
+
+James asked for the tender sizing to be fixed after the calculator update showed it. Version number unchanged, still 3.4.0.
+
+- Found by reading the code, not reported from the game: on 37, 41, 42, 45, 46 and 52 the powered tender takes boiler steam (only the Erie's is an LP stage of the circuit), but SizeTenderEngine gave all seven compounds the Erie's LP bore. Calculated on 41 at 15 bar: nominal pull 710 kN and factor of adhesion 2.52.
+- Fix: CompoundSteamCircuit.FeedsTender(id), true for 43 only, now decides both the steam route and the cylinder size. Those six tenders get the same cylinders as behind any conventional layout: 347 mm, or 317 mm with Power Boost. Calculated on 41: 454 kN and 3.95. The Erie is unchanged.
+- New check: Validate.EqualEngines.ps1 sizes the tender for all seven compounds and a conventional layout at 15 and 17.8 bar against its design adhesion (204 checks).
+- Build: Stage 3 build/3.4.0/tender, 0 warnings, core 62880D02, bridge 0282510E.
+- Passed on that core: EqualEngines 204; 57 of 57 quick suites; BodyRecipes default, 6,352 transitions, tender, 46,634 walkable, 121 long map and 5,107 mass; BodyRestore 2,443; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, NativeSlipWorld, LmsStaticGeometry.
+- LmsStaticGeometry first failed to compile because build/lms-static-release still holds an earlier run's game DLLs. It passes in a fresh output folder; use one each time.
+- Gaps: not seen in game. Test first: 0-8-8-0 (41) with a powered tender, starting a heavy train, with and without Power Boost; then the Erie, which should feel the same. Chuff-audio, arrangement-fit, options and skin checks not rerun (not touched).
+- The public 3.4.0 and the installed mod still have the old size. The release changelog is not updated.
+- James's calculator (Desktop, S282_calculator 1) already uses the new size.
+
 ## 1 January 2027 - Chuff sounds: compounds, S2 Turbine, Fat Fellow (committed; installed; pushed to james/main; rereleased on GitHub as 3.4.0; not on Nexus)
 
 James asked for the chuffs to be audible at the right places and volumes, compounds above all. Version number unchanged.
