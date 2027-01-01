@@ -1,4 +1,4 @@
-## 1 January 2027 - Powered tenders behind the non-Erie compounds (committed locally; built; packaged; installed; not pushed or published)
+## 1 January 2027 - Powered tenders behind the non-Erie compounds (committed; installed; pushed to james/main; rereleased on GitHub as 3.4.0; not on Nexus)
 
 James asked for the tender sizing to be fixed after the calculator update showed it. Version number unchanged, still 3.4.0.
 
@@ -11,7 +11,11 @@ James asked for the tender sizing to be fixed after the calculator update showed
 - Gaps: not seen in game. Test first: 0-8-8-0 (41) with a powered tender, starting a heavy train, with and without Power Boost; then the Erie, which should feel the same. Chuff-audio, arrangement-fit, options and skin checks not rerun (not touched).
 - Package: build/3.4.0/tender/upload ZIP 367550FE, 43 entries: the public ZIP 098A2305 with both DLLs and CHANGELOG.txt replaced. Validate.PackageLayout.py passes. The changelog asks players to reinstall.
 - Installed 1 January at James's request with the game closed and verified; Settings.xml unchanged. Previous install in build/3.4.0/install-backup-20270101-0c524822.
-- The public v3.4.0 download is still 098A2305, with the old tender size.
+- Second rerelease, 1 January, at James's request: af821d11 pushed to james/main and the v3.4.0 download replaced by ZIP BE8580C8 (build/3.4.0/final/upload, 43 entries), checked by downloading it back. Notes rewritten. The previous download, 098A2305, is kept in build/3.4.0/rerelease/upload.
+- Its DLLs are a full rebuild of the same source (core 4752064B, bridge 395A7110). They differ from the tested 62880D02 and 0282510E only in build IDs and debug stamps, so the suites were not rerun.
+- Documents: README.txt covers 3.4.0 only; Nexus text opens with 3.4; 17 three-cylinder layouts in the options guide; test notes taken out of the changelog.
+- The game still has the tested build, with the older text files. The v3.4.0 tag was not moved, so GitHub's source archives still show the 31 December source.
+- Next: James puts this ZIP and release-copy/3.4.0/NEXUS_DESCRIPTION.txt on Nexus.
 - James's calculator (Desktop, S282_calculator 1) already uses the new size.
 
 ## 1 January 2027 - Chuff sounds: compounds, S2 Turbine, Fat Fellow (committed; installed; pushed to james/main; rereleased on GitHub as 3.4.0; not on Nexus)
