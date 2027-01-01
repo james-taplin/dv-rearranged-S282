@@ -1,4 +1,4 @@
-## 1 January 2027 - Chuff sounds: compounds, S2 Turbine, Fat Fellow (committed locally; packaged and installed for James to test; not pushed or published)
+## 1 January 2027 - Chuff sounds: compounds, S2 Turbine, Fat Fellow (committed; installed; pushed to james/main; rereleased on GitHub as 3.4.0; not on Nexus)
 
 James asked for the chuffs to be audible at the right places and volumes, compounds above all. Version number unchanged.
 
@@ -11,10 +11,11 @@ James asked for the chuffs to be audible at the right places and volumes, compou
 - Read through and left alone, not measured: simple articulateds, triplexes, three-cylinder engines and the 4-0-4.
 - Build: Stage 3 build/3.4.0/chuffs, 0 warnings, core 0C524822, bridge 3D29D45A.
 - Passed on that core: 57 quick suites; evidence/chuff-audio link test 9, against the installed Realistic Chuffs DLL; BodyRecipes default, 6,352 transitions, tender, 46,634 walkable, 121 long map and 5,107 mass; BodyRestore 2,443; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, LmsStaticGeometry, NativeSlipWorld.
-- Gaps: nobody has listened to it in game. Arrangement-fit, options, skin and AirLines not rerun (not touched).
+- Gaps: James approved it after his test without listing which engines he tried. Arrangement-fit, options, skin and AirLines not rerun (not touched).
 - Package: build/3.4.0/rerelease ZIP 145D4EFC, 43 entries, the released ZIP with both DLLs, Info.json and CHANGELOG replaced. Installed 1 January with the game closed, Settings.xml unchanged, 190-file backup in build/3.4.0/install-backup-20270101-8f41667b (30 December build, core 8F41667B).
 - If James is happy, 3.4.0 is to be rereleased on GitHub. Public v3.4.0 (ZIP 39F4C106) does not have this fix, and keeping the same number means UMM will not offer it to people who already have 3.4.0.
-- James, 1 January: keep the number 3.4.0; he will tell players to reinstall. The 3.4.0 changelog was then condensed, so ZIP 145D4EFC and the install hold the longer text: remake the ZIP before the rerelease.
+- James, 1 January: keep the number 3.4.0; he will tell players to reinstall. The 3.4.0 changelog was then condensed, so ZIP 145D4EFC and the install hold the longer text.
+- Rerelease, 1 January, after James tested the install and approved it: 777a916f pushed to james/main; the v3.4.0 download replaced by ZIP 098A2305 (build/3.4.0/rerelease/upload, the tested files with the condensed changelog) and checked by downloading it back. Release notes ask players to reinstall. The v3.4.0 tag was not moved, so it and GitHub's source archives still show the 31 December source. The first ZIP, 39F4C106, is kept in rearranged-s282-multiplayer/release/3.4.0.
 
 ## 31 December 2026 - 3.4.0 release: commits reviewed, rear collision box on the tank engines fixed (committed; built; packaged; pushed to james/main; GitHub release v3.4.0; not installed, not on Nexus)
 
