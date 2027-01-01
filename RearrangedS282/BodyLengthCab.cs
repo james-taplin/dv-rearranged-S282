@@ -241,6 +241,9 @@ namespace RearrangedS282
                     foreach(string name in EngineSounds)Move(engine.Find(name));
                     foreach(string name in BellSounds)Move(engine.Find(name),bellShift);
                     Move(engine.Find("Whistle"),whistleSectionShift);
+                    // Only the Fat Fellow's chimney moves with its body; everywhere else this is zero.
+                    float chimney=car.GetComponent<BodyLengthRestoration>()?.Layout?.BodyAdvance??0f;
+                    if(chimney!=0f)Move(engine.Find("SteamChuff"),chimney);
                     Move(engine.Find("SteamSafetyRelease"),whistleSectionShift);
                 }
             }

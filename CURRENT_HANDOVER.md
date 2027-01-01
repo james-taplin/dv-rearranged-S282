@@ -1,3 +1,21 @@
+## 1 January 2027 - Chuff sounds: compounds, S2 Turbine, Fat Fellow (committed locally; packaged and installed for James to test; not pushed or published)
+
+James asked for the chuffs to be audible at the right places and volumes, compounds above all. Version number unchanged.
+
+- Cause, game sounds: volume follows EXHAUST_PRESSURE = cutoff x chest pressure and cuts out at 1 bar. A compound's LP engine passes the same steam as stock at 2-5 bar, so at 30 km/h and 50% cutoff it played at 0.11 against stock's 0.73, and nothing at all by 50 km/h at 30%.
+- Cause, Realistic Chuffs 1.0.0 (installed and on): it sounds each engine from its chest and crank. The HP engine, which exhausts into the receiver, gave the whole beat; the real LP beat was 6-26 dB below stock. The turbine would also get piston beats.
+- Fix: CompoundSteamCircuit.BlastPressure reports the LP exhaust at the pressure a stock-size pair needs for that steam (x LowPressureAreaRatio 2.4, faded in over the first quarter bar). Only the chuff and chimney-puff readers use the port: no change to power, steam or gauges. Chimney and Erie tender puffs grow to match.
+- RealisticChuffsCompatibility (optional, nothing without that mod) corrects the chest pressure it is told: HP and turbine silent, LP as above. Info.json loads after it.
+- The Fat Fellow's chuff sound now moves 2.03 m forward with its chimney.
+- Result, offline: game sounds 0.49 against 0.73 at 30 km/h 50%, 0.24 against 0.37 at 50 km/h 30%; Realistic Chuffs 0-11 dB below stock, 0-4 dB in ordinary full-regulator running above 15 km/h. Silent when coasting, once trapped steam clears.
+- Read through and left alone, not measured: simple articulateds, triplexes, three-cylinder engines and the 4-0-4.
+- Build: Stage 3 build/3.4.0/chuffs, 0 warnings, core 0C524822, bridge 3D29D45A.
+- Passed on that core: 57 quick suites; evidence/chuff-audio link test 9, against the installed Realistic Chuffs DLL; BodyRecipes default, 6,352 transitions, tender, 46,634 walkable, 121 long map and 5,107 mass; BodyRestore 2,443; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, LmsStaticGeometry, NativeSlipWorld.
+- Gaps: nobody has listened to it in game. Arrangement-fit, options, skin and AirLines not rerun (not touched).
+- Package: build/3.4.0/rerelease ZIP 145D4EFC, 43 entries, the released ZIP with both DLLs, Info.json and CHANGELOG replaced. Installed 1 January with the game closed, Settings.xml unchanged, 190-file backup in build/3.4.0/install-backup-20270101-8f41667b (30 December build, core 8F41667B).
+- If James is happy, 3.4.0 is to be rereleased on GitHub. Public v3.4.0 (ZIP 39F4C106) does not have this fix, and keeping the same number means UMM will not offer it to people who already have 3.4.0.
+- James, 1 January: keep the number 3.4.0; he will tell players to reinstall. The 3.4.0 changelog was then condensed, so ZIP 145D4EFC and the install hold the longer text: remake the ZIP before the rerelease.
+
 ## 31 December 2026 - 3.4.0 release: commits reviewed, rear collision box on the tank engines fixed (committed; built; packaged; pushed to james/main; GitHub release v3.4.0; not installed, not on Nexus)
 
 James asked for all recent commits to be checked and merged, the rear buffers and coupling checked on both tank engines, then a rebuild, a push to main and the GitHub release.

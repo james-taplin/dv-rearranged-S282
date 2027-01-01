@@ -1,53 +1,42 @@
 REARRANGED S282 B99 FORK 3.4.0
-31 December 2026
+31 December 2026, updated 1 January 2027
 
-- New arrangement: 2-6-4 Adriatic, a tender engine proportioned from the BR
-  Standard 4 and LMS Fairburn 2-6-4s. 1.73 m (5 ft 8 in) drivers equally
-  spaced, the main rod on the middle axle, spoked leading and trailing
-  wheels, and a two-axle truck under the cab. It can take the powered tender
-  and the three-cylinder conversion.
-- New arrangement: 2-6-4T Tank Engine, single player only. It needs Custom Car
-  Loader and is made with the comms radio. It carries 14,000 litres of water
-  and 5,000 kg of coal in its own side tanks and bunker and runs without a
-  tender. It has cab doors that open and shut by hand, front windows with
-  wipers and a control lever, rear lamps, buffers and coupling, and its own
-  handbrake wheel on the back wall of the cab. The tanks, bunker and cab back
-  are solid. It can take the three-cylinder conversion, the power boost, the
-  trailing-truck removal and any paint or Skin Manager skin made for the
-  S282. Without Custom Car Loader, a saved one loads as the standard 2-8-2.
-- New arrangement: 2-8-2T Mikado Tank, the 2-6-4T's bigger sister, made the
-  same way and with the same cab, bunker and options. It carries 15,300
-  litres of water and 5,000 kg of coal. It has four equally spaced driven
-  axles of the S282's own wheel size, the main rod on the second, long
-  flat-bottomed side tanks and one trailing axle.
-- Closed the open firebox under the cab of the 2-6-4 and the 2-6-4T, seen
-  from the side and from behind.
-- The 2-6-4T's tanks and bunker now wear plain body paint, taken from the
-  matching tender skin, instead of the smokebox's. The cab doors no longer
-  show part of the painted number.
-- The 2-6-4T's side tanks now reach in to the boiler and are closed at the
-  front.
-- Closed the open rear corners of the 2-6-4T's cab roof.
-- The 2-6-4T has the S060's cab light, hung from the middle of the cab roof.
-  Its switch is beside the headlight switch. It needs the dynamo running and
-  is off whenever the engine loads. The cab light key still works the gear
-  lights.
-- The spring boxes on the 2-6-4T's trailing truck are solid seen from the
-  inside.
-- The 2-6-4T's collision box no longer reaches past its rear buffers, where
-  it could push coupled wagons away.
-- Fixed every car being deleted when resuming a save on very large custom
-  maps. If one S282 cannot be restored, only that locomotive now returns to
-  the standard 2-8-2 and tender; everything else loads normally.
-- Both tank engines and all compound articulateds now use half as much water
-  from their tanks or tender: 2 litres for each litre fed to the boiler, not 4.
-- 4-6-6-4 Little Boy: removing the trailing truck now removes its frame too.
-- If the multiplayer part of the mod cannot start, for example after a DV
-  Multiplayer update, single player now keeps working. Before, extra engines,
-  compounds and the S2 Turbine made no power and arrangements were locked.
-  The reason is shown in the mod's settings.
+If you installed 3.4.0 before the update, please reinstall it. Unity Mod
+Manager will not offer it, because the version number is the same. The update
+is the three exhaust sound fixes marked (updated) below.
+
+New
+- 2-6-4 Adriatic: a tender engine based on the BR Standard 4 and LMS Fairburn
+  2-6-4s, with 1.73 m (5 ft 8 in) drivers. It can take the powered tender and
+  the three-cylinder conversion.
+- 2-6-4T Tank Engine: carries 14,000 litres of water and 5,000 kg of coal.
+- 2-8-2T Mikado Tank: its bigger sister, with four driven axles and 15,300
+  litres of water and 5,000 kg of coal.
+- Both tank engines are made with the comms radio, run without a tender and
+  have opening cab doors, wipers, a cab light, rear lamps, buffers and their
+  own handbrake. They take S282 paint and skins, three cylinders, the power
+  boost and the trailing-truck removal. Single player only, and they need
+  Custom Car Loader; without it, a saved one loads as the standard 2-8-2.
+
+Changed
+- Both tank engines and all compound articulateds use half as much water from
+  their tanks or tender: 2 litres for each litre fed to the boiler, not 4.
 - Clearer wording in the settings and multiplayer messages. The test button
   that halved the first engine's grip is gone.
+
+Fixed
+- Saves on very large custom maps no longer lose every car. If one S282 cannot
+  be restored, only that one returns to the standard 2-8-2 and tender.
+- If the multiplayer part of the mod cannot start, single player keeps
+  working. The reason is shown in the mod's settings.
+- 4-6-6-4 Little Boy: removing the trailing truck now removes its frame too.
+- (updated) Compound articulateds: the exhaust beat was faint, and silent once
+  notched up at speed. It is now close to the standard S282's, with stronger
+  chimney puffs to match.
+- (updated) With the Realistic Chuffs mod, compounds now beat from the
+  engines that exhaust up the chimney, and the S2 Turbine has no piston beat.
+- (updated) 4-8-8-4 Fat Fellow: the chuffs now come from the chimney, not 2 m
+  behind it.
 
 REARRANGED S282 B99 FORK 3.3.3
 19 December 2026

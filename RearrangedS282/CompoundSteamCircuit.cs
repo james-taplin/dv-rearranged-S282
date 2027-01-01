@@ -109,6 +109,13 @@ namespace RearrangedS282
         private bool[] lpActive,lpCracks;
         private readonly Dictionary<ReciprocatingSteamEngine,Port> temperatures=new Dictionary<ReciprocatingSteamEngine,Port>();
         private readonly Dictionary<ReciprocatingSteamEngine,Port> qualities=new Dictionary<ReciprocatingSteamEngine,Port>();
+        // EXHAUST_PRESSURE only feeds the game's chuff sounds and chimney puffs, both authored for the stock pair at
+        // boiler pressure. The LP cylinders pass the same steam per beat at a fraction of that pressure, so their own
+        // figure fell under the sounds' 1 bar cut-out and the compounds ran silent once notched up. Give the
+        // pressure a stock-size pair would need to pass that steam. It fades in over the first quarter bar, so an
+        // engine coasting with its chest at atmospheric stays as silent as the stock one.
+        internal static double BlastPressure(double barAbsolute)=>Math.Max(1,barAbsolute)*
+            (1+(CompoundSteamCycle.LowPressureAreaRatio-1)*Math.Max(0,Math.Min(1,(barAbsolute-1)*4)));
         internal static bool Supports(int id)=>id==37||id==41||id==42||id==43||id==45||id==46||id==52;
         internal void Bind(ReciprocatingSteamEngine front,ArticulatedRearEngine rear,ArticulatedRearEngine middle,Boiler source)
         {
@@ -237,7 +244,7 @@ namespace RearrangedS282
             engine.intakeFlowReadOut.Value=high?(float)state.Intake:0;
             engine.intakeFlowNormalizedReadOut.Value=(float)(state.Intake/state.MaximumIntake);
             engine.exhaustFlowReadOut.Value=high?0:(float)state.Exhaust;
-            engine.exhaustPressureReadOut.Value=high?1:(float)Math.Max(1,state.AdmissionPressure*engine.cutoff/100000d);
+            engine.exhaustPressureReadOut.Value=high?1:(float)Math.Max(1,BlastPressure(state.AdmissionPressure/100000d)*engine.cutoff);
             // Native S282 wires boiler.FEEDWATER_TEMPERATURE to the main engine's
             // EXHAUST_TEMPERATURE, which native ReciprocatingSteamEngine never
             // writes (stock feedwater 0 C). The ideal-gas stage temperature

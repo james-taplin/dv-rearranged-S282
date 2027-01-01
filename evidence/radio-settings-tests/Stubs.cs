@@ -225,6 +225,7 @@ namespace RearrangedS282
     internal static class ArticulatedEffects{internal static void Register(HarmonyLib.Harmony h){} }
     internal static class DeltaTrailingTruckCompatibility{internal static string Status;internal static void Register(HarmonyLib.Harmony h){} }
     internal static class CruzBodyCompatibility{internal static void Register(HarmonyLib.Harmony h){} }
+    internal static class RealisticChuffsCompatibility{internal static void Register(HarmonyLib.Harmony h){} }
     internal static class TenderPlates{}
     internal static class InfoBoard{internal static void Register(HarmonyLib.Harmony h){}}
     internal static class TankVehicle {

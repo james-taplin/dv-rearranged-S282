@@ -63,6 +63,7 @@ namespace RearrangedS282
 				ThreeCylinderAudioHooks.Register(stage2Harmony);
 				DeltaTrailingTruckCompatibility.Register(stage2Harmony);
                 CruzBodyCompatibility.Register(stage2Harmony);
+                RealisticChuffsCompatibility.Register(stage2Harmony);
 				ConventionalSpawn.RegisterPatches(stage2Harmony);
 				stage2Harmony.CreateClassProcessor(typeof(TenderPlates)).Patch();
 				InfoBoard.Register(stage2Harmony);
