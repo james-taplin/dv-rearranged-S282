@@ -1,5 +1,5 @@
 REARRANGED S282 B99 FORK 3.4.0
-1 January 2027
+2 January 2027
 
 If you installed an earlier 3.4.0 download from GitHub, install this one over
 it. Unity Mod Manager will not offer it, because the version is the same.
@@ -23,6 +23,9 @@ Changed
 - Clearer wording in the settings and multiplayer messages.
 
 Fixed
+- With ZCouplers and its buffer visuals turned off, an invisible piece of the
+  old boiler blocked the cab on shortened layouts such as the 0-8-0, 2-6-0 and
+  2-8-0. You can walk across the cab again on every layout.
 - Saves on very large custom maps no longer lose every car. If one S282 cannot
   be restored, only that one returns to the standard 2-8-2 and tender.
 - If the multiplayer part of the mod cannot start, single player keeps

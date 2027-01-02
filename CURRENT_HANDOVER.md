@@ -1,3 +1,16 @@
+## 2 January 2027 - Old boiler collider in the cab with ZCouplers (committed; pushed to james/main; rereleased on GitHub as 3.4.0; not installed, not on Nexus)
+
+Player report on 3.3.3: on the 0-8-0 and other short engines the old boiler's collider still blocks the cab. Version number unchanged, still 3.4.0.
+
+- Cause: with its buffer visuals off, ZCouplers 2.4.2 turns on DV's [walkable]/[old] shapes and turns the body mesh off. BodyLengthPhysical moved all of them except three it took to be owned by arrangement code. One, Exterior/area_big_cylinder, is the boiler barrel. That code looks under the car, but TrainCarColliders has moved [walkable] to the interior, so nothing moved it.
+- Released build, measured offline: the middle of the cab was solid on 0, 6, 9, 34, 35, 36, 44 and 54, and narrower on 7. DV's own body mesh, used without ZCouplers or with buffers shown, is right on every layout.
+- Fix: the exception is gone; all three follow the body.
+- New check in Validate.BodyRecipes -LegacyWalkableOnly: walkable cab floor against the stock cab on all 58 resized bodies, with both collider sets. It fails on core 4752064B and passes now.
+- Build: Stage 3 build/3.4.0/cabfix, 0 warnings, core D88FA83E, bridge 62EB9E3B.
+- Passed on that core: 57 of 57 quick suites; BodyRecipes default, 6,352 transitions, tender, 47,334 walkable, 121 long map and 5,107 mass; BodyRestore 2,443; LocoOwnershipLifecycle 1,159; JointRestoration 130; MultiplayerPhysical 103; BodyDimensions, DynamoJoint, LmsStaticGeometry, NativeSlipWorld.
+- Gaps: not seen in game. The report does not say whether the player uses ZCouplers; if they do not, this is not their fault's cause. Fat Fellow is not in the walkable check.
+- Package: build/3.4.0/cabfix/upload ZIP 888D4B53, 43 entries. The previous download, BE8580C8, is kept in build/3.4.0/final/upload. The v3.4.0 tag was not moved.
+
 ## 1 January 2027 - Powered tenders behind the non-Erie compounds (committed; installed; pushed to james/main; rereleased on GitHub as 3.4.0; not on Nexus)
 
 James asked for the tender sizing to be fixed after the calculator update showed it. Version number unchanged, still 3.4.0.

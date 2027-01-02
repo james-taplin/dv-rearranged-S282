@@ -10,6 +10,7 @@ Skins used: S282 British Rail Green and S282 British Rail Black by NeoladFD; Bri
     Compound articulateds are as loud as they should be: their exhaust beat is now close to the standard S282's. It also works with Realistic Chuffs.
     Powered tenders behind compound articulateds no longer slip too easily. The Erie was right and is unchanged.
     Compound articulateds and the tank engines use half as much water from their tanks or tender.
+    With ZCouplers, an invisible piece of the old boiler no longer blocks the cab on shortened layouts such as the 0-8-0.
     Saves on very large custom maps no longer lose their cars.
     The full list is in CHANGELOG.txt.
 

@@ -325,15 +325,14 @@ namespace RearrangedS282
         // the converted body: the whole Cab group slides with the cab; other shapes
         // stretch when axis-aligned across a cut, otherwise move to their mapped centre.
         // Never refuses a conversion. Measured 1 Dec 2026: 59 boxes/capsules, no meshes.
-        // Arrangement code (Mallet, Triplex, 4-14-4, articulated) owns these three.
-        private static readonly string[] LegacyOwnedElsewhere={"Exterior/cylinder","Exterior/cylinder (1)","Exterior/area_big_cylinder"};
+        // area_big_cylinder is the boiler barrel (z .39..10.89). Left at its stock place it filled
+        // the cab of every shortened layout. Arrangement code looks for it and the two cylinder boxes
+        // under the car, but TrainCarColliders has moved [walkable] to the interior by then, so only
+        // this method ever moves them.
         private void PrepareLegacyWalkable(TrainCar car,BodyLengthLayout layout,Action<Transform,float,string> move)
         {
             var old=BodyLengthLayout.Resolve(car.transform,"[colliders]/[walkable]/[old]");
             if(old==null)return;
-            var skipped=new HashSet<Transform>();
-            foreach(string path in LegacyOwnedElsewhere){var part=old.Find(path);if(part!=null)skipped.Add(part);}
-            bool Skip(Transform t){foreach(var s in skipped)if(t==s||t.IsChildOf(s))return true;return false;}
             float Shift(float z)=>layout.MapZ(z)-z;
             var cab=old.Find("Cab");
             if(cab!=null)
@@ -351,7 +350,7 @@ namespace RearrangedS282
             foreach(var collider in old.GetComponentsInChildren<Collider>(true))
             {
                 var t=collider.transform;
-                if(Skip(t)||(cab!=null&&(t==cab||t.IsChildOf(cab))))continue;
+                if(cab!=null&&(t==cab||t.IsChildOf(cab)))continue;
                 var toCar=BodyLengthRecipe.RelativePose(NativeBodyFrame(car,t),t);var fromCar=toCar.inverse;
                 if(collider is BoxCollider box)
                 {

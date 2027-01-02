@@ -58,6 +58,9 @@ save loads as the standard 2-8-2.
 
 A 2-6-4 Adriatic tender engine, with an optional third cylinder.
 
+With ZCouplers, an invisible piece of the old boiler no longer blocks the cab
+on shortened layouts such as the 0-8-0.
+
 Compound articulateds now chuff about as loudly as the standard S282, and
 their powered tenders no longer slip too easily. Saves on very large custom
 maps no longer lose their cars, and a locomotive that cannot be restored
